@@ -27,7 +27,7 @@ COPY web/ ./
 COPY CHANGELOG.md ./static/changelog.md
 RUN pnpm build
 
-FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:eb61c3873c97416fff0116553fff65d67a3549f72e11d9758849a689cdd8b523 AS server
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS server
 WORKDIR /src/server
 COPY server/go.mod server/go.sum ./
 RUN go mod download
@@ -47,7 +47,7 @@ RUN mkdir -p /mountpoints/data/tracks /mountpoints/data/feedback
 # House radio's records (scripts/house-radio.py): 86 MB of CC0 tracks kept
 # out of git as a release asset, pinned by checksum like every base image. A
 # stage of its own, so the layer stays cached until the records change.
-FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:eb61c3873c97416fff0116553fff65d67a3549f72e11d9758849a689cdd8b523 AS radio
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS radio
 ADD --checksum=sha256:9130e7bebecf9d6b788b0b6d490056d43641da98f97e950fe85326fdda9e1dfe \
     https://github.com/natrontech/wattroom/releases/download/house-radio-1/house-radio.tar /radio.tar
 RUN mkdir /radio && tar -xf /radio.tar -C /radio
