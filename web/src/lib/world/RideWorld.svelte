@@ -50,6 +50,7 @@
 	import { dueToDraw, momentsFor } from './ride-moments';
 	import { MaxRidePhotos } from '#lib/protocol.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
+	import WorldLoading from './WorldLoading.svelte';
 
 	let {
 		road,
@@ -109,6 +110,8 @@
 
 	let canvas = $state<HTMLCanvasElement>();
 	let scene = $state.raw<WorldScene | null>(null);
+	// Its loading line stands until the scene's first tick (UX-21).
+	let drawn = $state(false);
 	// The frame loop reads the count-in, it is not read by a render.
 	let counting: typeof countIn = null;
 	$effect(() => {
@@ -256,6 +259,7 @@
 					neon: paint('color-neon'),
 					// When, at what speed, and where: two screens read a moment apart still compare.
 					onTick: (hud) => {
+						drawn = true;
 						hear(world, ridden, hud.km, hud.ele);
 						if (hud.shot) canvas!.dataset.shot = hud.shot;
 						else delete canvas!.dataset.shot;
@@ -342,3 +346,4 @@
 	class:invisible={paused}
 	aria-hidden="true"
 ></canvas>
+{#if !drawn}<WorldLoading />{/if}

@@ -124,7 +124,8 @@ export function gearSpace(realRatio: number | null, k: number): GearSpace {
 	const atEnd = (dir: 1 | -1) =>
 		next(dir) > GEARS.blindMax + 1e-9 || next(dir) < GEARS.blindMin - 1e-9;
 	return {
-		label: n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0',
+		// ±0, not a bare 0 that reads as gear zero (UX-21).
+		label: n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0',
 		gear: null,
 		atEnd,
 		step: (dir) => (atEnd(dir) ? k : next(dir)),

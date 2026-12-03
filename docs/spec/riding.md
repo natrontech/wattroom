@@ -115,7 +115,7 @@ Every number below is a **default**, to be tuned in alpha from riders' reports, 
 - **Grade mode (default; amends ADR-0059).** The grade pair (**0.5 %** steps, as today) and Easier / Harder sit in slot 1's control row, each `btn-lg`; the number the grade pair moves is slot 1's trainer chip, and the gear has one home, the RIDE page (TARGETS D17; #3669 settled the earlier "gear between them"). On a road the pair is Easier / Harder only.
 - **Announce (default).**
   - `shift-up` and `shift-down` cues on the cues bus: two short ticks, rising or falling.
-  - The gear field reads "Gear 15", or "+3" when no real ratio is known.
+  - The gear field reads "Gear 15", or "+3" when no real ratio is known, counted from "±0" where the ride started.
   - It is neon, never the watt accent, and never glows. It pulses once on a change, not at all under `prefers-reduced-motion`, and is aria-live polite.
 - **Keys (default).**
   - Harder: `.` `+` `=` Numpad+. Easier: `,` `-` Numpad−. PgUp / PgDn are Harder / Easier.

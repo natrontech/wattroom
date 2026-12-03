@@ -54,6 +54,7 @@
 	import { rideRoom } from '#lib/channel/ride-room.svelte.ts';
 	import RideRoom from '#lib/ride/RideRoom.svelte';
 	import { createWorldView } from '#lib/world/world-view.svelte.ts';
+	import WorldLoading from '#lib/world/WorldLoading.svelte';
 	import MomentCard from '#lib/session/MomentCard.svelte';
 	import CountdownScreen from '#lib/session/CountdownScreen.svelte';
 	import RideRail from '#lib/session/RideRail.svelte';
@@ -288,7 +289,9 @@
 {/snippet}
 
 {#snippet road()}
-	{#await world.load() then { default: RideWorld }}
+	{#await world.load()}
+		<WorldLoading />
+	{:then { default: RideWorld }}
 		{#if session.road}
 			{@const on = session.road}
 			<RideWorld
