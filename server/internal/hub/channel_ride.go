@@ -292,6 +292,9 @@ func (rm *channelState) controlOn(c protocol.Control, route *routeRide, rider pr
 	}
 	if c.Action == "join" || c.Action == "leave" {
 		rm.session.join(rider.ID, c.Action == "join")
+		if c.Action == "leave" {
+			rm.climbs.leave(rider.ID)
+		}
 		return "", ""
 	}
 	// The coach neutralises a race and lifts it (#3658); its session's own

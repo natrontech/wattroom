@@ -343,11 +343,15 @@ type sessionOpener struct {
 	fakePresence
 	mu      sync.Mutex
 	coaches map[string]string
+	// The FTP the last session was opened with: the hub turns a plan's
+	// watts into fractions of it.
+	ftp int
 }
 
 func (o *sessionOpener) OpenSession(channel string, rider protocol.Rider, _, _ string, _ *protocol.ControlRoute, _, _ string, _ []protocol.RsvpRider) (string, string, string) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
+	o.ftp = rider.FtpWatts
 	// A crew's own session is a new one at every start (docs/SESSIONS.md):
 	// several run at once, so nobody holds it.
 	if _, crewOwn := protocol.CrewOfPlace(channel); crewOwn {
@@ -384,6 +388,11 @@ func TestStartingACrewPlan(t *testing.T) {
 	}
 	if coach := opener.coaches[place]; coach != h.userID(t, "bob") {
 		t.Errorf("the session opened for %q, want bob", coach)
+	}
+	// With bob's FTP, so a plan written in watts rides at each rider's own
+	// (#4628). It was 0, and everyone rode the planner's watts.
+	if opener.ftp != 200 {
+		t.Errorf("the session opened with FTP %d, want bob's 200", opener.ftp)
 	}
 	if status, _ := h.call(t, "bob", http.MethodPost, schedulePath(crew, "/", unassigned, "/started"), ""); status != http.StatusConflict {
 		t.Errorf("a second start: %d", status)

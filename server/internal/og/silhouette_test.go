@@ -1,6 +1,7 @@
 package og
 
 import (
+	"bytes"
 	"flag"
 	"image/color"
 	"os"
@@ -66,6 +67,21 @@ func TestAPosterDrawsTheRoadItRode(t *testing.T) {
 	start, summit, end := at(0.1), at(0.74), at(0.95)
 	if summit >= start-60 || summit >= end-60 {
 		t.Errorf("the silhouette's top sits at %d, %d and %d px along the road; want the summit well above both ends", start, summit, end)
+	}
+}
+
+// A crew-mate's road reaches the card in heights relative to its start, so a
+// valley lies below 0 m. Those are heights like any other: the same road read
+// 600 m lower draws the same silhouette. They used to read as "no value", and
+// the profile rode flat through every valley.
+func TestAPosterDrawsHeightsBelowSeaLevel(t *testing.T) {
+	ride := roadCard()
+	low := roadCard()
+	for i := range low.Heights {
+		low.Heights[i] -= 600
+	}
+	if !bytes.Equal(mustRender(t, low), mustRender(t, ride)) {
+		t.Error("the road 600 m lower draws another poster")
 	}
 }
 

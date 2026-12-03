@@ -27,7 +27,8 @@ func hasTargets(c RideCard) bool {
 
 // columns is one value per horizontal pixel of a w-wide drawing over n
 // seconds: the mean of the seconds that column covers and `at` has a value
-// for, or -1 where it has none.
+// for, or NaN where it has none. NaN, not a negative: a height below sea
+// level (a crew-mate's road, read relative to its start) is a value.
 func columns(w, n int, at func(i int) (float64, bool)) []float64 {
 	out := make([]float64, w)
 	for x := range out {
@@ -40,7 +41,7 @@ func columns(w, n int, at func(i int) (float64, bool)) []float64 {
 				k++
 			}
 		}
-		out[x] = -1
+		out[x] = math.NaN()
 		if k > 0 {
 			out[x] = sum / float64(k)
 		}
@@ -49,17 +50,17 @@ func columns(w, n int, at func(i int) (float64, bool)) []float64 {
 }
 
 // smoothed is a line's columns averaged over a few neighbours: a second's
-// wobble is not what a picture of an hour is about. Gaps stay gaps.
+// wobble is not what a picture of an hour is about. Gaps (NaN) stay gaps.
 func smoothed(cols []float64, radius int) []float64 {
 	out := make([]float64, len(cols))
 	for x := range cols {
-		if cols[x] < 0 {
-			out[x] = -1
+		if math.IsNaN(cols[x]) {
+			out[x] = math.NaN()
 			continue
 		}
 		sum, k := 0.0, 0
 		for i := max(0, x-radius); i <= min(len(cols)-1, x+radius); i++ {
-			if cols[i] >= 0 {
+			if !math.IsNaN(cols[i]) {
 				sum += cols[i]
 				k++
 			}
@@ -71,14 +72,14 @@ func smoothed(cols []float64, radius int) []float64 {
 
 // polyline joins one y per column into a line `thick` pixels deep: each
 // column spans from its own y to its neighbour's, so a steep step stays
-// joined. A y below 0 is a gap.
+// joined. A NaN y is a gap.
 func polyline(dst *image.NRGBA, ys []float64, thick int, col color.NRGBA) {
 	for x, y := range ys {
-		if y < 0 {
+		if math.IsNaN(y) {
 			continue
 		}
 		lo, hi := y, y
-		if x+1 < len(ys) && ys[x+1] >= 0 {
+		if x+1 < len(ys) && !math.IsNaN(ys[x+1]) {
 			lo, hi = math.Min(lo, ys[x+1]), math.Max(hi, ys[x+1])
 		}
 		fill(dst, image.Rect(x, int(lo)-thick/2, x+1, int(hi)+thick-thick/2), col)
@@ -147,7 +148,7 @@ func (s *Service) drawHeartRate(dst *image.NRGBA, box image.Rectangle, c RideCar
 	}), 3*ss)
 	lo, hi := math.Inf(1), math.Inf(-1)
 	for _, v := range beats {
-		if v >= 0 {
+		if !math.IsNaN(v) {
 			lo, hi = math.Min(lo, v), math.Max(hi, v)
 		}
 	}
@@ -156,8 +157,8 @@ func (s *Service) drawHeartRate(dst *image.NRGBA, box image.Rectangle, c RideCar
 	span := math.Max(hi-lo, 10)
 	line := make([]float64, len(beats))
 	for x, v := range beats {
-		line[x] = -1
-		if v >= 0 {
+		line[x] = math.NaN()
+		if !math.IsNaN(v) {
 			// The top tenth and the bottom fifth stay clear: the line rides
 			// over the watts, not along the box's edges.
 			line[x] = float64(h) * (0.1 + 0.7*(1-(v-lo)/span))

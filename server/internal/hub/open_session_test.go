@@ -152,3 +152,35 @@ func TestOpenSessionRidesThePlansRoad(t *testing.T) {
 		t.Fatalf("a refused road still picked %q", s.workoutName)
 	}
 }
+
+// A plan written in watts, started from the crew's calendar, rides at each
+// rider's own FTP (#4628): the hub turns its watts into fractions of the
+// starter's FTP. The calendar's start once passed no FTP, and everyone rode
+// the planner's watts.
+func TestOpenSessionRidesAPlanInWattsAtEachRidersFTP(t *testing.T) {
+	const plan = `{"name":"Erg","steps":[{"type":"steady","seconds":300,"watts":120}]}`
+	for _, tc := range []struct {
+		name string
+		ftp  int
+		want string
+	}{
+		{"the starter's FTP makes it a fraction", 160, `{"name":"Erg","steps":[{"seconds":300,"target":0.75,"type":"steady"}]}`},
+		{"no FTP leaves the watts as written", 0, plan},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := New(slog.New(slog.DiscardHandler), nil, nil)
+			alice := protocol.Rider{ID: "alice", Name: "Alice", Role: "member", FtpWatts: tc.ftp}
+			id, code, msg := h.OpenSession(protocol.CrewSessionPlace("crew1", ""), alice, "Erg", plan, nil, "bob", "plan1", nil)
+			if code != "" {
+				t.Fatalf("open: %s %s", code, msg)
+			}
+			rm := h.stateOf(protocol.CrewSessionPlace("crew1", id))
+			rm.mu.Lock()
+			got := rm.session.workoutJSON
+			rm.mu.Unlock()
+			if got != tc.want {
+				t.Fatalf("the session rides %s, want %s", got, tc.want)
+			}
+		})
+	}
+}

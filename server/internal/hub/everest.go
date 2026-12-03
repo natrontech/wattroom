@@ -22,6 +22,9 @@ type climbTally struct {
 	// The free ride's own total at the last sample, and when it came.
 	last float64
 	at   time.Time
+	// Left the session since the last sample: the next one, once the rider
+	// is back on it, is where their count starts again.
+	away bool
 }
 
 // everest is the session's tallies, by rider id. Bounded by the riders who
@@ -40,6 +43,10 @@ func (e everest) hear(rider string, climbed float64, now time.Time) {
 		e[rider] = &climbTally{last: climbed, at: now}
 		return
 	}
+	if t.away {
+		t.last, t.at, t.away = climbed, now, false
+		return
+	}
 	rise := climbed - t.last
 	if rise < 0 {
 		rise = climbed
@@ -47,6 +54,16 @@ func (e everest) hear(rider string, climbed float64, now time.Time) {
 	seconds := math.Max(1, math.Ceil(now.Sub(t.at).Seconds()))
 	t.m += math.Min(rise, seconds*protocol.MaxClimbMps)
 	t.last, t.at = climbed, now
+}
+
+// leave pauses a rider's count when they leave the session: what their free
+// ride climbs off it is theirs, so a rejoin starts counting from where the
+// free ride stands then. The metres they climbed on it stay counted. Without
+// it, the first sample after a rejoin counted the climb in between.
+func (e everest) leave(rider string) {
+	if t, ok := e[rider]; ok {
+		t.away = true
+	}
 }
 
 // sum is the session's metres climbed together, in whole metres.
