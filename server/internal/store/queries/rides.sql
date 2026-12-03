@@ -126,6 +126,13 @@ where r.id = $1 and r.user_id = $2;
 -- retry an error, but two saves racing each other no longer both insert.
 select id from rides where user_id = $1 and started_at = $2 limit 1;
 
+-- name: SavedRide :one
+-- A save's answer, read back from the row it made: the first save and a
+-- retry of it answer the same body (#4606). Owner-scoped like GetRide.
+select id, workout_name, seconds, avg_watts, kj, execution, execution_scored,
+       ftp_watts, xp, distance_m, climbed_m
+from rides where id = $1 and user_id = $2;
+
 -- name: RideOverlaps :one
 -- Whether a ride over [starts_at, ends_at) would share a second with one the
 -- rider already has (#3044). Nobody rides two at once, so an upload that

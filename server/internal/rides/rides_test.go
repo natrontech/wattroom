@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -783,16 +784,22 @@ func TestDeleteRideTakesItsMedals(t *testing.T) {
 
 // A retried save is the same ride (audit 2026-09-09): the recovery card
 // re-posts a ride whose answer was lost, and the row has no key of its own.
+// It answers the same body as the first save, XP and Batzen included (#4606):
+// it used to answer the id alone, and the closing card showed no Batzen and
+// the client's own guess at the XP.
 func TestSavingTheSameRideTwiceIsOneRide(t *testing.T) {
 	h := setup(t)
-	body := rideBody(120, 200)
+	body := rideBody(600, 250)
 	status, first := call(t, h.mux, "alice", http.MethodPost, "/api/rides", body)
 	if status != http.StatusCreated {
 		t.Fatalf("first save: %d %v", status, first)
 	}
+	if first["xp"] == nil || first["batzen"] == nil {
+		t.Fatalf("first save answered %v, want its XP and Batzen", first)
+	}
 	status, second := call(t, h.mux, "alice", http.MethodPost, "/api/rides", body)
-	if status != http.StatusOK || second["id"] != first["id"] {
-		t.Fatalf("second save: %d %v, want 200 with the same id %v", status, second, first["id"])
+	if status != http.StatusOK || !reflect.DeepEqual(second, first) {
+		t.Fatalf("second save: %d %v, want 200 with the first answer %v", status, second, first)
 	}
 	status, list := call(t, h.mux, "alice", http.MethodGet, "/api/rides", "")
 	if rides, _ := list["rides"].([]any); status != http.StatusOK || len(rides) != 1 {
