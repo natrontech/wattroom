@@ -31,6 +31,9 @@ func (h *Hub) lounge(rm *channelState, rider protocol.Rider, want protocol.Loung
 	if !rm.allow("lounge", rider.ID, h.now(), loungeMinGap) {
 		return
 	}
+	if want.Advent > h.lastDoor() {
+		want.Advent = ""
+	}
 	rm.setLounge(want)
 	if h.loungeKeep != nil {
 		h.loungeKeep.Save(rm.channel, rm.keptLounge())
@@ -43,6 +46,9 @@ func (h *Hub) lounge(rm *channelState, rider protocol.Rider, want protocol.Loung
 func (h *Hub) loungeOp(rm *channelState, rider protocol.Rider, op protocol.LoungeOp) {
 	if !rm.allow("lounge", rider.ID, h.now(), loungeMinGap) {
 		return
+	}
+	if op.Advent != nil && *op.Advent > h.lastDoor() {
+		op.Advent = nil
 	}
 	rm.applyLounge(op)
 	if h.loungeKeep != nil {
@@ -81,7 +87,16 @@ func (rm *channelState) applyLounge(op protocol.LoungeOp) {
 	if op.Pet {
 		want.Pets++
 	}
+	if op.Advent != nil {
+		want.Advent = *op.Advent
+	}
 	rm.setLoungeLocked(want)
+}
+
+// lastDoor is the latest advent door a rider may open: paint, but no door
+// opens much before its day. Tomorrow in UTC covers Zurich's date at any hour.
+func (h *Hub) lastDoor() string {
+	return h.now().Add(24 * time.Hour).UTC().Format(time.DateOnly)
 }
 
 // room takes a rider's move in the cozy room: a seat, an emote, or a flip of
@@ -90,10 +105,15 @@ func (h *Hub) room(rm *channelState, rider protocol.Rider, act protocol.RoomAct)
 	if act.Lounge != nil {
 		h.loungeOp(rm, rider, *act.Lounge)
 	}
-	if (act.Seat != nil || act.Emote != "") && rm.allow("room", rider.ID, h.now(), loungeMinGap) {
-		rm.setRoom(rider.ID, act, h.now())
+	if (act.Seat != nil || act.Emote != "") && rm.allow("room", rider.ID, h.now(), loungeMinGap) &&
+		rm.setRoom(rider.ID, act, h.now()) && h.loungeKeep != nil {
+		h.loungeKeep.Save(rm.channel, rm.keptLounge())
 	}
 }
+
+// smashTogether is how close two riders' smashes must fall to break the
+// Escalade marmite: one alone only cracks it.
+const smashTogether = 3 * time.Second
 
 // emoteHolds is how long an emote shows. Long enough to be seen on a 1 Hz tick.
 const emoteHolds = 6 * time.Second
@@ -107,8 +127,8 @@ type roomEmote struct {
 
 // setRoom records the move. A seat out of range lets the room seat them, and
 // an emote outside the closed set is dropped: both are paint from a client
-// this server may be older than.
-func (rm *channelState) setRoom(rider string, act protocol.RoomAct, now time.Time) {
+// this server may be older than. It says whether the move smashed the marmite.
+func (rm *channelState) setRoom(rider string, act protocol.RoomAct, now time.Time) (smashed bool) {
 	rm.mu.Lock()
 	defer rm.mu.Unlock()
 	if act.Seat != nil {
@@ -118,10 +138,20 @@ func (rm *channelState) setRoom(rider string, act protocol.RoomAct, now time.Tim
 			delete(rm.seats, rider)
 		}
 	}
-	if slices.Contains(protocol.LoungeEmotes, act.Emote) {
-		rm.emoteSeq++
-		rm.emotes[rider] = roomEmote{kind: act.Emote, to: act.To, seq: rm.emoteSeq, until: now.Add(emoteHolds)}
+	if !slices.Contains(protocol.LoungeEmotes, act.Emote) {
+		return false
 	}
+	if act.Emote == "smash" {
+		for other, e := range rm.emotes {
+			if other != rider && e.kind == "smash" && now.Sub(e.until.Add(-emoteHolds)) < smashTogether {
+				rm.lounge.SmashedAt = now.UnixMilli()
+				smashed = true
+			}
+		}
+	}
+	rm.emoteSeq++
+	rm.emotes[rider] = roomEmote{kind: act.Emote, to: act.To, seq: rm.emoteSeq, until: now.Add(emoteHolds)}
+	return smashed
 }
 
 // roomStateOf is the tick's part of a rider: their seat and any emote still
@@ -184,6 +214,8 @@ func (rm *channelState) setLoungeLocked(want protocol.LoungeState) {
 		want.Mood = rm.lounge.Mood
 	}
 	want.RadioShiftMs = max(want.RadioShiftMs, rm.lounge.RadioShiftMs)
+	want.Advent = max(want.Advent, rm.lounge.Advent)
+	want.SmashedAt = rm.lounge.SmashedAt
 	// A pet is one more than the last, whatever the client counted: a lamp
 	// flip carrying an old count cannot take it back, nor one message add ten.
 	pets := rm.lounge.Pets

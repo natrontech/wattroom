@@ -27,7 +27,6 @@ import { drawLights } from '#lib/lounge/draw-sides.ts';
 import { drawCheers, drawConfetti } from '#lib/lounge/draw-moments.ts';
 import { drawFloorVisitor } from '#lib/lounge/draw-visitors.ts';
 import type {
-	Breakfast,
 	Cat,
 	Day,
 	Flyby,
@@ -368,7 +367,17 @@ export interface SceneInput {
 	/** The calendar's lesser days: a jersey, a breakfast, the Böögg (moments.ts). */
 	day?: Day;
 	/** What this screen did today: bites taken, the fish gone gold, a new polaroid sliding in (0 to 1). */
-	today?: { bites: number; gold: boolean; slide?: number };
+	today?: {
+		bites: number;
+		gold: boolean;
+		slide?: number;
+		/** Someone's dip into the fondue, 0 to 1, and whether it lost the bread. */
+		dip?: { f: number; lost: boolean };
+	};
+	/** The advent calendar's doors open, through this day of December. */
+	opened?: number;
+	/** The Escalade marmite was smashed today. */
+	smashed?: boolean;
 	/** The room before its light is baked: the first frame, so it paints at once. */
 	unlit?: boolean;
 	/** Seconds into a first visit's glints (GLINT_SEC); absent once seen. */
@@ -380,6 +389,9 @@ export interface SceneInput {
 	/** Seconds into the km stone's glint for a new plate (BURST_SEC). */
 	plate?: number;
 }
+
+/** What waits on the table to be clicked: a breakfast with a bite left, the marmite, the fondue. */
+export type TableOffer = '' | 'zopf' | 'gipfeli' | 'marmite' | 'fondue';
 
 /** How hard things move on this beat: a kick's fall-off, or a slow idle. */
 export function pulseOf(input: SceneInput): number {
@@ -603,7 +615,8 @@ export type Hotspot =
 	| 'logbook'
 	| 'bike'
 	| 'stone'
-	| 'table';
+	| 'table'
+	| 'advent';
 
 /** What the room is like now, as far as the hints need to know. */
 export interface HintState {
@@ -620,8 +633,10 @@ export interface HintState {
 	spectator: boolean;
 	/** In December the tree stands where the plant does. */
 	season?: Season;
-	/** A weekend breakfast with a bite left on the table. */
-	breakfast?: Breakfast;
+	/** What the table offers a click. */
+	table?: TableOffer;
+	/** Today's advent door while it is still shut, else 0. */
+	advent?: number;
 }
 
 const WEATHER_NEXT: Record<Weather, string> = {
@@ -675,13 +690,20 @@ export function hintOf(spot: Hotspot, s: HintState): string {
 		case 'stone':
 			return 'The km your crew rode together, by the riders on its weekly board';
 		case 'table':
-			return s.breakfast === 'gipfeli'
-				? 'Take a Gipfeli'
-				: s.breakfast === 'zopf'
-					? 'Take a bite of the Zopf'
-					: '';
+			return s.table ? TABLE_HINTS[s.table] : '';
+		case 'advent':
+			return s.advent
+				? `Open door ${s.advent} of the advent calendar, for everyone`
+				: '';
 	}
 }
+
+const TABLE_HINTS: Record<Exclude<TableOffer, ''>, string> = {
+	zopf: 'Take a bite of the Zopf',
+	gipfeli: 'Take a Gipfeli',
+	marmite: 'Smash the marmite: it takes two of you at once',
+	fondue: 'Dip your bread in the fondue',
+};
 
 /** Whether a click on it does something: the laptop with no session to join does not. */
 export const acts = (spot: Hotspot, s: HintState): boolean =>
@@ -703,8 +725,11 @@ const SPOTS: { spot: Hotspot; x: number; y: number; w: number; h: number }[] = [
 	{ spot: 'bike', x: BIKE_XS[0] - 20, y: 100, w: 40, h: 40 },
 	{ spot: 'stone', x: STONE_X - 2, y: STONE_Y - 16, w: 14, h: 18 },
 ];
-/** The low table, while a weekend breakfast is on it. */
-const TABLE = { spot: 'table' as const, x: 138, y: 100, w: 46, h: 22 };
+/** What only some days put up: the advent calendar ahead of the window, the table's offer. */
+const DAYS = {
+	advent: { spot: 'advent' as const, x: 104, y: 4, w: 110, h: 9 },
+	table: { spot: 'table' as const, x: 138, y: 100, w: 46, h: 22 },
+};
 const ARCADE = {
 	spot: 'arcade' as const,
 	x: 222,
@@ -718,11 +743,12 @@ export function spotAt(
 	x: number,
 	y: number,
 	front = false,
-	breakfast = false,
+	today: ('advent' | 'table')[] = [],
 ): Hotspot | undefined {
 	return [
+		...(today.includes('advent') ? [DAYS.advent] : []),
 		...SPOTS,
 		...(front ? [ARCADE] : []),
-		...(breakfast ? [TABLE] : []),
+		...(today.includes('table') ? [DAYS.table] : []),
 	].find((s) => x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h)?.spot;
 }

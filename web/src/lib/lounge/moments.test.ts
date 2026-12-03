@@ -5,8 +5,11 @@ import {
 	CAT_SPOTS,
 	owlHours,
 	pizzaNight,
+	ADVENT_GIFTS,
 	FLYBY_SLOT_SEC,
 	PELOTON_MOST,
+	breadLost,
+	giftOf,
 	PROCESSION_SLOT_SEC,
 	breakfastOf,
 	catAt,
@@ -219,6 +222,23 @@ describe('the lounge moments every screen shares', () => {
 		expect(passes(new Date(2026, 10, 16, 18))).toBeUndefined();
 	});
 
+	it('opens a door a day in Advent and sets out the marmite for the Escalade', () => {
+		expect(dayOf(new Date(2026, 11, 4, 9)).advent).toBe(4);
+		expect(dayOf(new Date(2026, 11, 25, 9)).advent).toBe(0);
+		expect(dayOf(new Date(2026, 10, 30, 9)).advent).toBe(0);
+		expect(dayOf(new Date(2026, 11, 11, 9)).escalade).toBe(true);
+		expect(dayOf(new Date(2026, 11, 13, 9)).escalade).toBe(false);
+		expect(ADVENT_GIFTS[giftOf(24)]).toBeTruthy();
+	});
+
+	it('loses one bread in about eight dips, the same on every screen', () => {
+		let lost = 0;
+		for (let seq = 1; seq <= 8000; seq++) if (breadLost(seq)) lost++;
+		expect(lost / 8000).toBeGreaterThan(0.1);
+		expect(lost / 8000).toBeLessThan(0.15);
+		expect(breadLost(42)).toBe(breadLost(42));
+	});
+
 	it('knows the small days', () => {
 		const d = dayOf(new Date(2026, 11, 24, 20));
 		expect(d.key).toBe('2026-12-24');
@@ -245,6 +265,20 @@ describe('the lounge moments every screen shares', () => {
 		pizza: false,
 		christmasEve: false,
 	};
+
+	it('sends the sleigh past in every slot on Christmas Eve once door 24 is open', () => {
+		const eve = { ...calm, christmasEve: true, sleigh: true };
+		let slots = 0;
+		for (let i = 0; i < 40; i++)
+			for (let at = 0; at < VISITOR_SLOT_SEC; at += 4) {
+				const v = visitorAt(9, i * VISITOR_SLOT_SEC + at, eve);
+				if (!v) continue;
+				expect(v.kind).toBe('sleigh');
+				slots++;
+				break;
+			}
+		expect(slots).toBe(40);
+	});
 
 	it('sends each visitor only in its own conditions', () => {
 		expect(visitorsFor(calm)).toEqual(['fox']);

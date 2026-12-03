@@ -315,9 +315,40 @@ export interface Day {
 	christmasEve: boolean;
 	/** The first of April: things hang upside down and a duck swims with the fish. */
 	aprilFool: boolean;
+	/** 1 to 24 December: today's door of the advent calendar, else 0. */
+	advent: number;
+	/** 11 and 12 December, the Escalade: a chocolate marmite on the table. */
+	escalade: boolean;
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
+/** A day as YYYY-MM-DD: what a screen did today, and the advent door opened last, key on it. */
+export const keyOf = (date: Date) =>
+	`${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+/** What's behind the advent calendar's doors, in turn. */
+export const ADVENT_GIFTS = [
+	'a Mailänderli',
+	'a Zimtstern',
+	'a mandarin',
+	'a walnut',
+	'a Brunsli',
+	'a candle',
+	'a bell',
+	'a Spitzbueb',
+] as const;
+
+/** Door `n`'s gift, by its place in ADVENT_GIFTS. */
+export const giftOf = (n: number) => (n * 5) % ADVENT_GIFTS.length;
+
+/** One dip in this many loses its bread in the fondue. */
+export const DIPS_PER_LOSS = 8;
+
+/** Whether the dip with this emoteSeq lost its bread: the same on every screen. */
+export const breadLost = (seq: number) => hash3(seq, 8, 8) < 1 / DIPS_PER_LOSS;
+
+function pad(n: number) {
+	return String(n).padStart(2, '0');
+}
 
 /**
  * The day's calendar at `date`, the viewer's own clock; `sec` is the server
@@ -352,7 +383,7 @@ export function dayOf(date: Date, sec = date.getTime() / 1000): Day {
 			hash3(slot, 3, 1) * (PROCESSION_SLOT_SEC - PROCESSION_SEC)) /
 		PROCESSION_SEC;
 	return {
-		key: `${year}-${pad(month + 1)}-${pad(day)}`,
+		key: keyOf(date),
 		jersey: jerseyOf(date),
 		// Samichlaus's bread man has the table to himself.
 		breakfast: momentOf(date) === 'samichlaus' ? '' : breakfastOf(date),
@@ -361,6 +392,8 @@ export function dayOf(date: Date, sec = date.getTime() / 1000): Day {
 		raebeli: raebeli ? { lit: hours >= 17 } : undefined,
 		christmasEve: month === 11 && day === 24,
 		aprilFool: month === 3 && day === 1,
+		advent: month === 11 && day <= 24 ? day : 0,
+		escalade: month === 11 && (day === 11 || day === 12),
 	};
 }
 
@@ -396,6 +429,8 @@ export interface VisitorWeather {
 	pizza: boolean;
 	/** The night of the 24th of December. */
 	christmasEve: boolean;
+	/** Door 24 is open: the sleigh comes by in every slot. */
+	sleigh?: boolean;
 }
 
 /** Who may come by right now. */
@@ -430,12 +465,13 @@ export function visitorAt(
 	c: VisitorWeather,
 ): { kind: Visitor; f: number } | undefined {
 	const slot = Math.floor(sec / VISITOR_SLOT_SEC);
-	if (hash3(seed, slot, 43) > 0.5) return undefined;
+	const sleigh = c.sleigh && c.christmasEve;
+	if (!sleigh && hash3(seed, slot, 43) > 0.5) return undefined;
 	const start =
 		slot * VISITOR_SLOT_SEC +
 		hash3(seed, slot, 41) * (VISITOR_SLOT_SEC - VISITOR_STAY_SEC);
 	if (sec < start || sec >= start + VISITOR_STAY_SEC) return undefined;
-	const can = visitorsFor(c);
+	const can: Visitor[] = sleigh ? ['sleigh'] : visitorsFor(c);
 	if (!can.length) return undefined;
 	return {
 		kind: can[Math.floor(hash3(seed, slot, 47) * can.length)],

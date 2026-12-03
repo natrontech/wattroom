@@ -10,7 +10,15 @@ import {
 	type HintState,
 } from '#lib/lounge/scene.ts';
 import { OWL } from '#lib/lounge/draw-room.ts';
-import { PRESENTS, PUMPKIN, RAEBELI_XS } from '#lib/lounge/draw-moments.ts';
+import {
+	ADVENT_GAP,
+	ADVENT_X,
+	PRESENTS,
+	PUMPKIN,
+	RAEBELI_XS,
+	STAMMTISCH,
+} from '#lib/lounge/draw-moments.ts';
+import { WINDOW } from '#lib/lounge/draw-window.ts';
 
 type Box = readonly [x0: number, y0: number, x1: number, y1: number];
 
@@ -59,6 +67,27 @@ describe('the small days', () => {
 				expect(overlaps([x - 1, 46, x + 5, 56], seat)).toBe(false);
 	});
 
+	it('hangs the advent calendar on the curtain rod, over the window', () => {
+		const last = ADVENT_X + 23 * ADVENT_GAP + 3;
+		expect(ADVENT_X).toBeGreaterThan(WINDOW.X - 16);
+		expect(last).toBeLessThan(WINDOW.X + WINDOW.W + 16);
+		for (const seat of SEATED)
+			expect(overlaps([ADVENT_X - 1, 6, last, 10], seat)).toBe(false);
+	});
+
+	it('stands the Stammtisch plate clear of the sofa and the mugs', () => {
+		const { x, y } = STAMMTISCH;
+		const mug: Box = [145, 105, 150, 111];
+		const parts: Box[] = [
+			[x - 1, y - 1, x + 8, y + 4],
+			[x + 1, y + 5, x + 3, y + 11],
+		];
+		for (const part of parts) {
+			for (const seat of SEATED) expect(overlaps(part, seat)).toBe(false);
+			expect(overlaps(part, mug)).toBe(false);
+		}
+	});
+
 	it('keeps the presents clear of the desk, the sofa and the trainers', () => {
 		const desk = PLACES.find((p) => p.doing === 'type')!;
 		const atDesk: Box = [desk.x - 10, desk.y - 23, desk.x + 10, desk.y + 2];
@@ -91,10 +120,14 @@ describe("the plant's hint", () => {
 	});
 
 	it('offers what is on the breakfast table, and nothing once it is eaten', () => {
-		expect(hintOf('table', { ...room, breakfast: 'zopf' })).toMatch(/Zopf/);
-		expect(hintOf('table', { ...room, breakfast: 'gipfeli' })).toMatch(
-			/Gipfeli/,
-		);
+		expect(hintOf('table', { ...room, table: 'zopf' })).toMatch(/Zopf/);
+		expect(hintOf('table', { ...room, table: 'gipfeli' })).toMatch(/Gipfeli/);
+		expect(hintOf('table', { ...room, table: 'marmite' })).toMatch(/two/);
 		expect(acts('table', room)).toBe(false);
+	});
+
+	it('offers only today’s shut door of the advent calendar', () => {
+		expect(hintOf('advent', { ...room, advent: 4 })).toMatch(/door 4/);
+		expect(acts('advent', room)).toBe(false);
 	});
 });

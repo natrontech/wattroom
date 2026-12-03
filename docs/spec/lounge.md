@@ -69,6 +69,9 @@ The room wears in with the crew's time together in voice, and that time unlocks 
 | The sofa's middle seats sag   | at **20 h**                                                                                             |
 | The floor in front of it worn | at **50 h**                                                                                             |
 | Unlocks, free for the crew    | the Fondue rug at **10 h**, the Velvet sofa at **25 h**, the neon bike sign at **50 h**; never for sale |
+| The Stammtisch plate          | on the table at **100 h**; never for sale                                                               |
+| The crew jersey               | framed in the right frame, gold with the crew's letter, at **200 h**; never for sale                    |
+| The fig tree                  | in the plant's place at **100** sessions ridden together; never for sale                                |
 | The km stone                  | km ridden in the crew's sessions by members whose weekly-board switch is on; nobody else's rides count  |
 | Its plates                    | one for each **1'000 km**, **6** at most on the post                                                    |
 
@@ -171,25 +174,34 @@ The calendar follows Zurich's clock on every screen.
 | 1 April           | the sign and the framed jerseys hang upside down; a rubber duck floats in the bowl                                                                                                                                                          |
 | The goldfish      | **5** taps within **3 s** turn it gold for the rest of the day, on that screen                                                                                                                                                              |
 | A procession      | one each **240 s** slot, **40 s** across the window                                                                                                                                                                                         |
+| Advent calendar   | 1 to 24 December, under the curtain rod: one rider opens today's door for everyone, with a pixel gift; no door opens before its day. Door 24 sends the sleigh past the window in every visitor slot on Christmas Eve                        |
+| Escalade          | 11 and 12 December, the marmite on the table: it breaks when two riders smash it within **3 s**, once a day for everyone                                                                                                                    |
+| Fondue            | a dip loses the bread **1** time in **8**, the same on every screen                                                                                                                                                                         |
 | A crew session    | while it runs, the peloton passes in every flyby slot, one rider per rider, up to **12**. The next time a screen opens the room after it, the new polaroid drops onto the corkboard (**1.2 s**), once                                       |
 
 ## Its sounds
 
 Every change in the room makes one quiet cue, on the cue fader and ducked under a voice. Whoever clicked hears it at once; every other screen hears a shared change when the tick brings it, and no screen hears the same thing twice within **2 s**.
 
-| What                       | Cue                             | Heard by                    |
-| -------------------------- | ------------------------------- | --------------------------- |
-| The lamp                   | equip                           | everyone                    |
-| The window's weather       | shutter                         | everyone                    |
-| The stove                  | whoosh                          | everyone                    |
-| A mood                     | one of the three above, not all | everyone                    |
-| A pet of the cat           | purr                            | everyone                    |
-| The goldfish, the clock    | blub, cuckoo                    | whoever clicked             |
-| The cuckoo on the hour     | cuckoo                          | every screen, once a minute |
-| A heart                    | reaction                        | the two it is between       |
-| A wave, a cheers           | reaction a third lower, cheer   | everyone                    |
-| A visitor                  | join; the cow rings the cowbell | every screen, once a stay   |
-| A visitor new to the album | summit, instead                 | every screen                |
-| The stadium wave           | cheer, a third higher           | everyone                    |
-| Proscht                    | cheer, an octave higher         | everyone                    |
-| A new km stone plate       | fanfare                         | every screen, once          |
+| What                       | Cue                                   | Heard by                    |
+| -------------------------- | ------------------------------------- | --------------------------- |
+| The lamp                   | equip                                 | everyone                    |
+| The window's weather       | shutter                               | everyone                    |
+| The stove                  | whoosh                                | everyone                    |
+| A mood                     | one of the three above, not all       | everyone                    |
+| A pet of the cat           | purr                                  | everyone                    |
+| The goldfish, the clock    | blub, cuckoo                          | whoever clicked             |
+| The cuckoo on the hour     | cuckoo                                | every screen, once a minute |
+| A heart                    | reaction                              | the two it is between       |
+| A wave, a cheers           | reaction a third lower, cheer         | everyone                    |
+| A visitor                  | join; the cow rings the cowbell       | every screen, once a stay   |
+| A visitor new to the album | summit, instead                       | every screen                |
+| The stadium wave           | cheer, a third higher                 | everyone                    |
+| Proscht                    | cheer, an octave higher               | everyone                    |
+| A new km stone plate       | fanfare                               | every screen, once          |
+| A bite of the breakfast    | poke                                  | whoever clicked             |
+| The goldfish turning gold  | summit                                | whoever clicked             |
+| An advent door             | equip                                 | everyone                    |
+| A dip in the fondue        | poke, or fault when the bread is lost | everyone                    |
+| A smash at the marmite     | poke                                  | whoever clicked             |
+| The marmite breaking       | cheer                                 | everyone                    |

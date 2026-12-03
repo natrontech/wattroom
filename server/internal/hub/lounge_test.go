@@ -2,6 +2,7 @@ package hub
 
 import (
 	"context"
+	"log/slog"
 	"sync"
 	"testing"
 	"time"
@@ -77,6 +78,10 @@ func TestSetLounge(t *testing.T) {
 		{"a known mood", protocol.LoungeState{}, protocol.LoungeState{Mood: "snow", Weather: "snow", Fire: true}, &protocol.LoungeState{Mood: "snow", Weather: "snow", Fire: true}},
 		{"an unknown mood keeps the mood", protocol.LoungeState{Mood: "sunny"}, protocol.LoungeState{Mood: "disco"}, &protocol.LoungeState{Mood: "sunny"}},
 		{"a manual flip clears the mood", protocol.LoungeState{Mood: "sunny", LampOff: true}, protocol.LoungeState{}, nil},
+		{"a door opens", protocol.LoungeState{}, protocol.LoungeState{Advent: "2026-12-04"}, &protocol.LoungeState{Advent: "2026-12-04"}},
+		{"a flip with an old door keeps today's open", protocol.LoungeState{Advent: "2026-12-04"}, protocol.LoungeState{Advent: "2026-12-01", LampOff: true}, &protocol.LoungeState{Advent: "2026-12-04", LampOff: true}},
+		{"a client cannot smash the marmite", protocol.LoungeState{}, protocol.LoungeState{SmashedAt: 99}, nil},
+		{"a flip keeps the marmite smashed", protocol.LoungeState{SmashedAt: 99}, protocol.LoungeState{LampOff: true}, &protocol.LoungeState{LampOff: true, SmashedAt: 99}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -280,5 +285,38 @@ func TestASeatOutlivesAReloadButNotADeparture(t *testing.T) {
 	rm.mu.Unlock()
 	if _, seated := rm.seats["r-kim"]; seated {
 		t.Fatal("a rider gone past the grace window kept their seat")
+	}
+}
+
+func TestTwoRidersSmashTheMarmite(t *testing.T) {
+	rm := newChannelState("c")
+	now := time.Unix(1000, 0)
+	smash := protocol.RoomAct{Emote: "smash"}
+	if rm.setRoom("kim", smash, now) || rm.setRoom("kim", smash, now.Add(time.Second)) {
+		t.Fatal("one rider alone smashed it")
+	}
+	if rm.setRoom("ana", smash, now.Add(5*time.Second)) {
+		t.Fatal("a smash four seconds after the other's broke it")
+	}
+	if !rm.setRoom("kim", smash, now.Add(7*time.Second)) {
+		t.Fatal("two smashes two seconds apart did not break it")
+	}
+	if got := rm.loungeLocked(); got == nil || got.SmashedAt != now.Add(7*time.Second).UnixMilli() {
+		t.Fatalf("lounge = %+v, want it smashed at the second smash", got)
+	}
+}
+
+func TestNoDoorOpensBeforeItsDay(t *testing.T) {
+	h, rm := New(slog.New(slog.DiscardHandler), fakeAccess{}, nil), newChannelState("c")
+	h.now = func() time.Time { return time.Date(2026, 12, 4, 9, 0, 0, 0, time.UTC) }
+	door := func(date string) *protocol.LoungeOp { return &protocol.LoungeOp{Advent: &date} }
+	h.room(rm, protocol.Rider{ID: "kim"}, protocol.RoomAct{Lounge: door("2026-12-24")})
+	h.lounge(rm, protocol.Rider{ID: "eva"}, protocol.LoungeState{Advent: "2026-12-24"})
+	if got := rm.loungeLocked(); got != nil && got.Advent != "" {
+		t.Fatalf("lounge = %+v, want door 24 shut on the 4th", got)
+	}
+	h.room(rm, protocol.Rider{ID: "ana"}, protocol.RoomAct{Lounge: door("2026-12-04")})
+	if got := rm.loungeLocked(); got == nil || got.Advent != "2026-12-04" {
+		t.Fatalf("lounge = %+v, want today's door open", got)
 	}
 }

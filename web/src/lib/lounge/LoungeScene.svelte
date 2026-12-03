@@ -63,10 +63,14 @@
 	import { recordAt } from '#lib/lounge/records.ts';
 	import { cooled, crewOf } from '#lib/lounge/figures.ts';
 	import {
+		ADVENT_GIFTS,
 		BITES,
+		breadLost,
 		catAt,
 		cuckooing,
 		dayOf,
+		giftOf,
+		keyOf,
 		discoOn,
 		flybyAt,
 		fondueNight,
@@ -146,6 +150,7 @@
 		acts,
 		hintOf,
 		type HintState,
+		type TableOffer,
 		placeAt,
 		wallScreen,
 		type Crew,
@@ -272,9 +277,65 @@
 	/** When a new polaroid started dropping onto the corkboard, and how long it takes. */
 	let slideAt = -Infinity;
 	const SLIDE_SEC = 1.2;
-	/** The breakfast on the table while a bite of it is left. */
-	const spread = () =>
-		day.breakfast && bites < BITES[day.breakfast] ? day.breakfast : '';
+	/** What the table offers a click today: the marmite, the fondue, a breakfast with a bite left. */
+	const offer = (): TableOffer =>
+		day.escalade
+			? smashedToday()
+				? ''
+				: 'marmite'
+			: fondueNight(roomDate)
+				? 'fondue'
+				: pizzaNight(roomDate)
+					? ''
+					: day.breakfast && bites < BITES[day.breakfast]
+						? day.breakfast
+						: '';
+	/** The advent doors open for everyone, through this day of December. */
+	const opened = () => {
+		const at = lounge?.advent ?? '';
+		return at.slice(0, 8) === day.key.slice(0, 8) ? Number(at.slice(8)) : 0;
+	};
+	const smashedToday = () =>
+		!!lounge?.smashedAt && keyOf(zurichDate(lounge.smashedAt)) === day.key;
+	/** Today's door while it is still shut, else 0. */
+	const shutDoor = () => (day.advent > opened() ? day.advent : 0);
+	/** The last dip into the fondue, on the scene's clock. */
+	let dip = { at: -Infinity, lost: false };
+	const DIP_SEC = 1.5;
+	/** Where the table and the advent calendar's middle stand, for a cue's pan. */
+	const TABLE_X = 160;
+	function dipped(name: string, seq: number) {
+		dip = { at: clock, lost: breadLost(seq) };
+		ring(
+			`dip ${seq}`,
+			dip.lost ? 'fault' : 'poke',
+			TABLE_X,
+			dip.lost ? `${name} loses the bread` : `${name} dips the bread`,
+			0,
+		);
+		if (dip.lost)
+			toasts.push(
+				`${name} lost the bread in the fondue and owes the next round.`,
+			);
+	}
+	/** The marmite breaking is heard on every screen that saw it whole. */
+	let smashSeen: number | undefined;
+	$effect(() => {
+		const at = lounge?.smashedAt ?? 0;
+		if (smashSeen !== undefined && at > smashSeen) {
+			ring('marmite', 'cheer', TABLE_X, 'The marmite is smashed');
+			toasts.push('The marmite is smashed: marzipan for everyone.');
+		}
+		smashSeen = at;
+	});
+	/** A door opened on any screen is heard on every screen. */
+	let doorSeen: number | undefined;
+	$effect(() => {
+		const n = opened();
+		if (doorSeen !== undefined && n > doorSeen)
+			ring('advent', 'equip', TABLE_X, `Door ${n} is open`);
+		doorSeen = n;
+	});
 	let arcadeUntil = 0;
 	let waveAt = -Infinity;
 	let clock = 0;
@@ -648,7 +709,8 @@
 			moment: momentOf(now),
 			season: seasonOf(now),
 			pizza: pizzaNight(now),
-			christmasEve: now.getMonth() === 11 && now.getDate() === 24,
+			christmasEve: day.christmasEve,
+			sleigh: opened() >= 24,
 		});
 		const seen = !!visitor && sighted(visitor, size.cinema);
 		if (visitor && seen && !noteVisitor(visitor.kind))
@@ -713,7 +775,13 @@
 					clock - slideAt < SLIDE_SEC
 						? (clock - slideAt) / SLIDE_SEC
 						: undefined,
+				dip:
+					clock - dip.at < DIP_SEC
+						? { f: (clock - dip.at) / DIP_SEC, lost: dip.lost }
+						: undefined,
 			},
+			opened: opened(),
+			smashed: smashedToday(),
 			unlit: !lit,
 			glint:
 				glintFrom !== undefined && clock - glintFrom < GLINT_SEC
@@ -894,6 +962,7 @@
 			emotesSeen.set(r.id, seq);
 			if (was === undefined || seq <= was) continue;
 			const by = (tags.find((t) => t.id === r.id)?.x ?? ox + 160) - ox;
+			if (r.emote === 'dip') dipped(r.name, seq);
 			if (r.emote === 'heart') {
 				const to = tags.find((t) => t.id === r.emoteTo);
 				if (to) heart(to.x - 2, to.head - 8);
@@ -1047,7 +1116,10 @@
 				Math.abs(x - ox - cat.x) <= 11 &&
 				y - oy <= cat.y + 1 &&
 				y - oy >= cat.y - 20,
-			spot: spotAt(x - ox, y - oy, hasFront(roomW, roomH, cinema), !!spread()),
+			spot: spotAt(x - ox, y - oy, hasFront(roomW, roomH, cinema), [
+				...(shutDoor() ? (['advent'] as const) : []),
+				...(offer() ? (['table'] as const) : []),
+			]),
 			seat: placeAt(x - ox, y - oy, hasFront(roomW, roomH, cinema)),
 		};
 	}
@@ -1071,7 +1143,7 @@
 	function overOf(e: MouseEvent) {
 		const { who, cat, spot, seat } = at(e);
 		const doing =
-			spot && acts(spot, { ...hintState, breakfast: spread() })
+			spot && acts(spot, { ...hintState, table: offer(), advent: shutDoor() })
 				? spot
 				: undefined;
 		return {
@@ -1090,7 +1162,11 @@
 		if (over.cat) return 'Pet the cat';
 		if (over.spot === 'stone') return stoneSays;
 		return over.spot
-			? hintOf(over.spot, { ...hintState, breakfast: spread() })
+			? hintOf(over.spot, {
+					...hintState,
+					table: offer(),
+					advent: shutDoor(),
+				})
 			: '';
 	}
 
@@ -1149,11 +1225,32 @@
 			if (!gold && fishTaps.length >= GOLD_TAPS) {
 				gold = true;
 				gild(day.key);
-				play('summit');
+				ring('gold', 'summit', 275, 'The goldfish turns gold');
 			}
 		} else if (spot === 'table') {
-			bites = takeBite(day.key);
-			play('poke');
+			const on = offer();
+			if (on === 'fondue') live?.room({ emote: 'dip' });
+			else if (on === 'marmite') {
+				live?.room({ emote: 'smash' });
+				ring('smash', 'poke', TABLE_X, 'You smash the marmite', 0);
+			} else if (on) {
+				bites = takeBite(day.key);
+				ring(
+					'bite',
+					'poke',
+					TABLE_X,
+					on === 'zopf' ? 'A bite of the Zopf' : 'A Gipfeli',
+					0,
+				);
+			}
+		} else if (spot === 'advent' && shutDoor()) {
+			flip({ advent: day.key });
+			ring('advent', 'equip', TABLE_X, `Door ${day.advent} is open`);
+			toasts.push(
+				day.advent === 24
+					? 'Door 24: the sleigh comes by tonight.'
+					: `Door ${day.advent}: ${ADVENT_GIFTS[giftOf(day.advent)]}.`,
+			);
 		} else if (spot === 'plant') bloomUntil = clock + 30;
 		else if (spot === 'arcade') playGame();
 		else if (spot === 'board') void goto(`/crew/${station}/schedule`);
