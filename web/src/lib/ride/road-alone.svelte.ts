@@ -9,6 +9,7 @@ import { createPacer } from '#lib/ride/pacer.svelte.ts';
 import { rememberRoad } from '#lib/ride/last-ride.ts';
 import type { RideableRoute } from '#lib/ride/roads.ts';
 import { createSoloRoadRide } from '#lib/ride/solo-road.svelte.ts';
+import { createEndWindow } from '#lib/ride/end-ride.ts';
 import { sensors } from '#lib/sensors.svelte.ts';
 import { SIGNAL_LOST_MS } from '#lib/workout/ride-state.ts';
 
@@ -38,7 +39,7 @@ export function holdRoadAlone(deps: {
 	let now = $state(Date.now());
 	let ended = $state(false);
 
-	const dispose = $effect.root(() => {
+	const disposeRoot = $effect.root(() => {
 		free = createFreeRide({
 			ftp: () => profile.current.ftp,
 			singleSpeed: () => profile.current.singleSpeed,
@@ -84,6 +85,26 @@ export function holdRoadAlone(deps: {
 	// The card's “your last road” (#3671); a crew's road is not yours.
 	if (!route.borrowed) rememberRoad(route.id);
 
+	// End ride runs at once and Undo takes it back (UX-07): the ride stops
+	// counting with its trainer held, and saves when the window closes.
+	let closing = $state(false);
+	const ending = createEndWindow({
+		stop() {
+			ended = true;
+			closing = true;
+			free.disarm();
+		},
+		resume() {
+			ended = false;
+			closing = false;
+			free.arm();
+		},
+		settle() {
+			closing = false;
+			void solo.end();
+		},
+	});
+
 	return {
 		route,
 		free,
@@ -104,11 +125,19 @@ export function holdRoadAlone(deps: {
 		get ended() {
 			return ended;
 		},
-		async end() {
-			ended = true;
-			await solo.end();
+		/** Ended, and Undo can still take it back: nothing is saved yet. */
+		get closing() {
+			return closing;
 		},
-		dispose,
+		/** End ride: at once, with its undo toast; the save follows the window. */
+		end() {
+			ending.end();
+		},
+		/** Let go once the closing card is done with; an End still open saves first. */
+		dispose() {
+			ending.settle();
+			disposeRoot();
+		},
 	};
 }
 

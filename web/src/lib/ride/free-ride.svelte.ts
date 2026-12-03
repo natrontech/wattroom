@@ -359,6 +359,13 @@ export function createFreeRide(deps: {
 			if (!armed && startedAt === null) seconds = 0;
 			armed = true;
 		},
+		/**
+		 * Stops counting without ending (UX-07): no second is recorded and the
+		 * dot stays put. `arm()` carries the same ride on, `end()` saves it.
+		 */
+		disarm() {
+			armed = false;
+		},
 		setMode(next: FreeMode) {
 			endRamp(true);
 			// SIM only (#3193): Watts is ERG, so it ends climb repeats.

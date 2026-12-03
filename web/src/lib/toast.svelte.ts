@@ -53,7 +53,7 @@ export const toasts = {
 	get items() {
 		return items;
 	},
-	/** Undo toasts linger longer — the rider has to spot them first. */
+	/** Undo toasts linger longer — the rider has to spot them first. Returns its id, for `dismiss`. */
 	push(
 		text: string,
 		opts?: {
@@ -65,7 +65,7 @@ export const toasts = {
 			/** 0 means it waits for the rider — nothing else takes it down. */
 			seconds?: number;
 		},
-	) {
+	): number {
 		const id = ++seq;
 		// An error toast means something the rider asked for did not happen
 		// (#834). Sounding it here rather than at forty call sites is also
@@ -86,12 +86,13 @@ export const toasts = {
 		if (opts?.undo && opts.seconds === undefined) {
 			for (const other of items.filter((t) => t.undo && t.id !== id))
 				dismiss(other.id);
-			return;
+			return id;
 		}
 		// `seconds: 0` is the same promise for a toast the rider is not there
 		// to read (#2157): it waits for them, and Dismiss takes it down.
-		if (opts?.seconds === 0) return;
+		if (opts?.seconds === 0) return id;
 		arm(id, (opts?.seconds ?? 4) * 1000);
+		return id;
 	},
 	dismiss,
 	/** The pointer or focus is on the stack: no toast goes while it is. */
