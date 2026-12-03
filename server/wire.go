@@ -32,6 +32,7 @@ import (
 	"github.com/natrontech/wattroom/server/internal/chat"
 	"github.com/natrontech/wattroom/server/internal/crews"
 	"github.com/natrontech/wattroom/server/internal/customworkouts"
+	"github.com/natrontech/wattroom/server/internal/desktopfeed"
 	"github.com/natrontech/wattroom/server/internal/dms"
 	"github.com/natrontech/wattroom/server/internal/emoji"
 	"github.com/natrontech/wattroom/server/internal/feedback"
@@ -369,6 +370,9 @@ func wire(ctx context.Context, st *store.Store, mux *http.ServeMux, baseURL stri
 	if os.Getenv("WATTROOM_GITHUB_REPO") != "" {
 		stars = pollStars(ctx, log)
 	}
+	// The desktop app's newest release, same-origin: the page used to ask
+	// GitHub from every browser and share its hourly limit per address.
+	desktopfeed.New(os.Getenv("WATTROOM_GITHUB_TOKEN"), log).Register(mux)
 	mux.HandleFunc("GET /api/live", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(struct {

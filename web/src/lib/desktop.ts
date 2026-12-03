@@ -5,7 +5,10 @@
  * itself as `window.wattroom`, and the app falls back to browser behaviour
  * without it. Its releases live in a public repo of their own, so GitHub
  * carries the download bandwidth and its `releases/latest` JSON is the one
- * feed both /download and the home page's update notice read.
+ * feed both /download and the home page's update notice read. The server
+ * fetches it and serves it from this origin (`/api/desktop/release`, at most
+ * one GitHub call per 10 min): asked from every browser, riders behind one
+ * address shared GitHub's 60 calls an hour and past it saw no build.
  *
  * Read once per page load, never polled. Until the releases repo exists the
  * feed is a 404, and a 404 means "no build yet" — the page teaches, it does
@@ -32,7 +35,7 @@ export interface DesktopRelease {
 }
 
 const RELEASES_REPO = 'natrontech/wattroom-releases';
-const FEED = `https://api.github.com/repos/${RELEASES_REPO}/releases/latest`;
+const FEED = '/api/desktop/release';
 const TAG_PREFIX = 'desktop-v';
 
 /**
@@ -352,7 +355,7 @@ let latest: Promise<DesktopRelease | null> | undefined;
  * safe direction for a page that hands out installers.
  */
 export function latestRelease(): Promise<DesktopRelease | null> {
-	latest ??= fetch(FEED, { headers: { Accept: 'application/vnd.github+json' } })
+	latest ??= fetch(FEED)
 		.then((res) => (res.ok ? res.json() : null))
 		.then((json) => (json ? parseRelease(json) : null))
 		.catch(() => null);
