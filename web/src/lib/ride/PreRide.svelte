@@ -193,9 +193,11 @@
 					<p class="text-muted text-sm">
 						Pair your trainer above to start the ride.
 					</p>
-				{:else if roadless}
+				{:else if roadless && !pending}
+					<!-- Only when no road would load: the card opens a free ride on
+					     the intro road by itself (UX-01). -->
 					<p class="text-muted text-sm">
-						A free ride alone rides one of your roads — pick one with Change.
+						A free ride alone rides a road. Pick one with Change.
 					</p>
 				{/if}
 				{#if guessed && held.paired && !roadless}

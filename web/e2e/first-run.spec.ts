@@ -53,6 +53,30 @@ test('the first-run card rides the intro road on the simulated trainer', async (
 });
 
 /**
+ * UX-01: a free ride alone opened on "No road" with Start held until the
+ * rider found Change and a road. It opens on the intro road now: Free
+ * ride, the trainer, Start.
+ */
+test('a free ride alone starts on the intro road with no road picked', async ({
+	page,
+}) => {
+	test.skip(
+		!!process.env.PLAYWRIGHT_BASE_URL,
+		'the ?as= dev provider only exists on a dev server',
+	);
+	await page.addInitScript(MUTE);
+	await signInAs(page, 'Free Ride Alone Rider', '/ride?alone');
+	await page.getByRole('button', { name: /^Free ride/ }).click();
+	await page
+		.getByRole('button', { name: 'Ride simulated' })
+		.click({ timeout: 15_000 });
+	await page.getByRole('button', { name: 'Start the ride' }).click();
+	await expect(page.getByTestId('rail-grade')).toBeVisible({
+		timeout: 15_000,
+	});
+});
+
+/**
  * The step above it (#1484): an account is created holding 200 W and 75 kg
  * that nobody chose, and every FTP-relative target scales from them. The ask
  * is answered in place and the answer retires the step — and until it is
