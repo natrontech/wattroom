@@ -207,7 +207,7 @@
 	<h1 class="page-title text-balance">
 		{asRoute ? 'Import a route' : 'Import a workout or a route'}
 	</h1>
-	<p class="text-muted mt-1 text-xs">
+	<p class="page-sub">
 		{#if asRoute}
 			A <code>.gpx</code>, <code>.tcx</code> or <code>.fit</code> route becomes a
 			road you can ride.

@@ -178,7 +178,7 @@
 
 <main class="page">
 	<h1 class="page-title">Workouts</h1>
-	<p class="text-muted text-xs">
+	<p class="page-sub">
 		{library.length} curated workouts · every target scales to your FTP
 	</p>
 

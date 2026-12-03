@@ -147,10 +147,10 @@
 				class="rounded-xl"
 			/>
 			<div class="min-w-0 flex-1">
-				<h1 class="page-title-sm truncate">
+				<h1 class="page-title truncate">
 					{crew.name}
 				</h1>
-				<p class="text-muted text-sm">
+				<p class="page-sub">
 					{members === 1 ? '1 person' : `${members} people`}
 					{#if owner}
 						· yours
@@ -199,10 +199,12 @@
 					{#if administers}
 						<!-- Name, picture, icon, channels and reactions live on
 					     Settings (#1237, #2454); this page is the roster and the
-					     invite. -->
+					     invite. A phone's: on a desk the sidebar's Crew settings
+					     row is the way in, and a phone's column leaves it out
+					     (crewPlaces). -->
 						<a
 							href="/crew/{crew.id}/settings"
-							class="btn btn-secondary btn-xs shrink-0"
+							class="btn btn-secondary btn-xs shrink-0 md:hidden"
 						>
 							<Settings size={13} /> Settings
 						</a>

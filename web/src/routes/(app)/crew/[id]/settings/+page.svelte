@@ -232,7 +232,7 @@
 		<!-- Capability gating (ux.md): a member gets the one line and the way
 		     back, never a page of controls that refuse. -->
 		<h1 class="page-title">{crew.name}</h1>
-		<p class="text-muted mt-2 text-sm">
+		<p class="page-sub">
 			The crew's settings are its owner's and admins'. <a
 				href="/crew/{crew.id}"
 				class="underline"

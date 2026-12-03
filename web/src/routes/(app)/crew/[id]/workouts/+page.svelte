@@ -120,20 +120,22 @@
 		     same button CrewNow and Home use, so a crew with a history can
 		     plan something it has not ridden yet. The empty state carries it
 		     below instead. -->
-		<div class="mb-1 flex items-center gap-3">
-			<h1 class="page-title">Workouts</h1>
+		<header class="page-header mb-6">
+			<div class="min-w-0">
+				<h1 class="page-title">Workouts</h1>
+				<p class="page-sub">
+					What {data.crew.name} has planned and ridden together in the last 90 days.
+				</p>
+			</div>
 			{#if data.plans.length > 0 || ridden.length > 0}
 				<a
 					href="/crew/{data.crew.id}/schedule?plan"
-					class="btn btn-secondary btn-xs ml-auto"
+					class="btn btn-secondary btn-xs"
 				>
 					<CalendarClock size={13} /> Plan a session
 				</a>
 			{/if}
-		</div>
-		<p class="text-muted mb-6 text-xs">
-			What {data.crew.name} has planned and ridden together in the last 90 days.
-		</p>
+		</header>
 
 		{#if ridden.length > 0}
 			<!-- The crew's sums and your own turnout (ADR-0036), over what the

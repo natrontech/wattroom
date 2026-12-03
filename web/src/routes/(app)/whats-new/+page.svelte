@@ -26,18 +26,14 @@
 
 <main class="page">
 	<BackLink {back} class="mb-3" />
-	<div class="flex flex-wrap items-center gap-3">
-		<div>
-			<h1 class="page-title">What's new</h1>
-			<p class="text-muted text-xs">
-				{#if changelog.version}
-					You are running {changelog.version}.
-				{:else}
-					A development build — the list below is the last released version.
-				{/if}
-			</p>
-		</div>
-	</div>
+	<h1 class="page-title">What's new</h1>
+	<p class="page-sub">
+		{#if changelog.version}
+			You are running {changelog.version}.
+		{:else}
+			A development build — the list below is the last released version.
+		{/if}
+	</p>
 
 	{#if changelog.failed}
 		<div class="mt-8">

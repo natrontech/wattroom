@@ -284,14 +284,10 @@
 <svelte:head><title>Rides · WattRoom</title></svelte:head>
 
 <main class="page">
-	<div class="flex flex-wrap items-center gap-3">
-		<div>
-			<h1 class="page-title">Rides</h1>
-			<p class="text-muted text-xs">
-				Private by default — share one with your friends from its row.
-			</p>
-		</div>
-	</div>
+	<h1 class="page-title">Rides</h1>
+	<p class="page-sub">
+		Private by default — share one with your friends from its row.
+	</p>
 
 	{#if recoverError}
 		<div class="mt-6"><Banner tone="error">{recoverError}</Banner></div>

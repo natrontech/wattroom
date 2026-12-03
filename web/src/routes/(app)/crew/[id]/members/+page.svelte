@@ -120,7 +120,7 @@
 	{:else}
 		<header>
 			<p class="eyebrow"><a href="/crew/{crew.id}">{crew.name}</a></p>
-			<h1 class="page-title-sm">
+			<h1 class="page-title">
 				Members — {crew.members ?? members.members.length}
 			</h1>
 		</header>

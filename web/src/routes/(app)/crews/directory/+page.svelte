@@ -61,12 +61,10 @@
 
 <main class="page">
 	<BackLink back={{ href: '/home', label: 'Home' }} class="mb-3" />
-	<header class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-		<h1 class="page-title">Find a crew</h1>
-		<p class="text-muted text-xs">
-			Crews that chose to be findable. Every other crew takes its invite.
-		</p>
-	</header>
+	<h1 class="page-title">Find a crew</h1>
+	<p class="page-sub">
+		Crews that chose to be findable. Every other crew takes its invite.
+	</p>
 
 	{#if error}
 		<!-- Never a blank page on failure, and the retry is the affordance
