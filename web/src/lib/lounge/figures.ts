@@ -117,13 +117,9 @@ function outfitOf(id: string, text: string | undefined): Outfit {
 	return made;
 }
 
-/** In the call: the voice roster, or everyone while it has not arrived. */
-const present = (riders: LiveRider[]) =>
-	riders.some((r) => r.inVoice) ? riders.filter((r) => r.inVoice) : riders;
-
 /** Everyone riding, you first: each gets a trainer. */
 export function ridersOf(riders: LiveRider[], t: number): Rider[] {
-	return present(riders)
+	return riders
 		.filter((r) => r.riding && !r.away)
 		.sort((a, b) => Number(!!b.you) - Number(!!a.you))
 		.map((r) => ({
@@ -140,7 +136,8 @@ export function seatedOf(
 	onBikes: Set<string>,
 	cooling: ReadonlySet<string> = NOBODY,
 ): Figure[] {
-	return present(riders)
+	// Everyone in the channel, in voice or not: the sidebar lists them too.
+	return riders
 		.filter((r) => !onBikes.has(r.id))
 		.map((r) => ({ ...dress(r), cooling: cooling.has(r.id) }));
 }

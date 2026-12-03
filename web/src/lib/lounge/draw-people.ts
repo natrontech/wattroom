@@ -323,8 +323,12 @@ function sitter(
 		// Eyes, a blink now and then, and a mouth that moves while they talk.
 		const ey = ht + 5;
 		const shut = blinking(s, n) || f.doing === 'nap';
-		rect(g, hx + 2, shut ? ey + 1 : ey, 1, shut ? 1 : 2, C.ink);
-		rect(g, hx + 7, shut ? ey + 1 : ey, 1, shut ? 1 : 2, C.ink);
+		// A visitor at the window: whoever is idle looks up at it.
+		const look = s.looking && !f.emote && !f.speaking && !shut;
+		const lx = look ? Math.sign(160 - x) : 0;
+		const ly = look ? -1 : 0;
+		rect(g, hx + 2 + lx, (shut ? ey + 1 : ey) + ly, 1, shut ? 1 : 2, C.ink);
+		rect(g, hx + 7 + lx, (shut ? ey + 1 : ey) + ly, 1, shut ? 1 : 2, C.ink);
 		const open = f.speaking && !s.still && Math.floor(s.t * 6 + n) % 2 === 0;
 		rect(g, hx + 4, ht + 7, 2, open ? 2 : 1, open ? C.ink : f.skinShade);
 		beard(g, f, hx, ht, open);

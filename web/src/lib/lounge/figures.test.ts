@@ -178,6 +178,16 @@ describe('who sits where in the lounge', () => {
 		expect(sitting(crew)).toEqual(['b']);
 	});
 
+	it('keeps everyone in the channel in the room, in voice or not', () => {
+		const crew = crewOf(
+			[rider('a'), rider('b', { inVoice: false })],
+			0,
+			SCENE_W,
+			SCENE_H,
+		);
+		expect(sitting(crew).sort()).toEqual(['a', 'b']);
+	});
+
 	it('moves nobody already sitting when someone comes or goes', () => {
 		const kept = new Map<string, number>();
 		const at = (ids: string[]) => {

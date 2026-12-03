@@ -57,7 +57,7 @@ func (s *Service) handleAddCrewSighting(w http.ResponseWriter, r *http.Request) 
 		httpx.WriteError(w, http.StatusBadRequest, "invalid_request", "That request could not be read.")
 		return
 	}
-	if !slices.Contains(protocol.LoungeVisitors, req.Kind) {
+	if !slices.Contains(protocol.LoungeVisitors, req.Kind) && !slices.Contains(protocol.LoungeMoments, req.Kind) {
 		httpx.WriteError(w, http.StatusBadRequest, "validation_error", "That visitor is not in the album.")
 		return
 	}

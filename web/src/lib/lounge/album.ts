@@ -25,6 +25,18 @@ export const VISITOR_NOTES: Record<Visitor, { name: string; hint: string }> = {
 	marmot: { name: 'Marmot', hint: 'Spring wakes the sleepers.' },
 };
 
+/** What a crew did together that the album keeps (protocol LoungeMoments). */
+export const MOMENTS = ['proscht'] as const;
+export type AlbumMoment = (typeof MOMENTS)[number];
+
+export const MOMENT_NOTES: Record<AlbumMoment, { name: string; hint: string }> =
+	{
+		proscht: {
+			name: 'Proscht!',
+			hint: 'Three mugs raised within five seconds.',
+		},
+	};
+
 /** Who comes by on the floor: everyone else passes the window. */
 const ON_THE_FLOOR: readonly Visitor[] = ['hedgehog', 'mouse'];
 /** The shooting star crosses the window in the first fifth of its stay (draw-visitors.ts). */
@@ -47,5 +59,5 @@ export async function fetchAlbum(crew: string): Promise<Sighting[]> {
 	return res.ok ? res.data.sightings : [];
 }
 
-export const saveSighting = (crew: string, kind: Visitor) =>
+export const saveSighting = (crew: string, kind: Visitor | AlbumMoment) =>
 	api(`/api/crews/${crew}/sightings`, { method: 'POST', json: { kind } });
