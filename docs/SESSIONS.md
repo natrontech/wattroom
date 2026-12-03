@@ -52,7 +52,7 @@ Open rides already work the way this plan wants. Each one is a hub object of its
 
 - The call's roster carries, per rider, `riding` (a free ride or a session) and the session's id when they are on one. The tick sends it; no numbers ride along.
 - A tile and a lounge sprite get a bike badge. On a session, the badge names it ("Tempo · 3"). A tap on it opens Join.
-- Starting a session while in a call posts one line to that call: "Ana started Tempo · Join". It stays until the session's count-in ends, then goes. It is a tick field, never persisted.
+- A session whose coach is in a call shows one line in that call's Lounge: "Ana rides Tempo · Join". It stays while the session runs, for everyone in the call not riding it, and plays the join cue the first time a tab sees it. It is read off the crew's live sessions and the call's roster, never persisted.
 - The sidebar's voice rows show the same bike glyph beside a rider on a session.
 
 ## Voice and sessions side by side
@@ -77,7 +77,9 @@ Navigation never ends a session or a call. Opening another voice channel moves t
 ## The now bar and the ride's controls
 
 - The bar shows when there is a call, a session or a ride.
-- Voice, Away and Leave are the call's. On a desk they sit under your name in the sidebar's foot. Riding or on a phone the sidebar is out of reach, so they sit in the bar.
+- Voice, Away and Leave are the call's, and so is the name at the bar's start: in a session beside a call it names the call. On a desk they sit under your name in the sidebar's foot. Riding or on a phone the sidebar is out of reach, so they sit in the bar.
+- One Leave leaves the call. Its arrow holds the rest: **Leave voice, stay in the channel**, and leaving the session beside the call. With no call, Leave leaves the session.
+- A phone keeps the mic, Ride, Away and Leave on the bar. The camera, Sound, the music, cheers, the named away states and Leave's arrow sit under the bar's More.
 - **Ride** opens the **ride sheet** (#4616), the one way into a ride from a call, joining included. It asks two things, big targets, no typing:
   - **With whom:** Alone, or **Join the session** when one runs in the channel, else **Start a session**.
   - **What:** joining, the session's workout, your own workout in ERG (beside the session, #2329) or a free ride, the last two saying once that you stay in the session's voice and board but not in its bunch; starting, One road, one bunch, a workout everyone rides, or Each on their own. Alone asks no what: the ride card after it holds workout or free ride and the road under either, so nothing is asked twice.

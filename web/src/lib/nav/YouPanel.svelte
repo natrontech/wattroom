@@ -109,7 +109,7 @@
 		<div class="shrink-0 px-3 pb-1"><VoiceControls docked /></div>
 	{/if}
 	<div
-		class="border-ink/10 flex h-16 shrink-0 items-center gap-1 border-t px-3"
+		class="border-ink/10 @container flex h-16 shrink-0 items-center gap-1 border-t px-3"
 	>
 		<AwayLeave docked />
 	</div>

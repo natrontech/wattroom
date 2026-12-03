@@ -1,8 +1,9 @@
 <script lang="ts">
-	// Your voice in the call: Join voice, or mic, camera, screen, sound and the
-	// hang-up. `docked` is the sidebar's foot on a desk, a row of its own under
-	// your name. Riding or on a phone the sidebar is out of reach, so the now
-	// bar carries these instead.
+	// Your voice in the call: Join voice, or mic, camera, screen and sound.
+	// Hanging up is Leave's second choice (AwayLeave). `docked` is the
+	// sidebar's foot on a desk, a row of its own under your name. Riding or on
+	// a phone the sidebar is out of reach, so the now bar carries these
+	// instead; a phone keeps the mic and puts the rest in the bar's More.
 	import QuickAudio from '#lib/channel/QuickAudio.svelte';
 	import { account, voiceUp } from '#lib/account.svelte.ts';
 	import { contextMenu, MENU_HINT } from '#lib/context-menu.svelte.ts';
@@ -13,7 +14,6 @@
 	import Headphones from '@lucide/svelte/icons/headphones';
 	import Mic from '@lucide/svelte/icons/mic';
 	import MicOff from '@lucide/svelte/icons/mic-off';
-	import PhoneOff from '@lucide/svelte/icons/phone-off';
 	import ScreenShare from '@lucide/svelte/icons/screen-share';
 	import ScreenShareOff from '@lucide/svelte/icons/screen-share-off';
 	import SwitchCamera from '@lucide/svelte/icons/switch-camera';
@@ -48,6 +48,8 @@
 	const ICON = $derived(
 		`grid h-11 place-items-center rounded hover:bg-ink/5 ${docked ? 'min-w-0 flex-1' : 'w-11 shrink-0'}`,
 	);
+	// What a phone holds in the bar's More rather than on the bar.
+	const REST = $derived(docked ? '' : 'max-sm:hidden');
 </script>
 
 <div class="flex items-center {docked ? 'flex-wrap gap-1' : ''}">
@@ -79,7 +81,7 @@
 				{voiceStatus === 'connecting' ? 'joining voice…' : 'reconnecting…'}
 			</span>
 		{/if}
-		<QuickAudio compact />
+		<span class="contents {REST}"><QuickAudio compact /></span>
 	{:else}
 		<button
 			onclick={() => av?.toggleMic()}
@@ -97,7 +99,7 @@
 			aria-pressed={micOn}
 			aria-busy={micStarting}
 			{@attach contextMenu(() => {
-				const voice = channelConnection.current?.av;
+				const voice = channelConnection.call?.av;
 				return voice ? micMenu(voice, () => voice.toggleMic()) : [];
 			})}
 		>
@@ -107,7 +109,9 @@
 		</button>
 		<button
 			onclick={() => av?.toggleCam()}
-			class="{ICON} {camOn ? 'text-ok' : 'text-muted-dim hover:text-muted'}"
+			class="{ICON} {REST} {camOn
+				? 'text-ok'
+				: 'text-muted-dim hover:text-muted'}"
 			title={camOn ? 'turn camera off' : 'turn camera on'}
 			aria-label="camera"
 			aria-pressed={camOn}
@@ -117,7 +121,7 @@
 		{#if camOn && device.coarse}
 			<button
 				onclick={() => av?.flipCam()}
-				class="{ICON} text-muted-dim hover:text-muted"
+				class="{ICON} {REST} text-muted-dim hover:text-muted"
 				title="front or back camera"
 				aria-label="flip camera"
 			>
@@ -139,15 +143,6 @@
 					size={18}
 				/>{/if}
 		</button>
-		<QuickAudio compact />
-		<!-- A hang-up: you stay in the channel, and riding (#2560). -->
-		<button
-			onclick={() => av?.leave()}
-			class="{ICON} text-muted-dim hover:text-danger"
-			title="leave voice — stay in the channel"
-			aria-label="leave voice"
-		>
-			<PhoneOff size={18} />
-		</button>
+		<span class="contents {REST}"><QuickAudio compact /></span>
 	{/if}
 </div>

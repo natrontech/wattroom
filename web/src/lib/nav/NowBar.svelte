@@ -16,7 +16,12 @@
 	import AwayLeave from '#lib/nav/AwayLeave.svelte';
 	import VoiceControls from '#lib/nav/VoiceControls.svelte';
 	import { account, voiceUp } from '#lib/account.svelte.ts';
-	import { menu, openMenu, type MenuItem } from '#lib/context-menu.svelte.ts';
+	import {
+		menu,
+		openMenu,
+		type MenuEntry,
+		type MenuItem,
+	} from '#lib/context-menu.svelte.ts';
 	import { fitControls, KEPT } from '#lib/ride/bar-fit.ts';
 	import { CONTROLS, type RideControl } from '#lib/ride/ride-controls.ts';
 	import { channelConnection } from '#lib/channel/connection.svelte.ts';
@@ -26,18 +31,31 @@
 	import { askRide } from '#lib/nav/ask-ride.ts';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import Menu from '@lucide/svelte/icons/menu';
+	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 	import Music from '@lucide/svelte/icons/music';
+	import Radio from '@lucide/svelte/icons/radio';
+	import Sliders from '@lucide/svelte/icons/sliders';
 	import SmilePlus from '@lucide/svelte/icons/smile-plus';
+	import SwitchCamera from '@lucide/svelte/icons/switch-camera';
+	import Video from '@lucide/svelte/icons/video';
+	import VideoOff from '@lucide/svelte/icons/video-off';
+	import { openSoundPanel } from '#lib/channel/sound-panel.svelte.ts';
+	import {
+		awayItems,
+		awayShown,
+		leaveItems,
+	} from '#lib/nav/call-menu.svelte.ts';
 	import Volume2 from '@lucide/svelte/icons/volume-2';
 	import VolumeX from '@lucide/svelte/icons/volume-x';
 
 	let { pathname, riding }: { pathname: string; riding: boolean } = $props();
 
 	// The call you are in, and the place your ride is: the crew session you
-	// ride, else the call (docs/SESSIONS.md). Voice, the deck and away are the
-	// call's; the name, React and Leave are the place's.
+	// ride, else the call (docs/SESSIONS.md). Voice, the deck, away and Leave
+	// are the call's, and so is the name here: a session beside the call has
+	// its own page and its own Leave. With no call the session is named.
 	const conn = $derived(channelConnection.call);
-	const place = $derived(channelConnection.current);
+	const place = $derived(conn ?? channelConnection.session);
 	const av = $derived(conn?.av);
 	// The server has to offer voice at all (#219), and the call server has to
 	// be up (#2850): down, Join voice is drawn disabled with the reason.
@@ -72,6 +90,61 @@
 	function toggle(which: 'music' | 'react') {
 		nowPanel.open = nowPanel.open === which ? null : which;
 		if (!onPlace && conn && nowPanel.open) void goto(conn.address.home);
+	}
+
+	// A phone keeps the mic, Ride, Away and Leave on the bar; the rest of the
+	// call is one press away under its More: the camera, the sound, the
+	// music and cheers (not mid-ride, #4347), the named states and Leave's
+	// second choices.
+	function callMore(): MenuEntry[] {
+		const voice: MenuEntry[] = [];
+		if (showAv && av) {
+			if (inVoice) {
+				voice.push({
+					label: camOn ? 'Turn camera off' : 'Turn camera on',
+					icon: camOn ? VideoOff : Video,
+					onSelect: () => void av.toggleCam(),
+				});
+				if (camOn && device.coarse)
+					voice.push({
+						label: 'Front or back camera',
+						icon: SwitchCamera,
+						onSelect: () => void av.flipCam(),
+					});
+			}
+			voice.push({
+				label: 'Sound…',
+				icon: Sliders,
+				onSelect: openSoundPanel,
+			});
+		}
+		const lounge: MenuEntry[] = rideBar.on
+			? []
+			: [
+					{
+						label: track ? `Music · ${track}` : 'Music',
+						icon: Music,
+						onSelect: () => toggle('music'),
+					},
+					...(onPlace
+						? [
+								{
+									label: 'Cheers and the soundboard',
+									icon: SmilePlus,
+									onSelect: () => toggle('react'),
+								},
+							]
+						: []),
+				];
+		const groups = [
+			voice,
+			lounge,
+			awayShown() ? [] : awayItems(),
+			leaveItems(),
+		].filter((group) => group.length > 0);
+		return groups.flatMap((group, at) =>
+			at === 0 ? group : ['separator' as const, ...group],
+		);
 	}
 
 	// Floating chrome (the jukebox dock) keeps clear of the bar.
@@ -309,24 +382,27 @@
 						? 'max-w-48 shrink-0 max-lg:h-11 max-lg:w-11 max-lg:justify-center max-lg:px-0 max-sm:hidden'
 						: 'shrink-[8]'} {onPlace ? 'max-sm:hidden' : ''}"
 					title="Back to {place.address.name}"
-					aria-label="Back to the voice channel {place.address.name}"
+					aria-label="Back to the {conn ? 'voice channel' : 'session'} {place
+						.address.name}"
 					onclick={(event) => {
 						// Your ride stays on screen: the room opens under its numbers.
-						if (!rideRoom.offered) return;
+						if (!conn || !rideRoom.offered) return;
 						event.preventDefault();
 						rideRoom.on = true;
 					}}
 				>
-					<Volume2
-						size={16}
-						class="shrink-0 {inVoice ? 'text-ok' : 'text-muted'}"
-					/>
+					{#if conn}<Volume2
+							size={16}
+							class="shrink-0 {inVoice ? 'text-ok' : 'text-muted'}"
+						/>{:else}<Radio size={16} class="text-muted shrink-0" />{/if}
 					<span class="min-w-0 {rideBar.on ? 'max-lg:sr-only' : ''}">
 						<span class="block truncate text-sm font-medium">
 							{place.address.name}
 						</span>
 						<span class="text-muted block truncate text-[11px] max-sm:hidden">
-							{#if voiceStatus === 'live'}
+							{#if !conn}
+								session
+							{:else if voiceStatus === 'live'}
 								<span class="text-ok">in voice</span>{camOn
 									? ' · camera on'
 									: ''}
@@ -410,8 +486,8 @@
 							onclick={() => toggle('music')}
 							aria-expanded={nowPanel.open === 'music'}
 							aria-haspopup="dialog"
-							class="hover:bg-ink/5 flex h-11 max-w-56 min-w-11 shrink items-center justify-center gap-2 rounded px-2 text-sm {rideBar.on
-								? 'max-sm:hidden [@media(max-height:30rem)]:hidden'
+							class="hover:bg-ink/5 flex h-11 max-w-56 min-w-11 shrink items-center justify-center gap-2 rounded px-2 text-sm max-sm:hidden {rideBar.on
+								? '[@media(max-height:30rem)]:hidden'
 								: ''} {nowPanel.open === 'music'
 								? 'text-ink bg-ink/5'
 								: 'text-muted'}"
@@ -429,15 +505,26 @@
 							onclick={() => toggle('react')}
 							aria-expanded={nowPanel.open === 'react'}
 							aria-haspopup="dialog"
-							class="{ICON} {rideBar.on
-								? 'max-sm:hidden'
-								: ''} {nowPanel.open === 'react'
+							class="{ICON} max-sm:hidden {nowPanel.open === 'react'
 								? 'text-ink bg-ink/5'
 								: 'text-muted hover:text-ink'}"
 							title="Cheers and the soundboard"
 							aria-label="cheers and the soundboard"
 						>
 							<SmilePlus size={18} />
+						</button>
+					{/if}
+					{#if conn && !docked}
+						<button
+							onclick={(event) => {
+								const box = event.currentTarget.getBoundingClientRect();
+								openMenu(callMore(), box.right, box.top, event.currentTarget);
+							}}
+							aria-label="More of the call"
+							aria-haspopup="menu"
+							class="{ICON} text-muted hover:text-ink sm:hidden"
+						>
+							<EllipsisVertical size={18} />
 						</button>
 					{/if}
 					{#if !docked}<AwayLeave />{/if}
