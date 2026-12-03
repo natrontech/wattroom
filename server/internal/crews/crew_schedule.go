@@ -382,10 +382,10 @@ func (s *Service) handleCrewRsvp(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// handleCrewStarted starts a plan (#2440): it opens a session of the crew's
-// own (docs/SESSIONS.md), in no voice channel, with the caller as its coach,
-// then marks the plan started, once. A body naming a channel, from a client
-// older than that, is read and let go.
+// handleCrewStarted starts a plan (#2440): it marks the plan started, once,
+// and opens a session of the crew's own (docs/SESSIONS.md), in no voice
+// channel, with the caller as its coach. A body naming a channel, from a
+// client older than that, is read and let go.
 func (s *Service) handleCrewStarted(w http.ResponseWriter, r *http.Request) {
 	crew, user, role, ok := s.crewByID(w, r)
 	if !ok {
@@ -406,15 +406,19 @@ func (s *Service) handleCrewStarted(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusConflict, "conflict", "That planned session was already started.")
 		return
 	}
-	var sessionID string
+	// What the session opens with, read before the plan is marked, so the
+	// mark holds the plan's row for the open alone.
+	var (
+		workoutJSON string
+		route       *protocol.ControlRoute
+		awaited     []protocol.RsvpRider
+	)
 	if s.presence != nil {
-		workoutJSON, ok := s.sessionCut(w, r, plan.WorkoutJson)
-		if !ok {
+		if workoutJSON, ok = s.sessionCut(w, r, plan.WorkoutJson); !ok {
 			return
 		}
 		// On its road from its first metre (#3103), the planner's route
 		// whoever starts it.
-		var route *protocol.ControlRoute
 		if s.roads != nil {
 			var err error
 			if route, err = s.roads.CrewRoute(r.Context(), string(plan.WorkoutJson)); err != nil {
@@ -424,7 +428,6 @@ func (s *Service) handleCrewStarted(w http.ResponseWriter, r *http.Request) {
 		}
 		// Who said they are in, for its start line (#3228): only a plan on
 		// a road stands on one.
-		var awaited []protocol.RsvpRider
 		if route != nil {
 			answers, err := s.store.Queries.ListCrewRsvps(r.Context(), crew.ID)
 			if err != nil {
@@ -437,6 +440,31 @@ func (s *Service) handleCrewStarted(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
+	}
+	// The plan is marked in the transaction its session opens in. The mark
+	// holds the plan's row until the commit, so a second Start at the same
+	// moment waits, finds the plan started and opens nothing. Each Start
+	// used to open a session before either marked the plan, and the loser's
+	// ran on in the crew's live list with no plan behind it. A refused open
+	// rolls the mark back.
+	tx, err := s.store.Pool.Begin(r.Context())
+	if err != nil {
+		httpx.Fail(w, s.log, "start plan begin failed", err, "That could not be saved. Try again.", "crew", store.UUIDString(crew.ID))
+		return
+	}
+	defer func() { _ = tx.Rollback(r.Context()) }()
+	// No channel to stamp: the plan keeps whatever it named.
+	n, err := s.store.Queries.WithTx(tx).StartCrewPlan(r.Context(), db.StartCrewPlanParams{ID: plan.ID, CrewID: crew.ID})
+	if err != nil {
+		httpx.Fail(w, s.log, "start plan failed", err, "That could not be saved. Try again.", "crew", store.UUIDString(crew.ID))
+		return
+	}
+	if n == 0 {
+		httpx.WriteError(w, http.StatusConflict, "conflict", "That planned session was already started.")
+		return
+	}
+	var sessionID string
+	if s.presence != nil {
 		// The starter's numbers with them: the hub turns a plan's steps in
 		// watts into fractions of the picker's FTP, so each rider rides it at
 		// their own (#4628). Without an FTP the watts stayed the planner's
@@ -456,14 +484,8 @@ func (s *Service) handleCrewStarted(w http.ResponseWriter, r *http.Request) {
 		// session's own address like every other.
 		sessionID = id
 	}
-	// No channel to stamp: the plan keeps whatever it named.
-	n, err := s.store.Queries.StartCrewPlan(r.Context(), db.StartCrewPlanParams{ID: plan.ID, CrewID: crew.ID})
-	if err != nil {
-		httpx.Fail(w, s.log, "start plan failed", err, "That could not be saved. Try again.", "crew", store.UUIDString(crew.ID))
-		return
-	}
-	if n == 0 {
-		httpx.WriteError(w, http.StatusConflict, "conflict", "That planned session was already started.")
+	if err := tx.Commit(r.Context()); err != nil {
+		httpx.Fail(w, s.log, "start plan commit failed", err, "That could not be saved. Try again.", "crew", store.UUIDString(crew.ID))
 		return
 	}
 	// The plan leaves every schedule on screen; the session's own start is
