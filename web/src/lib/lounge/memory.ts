@@ -49,13 +49,28 @@ export interface ArcadeBoard {
 	best: number;
 }
 
-/** Three letters for the cabinet's screen, from the letters it has. */
-export const initialsOf = (name: string): string =>
+/** A name's letters the cabinet can draw. */
+const lettersOf = (name: string): string =>
 	name
 		.normalize('NFD')
 		.toUpperCase()
-		.replace(/[^A-Z]/g, '')
-		.slice(0, 3);
+		.replace(/[^A-Z]/g, '');
+
+/** Three letters for the cabinet's screen, from the letters it has. */
+export const initialsOf = (name: string): string => lettersOf(name).slice(0, 3);
+
+/**
+ * Two players' initials, told apart: where the three letters match, each
+ * gets the first letter after them that differs.
+ */
+export function pairInitials(left: string, right: string): [string, string] {
+	const [l, r] = [lettersOf(left), lettersOf(right)];
+	if (l.slice(0, 3) !== r.slice(0, 3) || l === r)
+		return [l.slice(0, 3), r.slice(0, 3)];
+	let i = 3;
+	while (l[i] === r[i]) i++;
+	return [l.slice(0, 3) + (l[i] ?? ''), r.slice(0, 3) + (r[i] ?? '')];
+}
 
 /** Each game's record holder, in the cabinet's order. */
 export function recordsOf(view: ArcadeView, order: readonly string[]) {

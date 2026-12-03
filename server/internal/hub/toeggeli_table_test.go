@@ -25,6 +25,7 @@ func TestTableGoalsAndWalls(t *testing.T) {
 			// The rods out of the way: both at the top.
 			tb.state.LeftY, tb.state.RightY = 0, 0
 			tb.state.BallX, tb.state.BallY, tb.vx, tb.vy = tc.x, tc.y, tc.vx, tc.vy
+			tb.touched = true
 			goal, _ := tb.step(frame)
 			if tc.wall {
 				if goal || tb.state.LeftGoals+tb.state.RightGoals != 0 {
@@ -67,6 +68,7 @@ func TestTableEndsAtFiveOrTheClock(t *testing.T) {
 	tb.state.LeftGoals = 4
 	tb.state.LeftY, tb.state.RightY = 0, 0
 	tb.state.BallX, tb.state.BallY, tb.vx, tb.vy = 0.99, 0.5, 1, 0
+	tb.touched = true
 	if _, over := tb.step(frame); !over || tb.state.Winner != "l" || tb.state.Phase != protocol.ToeggeliOver {
 		t.Fatalf("five goals did not win it: %+v", tb.state)
 	}
@@ -81,6 +83,32 @@ func TestTableEndsAtFiveOrTheClock(t *testing.T) {
 	draw.state.LeftMs = 10
 	if _, over := draw.step(frame); !over || draw.state.Winner != "" {
 		t.Fatalf("a level match at the whistle is a draw: %+v", draw.state)
+	}
+}
+
+// A table nobody touches ends with no winner, whatever the ball does on its
+// own: two riders walking off cannot farm a cup win.
+func TestAnUntouchedTableEndsWithNoWinner(t *testing.T) {
+	tb := newTable("l", "L", "r", "R")
+	played := 0.0
+	for over := false; !over; played += frame {
+		_, over = tb.step(frame)
+		if played > 60 {
+			t.Fatal("an untouched table never ended")
+		}
+	}
+	if tb.state.Ended != protocol.ToeggeliEndedIdle || tb.state.Winner != "" ||
+		tb.state.LeftGoals+tb.state.RightGoals != 0 {
+		t.Fatalf("an untouched table ended %+v", tb.state)
+	}
+
+	// A rod moving keeps a match going past the idle limit.
+	moved := newTable("l", "L", "r", "R")
+	for i := 0; float64(i)*frame < toeggeliIdleMs/1000+5; i++ {
+		moved.move("l", float64(i%2)*0.1, false)
+		if _, over := moved.step(frame); over && moved.state.Ended == protocol.ToeggeliEndedIdle {
+			t.Fatalf("a match with a moving rod ended idle at %.1f s", float64(i)*frame)
+		}
 	}
 }
 

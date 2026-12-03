@@ -34,6 +34,9 @@ The whole room shows, letterboxed by more wall and floor, never cut.
 | An emote shows for      | **6 s**                                                                                |
 | A towel after a ride    | **10 min**                                                                             |
 | Bulbs a rider lights    | every 3rd, every 2nd at two riders, all at three                                       |
+| A place you took        | kept through a reload, until **15 s** after your last tab closes                       |
+| Sitting down            | the sofa seat your id picks or the next free one, then the floor nearest the table     |
+| Someone comes or goes   | nobody already sitting moves                                                           |
 
 ## Your numbers
 
@@ -130,7 +133,9 @@ Table football between two riders in the voice channel; everyone in it can watch
 | The ball     | a touch sends it on at **0.55** tables a second, a kick at **1.25**, never faster than **1.6** |
 | After a goal | **1.5 s** before the kick-off, toward who conceded                                             |
 | The result   | shows **4 s**, then the table is free                                                          |
-| Walking away | or leaving the channel ends the match with no winner                                           |
+| Walking away | closing the arcade, or leaving the channel, ends the match with no winner                      |
+| Nobody plays | **20 s** without a rod moving ends the match with no winner                                    |
+| A goal       | counts once a rod has moved since the kick-off                                                 |
 | Its boards   | today's and all-time are matches won; every match won is one win in the weekly cup             |
 
 ## The calendar

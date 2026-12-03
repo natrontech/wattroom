@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	plantStage,
 	initialsOf,
+	pairInitials,
 	recordsOf,
 	wearStage,
 } from '#lib/lounge/memory.ts';
@@ -20,6 +21,13 @@ describe('the arcade and time together on the room', () => {
 		expect(initialsOf('Zoë')).toBe('ZOE');
 		expect(initialsOf('19boboy97')).toBe('BOB');
 		expect(initialsOf('李')).toBe('');
+	});
+
+	it('tells two players apart whose letters start the same', () => {
+		expect(pairInitials('Anna', 'Ben')).toEqual(['ANN', 'BEN']);
+		expect(pairInitials('CozyAnna', 'CozyBen')).toEqual(['COZA', 'COZB']);
+		expect(pairInitials('Ann', 'Anna')).toEqual(['ANN', 'ANNA']);
+		expect(pairInitials('Jan', 'Jan')).toEqual(['JAN', 'JAN']);
 	});
 
 	it('crowns each game’s record holder once, and skips an empty board', () => {

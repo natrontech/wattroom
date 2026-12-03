@@ -31,6 +31,25 @@ type LoungeState struct {
 	Mood string `json:"mood,omitempty"`
 }
 
+// LoungeOp is one rider's change to the lounge: only the parts it names,
+// which the hub applies to its own copy. Two riders flipping different
+// things in the same tick both land, where a whole LoungeState from each
+// would leave only the second. An absent field is left as it is.
+type LoungeOp struct {
+	LampOff *bool `json:"lampOff,omitempty"`
+	// From LoungeWeathers.
+	Weather *string `json:"weather,omitempty"`
+	Fire    *bool   `json:"fire,omitempty"`
+	// From LoungeMoods, or "" to leave the preset, as any flip by hand does.
+	Mood *string `json:"mood,omitempty"`
+	// From LoungeRadioStyles, or "" for records.
+	RadioStyle *string `json:"radioStyle,omitempty"`
+	// Where house radio skips to; it only ever grows.
+	RadioShiftMs *int64 `json:"radioShiftMs,omitempty"`
+	// A pet of the cat: one more, whatever else the op carries.
+	Pet bool `json:"pet,omitempty"`
+}
+
 // LoungeWeathers is the closed set behind the lounge's window. The client keeps
 // its own copy in web/src/lib/lounge/state.ts, read side by side in a test.
 var LoungeWeathers = []string{"rain", "clear", "snow"}
@@ -61,6 +80,9 @@ type RoomAct struct {
 	Emote string `json:"emote,omitempty"`
 	// Whose heart it is: a rider's id.
 	To string `json:"to,omitempty"`
+	// A flip of the lamp, the window, the stove, the mood or house radio,
+	// or a pet of the cat, for everyone in the channel.
+	Lounge *LoungeOp `json:"lounge,omitempty"`
 }
 
 // RoomItem is something a crew can put in its cozy room: bought in Batzen,

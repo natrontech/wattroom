@@ -61,9 +61,16 @@ type ToeggeliState struct {
 	Phase  string `json:"phase"`
 	// Who won, once it is over; "" is a draw or a walk-away.
 	Winner string `json:"winner,omitempty"`
-	// "" the match ran its course; "left" someone walked away from the table.
+	// "" the match ran its course; ToeggeliEndedLeft someone walked away
+	// from the table; ToeggeliEndedIdle nobody moved a rod for a while.
 	Ended string `json:"ended,omitempty"`
 }
+
+// Why a match ended early, in ToeggeliState.Ended.
+const (
+	ToeggeliEndedLeft = "left"
+	ToeggeliEndedIdle = "idle"
+)
 
 // ToeggeliInvite is a challenge, to the rider it names, while it stands.
 type ToeggeliInvite struct {

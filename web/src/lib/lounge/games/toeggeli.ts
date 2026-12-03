@@ -4,7 +4,7 @@
  * draws the table and sends its rider's rods and button.
  */
 import type { ToeggeliState } from '#lib/protocol.ts';
-import { initialsOf } from '#lib/lounge/memory.ts';
+import { pairInitials } from '#lib/lounge/memory.ts';
 import { LOUNGE as C } from '#lib/lounge/palette.ts';
 import {
 	outlined,
@@ -93,7 +93,8 @@ export function drawTable(g: Ctx, s: ToeggeliState | null) {
 	// The ball, a pixel bigger than a figure's foot.
 	outlined(g, [[sx(s.ballX) - 1, sy(s.ballY) - 1, 2, 2, C.paper]], C.ink);
 	// The score and the clock on the table's edge.
-	const score = `${initialsOf(s.leftName)} ${s.leftGoals}  ${s.rightGoals} ${initialsOf(s.rightName)}`;
+	const [l, r] = pairInitials(s.leftName, s.rightName);
+	const score = `${l} ${s.leftGoals}  ${s.rightGoals} ${r}`;
 	text(g, score, Math.round((W - textWidth(score)) / 2), 2, C.amber);
 	text(g, clockOf(s.leftMs), 3, 2, C.paper);
 	const said =
@@ -101,9 +102,11 @@ export function drawTable(g: Ctx, s: ToeggeliState | null) {
 			? 'TOR'
 			: s.phase === 'over'
 				? s.ended
-					? 'WALKED OFF'
+					? s.ended === 'idle'
+						? 'NOBODY PLAYED'
+						: 'WALKED OFF'
 					: s.winner
-						? `${initialsOf(s.winner === s.left ? s.leftName : s.rightName)} WINS`
+						? `${s.winner === s.left ? l : r} WINS`
 						: 'DRAW'
 				: '';
 	if (said) {

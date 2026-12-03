@@ -28,7 +28,7 @@
 		type MenuEntry,
 	} from '#lib/context-menu.svelte.ts';
 	import { serverNow } from '#lib/server-clock.ts';
-	import type { LoungeState } from '#lib/protocol.ts';
+	import type { LoungeOp } from '#lib/protocol.ts';
 	import { goto } from '$app/navigation';
 	import { sessionPath } from '#lib/channel/address.ts';
 	import { device } from '#lib/device.svelte.ts';
@@ -121,7 +121,7 @@
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import Gamepad2 from '@lucide/svelte/icons/gamepad-2';
 	import Goal from '@lucide/svelte/icons/goal';
-	import { initialsOf } from '#lib/lounge/memory.ts';
+	import { pairInitials } from '#lib/lounge/memory.ts';
 	import type { Tab } from '#lib/lounge/arcade-pick.ts';
 	import { play as playCue } from '#lib/sound/cues.ts';
 	import Hand from '@lucide/svelte/icons/hand';
@@ -230,8 +230,10 @@
 		size = { w: roomW, h: roomH, cinema };
 	});
 
+	/** Where each figure sits, so a join or a leave moves nobody else. */
+	const kept = new Map<string, number>();
 	const crew = $derived(
-		crewOf(channel.riders, 0, roomW, roomH, undefined, undefined, cinema),
+		crewOf(channel.riders, 0, roomW, roomH, undefined, undefined, cinema, kept),
 	);
 	const tags = $derived(tagsOf(crew, roomW, roomH, cinema));
 	const byId = $derived(new Map(channel.riders.map((r) => [r.id, r])));
@@ -407,6 +409,9 @@
 	/** Töggeli: the match at the table, and challenges to or from you. */
 	const youId = $derived(channel.riders.find((r) => r.you)?.id);
 	const table = $derived(live?.table ?? null);
+	const players = $derived(
+		table ? pairInitials(table.leftName, table.rightName) : ['', ''],
+	);
 	const invites = $derived(live?.invites ?? []);
 	const challenged = $derived(invites.find((i) => i.to === youId));
 	const others = $derived(
@@ -447,6 +452,15 @@
 		gaming = true;
 	}
 	function leaveGame() {
+		// Closing the arcade walks away from your match, so it cannot score on.
+		const you = channel.riders.find((r) => r.you)?.id;
+		if (
+			table &&
+			table.phase !== 'over' &&
+			you &&
+			(table.left === you || table.right === you)
+		)
+			live?.toeggeli({ op: 'leave' });
 		gaming = false;
 		arcadeTab = undefined;
 		live?.room({ seat: seatBefore });
@@ -555,6 +569,7 @@
 			new Set(coolingUntil.keys()),
 			{ sec, music: !!deck?.playing },
 			size.cinema,
+			kept,
 		);
 		watchHearts(riders);
 		noteDoing(drawn, sec);
@@ -863,27 +878,22 @@
 
 	function click(e: MouseEvent) {
 		const { who, cat, spot, seat } = overOf(e);
-		// A flip by hand leaves the mood: the room is no longer its preset.
-		const state = { ...lounge, weather: weatherOf(lounge), mood: '' };
 		if (who) touch(who, e as MouseEvent & { currentTarget: HTMLElement });
 		else if (seat) live?.room({ seat });
 		else if (cat) {
 			ownPets++;
 			wake();
-			live?.setLounge({
-				...lounge,
-				weather: weatherOf(lounge),
-				pets: (lounge?.pets ?? 0) + 1,
-			});
-		} else if (spot === 'lamp')
-			live?.setLounge({ ...state, lampOff: !state.lampOff });
+			flip({ pet: true });
+		}
+		// A flip by hand leaves the mood: the room is no longer its preset.
+		else if (spot === 'lamp') flip({ lampOff: !lounge?.lampOff, mood: '' });
 		else if (spot === 'window')
-			live?.setLounge({ ...state, weather: nextWeather(state.weather) });
+			flip({ weather: nextWeather(weatherOf(lounge)), mood: '' });
 		else if (spot === 'clock') cuckooUntil = clock + 3;
 		else if (spot === 'deck') (onAir ? next : playRadio)();
 		// Lit, the generated styles start one of their slower tunes; records play on.
 		else if (spot === 'stove') {
-			if (pick === '') live?.setLounge({ ...state, fire: !fire });
+			if (pick === '') flip({ fire: !fire, mood: '' });
 			else retune({ fire: !fire });
 		} else if (spot === 'fish') {
 			fishUntil = clock + 1.2;
@@ -913,17 +923,22 @@
 	 * Anything that changes what house radio plays starts it from the top of
 	 * a record or tune, on every screen at once: the skip goes with it.
 	 */
-	function retune(change: LoungeState & { radioStyle?: RadioPick }) {
+	function retune(change: LoungeOp & { radioStyle?: RadioPick }) {
 		const style = change.radioStyle ?? pick;
-		live?.setLounge({
-			...lounge,
-			weather: weatherOf(lounge),
+		flip({
 			mood: '',
 			...change,
 			radioStyle: style,
 			radioShiftMs: skipShift(station, style, shift, serverNow()),
 		});
 	}
+
+	/**
+	 * A change to the room for everyone: only what it names, which the hub
+	 * lays over the room as it is, so a flip from someone else in the same
+	 * moment stands too.
+	 */
+	const flip = (op: LoungeOp) => live?.room({ lounge: op });
 
 	/** Next track, for everyone: the record player's click and the bar's button. */
 	const next = () => retune({});
@@ -1002,7 +1017,7 @@
 					if (m === mood) return;
 					// Records keep playing through a mood that keeps records.
 					if (radio === '' && pick === '')
-						live?.setLounge({ ...lounge, weather, lampOff, fire, mood: m });
+						flip({ weather, lampOff, fire, mood: m });
 					else retune({ radioStyle: radio, weather, lampOff, fire, mood: m });
 				},
 			})),
@@ -1304,9 +1319,9 @@
 					title="Watch the match at the table"
 					class="btn btn-ghost btn-xs text-ink px-0 tabular-nums max-sm:min-h-11 max-sm:min-w-11 max-sm:px-2"
 				>
-					<Goal size={13} /> Töggeli · {initialsOf(table.leftName)}
+					<Goal size={13} /> Töggeli · {players[0]}
 					{table.leftGoals}:{table.rightGoals}
-					{initialsOf(table.rightName)}
+					{players[1]}
 				</button>{/if}
 			{#if onAir && nowPlaying}<span class="tabular-nums max-sm:hidden">
 					{nowPlaying}

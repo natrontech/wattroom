@@ -37,9 +37,60 @@ func (h *Hub) lounge(rm *channelState, rider protocol.Rider, want protocol.Loung
 	}
 }
 
-// room takes a rider's move in the cozy room: a seat, or an emote.
+// loungeOp takes a rider's change to part of the lounge and applies it to
+// the hub's own copy, so a flip lands whatever anyone else flipped in the
+// same tick.
+func (h *Hub) loungeOp(rm *channelState, rider protocol.Rider, op protocol.LoungeOp) {
+	if !rm.allow("lounge", rider.ID, h.now(), loungeMinGap) {
+		return
+	}
+	rm.applyLounge(op)
+	if h.loungeKeep != nil {
+		h.loungeKeep.Save(rm.channel, rm.keptLounge())
+	}
+}
+
+// applyLounge changes what the op names on the room as it is now, through
+// setLounge's checks: a value outside its closed set leaves that part as it
+// was.
+func (rm *channelState) applyLounge(op protocol.LoungeOp) {
+	rm.mu.Lock()
+	defer rm.mu.Unlock()
+	want := rm.lounge
+	if op.LampOff != nil {
+		want.LampOff = *op.LampOff
+	}
+	if op.Weather != nil {
+		want.Weather = *op.Weather
+		if want.Weather == "" {
+			want.Weather = "rain"
+		}
+	}
+	if op.Fire != nil {
+		want.Fire = *op.Fire
+	}
+	if op.Mood != nil {
+		want.Mood = *op.Mood
+	}
+	if op.RadioStyle != nil {
+		want.RadioStyle = *op.RadioStyle
+	}
+	if op.RadioShiftMs != nil {
+		want.RadioShiftMs = *op.RadioShiftMs
+	}
+	if op.Pet {
+		want.Pets++
+	}
+	rm.setLoungeLocked(want)
+}
+
+// room takes a rider's move in the cozy room: a seat, an emote, or a flip of
+// the room itself.
 func (h *Hub) room(rm *channelState, rider protocol.Rider, act protocol.RoomAct) {
-	if rm.allow("room", rider.ID, h.now(), loungeMinGap) {
+	if act.Lounge != nil {
+		h.loungeOp(rm, rider, *act.Lounge)
+	}
+	if (act.Seat != nil || act.Emote != "") && rm.allow("room", rider.ID, h.now(), loungeMinGap) {
 		rm.setRoom(rider.ID, act, h.now())
 	}
 }
@@ -115,6 +166,11 @@ func (rm *channelState) keptLounge() protocol.LoungeState {
 func (rm *channelState) setLounge(want protocol.LoungeState) {
 	rm.mu.Lock()
 	defer rm.mu.Unlock()
+	rm.setLoungeLocked(want)
+}
+
+// setLoungeLocked is setLounge for a caller that holds rm.mu.
+func (rm *channelState) setLoungeLocked(want protocol.LoungeState) {
 	if !slices.Contains(protocol.LoungeWeathers, want.Weather) {
 		want.Weather = rm.lounge.Weather
 	}
