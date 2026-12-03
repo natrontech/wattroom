@@ -83,9 +83,9 @@ export function connectionCues({
 	// bike is reading (ux.md). The same two cues a fifth down: the same
 	// event, one layer in, and less final than actually leaving.
 	//
-	// Your own press is deliberately not special-cased: it arrives here
-	// after `av.setAway` has already muted this device (#875), so going
-	// away is silent — you pressed the button — and coming back is the
+	// Your own press is not special-cased here: it arrives after
+	// `av.setAway` has already muted this device (#875), so the Away button
+	// sounds your going itself (nav/call-menu), and coming back is the
 	// first thing you hear, which is the proof the sound is back.
 	let knownAway: Map<string, boolean> | null = null;
 	$effect(() => {

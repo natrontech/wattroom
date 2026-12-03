@@ -170,7 +170,11 @@
 			{/if}
 		</a>
 	{/if}
-	<div class="min-h-0 flex-1 overflow-y-auto px-2 pt-3">
+	<!-- Every row and button here answers a press: one step past hover, in a
+	     quick colour change. -->
+	<div
+		class="[&_:is(a,button):active]:bg-ink/10 min-h-0 flex-1 overflow-y-auto px-2 pt-3 [&_:is(a,button)]:transition-colors [&_:is(a,button)]:duration-(--dur-quick)"
+	>
 		{#if crew}
 			<!-- A crew's pages, its text channels, its voice channels (#2447). -->
 			<CrewColumn {crew} {pathname} />
@@ -290,7 +294,7 @@
 		{#if dmHeads.error && dmHeads.heads.length === 0 && !dmsFolded}
 			<!-- A refused poll is not "no conversations" (#1816, #2848): the
 			     prompt below told a rider with threads to start their first. -->
-			<p class="text-muted mx-2 mb-2 px-2 py-1 text-xs">
+			<p class="text-muted mb-2 px-2 py-1 text-xs">
 				Messages did not load.
 				<button onclick={() => dmHeads.retry()} class="btn-link text-xs">
 					Retry
@@ -301,7 +305,7 @@
 			     starts on a friend's page. Not mid-ride (G4, #3723). -->
 			<a
 				href="/friends"
-				class="text-muted hover:text-ink ride:hidden mx-2 mb-2 block rounded px-2 py-1 text-xs"
+				class="text-muted hover:text-ink ride:hidden mb-2 block rounded px-2 py-1 text-xs"
 			>
 				Message a friend to start one
 			</a>

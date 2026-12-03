@@ -10,20 +10,42 @@ import { AWAY_CHOICES, AWAY_STATES } from '#lib/away.ts';
 import { channelConnection } from '#lib/channel/connection.svelte.ts';
 import { leaveSession } from '#lib/channel/leave.ts';
 import type { MenuItem } from '#lib/context-menu.svelte.ts';
+import { play } from '#lib/sound/cues.ts';
 
 /** Voice is up, or on its way: there is a voice to hang up. */
 export const voiced = (status: string | undefined): boolean =>
 	status === 'live' || status === 'connecting' || status === 'reconnecting';
 
-/** Away as the rider sees it. */
+/** The leave cue's length: Away mutes the cues the moment it lands. */
+const AWAY_CUE_MS = 260;
+/** Stepping out, its cue still sounding. */
+let stepping = $state<ReturnType<typeof setTimeout> | null>(null);
+
+/** Away as the rider sees it: at once, before the cue has finished. */
 export function awayShown(): boolean {
-	return channelConnection.call?.av.away ?? false;
+	return stepping !== null || (channelConnection.call?.av.away ?? false);
 }
 
-/** Steps out (with a named state) or comes back: it mutes this device and
- *  tells the channel. */
+/**
+ * Steps out (with a named state) or comes back: it mutes this device and
+ * tells the channel. Stepping out sounds the others' away cue first, and the
+ * mute follows once it has played (a mute acts at once and would cut it).
+ * Coming back needs none of this: the channel's own cue for it is the first
+ * thing this device hears.
+ */
 export function setAway(next: boolean, reason = ''): void {
-	channelConnection.call?.setAway(next, reason);
+	const pending = stepping !== null;
+	if (stepping) clearTimeout(stepping);
+	stepping = null;
+	const call = channelConnection.call;
+	// A second press before the mute landed: you never left.
+	if (!call || (pending && !next)) return;
+	if (!next || call.av.away) return call.setAway(next, reason);
+	if (!pending) play('leave', { semitones: -7, say: 'You stepped away' });
+	stepping = setTimeout(() => {
+		stepping = null;
+		channelConnection.call?.setAway(true, reason);
+	}, AWAY_CUE_MS);
 }
 
 /** The named states behind Away's arrow (#706). */

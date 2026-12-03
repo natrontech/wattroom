@@ -677,25 +677,27 @@ body {
  * later in the utilities layer — if a size ever stops applying after a
  * Tailwind upgrade, check the emission order in the built CSS first.
  */
+/* A press answers: one step past hover, in a quick colour change. The
+ * reduced-motion rule below drops the transition, never the press. */
 @utility btn {
-	@apply inline-flex items-center justify-center gap-2 rounded px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40;
+	@apply inline-flex items-center justify-center gap-2 rounded px-4 py-2 text-sm transition-[color,background-color,border-color,scale] duration-(--dur-quick) disabled:cursor-not-allowed disabled:opacity-40;
 }
 @utility btn-primary {
-	@apply bg-ink text-paper hover:bg-ink/90 font-medium;
+	@apply bg-ink text-paper hover:bg-ink/90 active:bg-ink/80 font-medium;
 }
 @utility btn-secondary {
-	@apply border-muted/30 hover:border-muted/60 border;
+	@apply border-muted/30 hover:border-muted/60 active:bg-ink/10 border;
 }
 @utility btn-ghost {
-	@apply text-muted hover:text-ink;
+	@apply text-muted hover:text-ink active:bg-ink/10;
 }
 @utility btn-danger {
-	@apply border-danger/40 text-danger hover:bg-danger/10 border;
+	@apply border-danger/40 text-danger hover:bg-danger/10 active:bg-danger/20 border;
 }
 /* Paper, not ink: the fill sits mid-lightness in both families, so only the
  * inverse of the text colour clears 4.5:1 on it (gated in palette.test.ts). */
 @utility btn-danger-solid {
-	@apply bg-danger text-paper hover:bg-danger/90;
+	@apply bg-danger text-paper hover:bg-danger/90 active:bg-danger/80;
 }
 /* Accent affordance: an affordance that *creates* live data (start ride, go
  * live). Border only, never a fill. Neon, not watt (#3757): it is chrome, and
@@ -703,7 +705,7 @@ body {
 @utility btn-accent {
 	/* The accent is the frame and the tint, never the word (#1965, #2858):
 	 * the label is small. */
-	@apply border-neon/40 text-ink hover:bg-neon/10 border;
+	@apply border-neon/40 text-ink hover:bg-neon/10 active:bg-neon/20 border;
 }
 @utility btn-xs {
 	@apply px-3 py-1.5 text-xs;
@@ -844,7 +846,7 @@ body {
 /* A worded button on a riding surface (TARGETS G4, #3896): btn-lg's box with
  * ride-word's word, both on the ride's scale (44 px on a phone). */
 @utility btn-ride {
-	@apply ride-word min-h-11 px-4 py-2 font-semibold;
+	@apply ride-word min-h-11 px-4 py-2 font-semibold motion-safe:active:scale-[.98];
 }
 /* The ride on a desk takes the mocks' proportions (ADR-0087): the theme's
  * scale is redefined under the surface, so every text-* and spacing utility in

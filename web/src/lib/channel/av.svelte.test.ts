@@ -23,6 +23,12 @@ vi.mock('#lib/device.svelte.ts', () => ({
 	deviceWord: () => (env.coarse ? 'phone' : 'desktop'),
 }));
 
+// The mic's own cue needs a whole audio graph; this file fakes only voice's.
+vi.mock('#lib/sound/cues.ts', async (real) => ({
+	...(await real<typeof import('#lib/sound/cues.ts')>()),
+	play: vi.fn(),
+}));
+
 vi.mock('#lib/api.ts', () => ({
 	api: vi.fn(async () => ({
 		ok: true,

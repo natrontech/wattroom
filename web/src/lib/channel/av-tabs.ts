@@ -4,6 +4,7 @@ import type { Mic } from '#lib/channel/av-mic.ts';
 import type { Publish } from '#lib/channel/av-publish.ts';
 import { createClaims } from '#lib/channel/av-claim.svelte.ts';
 import { serverNow } from '#lib/server-clock.ts';
+import { play } from '#lib/sound/cues.ts';
 
 /**
  * One rider, several tabs (#293), wired to this connection (#1698).
@@ -122,11 +123,15 @@ export function createTabs(host: TabsHost) {
 			}
 			// A tap while the mic is still starting means "no": the open stands
 			// down instead of going live a second later (#4161).
+			// The presence pair an octave up: your own mic, heard without
+			// looking at the button.
 			if (av.micOn || chain.starting) {
 				chain.close();
 				av.micOn = false;
+				play('leave', { semitones: 12, say: 'Mic muted' });
 			} else {
 				await mic.tryOpen();
+				if (av.micOn) play('join', { semitones: 12, say: 'Mic on' });
 			}
 			voiceHere();
 			noteVoice();
