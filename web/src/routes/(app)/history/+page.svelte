@@ -333,9 +333,126 @@
 		</div>
 	{/if}
 
+	{#if error}
+		<div class="mt-8">
+			<Banner tone="error">
+				{error}
+				{#snippet action()}
+					<button onclick={() => void load()} class="btn-link text-xs">
+						Retry
+					</button>
+				{/snippet}
+			</Banner>
+		</div>
+	{:else if rides === null}
+		<div class="mt-8 grid gap-3">
+			{#each { length: 3 } as _, i (i)}
+				<div class="border-frame rounded-lg border px-5 py-4">
+					<Skeleton class="h-4 w-48" />
+					<Skeleton class="mt-2 h-3 w-28" />
+				</div>
+			{/each}
+		</div>
+	{:else if rides.length === 0}
+		<!-- Empty states teach (AGENTS.md), and this one is about
+		     the ACCOUNT's rides: gated on the device list too, a rider with
+		     one device-only summary and no account ride got an empty <ul>
+		     under no heading instead (#2181). The device section below says
+		     its own piece either way. -->
+		<div class="mt-8">
+			<EmptyState>
+				{NO_RIDES_YET}
+				{#snippet cta()}
+					<a href="/ride?alone" class="btn btn-primary">Ride alone</a>
+				{/snippet}
+			</EmptyState>
+		</div>
+	{:else}
+		{@const failed = rides.filter(
+			(ride) => ride.exportState === 'failed',
+		).length}
+		{#if failed > 0}
+			<div class="mt-8">
+				<Banner tone="warn">
+					{failed === 1 ? 'One ride' : `${failed} rides`} could not be sent to Strava.
+					Open a marked ride to try again.
+				</Banner>
+			</div>
+		{/if}
+		<ul class="mt-8 grid items-start gap-2 xl:grid-cols-2">
+			{#each rides as ride (ride.id)}
+				<RideRow
+					{ride}
+					server={ride}
+					highlighted={highlightId === ride.id}
+					{forget}
+				/>
+			{/each}
+		</ul>
+		{#if more}
+			<div class="mt-3">
+				{#if moreError}
+					<div class="mb-2">
+						<Banner tone="error">
+							{moreError}
+							{#snippet action()}
+								<button onclick={loadMore} class="btn-link text-xs">
+									Retry
+								</button>
+							{/snippet}
+						</Banner>
+					</div>
+				{/if}
+				<button
+					onclick={loadMore}
+					disabled={loadingMore}
+					class="btn btn-secondary"
+				>
+					{loadingMore ? 'Loading…' : 'Load older rides'}
+				</button>
+			</div>
+		{/if}
+	{/if}
+
+	{#if device.all.length > 0}
+		<h2 class="eyebrow mt-10">on this device only</h2>
+		<p class="text-muted mt-1 text-xs">
+			Summaries the server did not take. Open one to save it to your account
+			while this device still has its seconds. A ride under a minute stays here.
+		</p>
+		<ul class="mt-3 grid items-start gap-2 xl:grid-cols-2">
+			{#each device.all as ride (ride.id)}
+				<RideRow
+					{ride}
+					highlighted={highlightId === ride.id}
+					{forget}
+					open={() => (opened = ride)}
+				/>
+			{/each}
+		</ul>
+		{#if opened}
+			{@const ride = opened}
+			<DeviceRide
+				{ride}
+				onclose={() => (opened = null)}
+				onSaved={() => {
+					savedHere(ride.id);
+					// A slow save must not close another ride opened meanwhile.
+					if (opened?.id === ride.id) opened = null;
+				}}
+			/>
+		{/if}
+		<!-- The only copy there is: a confirm, as errors.md keeps for the
+		     genuinely destructive (audit 2026-09-09). -->
+		<button onclick={() => void clearDevice()} class="btn btn-danger mt-4">
+			Clear device rides
+		</button>
+	{/if}
+
 	<!-- Progression, absorbed (ADR-0020): the charts and the rides they are
 	     drawn from were two pages, and every drilldown was a navigation
-	     between them. The charts ring a ride further down this page now. -->
+	     between them. The list comes first, as the page's name says; the
+	     charts follow it and ring a ride up the page. -->
 	{#if progressionError}
 		<div class="mt-8">
 			<Banner tone="error">
@@ -360,7 +477,8 @@
 			{/each}
 		</div>
 	{:else if progression.rides.length > 0}
-		<div class="mt-6 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+		<h2 class="eyebrow mt-10">progression</h2>
+		<div class="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
 			<span class="text-muted text-xs">
 				Category
 				<span class="text-ink font-display text-sm font-bold">
@@ -446,123 +564,5 @@
 				</div>
 			{/if}
 		</div>
-
-		<h2 class="eyebrow mt-10">every ride</h2>
-	{/if}
-
-	{#if error}
-		<div class="mt-8">
-			<Banner tone="error">
-				{error}
-				{#snippet action()}
-					<button onclick={() => void load()} class="btn-link text-xs">
-						Retry
-					</button>
-				{/snippet}
-			</Banner>
-		</div>
-	{:else if rides === null}
-		<div class="mt-8 grid gap-3">
-			{#each { length: 3 } as _, i (i)}
-				<div class="border-frame rounded-lg border px-5 py-4">
-					<Skeleton class="h-4 w-48" />
-					<Skeleton class="mt-2 h-3 w-28" />
-				</div>
-			{/each}
-		</div>
-	{:else if rides.length === 0}
-		<!-- Empty states teach (AGENTS.md), and this one is about
-		     the ACCOUNT's rides: gated on the device list too, a rider with
-		     one device-only summary and no account ride got an empty <ul>
-		     under no heading instead (#2181). The device section below says
-		     its own piece either way. -->
-		<div class="mt-8">
-			<EmptyState>
-				{NO_RIDES_YET}
-				{#snippet cta()}
-					<a href="/workouts" class="btn btn-primary">Ride solo</a>
-				{/snippet}
-			</EmptyState>
-		</div>
-	{:else}
-		{@const failed = rides.filter(
-			(ride) => ride.exportState === 'failed',
-		).length}
-		{#if failed > 0}
-			<div class="mt-8">
-				<Banner tone="warn">
-					{failed === 1 ? 'One ride' : `${failed} rides`} could not be sent to Strava.
-					Open a marked ride to try again.
-				</Banner>
-			</div>
-		{/if}
-		<ul class="mt-8 grid items-start gap-2 xl:grid-cols-2">
-			{#each rides as ride (ride.id)}
-				<RideRow
-					{ride}
-					server={ride}
-					highlighted={highlightId === ride.id}
-					{forget}
-				/>
-			{/each}
-		</ul>
-		{#if more}
-			<div class="mt-3">
-				{#if moreError}
-					<div class="mb-2">
-						<Banner tone="error">
-							{moreError}
-							{#snippet action()}
-								<button onclick={loadMore} class="btn-link text-xs">
-									Retry
-								</button>
-							{/snippet}
-						</Banner>
-					</div>
-				{/if}
-				<button
-					onclick={loadMore}
-					disabled={loadingMore}
-					class="btn btn-secondary"
-				>
-					{loadingMore ? 'Loading…' : 'Load older rides'}
-				</button>
-			</div>
-		{/if}
-	{/if}
-
-	{#if device.all.length > 0}
-		<h2 class="eyebrow mt-10">on this device only</h2>
-		<p class="text-muted mt-1 text-xs">
-			Summaries the server did not take. Open one to save it to your account
-			while this device still has its seconds. A ride under a minute stays here.
-		</p>
-		<ul class="mt-3 grid items-start gap-2 xl:grid-cols-2">
-			{#each device.all as ride (ride.id)}
-				<RideRow
-					{ride}
-					highlighted={highlightId === ride.id}
-					{forget}
-					open={() => (opened = ride)}
-				/>
-			{/each}
-		</ul>
-		{#if opened}
-			{@const ride = opened}
-			<DeviceRide
-				{ride}
-				onclose={() => (opened = null)}
-				onSaved={() => {
-					savedHere(ride.id);
-					// A slow save must not close another ride opened meanwhile.
-					if (opened?.id === ride.id) opened = null;
-				}}
-			/>
-		{/if}
-		<!-- The only copy there is: a confirm, as errors.md keeps for the
-		     genuinely destructive (audit 2026-09-09). -->
-		<button onclick={() => void clearDevice()} class="btn btn-danger mt-4">
-			Clear device rides
-		</button>
 	{/if}
 </main>

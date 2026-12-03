@@ -13,12 +13,10 @@
 	import RouteRow from '#lib/components/RouteRow.svelte';
 	import RouteShape from '#lib/components/RouteShape.svelte';
 	import RouteStatRow from '#lib/components/RouteStatRow.svelte';
-	import SectionTabs from '#lib/components/SectionTabs.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import { device, isSpectator } from '#lib/device.svelte.ts';
 	import { fileDrop, handFiles } from '#lib/file-drop.svelte.ts';
 	import { formatDuration } from '#lib/format.ts';
-	import { workoutSections } from '#lib/nav/pages.ts';
 	import { routePrivacyLine } from '#lib/privacy-copy.ts';
 	import {
 		LISTED_ROADS,
@@ -143,6 +141,10 @@
 	const rideHref = (x: StoredRoute) =>
 		`/ride?road=${encodeURIComponent(x.id)}${x.carryOnM !== undefined ? `&from=${Math.floor(x.carryOnM)}` : ''}`;
 
+	// What How's primary is, for the bar that holds it between lg and xl: there
+	// How sits under the road, a screen below the fold, and Ride it with it.
+	let action = $state<{ id: string; href: string; label: string } | null>(null);
+
 	// The rail's last card takes a file by drag and hands it to the importer.
 	const drop = fileDrop((files) => {
 		handFiles(files);
@@ -180,12 +182,7 @@
 <svelte:head><title>Routes · WattRoom</title></svelte:head>
 
 <main class="page">
-	<SectionTabs
-		tabs={workoutSections}
-		current={HERE}
-		label="workouts sections"
-	/>
-	<div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+	<div class="flex flex-wrap items-center justify-between gap-3">
 		<h1 class="page-title">Routes</h1>
 		<a href="/workouts/import?as=route" class="btn btn-secondary">
 			Import a route
@@ -364,6 +361,7 @@
 								climbs={selected.climbs}
 								carry={selected.carryOnM ?? null}
 								spectator={isSpectator(device)}
+								onaction={isSpectator(device) ? undefined : (a) => (action = a)}
 							/>
 						{/key}
 					{:else if !roadErrors[selected.id]}
@@ -372,5 +370,16 @@
 				</aside>
 			{/if}
 		</div>
+		{#if desk.current && selected && road && action?.id === selected.id}
+			<!-- Ride it stays in view below xl (Peloton's sticky Start): the bar
+			     sits under the road's column and stops at the page's end. -->
+			<div
+				class="bg-surface border-frame sticky bottom-0 z-10 -mx-8 mt-6 hidden border-t px-8 py-3 lg:max-xl:grid lg:max-xl:grid-cols-[240px_minmax(0,1fr)] lg:max-xl:gap-6"
+			>
+				<a href={action.href} class="btn btn-primary btn-lg col-start-2">
+					{action.label}
+				</a>
+			</div>
+		{/if}
 	{/if}
 </main>

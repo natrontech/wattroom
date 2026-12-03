@@ -1,11 +1,6 @@
 <script lang="ts">
 	import Copy from '@lucide/svelte/icons/copy';
 	import Banner from '#lib/components/Banner.svelte';
-	import EmptyState from '#lib/components/EmptyState.svelte';
-	import SectionTabs from '#lib/components/SectionTabs.svelte';
-	import Skeleton from '#lib/components/Skeleton.svelte';
-	import { workoutSections } from '#lib/nav/pages.ts';
-	import ListPlus from '@lucide/svelte/icons/list-plus';
 	import Gauge from '@lucide/svelte/icons/gauge';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Play from '@lucide/svelte/icons/play';
@@ -17,7 +12,6 @@
 	import { account } from '#lib/account.svelte.ts';
 	import { type MenuEntry } from '#lib/context-menu.svelte.ts';
 	import RideOnRoute from './RideOnRoute.svelte';
-	import RouteShelf from './RouteShelf.svelte';
 	import RouteIcon from '@lucide/svelte/icons/route';
 	import { device, isSpectator } from '#lib/device.svelte.ts';
 	import WorkoutCard from './WorkoutCard.svelte';
@@ -178,27 +172,15 @@
 	const shownCustom = $derived(
 		custom.all.filter((e) => matches(e.workout.name)),
 	);
-	const shelfEmpty = $derived(
-		!custom.error && custom.loaded && custom.all.length === 0,
-	);
 </script>
 
 <svelte:head><title>Workouts · WattRoom</title></svelte:head>
 
 <main class="page">
-	<SectionTabs
-		tabs={workoutSections}
-		current="/workouts"
-		label="workouts sections"
-	/>
-	<div class="mt-4 flex items-center gap-3">
-		<div>
-			<h1 class="page-title">Workouts</h1>
-			<p class="text-muted text-xs">
-				{library.length} curated workouts · every target scales to your FTP
-			</p>
-		</div>
-	</div>
+	<h1 class="page-title">Workouts</h1>
+	<p class="text-muted text-xs">
+		{library.length} curated workouts · every target scales to your FTP
+	</p>
 
 	{#if on}
 		<div
@@ -219,14 +201,27 @@
 		</div>
 	{/if}
 
-	<!-- Its own row, above every shelf it filters (#3685). -->
-	<input
-		bind:value={query}
-		type="search"
-		placeholder="Find a workout or a route"
-		aria-label="Find a workout or a route"
-		class="input mt-6 w-full max-w-sm"
-	/>
+	<!-- Its own row, above every shelf it filters (#3685), with the two doors
+	     onto your shelf: here whether or not it holds anything yet, so a new
+	     rider's page opens on the library and not on an empty shelf. -->
+	<div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+		<input
+			bind:value={query}
+			type="search"
+			placeholder="Find a workout"
+			aria-label="Find a workout"
+			class="input w-full max-w-sm"
+		/>
+		{#if !custom.full}
+			<!-- Both doors sit behind the same ceiling: an import lands on the
+			     shelf exactly as a built workout does (#2327). -mr-4: the last
+			     door's text, not its padding, meets the cards' right edge. -->
+			<span class="-ml-4 flex flex-wrap gap-1 sm:-mr-4 sm:ml-auto">
+				<a href="/workouts/edit" class="btn btn-ghost">Build a workout</a>
+				<a href="/workouts/import" class="btn btn-ghost">Import a file</a>
+			</span>
+		{/if}
+	</div>
 
 	<!-- The rider's own week (#4615) above the shelf it is planned from;
 	     absent until the shelf holds something to plan. -->
@@ -234,119 +229,85 @@
 		<YourWeek />
 	{/if}
 
-	<!-- Yours first: they are the ones you had to make on purpose. -->
-	<section class="mt-8">
-		<div class="flex min-h-7 flex-wrap items-center justify-between gap-3">
-			<h2 class="eyebrow">your workouts</h2>
-			{#if custom.full}
-				<!-- The ceiling is said where the shelf is, not discovered on the
-				     editor's Save (#1414, errors.md). -->
-				<span class="text-muted text-xs">
-					{custom.max} workouts — the shelf is full. Delete one to build another.
-				</span>
-			{:else if !shelfEmpty}
-				<!-- Buttons, not inline words (#2886): at 16 px they were under
-				     ux.md's 24 px floor on a phone. An empty shelf's doors are its
-				     empty state's alone (#3685). -->
-				<!-- -mr-3: the last door's text, not its padding, meets the cards'
-				     right edge. -->
-				<span class="-mr-3 flex flex-wrap gap-1">
-					<a href="/workouts/edit" class="btn btn-ghost btn-xs">
-						Build a workout
-					</a>
-					<!-- Both doors sit behind the same ceiling: an import lands on
-					     this shelf exactly as a built workout does (#2327). -->
-					<a href="/workouts/import" class="btn btn-ghost btn-xs">
-						Import a file
-					</a>
-				</span>
-			{/if}
-		</div>
-		{#if custom.error}
-			<!-- A shelf that could not be read is not an empty shelf (errors.md). -->
-			<div class="mt-2">
-				<Banner tone="error">
-					{custom.error}
-					{#snippet action()}
-						<button
-							onclick={() => void custom.retry()}
-							class="btn-link text-xs"
-						>
-							Retry
-						</button>
-					{/snippet}
-				</Banner>
+	<!-- Yours first: they are the ones you had to make on purpose. Only once
+	     there are any (or the read failed): an empty shelf is the doors above. -->
+	{#if custom.error || custom.all.length > 0 || custom.dropped > 0}
+		<section class="mt-8">
+			<div class="flex min-h-7 flex-wrap items-center justify-between gap-3">
+				<h2 class="eyebrow">your workouts</h2>
+				{#if custom.full}
+					<!-- The ceiling is said where the shelf is, not discovered on the
+					     editor's Save (#1414, errors.md). -->
+					<span class="text-muted text-xs">
+						{custom.max} workouts — the shelf is full. Delete one to build another.
+					</span>
+				{/if}
 			</div>
-		{:else if !custom.loaded}
-			<div class="mt-2 grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
-				<Skeleton class="h-40" rows={2} />
-			</div>
-		{:else if shelfEmpty}
-			<div class="mt-2">
-				<EmptyState>
-					{#snippet icon()}<ListPlus size={20} class="text-muted" />{/snippet}
-					Workouts you build or import land here and follow you to any device.
-					{#snippet cta()}
-						<a href="/workouts/edit" class="btn btn-primary btn-xs">
-							Build a workout
-						</a>
-						<a href="/workouts/import" class="btn btn-ghost btn-xs ml-2">
-							Import a file
-						</a>
-					{/snippet}
-				</EmptyState>
-			</div>
-		{:else}
-			<!-- Each shelf says when the search emptied it (#3685). -->
-			{#if shownCustom.length === 0}
-				<p class="text-muted mt-2 text-sm">
-					No workout of yours matches “{query.trim()}”.
-				</p>
-			{/if}
-			<ul class="mt-2 grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
-				{#each shownCustom as entry (entry.id)}
-					<WorkoutCard
-						workout={entry.workout}
-						href="/ride?w={entry.id}"
-						onopen={(e) => rideClick(e, { pick: entry.id })}
-						ftp={previewFtp}
-						menu={() => customMenu(entry)}
-					>
-						{#snippet actions()}
-							<a
-								href="/workouts/edit?w={entry.id}"
-								class="btn btn-ghost btn-xs"
-							>
-								Edit
-							</a>
-							{@render ride(entry.id, entry.workout)}
-							<span
-								role="separator"
-								aria-orientation="vertical"
-								class="bg-muted/40 h-4 w-px shrink-0"
-							></span>
+			{#if custom.error}
+				<!-- A shelf that could not be read is not an empty shelf (errors.md). -->
+				<div class="mt-2">
+					<Banner tone="error">
+						{custom.error}
+						{#snippet action()}
 							<button
-								onclick={() => removeCustom(entry)}
-								class="btn btn-ghost btn-xs text-danger"
+								onclick={() => void custom.retry()}
+								class="btn-link text-xs"
 							>
-								Delete
+								Retry
 							</button>
 						{/snippet}
-					</WorkoutCard>
-				{/each}
-			</ul>
-		{/if}
-		{#if custom.dropped > 0}
-			<p class="text-muted mt-2 text-xs">
-				{custom.dropped === 1
-					? 'One saved workout'
-					: `${custom.dropped} saved workouts`} could not be read by this version
-				and {custom.dropped === 1 ? 'is' : 'are'} not shown.
-			</p>
-		{/if}
-	</section>
-
-	<RouteShelf {query} />
+					</Banner>
+				</div>
+			{:else}
+				<!-- Each shelf says when the search emptied it (#3685). -->
+				{#if shownCustom.length === 0 && custom.all.length > 0}
+					<p class="text-muted mt-2 text-sm">
+						No workout of yours matches “{query.trim()}”.
+					</p>
+				{/if}
+				<ul class="mt-2 grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+					{#each shownCustom as entry (entry.id)}
+						<WorkoutCard
+							workout={entry.workout}
+							href="/ride?w={entry.id}"
+							onopen={(e) => rideClick(e, { pick: entry.id })}
+							ftp={previewFtp}
+							menu={() => customMenu(entry)}
+						>
+							{#snippet actions()}
+								<a
+									href="/workouts/edit?w={entry.id}"
+									class="btn btn-ghost btn-xs"
+								>
+									Edit
+								</a>
+								{@render ride(entry.id, entry.workout)}
+								<span
+									role="separator"
+									aria-orientation="vertical"
+									class="bg-muted/40 h-4 w-px shrink-0"
+								></span>
+								<button
+									onclick={() => removeCustom(entry)}
+									class="btn btn-ghost btn-xs text-danger"
+								>
+									Delete
+								</button>
+							{/snippet}
+						</WorkoutCard>
+					{/each}
+				</ul>
+			{/if}
+			{#if custom.dropped > 0}
+				<p class="text-muted mt-2 text-xs">
+					{custom.dropped === 1
+						? 'One saved workout'
+						: `${custom.dropped} saved workouts`} could not be read by this version
+					and {custom.dropped === 1 ? 'is' : 'are'} not shown.
+				</p>
+			{/if}
+		</section>
+	{/if}
 
 	<!-- /ramp retires here (ADR-0020): a ramp test is a workout you start, not
 	     a destination. It keeps its own ride screen — it writes your FTP — but
