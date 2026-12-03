@@ -2,13 +2,13 @@ import { expect, test } from './crew';
 
 /**
  * The ride sheet (#4616): in a call, every way into a ride asks with whom
- * and what first. Here a rider in their crew's voice channel presses the
- * NowBar's Ride, starts a session Each on their own and is told the road
- * spreads them out, takes One road, one bunch instead and lands on the
- * session picker's Roads; then a workout's Ride, still in the call, opens the
- * sheet with that workout chosen, and Alone takes it to the ride card.
+ * first, and a row acts on tap. Here a rider in their crew's voice channel
+ * presses the NowBar's Ride, and Start a session opens the session picker
+ * with Each on their own at its top; then a workout's Ride, still in the
+ * call, opens the sheet with that workout chosen, and Alone goes straight to
+ * the ride card.
  */
-test('in a call, Ride asks with whom and what before it rides', async ({
+test('in a call, Ride asks with whom, and each answer acts on tap', async ({
 	riders,
 	channels,
 }) => {
@@ -25,18 +25,12 @@ test('in a call, Ride asks with whom and what before it rides', async ({
 
 	// Nobody rides here yet: the channel is started, not joined.
 	await sheet.getByRole('button', { name: /^Start a session/ }).click();
-	await sheet.getByRole('button', { name: /^Each on their own/ }).click();
-	await expect(sheet.getByText(/the channel spreads out/)).toBeVisible();
-	await sheet
-		.getByRole('button', { name: 'One road, one bunch', exact: true })
-		.click();
-	await sheet.getByRole('button', { name: 'Next', exact: true }).click();
 	await expect(sheet).toBeHidden();
 	await expect(
 		page.getByRole('heading', { name: 'Start a session' }),
 	).toBeVisible();
 	await expect(
-		page.getByRole('button', { name: 'Roads', pressed: true }),
+		page.getByRole('button', { name: /^Each on their own/ }),
 	).toBeVisible();
 	await page.keyboard.press('Escape');
 
@@ -54,8 +48,6 @@ test('in a call, Ride asks with whom and what before it rides', async ({
 	await card.getByRole('link', { name: 'Ride', exact: true }).first().click();
 	await expect(sheet).toBeVisible();
 	await sheet.getByRole('button', { name: /^Alone/ }).click();
-	await expect(sheet.getByText(/Your workout or a free ride/)).toBeVisible();
-	await sheet.getByRole('button', { name: 'Next', exact: true }).click();
 	await expect(page).toHaveURL(/\/ride\?w=/);
 	await expect(
 		page.getByRole('heading', { name: 'Recovery Spin' }),

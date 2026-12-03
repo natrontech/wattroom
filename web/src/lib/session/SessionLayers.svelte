@@ -15,8 +15,7 @@
 		let pick = $state<string>();
 		let road = $state<string>();
 		let opens = $state<'workouts' | 'roads'>();
-		let together = $state(true);
-		// The ride sheet (#4616): with whom, then what, pre-filled by its door.
+		// The ride sheet (#4616): with whom, pre-filled by its door.
 		const ride = $state<{
 			open: boolean;
 			who: RideWho | null;
@@ -45,11 +44,6 @@
 			get opens() {
 				return opens;
 			},
-			/** Whether the picker offers Each on their own at its top: not when
-			 *  the ride sheet already asked and the rider chose otherwise. */
-			get together() {
-				return together;
-			},
 			ride,
 			openPicker(
 				intent: PickerIntent = 'start',
@@ -61,7 +55,6 @@
 				pick = id;
 				road = on;
 				opens = from?.opens;
-				together = !from;
 				setup.open = true;
 			},
 			openRide(who: RideWho | null = null, id: string | null = null) {
@@ -379,7 +372,7 @@
 					layers.setup.open = false;
 					startGame(game);
 				}}
-		onTogether={device.spectator || !layers.together
+		onTogether={device.spectator
 			? undefined
 			: () => {
 					layers.setup.open = false;
@@ -422,24 +415,14 @@
 			layers.ride.open = false;
 			void goto(channel.address.training);
 		}}
-		onStartBunch={() => {
+		onStart={(id) => {
+			// The picker holds every way to start, Each on their own at its top.
 			layers.ride.open = false;
-			layers.openPicker('start', undefined, ownRoad(connection.freeRide.road), {
-				opens: 'roads',
-			});
-		}}
-		onStartWorkout={(id) => {
-			layers.ride.open = false;
-			layers.openPicker('start', id ?? undefined, undefined, {
-				opens: 'workouts',
-			});
-		}}
-		onStartEach={() => {
-			layers.ride.open = false;
-			void startRideTogether(channel.address.crew).then((res) => {
-				if (!res.ok) toasts.push(res.error.message, { tone: 'error' });
-				else void goto(joinSessionPath(channel.address.crew, res.data.id), GO);
-			});
+			layers.openPicker(
+				'start',
+				id ?? undefined,
+				ownRoad(connection.freeRide.road),
+			);
 		}}
 		onClose={() => (layers.ride.open = false)}
 	/>
