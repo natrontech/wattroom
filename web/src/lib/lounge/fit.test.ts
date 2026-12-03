@@ -72,4 +72,11 @@ describe('the lounge in its box', () => {
 			fitOf(1040, 600, 1, 28),
 		);
 	});
+
+	it('draws 1440 × 900 at 3 once the bar hangs on the wall', () => {
+		// The lounge's box at 1440 × 900: the sidebar and the now bar off.
+		expect(fitOf(1200, 836, 2, 32)).toBe(2.5);
+		expect(fitOf(1200, 836, 2, 0)).toBe(3);
+		expect(fitOf(1200, 836, 1, 0)).toBe(3);
+	});
 });
