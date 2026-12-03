@@ -1842,6 +1842,52 @@ func (q *Queries) RouteNumbersOfRides(ctx context.Context, ids []pgtype.UUID) ([
 	return items, nil
 }
 
+const savedRide = `-- name: SavedRide :one
+select id, workout_name, seconds, avg_watts, kj, execution, execution_scored,
+       ftp_watts, xp, distance_m, climbed_m
+from rides where id = $1 and user_id = $2
+`
+
+type SavedRideParams struct {
+	ID     pgtype.UUID
+	UserID pgtype.UUID
+}
+
+type SavedRideRow struct {
+	ID              pgtype.UUID
+	WorkoutName     string
+	Seconds         int32
+	AvgWatts        int16
+	Kj              int32
+	Execution       float32
+	ExecutionScored bool
+	FtpWatts        int16
+	Xp              int32
+	DistanceM       *int32
+	ClimbedM        *int32
+}
+
+// A save's answer, read back from the row it made: the first save and a
+// retry of it answer the same body (#4606). Owner-scoped like GetRide.
+func (q *Queries) SavedRide(ctx context.Context, arg SavedRideParams) (SavedRideRow, error) {
+	row := q.db.QueryRow(ctx, savedRide, arg.ID, arg.UserID)
+	var i SavedRideRow
+	err := row.Scan(
+		&i.ID,
+		&i.WorkoutName,
+		&i.Seconds,
+		&i.AvgWatts,
+		&i.Kj,
+		&i.Execution,
+		&i.ExecutionScored,
+		&i.FtpWatts,
+		&i.Xp,
+		&i.DistanceM,
+		&i.ClimbedM,
+	)
+	return i, err
+}
+
 const setRideCriticalPower = `-- name: SetRideCriticalPower :exec
 update rides
 set curve = curve || jsonb_build_object('best3m', $1::int, 'best12m', $2::int)

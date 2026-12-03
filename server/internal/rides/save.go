@@ -1,6 +1,7 @@
 package rides
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -240,9 +241,20 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, s.log, "solo ride save lock failed", err, "The ride could not be saved. It stays on this device.")
 		return
 	}
+	watts := make([]int, len(samples))
+	for i, sample := range samples {
+		watts[i] = sample.Watts
+	}
 	if existing, err := q.FindRideAt(r.Context(), db.FindRideAtParams{UserID: user.ID, StartedAt: row.StartedAt}); err == nil {
-		// Already saved: the same answer as the first time, no second row.
-		httpx.WriteJSON(w, http.StatusOK, map[string]string{"id": store.UUIDString(existing)})
+		// Already saved: the same answer as the first time, XP and Batzen
+		// included (#4606), and no second row. The card after a retry used
+		// to show no Batzen and the client's own guess at the XP.
+		answer, err := savedAnswer(r.Context(), q, user.ID, existing, req.StartedAt, watts)
+		if err != nil {
+			httpx.Fail(w, s.log, "solo ride retry read failed", err, "The ride could not be saved. It stays on this device.")
+			return
+		}
+		httpx.WriteJSON(w, http.StatusOK, answer)
 		return
 	}
 	// A different start that shares a second with a saved ride is not a
@@ -277,19 +289,13 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, s.log, "solo ride xp ceiling write failed", err, "The ride could not be saved. It stays on this device.")
 		return
 	}
-	watts := make([]int, len(samples))
-	for i, sample := range samples {
-		watts[i] = sample.Watts
-	}
 	// Batzen in the ride's own transaction, under the lock taken above (#3152):
 	// the day's cap holds under two saves at once.
-	due := wallet.Batzen(watts, int(row.FtpWatts), false)
-	if err := wallet.MintRide(r.Context(), q, user.ID, id, due); err != nil {
+	if err := wallet.MintRide(r.Context(), q, user.ID, id, wallet.Batzen(watts, int(row.FtpWatts), false)); err != nil {
 		httpx.Fail(w, s.log, "solo ride wallet mint failed", err, "The ride could not be saved. It stays on this device.")
 		return
 	}
-	// What it paid, for the rider's own closing card (#4515).
-	earned, err := wallet.RideEarned(r.Context(), q, user.ID, id, due)
+	answer, err := savedAnswer(r.Context(), q, user.ID, id, req.StartedAt, watts)
 	if err != nil {
 		httpx.Fail(w, s.log, "solo ride wallet read failed", err, "The ride could not be saved. It stays on this device.")
 		return
@@ -311,13 +317,29 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) {
 		s.keeper.RideSaved(user.ID, stats.Facts(req.StartedAt, int(user.FtpWatts), watts))
 	}
 	s.log.Info("solo ride saved", "seconds", row.Seconds, "kj", row.Kj)
-	httpx.WriteJSON(w, http.StatusCreated, savedRideJSON{rideJSON: rideJSON{
-		ID: store.UUIDString(id), WorkoutName: req.WorkoutName,
-		StartedAt: req.StartedAt.Format(time.RFC3339),
+	httpx.WriteJSON(w, http.StatusCreated, answer)
+}
+
+// savedAnswer is a save's answer, read back from the ride's row inside the
+// save's transaction: the first save and its retry build it the same way,
+// so they answer the same body (#4606). What it paid is measured against
+// what the ride's seconds earn at its own FTP, as the mint was (#4515).
+func savedAnswer(ctx context.Context, q *db.Queries, user, id pgtype.UUID, startedAt time.Time, watts []int) (savedRideJSON, error) {
+	row, err := q.SavedRide(ctx, db.SavedRideParams{ID: id, UserID: user})
+	if err != nil {
+		return savedRideJSON{}, err
+	}
+	earned, err := wallet.RideEarned(ctx, q, user, id, wallet.Batzen(watts, int(row.FtpWatts), false))
+	if err != nil {
+		return savedRideJSON{}, err
+	}
+	return savedRideJSON{rideJSON: rideJSON{
+		ID: store.UUIDString(id), WorkoutName: row.WorkoutName,
+		StartedAt: startedAt.Format(time.RFC3339),
 		Seconds:   int(row.Seconds), AvgWatts: int(row.AvgWatts), Kj: int(row.Kj),
-		Execution: float64(row.Execution), ExecutionScored: row.ExecutionScored, Ftp: int(user.FtpWatts), Xp: int(row.Xp),
+		Execution: float64(row.Execution), ExecutionScored: row.ExecutionScored, Ftp: int(row.FtpWatts), Xp: int(row.Xp),
 		DistanceM: row.DistanceM, ClimbedM: row.ClimbedM,
-	}, Batzen: earned})
+	}, Batzen: earned}, nil
 }
 
 // savedRideJSON is the save's answer: the ride, and what it put in the
