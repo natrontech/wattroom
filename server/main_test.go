@@ -208,10 +208,11 @@ func TestSPARevalidatesWithAnETag(t *testing.T) {
 func TestSPACompressesTextForClientsThatAskForIt(t *testing.T) {
 	script := strings.Repeat("console.log('a long enough line to compress');\n", 40)
 	dist := fstest.MapFS{
-		"spa.html":                     {Data: []byte("<html><head></head><body>shell</body></html>")},
-		"index.html":                   {Data: []byte("<html><head></head><body>landing</body></html>")},
-		"_app/immutable/chunks/abc.js": {Data: []byte(script)},
-		"favicon.png":                  {Data: []byte("not really a png")},
+		"spa.html":                      {Data: []byte("<html><head></head><body>shell</body></html>")},
+		"index.html":                    {Data: []byte("<html><head></head><body>landing</body></html>")},
+		"_app/immutable/chunks/abc.js":  {Data: []byte(script)},
+		"_app/immutable/assets/df.wasm": {Data: []byte(script)},
+		"favicon.png":                   {Data: []byte("not really a png")},
 	}
 	handler := serveSPA(dist, og.New("https://wattroom.test", nil, discardLog()))
 	get := func(path, accept string) *httptest.ResponseRecorder {
@@ -224,7 +225,7 @@ func TestSPACompressesTextForClientsThatAskForIt(t *testing.T) {
 		return rec
 	}
 	// Text, asked for gzip: encoded, marked, and the bytes round-trip.
-	for _, path := range []string{"/_app/immutable/chunks/abc.js", "/", "/r/velvet-hammer"} {
+	for _, path := range []string{"/_app/immutable/chunks/abc.js", "/_app/immutable/assets/df.wasm", "/", "/r/velvet-hammer"} {
 		rec := get(path, "gzip, deflate, br")
 		if rec.Code != 200 || rec.Header().Get("Content-Encoding") != "gzip" || rec.Header().Get("Vary") != "Accept-Encoding" {
 			t.Fatalf("%s: %d %q vary=%q, want 200 gzip", path, rec.Code, rec.Header().Get("Content-Encoding"), rec.Header().Get("Vary"))

@@ -9,6 +9,7 @@ import {
 } from 'node:fs';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { parseChangelog, releasedOnly } from './src/lib/changelog.ts';
 
 /**
  * Dev-only sink for hardware-session telemetry (#10). The GATT log used to live in
@@ -177,9 +178,48 @@ const appShellPreloaded: typeof staticAdapter = {
 	},
 };
 
+/**
+ * PERF-06: every start fetched all of changelog.md (433 KB) to light one row.
+ * This writes the newest release beside it as /changelog-latest.json, from the
+ * same file, so the two cannot disagree (changelog.svelte.ts, `peek`). No file
+ * when static/changelog.md is missing: the app then reads the full one.
+ */
+function changelogLatest(): Plugin {
+	const latest = () => {
+		try {
+			const text = readFileSync('static/changelog.md', 'utf8');
+			return JSON.stringify(releasedOnly(parseChangelog(text))[0] ?? null);
+		} catch {
+			return null;
+		}
+	};
+	return {
+		name: 'wattroom-changelog-latest',
+		configureServer(server) {
+			server.middlewares.use('/changelog-latest.json', (_req, res, next) => {
+				const body = latest();
+				if (body === null) return next();
+				res.setHeader('Content-Type', 'application/json');
+				res.end(body);
+			});
+		},
+		generateBundle() {
+			if (this.environment.name !== 'client') return;
+			const source = latest();
+			if (source !== null)
+				this.emitFile({
+					type: 'asset',
+					fileName: 'changelog-latest.json',
+					source,
+				});
+		},
+	};
+}
+
 export default defineConfig({
 	plugins: [
 		hardwareLog(),
+		changelogLatest(),
 		shell.plugin,
 		tailwindcss(),
 		sveltekit({

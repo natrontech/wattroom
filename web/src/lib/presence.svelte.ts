@@ -39,8 +39,20 @@ let stopped = true;
 const PING_WINDOW_MS = 250;
 let pingWindow: ReturnType<typeof setTimeout> | null = null;
 let pingedDuringWindow = false;
+// PERF-07: start() reads, then the socket opens and the hub pings for your own
+// arrival, and the read that catches up on those used to bump `version` a
+// second time. Every follower then re-read what it had read on mount: five
+// endpoints asked twice on every page load. Until the window after the first
+// open closes, a catch-up refreshes the feed and leaves `version` alone.
+// ponytail: a real change inside those few hundred ms reaches the followers
+// with the next ping or the 60 s poll; the feed itself still has it.
+let starting = false;
+let opened = false;
+let quiet = false;
 
 async function read() {
+	const catchUp = quiet;
+	quiet = false;
 	const mine = order.begin();
 	const res = await api<{ crews: CrewRef[] }>('/api/crews');
 	if (!order.lands(mine)) return;
@@ -52,13 +64,17 @@ async function read() {
 		error = res.error.message;
 		failures += 1;
 	}
-	version += 1;
+	if (!catchUp || version === 0) version += 1;
 	// Arrivals are the crew read's to announce (crew-arrivals.ts, #2457).
 }
 // One read at a time (#4565): starting, the socket opening and the hub's ping
-// for your own arrival come within a few ms of each other, and each read that
-// lands bumps `version`, which every follower re-reads on.
+// for your own arrival come within a few ms of each other.
 const refresh = latestRead(read);
+/** A read every follower re-reads on. */
+function loud() {
+	quiet = false;
+	return refresh();
+}
 
 /**
  * A ping-driven refresh, at most one per window. Leading edge on purpose: the
@@ -72,13 +88,16 @@ function refreshCoalesced() {
 		pingedDuringWindow = true;
 		return;
 	}
+	quiet = starting;
 	void refresh();
 	pingWindow = setTimeout(() => {
 		pingWindow = null;
+		const startedAndOpen = opened;
 		if (pingedDuringWindow) {
 			pingedDuringWindow = false;
 			refreshCoalesced();
 		}
+		if (startedAndOpen) starting = false;
 	}, PING_WINDOW_MS);
 }
 
@@ -92,6 +111,7 @@ function connect() {
 	const open = socket;
 	socket.onopen = () => {
 		attempts = 0;
+		opened = true;
 		// Through the window: the first open comes a few ms after start()'s
 		// read, and the hub's ping for your own arrival right behind it.
 		refreshCoalesced();
@@ -122,7 +142,7 @@ function connect() {
 
 function onVisible() {
 	if (document.visibilityState !== 'visible' || stopped) return;
-	void refresh();
+	void loud();
 	connect();
 }
 
@@ -155,13 +175,14 @@ export const presence = {
 	},
 	/** Re-fetch now — after leaving or joining a crew, ahead of the next ping. */
 	reload() {
-		void refresh();
+		void loud();
 	},
 	/** Idempotent; the layout starts it once signed-in and framed. */
 	start() {
 		if (!stopped) return;
 		stopped = false;
 		refreshCoalesced();
+		starting = true;
 		connect();
 		// A tab that wakes from sleep has a socket the browser may not report
 		// dead for a while and dots drawn with full confidence (#1741): on
@@ -170,7 +191,7 @@ export const presence = {
 		document.addEventListener('visibilitychange', onVisible);
 		// ponytail: 60 s fallback poll behind the push — covers a dead socket
 		// and keeps "32 min in" from freezing when nothing else changes.
-		fallback = setInterval(() => void refresh(), 60_000);
+		fallback = setInterval(() => void loud(), 60_000);
 	},
 	stop() {
 		stopped = true;
@@ -183,6 +204,7 @@ export const presence = {
 		if (pingWindow) clearTimeout(pingWindow);
 		pingWindow = null;
 		pingedDuringWindow = false;
+		starting = opened = quiet = false;
 		socket?.close();
 		socket = null;
 		riderLane.reset();

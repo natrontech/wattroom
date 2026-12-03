@@ -249,11 +249,12 @@ func compressed(next http.Handler) http.Handler {
 }
 
 // compressible is the build's text: scripts, styles, the shell, the
-// changelog. An extensionless path is the SPA fallback, which is HTML.
+// changelog. An extensionless path is the SPA fallback, which is HTML. Wasm is
+// not text, but the noise filter's 14.6 MB gzip to 3.9 MB (PERF-10).
 func compressible(path string) bool {
 	ext := strings.ToLower(filepath.Ext(path))
 	switch ext {
-	case "", ".js", ".css", ".html", ".md", ".svg", ".json", ".txt", ".map", ".webmanifest":
+	case "", ".js", ".css", ".html", ".md", ".svg", ".json", ".txt", ".map", ".webmanifest", ".wasm":
 		return true
 	}
 	return false

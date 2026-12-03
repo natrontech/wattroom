@@ -11,6 +11,11 @@
  * Several releases can land between two visits (#631). The newest is announced
  * in full; the rest are counted, and their actions still apply — otherwise
  * whatever a missed release offered is never offered at all.
+ *
+ * The whole file is 433 KB, and every start read it to light one row (PERF-06).
+ * The build writes the newest release beside it as /changelog-latest.json
+ * (vite.config.ts). Starting reads that, `peek()`; the full file waits for
+ * What's new, `load()`.
  */
 import { loadedVersion } from './version-watch.svelte';
 import {
@@ -48,6 +53,21 @@ let unseen = $state<Release | null>(null);
 let skipped = $state<Release[]>([]);
 let actions = $state<ReleaseAction[]>([]);
 let loading = false;
+let peeked = false;
+
+/**
+ * The newest release, null when there is none yet, undefined when the file is
+ * missing: the SPA answers an unknown path with its shell and 200 (#1667).
+ */
+async function newest(): Promise<Release | null | undefined> {
+	try {
+		const latest = await (await fetch('/changelog-latest.json')).json();
+		if (latest === null || Array.isArray(latest?.sections)) return latest;
+	} catch {
+		// Not JSON: the shell, so no file.
+	}
+	return undefined;
+}
 
 export const changelog = {
 	/** Released versions, newest first. Null until loaded. */
@@ -74,6 +94,20 @@ export const changelog = {
 		return failed;
 	},
 
+	/** Enough for the update row: the running release, and whether it is news. */
+	async peek() {
+		if (releases || peeked) return;
+		peeked = true;
+		const [running, latest] = await Promise.all([loadedVersion(), newest()]);
+		if (latest === undefined) return changelog.load();
+		if (releases) return;
+		version = running && running !== 'dev' ? running : null;
+		const seen = readSeen();
+		if (seen === null && version) writeSeen(version);
+		unseen = releaseToAnnounce(version, seen, latest ? [latest] : []);
+	},
+
+	/** Every release, what was skipped and what it offers: What's new. */
 	async load() {
 		if (releases || loading) return;
 		loading = true;

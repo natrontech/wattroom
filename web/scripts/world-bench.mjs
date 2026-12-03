@@ -11,11 +11,10 @@
 // Scenes (BENCH_SCENES, space-separated):
 // - `world`: /dev/perf's world case, the real scene on the synthetic pass
 //   loop with four riders and nothing else on the page. The default.
-// - `ride`: /ride on the Pass loop in 3D, the simulated trainer riding: the
-//   whole app around the world, solo.
-// - `voice`: the same ride from a crew's voice channel, in voice (#4533).
-// - `voice-standing`: the voice channel's ride before the first pedal
-//   stroke, no trainer: what a rider without one sees.
+// - `ride`: /ride alone, a free ride on the road it opens on, in 3D, the
+//   simulated trainer riding: the whole app around the world, solo.
+// - `voice`: the same ride from a crew's voice channel, in voice (#4533),
+//   through the now bar's Ride sheet.
 // The app scenes load with `?perf` (#4541) and read the same numbers off
 // the overlay's handle, plus the page's own frames, long tasks and the
 // `wattroom:` spans.
@@ -52,7 +51,7 @@ const LIGHT = process.env.BENCH_LIGHT === '1';
 const SCENES = (process.env.BENCH_SCENES ?? 'world')
 	.split(/\s+/)
 	.filter(Boolean);
-const KNOWN = ['world', 'ride', 'voice', 'voice-standing'];
+const KNOWN = ['world', 'ride', 'voice'];
 for (const s of SCENES)
 	if (!KNOWN.includes(s)) {
 		console.error(`BENCH_SCENES takes ${KNOWN.join(', ')}; not ${s}.`);
@@ -202,18 +201,23 @@ async function open(page, scene, voice) {
 		);
 		return 'perfWorld';
 	}
-	if (scene === 'ride') {
-		await page.goto(`${BASE}/ride?road=intro&perf`);
-		await press(page, 'Ride simulated');
-		await press(page, 'Start the ride');
-	} else {
+	if (scene === 'ride') await page.goto(`${BASE}/ride?alone&perf`);
+	else {
 		await page.goto(`${BASE}${voice.path}?perf`);
 		await press(page, 'Join voice');
-		await page.getByRole('button', { name: 'leave voice' }).waitFor();
-		// The now bar's Ride: the channel's free ride, on the Pass loop.
+		// In voice: the bar has a microphone to mute.
+		await page.getByRole('button', { name: 'microphone' }).waitFor();
+		// The now bar's Ride opens the Ride sheet; Alone goes to /ride with
+		// the call still on.
 		await press(page, 'Ride');
-		if (scene === 'voice') await press(page, 'Ride simulated');
+		await page.getByText('Alone', { exact: true }).click();
 	}
+	// A free ride opens on a road, the same one for a fresh rider in both
+	// scenes, so the two compare. Without a trainer Start stays disabled:
+	// there is no standing in the world before the first pedal stroke.
+	await page.getByRole('button', { name: /^Free ride/ }).click();
+	await press(page, 'Ride simulated');
+	await press(page, 'Start the ride');
 	return 'wattroomPerf';
 }
 
@@ -445,9 +449,8 @@ try {
 const r0 = results[0];
 const PLACES = {
 	world: `/dev/perf?case=world${QUERY ? `&${QUERY}` : ''}`,
-	ride: '/ride, Pass loop, simulated trainer',
-	voice: `voice channel in voice${CAMS ? ` with ${CAMS} cameras` : ''}, Pass loop, simulated trainer`,
-	'voice-standing': `voice channel in voice${CAMS ? ` with ${CAMS} cameras` : ''}, Pass loop, no trainer`,
+	ride: '/ride alone, free ride, simulated trainer',
+	voice: `the same, in voice${CAMS ? ` with ${CAMS} cameras` : ''}`,
 };
 console.log(
 	`${LOOK === 'diorama' ? 'Diorama 3D' : 'Smooth'}${LIGHT ? ', Light' : ''} at ${VIEW.width}×${VIEW.height}${DPR === 1 ? '' : ` at ${DPR}×`} (${(r0.pixels / 1e6).toFixed(2)} MP drawn), ` +

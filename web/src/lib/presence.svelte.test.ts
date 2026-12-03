@@ -116,6 +116,7 @@ describe('the presence feed coalesces pings', () => {
 	// come within a few ms: three reads, each bumping `version`, which every
 	// follower re-reads on (#4565).
 	it('reads twice for its own start: once, and once more for what came during it', async () => {
+		const before = presence.version;
 		presence.start();
 		socket!.onopen?.();
 		ping();
@@ -126,6 +127,50 @@ describe('the presence feed coalesces pings', () => {
 		expect(fetches).toBe(2);
 		await vi.advanceTimersByTimeAsync(1000);
 		expect(fetches).toBe(2);
+		// But it is the start's own catch-up, not news: a follower that read
+		// on mount must not read it all again (PERF-07).
+		expect(presence.version).toBe(before + 1);
+	});
+
+	it('tells the followers of every ping once the start is behind it', async () => {
+		presence.start();
+		socket!.onopen?.();
+		ping();
+		await landed();
+		await vi.advanceTimersByTimeAsync(1000);
+		const settled = presence.version;
+		ping();
+		await landed();
+		expect(presence.version).toBe(settled + 1);
+	});
+
+	it('keeps a slow socket’s first open and arrival quiet too', async () => {
+		const before = presence.version;
+		presence.start();
+		await landed();
+		expect(presence.version).toBe(before + 1);
+		// The socket opens after the first window closed, the arrival ping
+		// right behind it: still the start.
+		socket!.onopen?.();
+		ping();
+		await landed();
+		expect(fetches).toBe(3);
+		expect(presence.version).toBe(before + 1);
+		ping();
+		await landed();
+		expect(presence.version).toBe(before + 2);
+	});
+
+	it('tells the followers of a reopen’s catch-up', async () => {
+		presence.start();
+		socket!.onopen?.();
+		await landed();
+		await vi.advanceTimersByTimeAsync(1000);
+		const settled = presence.version;
+		socket!.onclose?.();
+		socket!.onopen?.();
+		await landed();
+		expect(presence.version).toBe(settled + 1);
 	});
 });
 
