@@ -1,8 +1,10 @@
 package hub
 
 import (
+	"cmp"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -137,6 +139,11 @@ func (h *Hub) OpenRideTogether(crew string, rider protocol.Rider) string {
 
 // CrewSessions is every crew session of crew's that is open, its start line
 // included, as the crew's live list reads it. One room's lock at a time.
+//
+// Ordered for the callers that take the first one (Join the ride, the
+// lounge's laptop): sessions with riders in them first, then the newest, by
+// the least time on its clock, then by id. The rooms come from a map, so
+// unsorted the first was a different session per request.
 func (h *Hub) CrewSessions(crew string) []protocol.LiveSession {
 	prefix := protocol.CrewSessionPlace(crew, "")
 	out := []protocol.LiveSession{}
@@ -149,6 +156,10 @@ func (h *Hub) CrewSessions(crew string) []protocol.LiveSession {
 			out = append(out, live)
 		}
 	}
+	slices.SortFunc(out, func(a, b protocol.LiveSession) int {
+		ridden := func(s protocol.LiveSession) int { return min(len(s.RiderIDs), 1) }
+		return cmp.Or(cmp.Compare(ridden(b), ridden(a)), cmp.Compare(a.Elapsed, b.Elapsed), cmp.Compare(a.ID, b.ID))
+	})
 	return out
 }
 

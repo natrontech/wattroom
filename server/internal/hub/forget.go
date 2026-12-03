@@ -35,8 +35,9 @@ const channelIdleTTL = 2 * time.Hour
 //     timeline still holds samples nobody has saved, and this room's clock is
 //     the only thing that will close and save them (closeLocked) — forgetting
 //     the room would discard the ride. A running timeline ends itself when the
-//     workout runs out; a paused one is ended by the empty room's tick once
-//     nobody has been in the channel for abandonedSessionAfter (#2813).
+//     workout runs out; a paused one, and one riding together, is ended by the
+//     empty room's tick once nobody has been in the channel for
+//     abandonedSessionAfter (#2813).
 //
 // The deck is deliberately not a condition. The server holds an anchor and no
 // duration (docs/SPEC.md, sync tolerances): only a client reports `ended`, so

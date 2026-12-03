@@ -5,9 +5,11 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/coder/websocket"
@@ -376,5 +378,82 @@ func TestEndCrewSessionFromTheLounge(t *testing.T) {
 	}
 	if code, _ := h.EndCrewSession("crew1", "no-such", owner); code != "not_found" {
 		t.Fatalf("an unknown session = %q, want not_found", code)
+	}
+}
+
+// Riding together has no clock to end it, so a coach who closed the tab left
+// it running for good. Nobody in it for abandonedSessionAfter ends it; a
+// rider still there keeps it going.
+func TestAnAbandonedRideTogetherEnds(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		present bool
+		want    string
+	}{
+		{"nobody there", false, "done"},
+		{"a rider still there", true, "running"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				rm := newChannelState("together")
+				rm.now = time.Now
+				rm.session.begin("s1", "jan", "Jan")
+				rm.session.runTogether(time.Now())
+				if tc.present {
+					rm.join(sock("jan"))
+				}
+				go rm.run(slog.New(slog.DiscardHandler), time.Now, nil)
+
+				time.Sleep(abandonedSessionAfter - time.Minute)
+				synctest.Wait()
+				rm.mu.Lock()
+				early := rm.session.phase
+				rm.mu.Unlock()
+				if early != "running" {
+					t.Fatalf("phase %q before the window ran out, want running", early)
+				}
+				time.Sleep(2 * time.Minute)
+				synctest.Wait()
+				close(rm.stop)
+				rm.mu.Lock()
+				phase := rm.session.phase
+				rm.mu.Unlock()
+				if phase != tc.want {
+					t.Fatalf("phase %q, want %q", phase, tc.want)
+				}
+			})
+		})
+	}
+}
+
+// The crew's sessions come in an order the callers that take the first one
+// can trust: one with riders in it first, then the newest. The rooms sit in a
+// map, so unsorted, Join the ride picked a different one per request.
+func TestCrewSessionsListRiddenThenNewestFirst(t *testing.T) {
+	h := New(slog.New(slog.DiscardHandler), fakeAccess{}, nil)
+	var clock atomic.Int64
+	clock.Store(time.Unix(1_800_000_000, 0).UnixNano())
+	h.now = func() time.Time { return time.Unix(0, clock.Load()) }
+	older := h.OpenRideTogether("crew1", protocol.Rider{ID: "alice", Name: "Alice", Role: "member"})
+	clock.Add(int64(5 * time.Minute))
+	newer := h.OpenRideTogether("crew1", protocol.Rider{ID: "bob", Name: "Bob", Role: "member"})
+
+	order := func() []string {
+		var ids []string
+		for _, s := range h.CrewSessions("crew1") {
+			ids = append(ids, s.ID)
+		}
+		return ids
+	}
+	for range 20 {
+		if got := order(); !slices.Equal(got, []string{newer, older}) {
+			t.Fatalf("nobody riding: %v, want the newer %s first", got, newer)
+		}
+	}
+	h.stateOf(protocol.CrewSessionPlace("crew1", older)).join(sock("alice"))
+	for range 20 {
+		if got := order(); !slices.Equal(got, []string{older, newer}) {
+			t.Fatalf("alice riding the older: %v, want %s first", got, older)
+		}
 	}
 }
