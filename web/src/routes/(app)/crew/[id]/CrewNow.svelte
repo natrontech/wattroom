@@ -6,7 +6,6 @@
 	// is in which voice channel, never a number of theirs. Re-read on every
 	// lobby ping, which is how a session starting elsewhere reaches it.
 	import Banner from '#lib/components/Banner.svelte';
-	import EmptyState from '#lib/components/EmptyState.svelte';
 	import NotifyOffer from '#lib/components/NotifyOffer.svelte';
 	import { voiceChannelPath } from '#lib/channels.ts';
 	import { joinSessionPath } from '#lib/channel/address.ts';
@@ -104,15 +103,6 @@
 		(voice ?? []).filter((c) => !c.session && c.occupants?.length),
 	);
 	const elsewhere = $derived(friendsAround(friends.list ?? [], crew.id));
-	const firstVoice = $derived(voice?.[0]);
-	const quiet = $derived(
-		voice !== null &&
-			live.length === 0 &&
-			sessions.length === 0 &&
-			around.length === 0 &&
-			!next &&
-			!latest,
-	);
 
 	/** Pressing your own answer again takes it back (the Sessions rule). */
 	async function answer(plan: CrewPlan, pressed: RsvpAnswer) {
@@ -181,23 +171,6 @@
 	</div>
 {/if}
 
-{#if quiet && firstVoice}
-	<div class="mt-8">
-		<EmptyState>
-			Nothing is running. Start the first ride in {firstVoice.name} — everyone in
-			the crew can walk in.
-			{#snippet cta()}
-				<a
-					href={voiceChannelPath(crew.id, firstVoice.id)}
-					class="btn btn-primary btn-lg"
-				>
-					Go to {firstVoice.name}
-				</a>
-			{/snippet}
-		</EmptyState>
-	</div>
-{/if}
-
 <div class="mt-8 flex items-center gap-3">
 	<h2 class="eyebrow">sessions</h2>
 	{#if !device.spectator}
@@ -209,7 +182,15 @@
 		</button>
 	{/if}
 </div>
-{#if sessions.length > 0}
+<!-- One way to start a ride here, and it is this section's: a session is
+     the crew's own, in no voice channel (WATTROOM.md), so nothing sends the
+     rider to the Lounge to start one. -->
+{#if sessions.length === 0 && live.length === 0}
+	<p class="text-muted mt-2 text-xs">
+		Nothing is running. Anyone in the crew can start a session, and joining one
+		needs no voice channel.
+	</p>
+{:else if sessions.length > 0}
 	<ul class="mt-2 grid gap-2">
 		{#each sessions as session (session.id)}
 			<li class="panel flex flex-wrap items-center gap-3">

@@ -271,13 +271,15 @@
 <svelte:head><title>Music · WattRoom</title></svelte:head>
 
 <main class="page">
-	<header class="flex flex-wrap items-center gap-4">
-		<h1 class="page-title">Music</h1>
-		<p class="text-muted text-xs">
-			Your own library. Everything here plays in any voice channel you are in. 2
-			GB.
-		</p>
-		<label class="btn btn-primary ml-auto cursor-pointer">
+	<header class="page-header">
+		<div class="min-w-0">
+			<h1 class="page-title">Music</h1>
+			<p class="page-sub">
+				Your own library. Everything here plays in any voice channel you are in.
+				2 GB.
+			</p>
+		</div>
+		<label class="btn btn-primary cursor-pointer">
 			<Upload size={14} /> Add MP3s
 			<input
 				type="file"

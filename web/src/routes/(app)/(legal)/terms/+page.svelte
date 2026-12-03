@@ -3,9 +3,7 @@
 </svelte:head>
 
 <h1 class="page-title">Terms of service</h1>
-<p class="text-muted mt-1 text-sm">
-	Nutzungsbedingungen · last updated 23 September 2026
-</p>
+<p class="page-sub">Nutzungsbedingungen · last updated 23 September 2026</p>
 
 <p class="text-muted mt-6 text-sm leading-relaxed">
 	WattRoom is a small service for riding together indoors. These terms say what

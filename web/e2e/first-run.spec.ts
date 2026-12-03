@@ -15,9 +15,6 @@ test('a rider who has never ridden is shown the first step on Home', async ({
 	await expect(page.getByText(/getting set up/)).toBeVisible();
 	const first = page.getByRole('link', { name: /Ride your first road/ });
 	await expect(first).toBeVisible();
-	await expect(
-		page.getByText('The ring under you is your zone.'),
-	).toBeVisible();
 	await first.click();
 	await expect(page).toHaveURL(/\/ride\?road=urnsee$/);
 });
@@ -112,20 +109,16 @@ test('a new account is asked for its FTP and weight, and answering retires the s
 	await expect(ftp).toHaveValue('200');
 	await expect(kg).toHaveValue('75');
 
-	// Nothing measured, so nothing reads as measured.
-	await expect(
-		page.getByText(/a starting guess, not a measurement/),
-	).toBeVisible();
+	// Nothing measured, so nothing reads as measured: the ask is the one
+	// place the number shows, and no tile repeats it.
+	await expect(page.getByTestId('home-tiles')).toHaveCount(0);
 	await expect(page.getByText(/w\/kg/)).toHaveCount(0);
 
 	await ftp.fill('247');
 	await kg.fill('71');
 	await page.getByRole('button', { name: 'Save' }).click();
 
-	// The step retires itself, and the tile stops apologising for the number.
+	// The step retires itself, and the FTP tile takes the answer.
 	await expect(page.getByRole('spinbutton', { name: /FTP/ })).toHaveCount(0);
-	await expect(
-		page.getByText(/a starting guess, not a measurement/),
-	).toHaveCount(0);
 	await expect(page.getByText('3.5 w/kg')).toBeVisible();
 });

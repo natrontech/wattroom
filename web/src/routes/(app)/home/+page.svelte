@@ -23,7 +23,6 @@
 	import ProgressBar from '#lib/components/ProgressBar.svelte';
 	import { fetchProgression, type LoadSummary } from '#lib/progression.ts';
 	import Banner from '#lib/components/Banner.svelte';
-	import DesktopNotice from '#lib/components/DesktopNotice.svelte';
 	import RecoveredNotice from '#lib/ride/RecoveredNotice.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import { crewLive } from '#lib/nav/crew-live.svelte.ts';
@@ -89,9 +88,14 @@
 	// them in the same display type, with the same authority, as a
 	// ramp-measured FTP — under which every FTP-relative target, the
 	// execution score, the XP bonus, the category and the load were scaled
-	// (docs/SPEC.md). While the source says nobody chose it, the tile says so
-	// too, and the first-run card above is where it gets answered.
+	// (docs/SPEC.md). While the source says nobody chose it, the first-run
+	// card above asks for it and the tile stays away: beside the ask it said
+	// the same 200 W a third time.
 	const guessedFtp = $derived(!!account.me && unchosen(account.me.ftpSource));
+	const ftpTile = $derived(!!account.me && !guessedFtp);
+	// Nothing to count before the first ride: four tiles of level 1, no rides
+	// and no form were a band of zeros above a rider who had not started.
+	const counted = $derived(xp > 0 || (rides?.length ?? 0) > 0);
 	// w/kg is two guesses divided by each other — a fiction with a decimal
 	// point. It waits until at least one of the pair is the rider's own.
 	const wkgNow = $derived(
@@ -238,7 +242,7 @@
 		{greeting}, {account.me?.displayName?.split(' ')[0] ?? 'rider'}.
 	</h1>
 	{#if headline}
-		<p class="text-muted mt-1 text-sm">{headline.text}</p>
+		<p class="page-sub">{headline.text}</p>
 	{/if}
 	<!-- The ride leads (Shell Rethink): the ride that is on, or the doors.
 	     Planning and a crew sit on a quieter row beneath, except before the
@@ -311,14 +315,18 @@
 	<RecoveredNotice />
 
 	{#if !ready}
-		<div class="mt-6 grid gap-8 xl:grid-cols-2">
-			{#each { length: 2 } as _, i (i)}
-				<div class="border-frame rounded-lg border px-5 py-4">
-					<Skeleton class="h-4 w-48" />
-					<Skeleton class="mt-2 h-3 w-28" />
-				</div>
-			{/each}
-		</div>
+		<!-- Waiting, not failed: beside the banner a skeleton promised a read
+		     that had already ended. -->
+		{#if !error}
+			<div class="mt-6 grid gap-8 xl:grid-cols-2">
+				{#each { length: 2 } as _, i (i)}
+					<div class="border-frame rounded-lg border px-5 py-4">
+						<Skeleton class="h-4 w-48" />
+						<Skeleton class="mt-2 h-3 w-28" />
+					</div>
+				{/each}
+			</div>
+		{/if}
 	{:else}
 		<!-- Two equal columns on a wide screen (#417, #3688): what is planned
 		     on the left; who is around, then what you rode, on the right. One
@@ -353,82 +361,85 @@
 	<!-- You, in numbers — the band the mock's "your week" grew into: FTP,
 	     level, w/kg and the week, one glance. Four equal tiles (v2-summary):
 	     an eyebrow, a value in the display face, a muted unit on its
-	     baseline at half its size (TARGETS G4). Nothing here needs a click. -->
-	<section
-		class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4"
-		data-testid="home-tiles"
-	>
-		<div class="panel">
-			<p class="eyebrow">ftp</p>
-			<p class="font-display text-2xl font-bold tabular-nums">
-				{account.me?.ftpWatts ?? '–'}<span class="text-muted ml-1 text-xs">
-					W
-				</span>
-			</p>
-			{#if wkgNow}
-				<p class="text-muted text-[11px] tabular-nums">{wkgNow} w/kg</p>
-			{:else if guessedFtp}
-				<p class="text-muted text-[11px]">
-					a starting guess, not a measurement
-				</p>
-			{/if}
-		</div>
-		<!-- The one tile that opens: the level's receipts live in the trophy
-		     case (#467). -->
-		<a
-			href="/u/me"
-			class="panel hover:border-muted/40 block"
-			title="Your rider page: medals, achievements, where your XP comes from"
+	     baseline at half its size (TARGETS G4). Nothing here needs a click.
+	     A tile shows once it has something to say: FTP once it is the
+	     rider's own, the rest from the first ride on. -->
+	{#if ftpTile || counted}
+		<section
+			class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4"
+			data-testid="home-tiles"
 		>
-			<p class="eyebrow">level · trophies</p>
-			<p class="font-display text-2xl font-bold tabular-nums">{level}</p>
-			<div class="mt-1.5"><ProgressBar pct={levelProgress(xp) * 100} /></div>
-			<p class="text-muted mt-1 text-[11px] tabular-nums">
-				{toNext.toLocaleString()} XP to {level + 1}
-			</p>
-		</a>
-		<div class="panel">
-			<p class="eyebrow">this week</p>
-			{#if rides === null}
-				<!-- Not "0 rides" while the list is in flight (#1666). -->
-				<Skeleton class="mt-1 h-7 w-20" />
-				<Skeleton class="mt-1 h-3 w-24" />
-			{:else}
-				<p class="font-display text-2xl font-bold tabular-nums">
-					{week.count}<span class="text-muted ml-1 text-xs">
-						ride{week.count === 1 ? '' : 's'}
-					</span>
-				</p>
-				<p class="text-muted text-[11px] tabular-nums">
-					{week.minutes} min · {week.kj.toLocaleString()} kJ
-				</p>
+			{#if ftpTile}
+				<div class="panel">
+					<p class="eyebrow">ftp</p>
+					<p class="font-display text-2xl font-bold tabular-nums">
+						{account.me?.ftpWatts}<span class="text-muted ml-1 text-xs">W</span>
+					</p>
+					{#if wkgNow}
+						<p class="text-muted text-[11px] tabular-nums">{wkgNow} w/kg</p>
+					{/if}
+				</div>
 			{/if}
-		</div>
-		<div class="panel">
-			<p class="eyebrow">form</p>
-			{#if rides === null}
-				<Skeleton class="mt-1 h-7 w-16" />
-				<Skeleton class="mt-1 h-3 w-24" />
-			{:else if form}
-				<p class="font-display text-2xl font-bold tabular-nums">
-					{form.formPct > 0 ? '+' : ''}{Math.round(form.formPct)}<span
-						class="text-muted ml-1 text-xs"
-					>
-						%
-					</span>
-				</p>
-				<p class="text-muted text-[11px]">{form.zone}</p>
-			{:else}
-				<p class="font-display text-muted text-2xl font-bold">–</p>
-				<p class="text-muted text-[11px]">shows after your first month</p>
+			{#if counted}
+				<!-- The one tile that opens: the level's receipts live in the
+				     trophy case (#467). -->
+				<a
+					href="/u/me"
+					class="panel hover:border-muted/40 block"
+					title="Your rider page: medals, achievements, where your XP comes from"
+				>
+					<p class="eyebrow">level · trophies</p>
+					<p class="font-display text-2xl font-bold tabular-nums">{level}</p>
+					<div class="mt-1.5">
+						<ProgressBar pct={levelProgress(xp) * 100} />
+					</div>
+					<p class="text-muted mt-1 text-[11px] tabular-nums">
+						{toNext.toLocaleString()} XP to {level + 1}
+					</p>
+				</a>
 			{/if}
-		</div>
-	</section>
-
-	<!-- The desktop app's offer, for a rider in a browser on a desk: last,
-	     under the rider's own numbers and week (#3688). What's new and every
-	     update moved to the sidebar's update row (#2588). -->
-	<DesktopNotice />
+			<!-- Not while the rides read has failed: the banner says so, and a
+			     skeleton here waited on a read that had already ended. -->
+			{#if counted && !ridesError}
+				<div class="panel">
+					<p class="eyebrow">this week</p>
+					{#if rides === null}
+						<!-- Not "0 rides" while the list is in flight (#1666). -->
+						<Skeleton class="mt-1 h-7 w-20" />
+						<Skeleton class="mt-1 h-3 w-24" />
+					{:else}
+						<p class="font-display text-2xl font-bold tabular-nums">
+							{week.count}<span class="text-muted ml-1 text-xs">
+								ride{week.count === 1 ? '' : 's'}
+							</span>
+						</p>
+						<p class="text-muted text-[11px] tabular-nums">
+							{week.minutes} min · {week.kj.toLocaleString()} kJ
+						</p>
+					{/if}
+				</div>
+				<div class="panel">
+					<p class="eyebrow">form</p>
+					{#if rides === null}
+						<Skeleton class="mt-1 h-7 w-16" />
+						<Skeleton class="mt-1 h-3 w-24" />
+					{:else if form}
+						<p class="font-display text-2xl font-bold tabular-nums">
+							{form.formPct > 0 ? '+' : ''}{Math.round(form.formPct)}<span
+								class="text-muted ml-1 text-xs"
+							>
+								%
+							</span>
+						</p>
+						<p class="text-muted text-[11px]">{form.zone}</p>
+					{:else}
+						<p class="font-display text-muted text-2xl font-bold">–</p>
+						<p class="text-muted text-[11px]">shows after your first month</p>
+					{/if}
+				</div>
+			{/if}
+		</section>
+	{/if}
 </main>
 
 {#if opening}

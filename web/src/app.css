@@ -877,10 +877,23 @@ body {
 @utility page-title {
 	@apply font-display text-3xl font-bold tracking-tight;
 }
-/* An OBJECT's title — a room, a crew, a rider, a ride — one step down from a
- * page's (#1697, #2178). Five surfaces had typed it five ways. */
+/* An OBJECT's title — a rider, a ride, an invite — one step down from a
+ * page's (#1697, #2178). Five surfaces had typed it five ways. A crew's own
+ * pages are pages: Home and Members wore this while Schedule beside them wore
+ * page-title, so the title jumped a size between two rows of one crew. */
 @utility page-title-sm {
 	@apply font-display text-2xl font-bold tracking-tight;
+}
+/* The line under a page's title: one size wherever a page says what it is.
+ * It came at 12, 14 and 16 px, beside the title on some pages and under it
+ * on others. */
+@utility page-sub {
+	@apply text-muted mt-1 text-sm;
+}
+/* A page's header: the title with its line under it on the left, at most one
+ * action on the right, wrapping under them on a phone. */
+@utility page-header {
+	@apply flex flex-wrap items-center justify-between gap-x-4 gap-y-3;
 }
 
 /* Page rhythm (ADR-0020, amended in #417). Pages fill the content column:

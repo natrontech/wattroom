@@ -55,7 +55,7 @@
 </svelte:head>
 
 <h1 class="page-title">Third-party notices</h1>
-<p class="text-muted mt-1 text-sm">Open-source software in WattRoom</p>
+<p class="page-sub">Open-source software in WattRoom</p>
 
 <p class="text-muted mt-6 text-sm leading-relaxed">
 	WattRoom itself is

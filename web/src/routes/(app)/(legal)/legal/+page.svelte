@@ -3,7 +3,7 @@
 </svelte:head>
 
 <h1 class="page-title">Legal notice</h1>
-<p class="text-muted mt-1 text-sm">Impressum</p>
+<p class="page-sub">Impressum</p>
 
 <section>
 	<h2

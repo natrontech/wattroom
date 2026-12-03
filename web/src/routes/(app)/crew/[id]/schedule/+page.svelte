@@ -296,16 +296,18 @@
 	{:else if !crew || !plans}
 		<Skeleton rows={3} class="mt-4 h-20" />
 	{:else}
-		<div class="mb-1 flex flex-wrap items-center gap-3">
-			<h1 class="page-title">Schedule</h1>
-			<a href="/crew/{crew.id}/workouts" class="btn-link text-xs">
-				Ridden together
-			</a>
-			{#if plans.length > 0}
-				<span class="ml-auto">{@render planButton('Plan a session')}</span>
-			{/if}
-		</div>
-		<p class="text-muted mb-4 text-xs">What {crew.name} has planned.</p>
+		<header class="page-header mb-4">
+			<div class="min-w-0">
+				<h1 class="page-title">Schedule</h1>
+				<p class="page-sub">
+					What {crew.name} has planned ·
+					<a href="/crew/{crew.id}/workouts" class="hover:text-ink underline">
+						Ridden together
+					</a>
+				</p>
+			</div>
+			{#if plans.length > 0}{@render planButton('Plan a session')}{/if}
+		</header>
 
 		{#if plans.length === 0}
 			<div class="panel">

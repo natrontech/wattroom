@@ -182,7 +182,7 @@
 <svelte:head><title>Routes · WattRoom</title></svelte:head>
 
 <main class="page">
-	<div class="flex flex-wrap items-center justify-between gap-3">
+	<div class="page-header">
 		<h1 class="page-title">Routes</h1>
 		<a href="/workouts/import?as=route" class="btn btn-secondary">
 			Import a route
