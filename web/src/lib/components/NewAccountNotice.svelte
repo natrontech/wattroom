@@ -25,8 +25,11 @@
 </script>
 
 {#if provider && !dismissed}
+	<!-- In the page column, at the `page` utility's inset, and never over
+	     the ride (UX-02): mid-ride it pushed the numbers down by its height.
+	     It waits for the ride to end; nothing here is ride-critical. -->
 	<div
-		class="border-neon/30 bg-surface-raised mt-6 rounded-xl border p-5"
+		class="border-neon/30 bg-surface-raised ride:hidden mx-4 mt-6 rounded-xl border p-5 sm:mx-8 sm:mt-8"
 		role="status"
 	>
 		<p class="text-sm font-medium">
