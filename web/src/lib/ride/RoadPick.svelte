@@ -32,6 +32,8 @@
 		onpick?: (route: RideableRoute) => void;
 	} = $props();
 
+	// Given `onpick` the button only picks, and says so: Start rides it (UX-01).
+	const pickWord = $derived(onpick ? 'Pick' : 'Ride it');
 	let open = $state(false);
 	let routes = $state<StoredRoute[] | null>(null);
 	let error = $state<string | null>(null);
@@ -141,7 +143,7 @@
 					disabled={loading !== null}
 					class="btn btn-secondary {onpick ? 'btn-lg' : 'btn-xs'}"
 				>
-					{loading === road.id ? 'Loading…' : 'Ride it'}
+					{loading === road.id ? 'Loading…' : pickWord}
 				</button>
 			{/snippet}
 		</WattRoomRoads>
@@ -174,7 +176,7 @@
 									disabled={loading !== null}
 									class="btn btn-secondary {onpick ? 'btn-lg' : 'btn-xs'}"
 								>
-									{loading === route.id ? 'Loading…' : 'Ride it'}
+									{loading === route.id ? 'Loading…' : pickWord}
 								</button>
 							{/snippet}
 						</RouteRow>

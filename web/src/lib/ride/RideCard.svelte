@@ -18,6 +18,7 @@
 	import RoadPick from '#lib/ride/RoadPick.svelte';
 	import {
 		carryOnFrom,
+		INTRO_ROAD_ID,
 		loadRoad,
 		type RideableRoute,
 	} from '#lib/ride/roads.ts';
@@ -75,6 +76,24 @@
 			// says why it is not here.
 			else if (id !== remembered) roadError = result.error;
 		});
+	});
+
+	// A free ride alone rides a road, so it never waits on a pick: with none
+	// asked for or remembered, the intro road, the one Home's first-run row
+	// rides. Start is live at once (UX-01). A road a link asked for that did
+	// not load keeps its error rather than turning into another one.
+	let introFailed = false;
+	$effect(() => {
+		if (kind !== 'free' || game || road || pending || roadError || introFailed)
+			return;
+		pending = true;
+		void loadRoad(INTRO_ROAD_ID)
+			.catch(() => null)
+			.then((result) => {
+				pending = false;
+				if (!result?.ok) introFailed = true;
+				else if (!road && kind === 'free') onto(result.route);
+			});
 	});
 
 	function onto(next: RideableRoute, at = 0) {
@@ -191,7 +210,8 @@
 				>
 					{picking ? 'Close' : 'Change'}
 				</button>
-				{#if road}
+				{#if road && kind === 'workout'}
+					<!-- A workout rides any road or none; a free ride always rides one. -->
 					<button
 						onclick={() => {
 							road = null;
