@@ -2,9 +2,10 @@
 // three.js is ~660 KB, and only the ride world needs it (#3021, #3078). This
 // proves, on the built output, that none of it reaches a rider before the
 // world is asked for: not in the eager shell chunks every (app) page loads,
-// and not in anything a (site) page loads before a click. The source-scan
-// guard (lib/world/lazy-three.test.ts) keeps the imports right; this proves
-// the bundler kept them apart. Run after `pnpm run build`.
+// and not in anything a (site) page loads before a click. And no (site) page
+// loads eager-app, the signed-in shell (PERF-09). The source-scan guard
+// (lib/world/lazy-three.test.ts) keeps the imports right; this proves the
+// bundler kept them apart. Run after `pnpm run build`.
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -53,9 +54,21 @@ for (const k of closure(eager.map(([k]) => k)))
 	if (holdsThree(manifest[k]))
 		fail(`the eager shell loads three.js, through ${manifest[k].file}`);
 
+// What every page starts: the entries, the runtime start.js imports, and the
+// root error page, which kit loads at start beside the page's own nodes.
+const node = (n) =>
+	Object.keys(manifest).find((k) =>
+		k.endsWith(`/client-optimized/nodes/${n}.js`),
+	);
 const entries = js
-	.filter(([k, c]) => c.isEntry && !k.includes('/nodes/'))
-	.map(([k]) => k);
+	.filter(
+		([k, c]) =>
+			(c.isEntry && !k.includes('/nodes/')) ||
+			k.endsWith('/kit/src/runtime/client/client-entry.js'),
+	)
+	.map(([k]) => k)
+	.concat(node(1) ?? []);
+const app = eager.find(([, c]) => c.name === 'eager-app')?.[0];
 const site = readdirSync(pages, { recursive: true })
 	.map(String)
 	.filter((f) => f.endsWith('.html') && f !== 'spa.html');
@@ -70,22 +83,39 @@ for (const page of site) {
 		);
 		continue;
 	}
-	const nodes = ids[1]
-		.split(',')
-		.map((n) => `.svelte-kit/generated/client-optimized/nodes/${n.trim()}.js`);
-	for (const k of closure([...entries, ...nodes]))
+	const nodes = ids[1].split(',').map((n) => node(n.trim()));
+	if (nodes.includes(undefined)) {
+		fail(`${page}: a node in [${ids[1]}] is not in the manifest`);
+		continue;
+	}
+	const loads = closure([...entries, ...nodes]);
+	if (app && loads.has(app))
+		fail(
+			`${page} loads eager-app, the signed-in shell (vite.config.ts, eagerShell)`,
+		);
+	for (const k of loads)
 		if (holdsThree(manifest[k]))
 			fail(
 				`${page} loads three.js before a click, through ${manifest[k].file}`,
 			);
 }
 
+// The other side of the split: the fallback every (app) page boots from still
+// fetches the signed-in shell up front.
+if (
+	app &&
+	!readFileSync(`${pages}spa.html`, 'utf8').includes(
+		`/${manifest[app].file}" rel="modulepreload"`,
+	)
+)
+	fail(`spa.html does not preload eager-app (${manifest[app].file})`);
+
 if (problems.length) {
 	console.error(
-		`bundle check: three.js escaped the world's lazy chunk\n  ${problems.join('\n  ')}`,
+		`bundle check: three.js or the signed-in shell escaped\n  ${problems.join('\n  ')}`,
 	);
 	process.exit(1);
 }
 console.log(
-	`bundle check: three.js only in ${threeChunks.join(', ')}; the eager shell and ${site.length} (site) pages load none of it`,
+	`bundle check: three.js only in ${threeChunks.join(', ')}; the eager shell and ${site.length} (site) pages load none of it, and the (site) pages load no eager-app`,
 );

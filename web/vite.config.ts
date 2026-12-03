@@ -1,7 +1,12 @@
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
-import { appendFileSync, mkdirSync } from 'node:fs';
+import {
+	appendFileSync,
+	mkdirSync,
+	readFileSync,
+	writeFileSync,
+} from 'node:fs';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
@@ -66,48 +71,111 @@ function hardwareLog(): Plugin {
  *   unknown path reloaded itself forever instead of showing the 404.
  * client-entry.js seeds the set instead of entry.js, whose static closure is
  * only the payload.
+ *
+ * PERF-09: a signed-out visitor on a (site) page used to load all of it, 145 KB
+ * gzip of signed-in shell. So a second closure, from what a (site) page
+ * starts: the generated app, the runtime, nodes 0 and 1 (kit loads the root
+ * error page at start too) and the (site) routes. What both closures hold goes
+ * to eager-vendor, kit's runtime included, and the rest of the app's closure to
+ * eager-app, which no (site) page loads (scripts/bundle-check.mjs). A module
+ * that matches no group lands in the chunk of a group member that imports it,
+ * which is how node 1 once pulled in eager-app through `$app/state`.
  */
 const startsKit = (id: string) =>
 	id.endsWith('/kit/src/runtime/client/payload.js') ||
 	id.includes('vite/preload-helper');
 
-function eagerShell(): { plugin: Plugin; contains: (id: string) => boolean } {
+function eagerShell(): {
+	plugin: Plugin;
+	vendor: (id: string) => boolean;
+	app: (id: string) => boolean;
+	appFile: () => string;
+} {
 	const eager = new Set<string>();
+	const site = new Set<string>();
+	let appFile = '';
 	const kitRuntime = (id: string) => id.includes('/kit/src/runtime/');
-	const isSeed = (id: string) =>
+	const startsKitTwoStep = (id: string) =>
+		id.endsWith('/kit/src/runtime/client/entry.js') ||
+		id.endsWith('/kit/src/runtime/client/client-entry.js');
+	const startsAll = (id: string) =>
 		id.endsWith('/client-optimized/app.js') ||
-		id.endsWith('/kit/src/runtime/client/client-entry.js') ||
-		id.endsWith('/src/routes/(app)/+layout.svelte');
+		id.endsWith('/kit/src/runtime/client/client-entry.js');
+	const seeds = (id: string) =>
+		startsAll(id) || id.endsWith('/src/routes/(app)/+layout.svelte');
+	const siteSeeds = (id: string) =>
+		startsAll(id) ||
+		/\/client-optimized\/nodes\/[01]\.js$/.test(id) ||
+		id.includes('/src/routes/(site)/');
+	const both = (id: string) =>
+		eager.has(id) && site.has(id) && !startsKitTwoStep(id);
+	const appOnly = (id: string) =>
+		eager.has(id) && !kitRuntime(id) && !site.has(id);
 
 	return {
-		contains: (id) => eager.has(id) && !kitRuntime(id),
+		vendor: (id) => both(id) || (appOnly(id) && id.includes('/node_modules/')),
+		app: (id) => appOnly(id) && !id.includes('/node_modules/'),
+		appFile: () => appFile,
 		plugin: {
 			name: 'wattroom-eager-shell',
 			applyToEnvironment: (environment) => environment.name === 'client',
 			buildEnd() {
-				eager.clear();
-				const stack = [...this.getModuleIds()].filter(isSeed);
+				const closure = (into: Set<string>, seed: (id: string) => boolean) => {
+					into.clear();
+					const stack = [...this.getModuleIds()].filter(seed);
+					while (stack.length > 0) {
+						const id = stack.pop() as string;
+						if (into.has(id)) continue;
+						into.add(id);
+						// Static imports only — a dynamic import is what makes a route lazy.
+						for (const next of this.getModuleInfo(id)?.importedIds ?? [])
+							stack.push(next);
+					}
+				};
+				closure(eager, seeds);
+				closure(site, siteSeeds);
 				// Vitest runs this hook too, over test files with no app in them:
 				// only a real build has seeds to miss.
-				if (stack.length === 0 && this.environment.config.command === 'build') {
+				if (eager.size === 0 && this.environment.config.command === 'build') {
 					// Renamed upstream: the shell silently falls back to Rolldown's
 					// default chunking, which is the 122-preload shape #1516 is about.
 					this.warn('wattroom-eager-shell: no seed module matched');
 				}
-				while (stack.length > 0) {
-					const id = stack.pop() as string;
-					if (eager.has(id)) continue;
-					eager.add(id);
-					// Static imports only — a dynamic import is what makes a route lazy.
-					for (const next of this.getModuleInfo(id)?.importedIds ?? [])
-						stack.push(next);
-				}
+			},
+			generateBundle(_, bundle) {
+				for (const chunk of Object.values(bundle))
+					if (chunk.type === 'chunk' && chunk.name === 'eager-app')
+						appFile = chunk.fileName;
 			},
 		},
 	};
 }
 
 const shell = eagerShell();
+
+/**
+ * Kit's SPA fallback preloads what node 0 imports, and node 0 no longer
+ * imports eager-app. Without this hint every (app) page would fetch the shell
+ * only after the router ran. spa.html serves (app) pages only, so the hint goes
+ * into it once the adapter has written it.
+ */
+const staticAdapter = adapter({ fallback: 'spa.html' });
+const appShellPreloaded: typeof staticAdapter = {
+	...staticAdapter,
+	async adapt(builder) {
+		await staticAdapter.adapt(builder);
+		const spa = 'build/spa.html';
+		const html = readFileSync(spa, 'utf8');
+		const last = html.lastIndexOf('rel="modulepreload">');
+		if (!shell.appFile() || last < 0)
+			throw new Error(
+				'wattroom-eager-shell: no eager-app chunk to preload in spa.html',
+			);
+		const at = last + 'rel="modulepreload">'.length;
+		const link = `\n\t\t<link href="/${shell.appFile()}" rel="modulepreload">`;
+		writeFileSync(spa, html.slice(0, at) + link + html.slice(at));
+	},
+};
 
 export default defineConfig({
 	plugins: [
@@ -123,7 +191,7 @@ export default defineConfig({
 
 			// The app is a SPA: the Go server serves spa.html for every route it
 			// has no file for. index.html is the prerendered landing (ADR-0061).
-			adapter: adapter({ fallback: 'spa.html' }),
+			adapter: appShellPreloaded,
 		}),
 	],
 	environments: {
@@ -139,13 +207,11 @@ export default defineConfig({
 								{ name: 'kit-start', test: startsKit, priority: 1 },
 								{
 									name: 'eager-vendor',
-									test: (id) =>
-										shell.contains(id) && id.includes('/node_modules/'),
+									test: shell.vendor,
 								},
 								{
 									name: 'eager-app',
-									test: (id) =>
-										shell.contains(id) && !id.includes('/node_modules/'),
+									test: shell.app,
 								},
 							],
 						},
