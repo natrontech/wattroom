@@ -127,5 +127,5 @@ async function endInChannel(channel: NonNullable<typeof theRide.channel>) {
 	await goto(rideDock.screen);
 	if (!theRide.live || !drawsTheRide(page.url.pathname)) return;
 	if (own.riding) own.session?.stop();
-	else await channel.freeRide.end();
+	else channel.endFree();
 }

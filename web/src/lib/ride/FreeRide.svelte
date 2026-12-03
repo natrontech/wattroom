@@ -7,6 +7,7 @@
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { useChannel } from '#lib/channel/context.ts';
 	import { channelConnection } from '#lib/channel/connection.svelte.ts';
+	import { channelRide } from '#lib/ride/channel-ride.svelte.ts';
 	import { joinSessionPath, ridePath } from '#lib/channel/address.ts';
 	import { crewLive } from '#lib/nav/crew-live.svelte.ts';
 	import { liveSessionId } from '#lib/channel/tick-session.ts';
@@ -95,7 +96,11 @@
 			}
 		});
 	});
-	onDestroy(() => flags.flush());
+	// Walking away from an End still open saves it now (UX-07), flags after.
+	onDestroy(() => {
+		channelRide.current?.settleEnd();
+		flags.flush();
+	});
 </script>
 
 {#snippet controls()}
@@ -165,7 +170,10 @@
 
 <svelte:window
 	onkeydown={(e) => e.key === 'Escape' && (tv = false)}
-	onpagehide={() => flags.flush(true)}
+	onpagehide={() => {
+		channelRide.current?.settleEnd();
+		flags.flush(true);
+	}}
 />
 
 <div class="page flex h-full min-h-0 flex-col gap-6 overflow-y-auto">
@@ -244,7 +252,9 @@
 			shiftOff={conn.ride.shiftOff}
 			cassette={!conn.profile.current.singleSpeed}
 			{ghost}
-			onend={free.recording ? () => void free?.end() : undefined}
+			onend={free.recording && !channelRide.current?.closing
+				? () => channelRide.current?.endFree()
+				: undefined}
 			ending={free.saving}
 			{controls}
 			{setup}
@@ -278,7 +288,12 @@
 				{ghost.newBest}
 			</p>
 		{/if}
-		{#if free.saving}
+		{#if channelRide.current?.closing}
+			<!-- End's undo window (UX-07): the toast holds Undo, the save waits. -->
+			<p class="text-muted text-sm" role="status">
+				Saving it in a few seconds.
+			</p>
+		{:else if free.saving}
 			<p class="text-muted text-sm" role="status">Saving your free ride…</p>
 		{:else if free.outcome && 'saved' in free.outcome}
 			<p class="text-sm" role="status">

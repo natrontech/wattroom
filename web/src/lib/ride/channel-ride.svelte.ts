@@ -14,6 +14,7 @@ import {
 import type { SessionState } from '#lib/protocol.ts';
 import type { createRecording } from '#lib/session/recording.svelte.ts';
 import { countClimbed } from '#lib/ride/climbed-count.svelte.ts';
+import { createEndWindow } from '#lib/ride/end-ride.ts';
 import { outbox } from '#lib/ride/outbox.svelte.ts';
 import { createRide } from '#lib/session/ride.svelte.ts';
 import { toasts } from '#lib/toast.svelte.ts';
@@ -69,6 +70,33 @@ export function holdChannelRide(first: ChannelRideDeps) {
 	let signal!: ReturnType<typeof createSignalWatch>;
 	let climb!: ReturnType<typeof countClimbed>;
 
+	// End ride runs at once and Undo takes it back (UX-07), as a free ride
+	// alone does. The ride stops counting but stays recording, so its flags,
+	// your new best and the hub's view of you riding wait out the window with
+	// the save. Anything else that ends the ride closes it at once.
+	let closing = $state(false);
+	let settled: Promise<FreeRideOutcome | null> = Promise.resolve(null);
+	const ending = createEndWindow({
+		stop() {
+			closing = true;
+			free.disarm();
+		},
+		resume() {
+			closing = false;
+			free.arm();
+		},
+		settle() {
+			closing = false;
+			settled = free.end();
+		},
+	});
+	/** Saves the free ride now: an End still open closes, and it is that save. */
+	function saveFree() {
+		if (!ending.open) return free.end();
+		ending.settle();
+		return settled;
+	}
+
 	const dispose = $effect.root(() => {
 		free = createFreeRide({
 			ftp: () => via.profile.current.ftp,
@@ -107,7 +135,7 @@ export function holdChannelRide(first: ChannelRideDeps) {
 				return via.profile;
 			},
 			joined,
-			endFreeRide: () => free.end().then(sayFreeRide),
+			endFreeRide: () => saveFree().then(sayFreeRide),
 		});
 		signal = createSignalWatch(() => own.session);
 		// Joining a session saves the free ride first (docs/SPEC.md): the
@@ -117,7 +145,8 @@ export function holdChannelRide(first: ChannelRideDeps) {
 		let wasJoined = false;
 		$effect(() => {
 			const now = joined();
-			if (now && !wasJoined && free.armed) void free.end().then(sayFreeRide);
+			if (now && !wasJoined && (free.armed || closing))
+				void saveFree().then(sayFreeRide);
 			wasJoined = now;
 		});
 		// In a session with no workout, the free ride is the ride: armed on
@@ -154,6 +183,18 @@ export function holdChannelRide(first: ChannelRideDeps) {
 		get riding() {
 			return free.recording || own.riding;
 		},
+		/** End ride on the free ride was pressed, and Undo can still take it back. */
+		get closing() {
+			return closing;
+		},
+		/** End ride on the free ride: at once, with its undo toast; the save follows. */
+		endFree() {
+			if (free.recording) ending.end();
+		},
+		/** The rider walked away from an End still open: it saves now, and says so. */
+		settleEnd() {
+			if (ending.open) void saveFree().then(sayFreeRide);
+		},
 		/** Time ridden, for the dock: your workout's clock, or the free ride's. */
 		get seconds(): number {
 			return own.riding ? (own.session?.elapsed ?? 0) : free.seconds;
@@ -167,7 +208,7 @@ export function holdChannelRide(first: ChannelRideDeps) {
 		},
 		/** Leaving the call: the free ride and your workout are saved, the trainer let go. */
 		end() {
-			void free.end().then(sayFreeRide);
+			void saveFree().then(sayFreeRide);
 			void own.leave().then((outcome) => sayOwnRide(outcome, own));
 			// Before dispose: stop() closes the ride buffer and releases the
 			// trainer, and both need the reactive scope the root is about to end.

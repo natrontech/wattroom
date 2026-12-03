@@ -212,7 +212,7 @@ The now bar and the phone remote draw the ride's controls from one list (`web/sr
 | ⚑ Flag       | marks or sends, as it says                 | the bar's ⚑, answered "Flagged"                                  |
 | Pause / Resume | a ride alone, after the count-in         | the same                                                         |
 | +1 min, Skip | a workout timed by the clock               | the same                                                         |
-| End ride     | a workout asks; a free ride alone ends at once with an undo toast for **5 s** | asks on the phone with a second tap within **3 s**, then ends    |
+| End ride     | a workout asks; a free ride, alone or in a call, ends at once with an undo toast for **5 s**, and saves when it runs out | asks on the phone with a second tap within **3 s**, then ends    |
 | Cheer, Talk  | —: the call's own mic and cheers           | in a voice channel only                                          |
 | More         | what the row has no room for, one menu row each | —: the remote never scrolls and holds every tile            |
 
