@@ -103,9 +103,9 @@ func (s *Service) drawProfile(dst *image.NRGBA, box image.Rectangle, c RideCard)
 		return c.Heights[i], c.Metres[i] > 0
 	})
 	lo, hi := math.Inf(1), math.Inf(-1)
-	last := -1.0
+	last := math.NaN()
 	for x, v := range heights {
-		if v < 0 {
+		if math.IsNaN(v) {
 			heights[x] = last
 			continue
 		}
@@ -121,7 +121,7 @@ func (s *Service) drawProfile(dst *image.NRGBA, box image.Rectangle, c RideCard)
 	edge := s.pal.muted
 	edge.A = 0x90
 	for x, v := range heights {
-		if v < 0 {
+		if math.IsNaN(v) {
 			continue
 		}
 		// A sixteenth of the box under the valley floor, the climb in the

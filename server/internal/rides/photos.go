@@ -140,7 +140,21 @@ func (s *Service) handlePutPhoto(w http.ResponseWriter, r *http.Request) {
 			"A ride photo is a JPEG, as the world draws it.")
 		return
 	}
-	held, err := s.store.Queries.RiderPhotoBytes(r.Context(), db.RiderPhotoBytesParams{
+	// The ceiling is asked with the rider's row locked, in the transaction
+	// that writes (as the board's clips are, #1413): two uploads at once each
+	// read the same bytes held, and both landed past it.
+	tx, err := s.store.Pool.Begin(r.Context())
+	if err != nil {
+		httpx.Fail(w, s.log, "ride photo begin failed", err, "The photo could not be saved. Try again.", "ride", store.UUIDString(id))
+		return
+	}
+	defer func() { _ = tx.Rollback(r.Context()) }()
+	q := s.store.Queries.WithTx(tx)
+	if err := q.LockUser(r.Context(), user.ID); err != nil {
+		httpx.Fail(w, s.log, "ride photo lock failed", err, "The photo could not be saved. Try again.", "ride", store.UUIDString(id))
+		return
+	}
+	held, err := q.RiderPhotoBytes(r.Context(), db.RiderPhotoBytesParams{
 		UserID: user.ID, RideID: id, N: n, View: view,
 	})
 	if err != nil {
@@ -153,7 +167,7 @@ func (s *Service) handlePutPhoto(w http.ResponseWriter, r *http.Request) {
 				protocol.MaxRiderPhotoBytes>>20))
 		return
 	}
-	put, err := s.store.Queries.PutRidePhoto(r.Context(), db.PutRidePhotoParams{
+	put, err := q.PutRidePhoto(r.Context(), db.PutRidePhotoParams{
 		N: n, View: view, Bytes: data, SizeBytes: int32(len(data)), //nolint:gosec // bounded by MaxImageBytes
 		RideID: id, UserID: user.ID,
 	})
@@ -163,6 +177,10 @@ func (s *Service) handlePutPhoto(w http.ResponseWriter, r *http.Request) {
 	}
 	if put == 0 {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "That ride is not one of yours.")
+		return
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		httpx.Fail(w, s.log, "ride photo commit failed", err, "The photo could not be saved. Try again.", "ride", store.UUIDString(id))
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

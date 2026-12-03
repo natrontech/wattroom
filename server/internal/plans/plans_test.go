@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -179,5 +180,28 @@ func TestPlanCeiling(t *testing.T) {
 	code, body := f.call(t, "alice", "POST", "/api/plan", `{"workoutId":"`+f.workout["alice"]+`","day":"2026-11-21"}`)
 	if code != http.StatusTooManyRequests || !strings.Contains(fmt.Sprint(body["message"]), "Remove one") {
 		t.Fatalf("101st plan: %d %v", code, body)
+	}
+
+	// A move holds the ceiling too: a plan from before the window moved into
+	// it is the 101st, and was let through. One already ahead moves freely.
+	var past, ahead string
+	if err := f.st.Pool.QueryRow(t.Context(),
+		`insert into personal_plans (user_id, workout_id, day) values ($1, $2, date '2026-11-01') returning id::text`,
+		alice, f.workout["alice"]).Scan(&past); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.st.Pool.QueryRow(t.Context(),
+		`select id::text from personal_plans where user_id = $1 and day = date '2026-11-20' limit 1`, alice).Scan(&ahead); err != nil {
+		t.Fatal(err)
+	}
+	code, body = f.call(t, "alice", "PUT", "/api/plan/"+past, `{"day":"2026-11-22"}`)
+	if code != http.StatusTooManyRequests || !strings.Contains(fmt.Sprint(body["message"]), "Remove one") {
+		t.Fatalf("a past plan moved into a full plan: %d %v", code, body)
+	}
+	if code, body := f.call(t, "alice", "PUT", "/api/plan/"+ahead, `{"day":"2026-11-22"}`); code != http.StatusNoContent {
+		t.Fatalf("a plan already ahead moved: %d %v", code, body)
+	}
+	if days := f.days(t, "alice"); !slices.Contains(days, "2026-11-01") {
+		t.Fatalf("the refused move still moved the past plan: %v", days)
 	}
 }

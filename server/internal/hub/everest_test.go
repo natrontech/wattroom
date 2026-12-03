@@ -150,6 +150,49 @@ func TestEverestTogetherRidesTheTick(t *testing.T) {
 	}
 }
 
+// Leave the ride, climb on the free ride, join again: the climb in between
+// is the rider's own. Only what they climbed on the session counts, before
+// and after. The first sample after the rejoin used to count the gap.
+func TestEverestTogetherSkipsTheClimbOffTheSession(t *testing.T) {
+	clock := time.Unix(1_800_000_000, 0)
+	rm := newChannelState("crew-session")
+	rm.now = func() time.Time { return clock }
+	rm.session = &session{id: "s1", coach: "ben", phase: "running", startedAt: clock, together: true,
+		joined: map[string]struct{}{"ana": {}, "ben": {}}}
+	ana := protocol.Rider{ID: "ana", Name: "ana", Role: "member"}
+	c := &client{rider: ana, out: make(chan []byte, clientQueue)}
+	rm.join(c)
+	seq := 0
+	ride := func(seconds int, climbed float64) {
+		clock = clock.Add(time.Duration(seconds) * time.Second)
+		seq++
+		rm.setMetrics(c, protocol.RiderMetrics{Watts: 200, Seq: seq, Climbed: climbed})
+	}
+	control := func(action string) {
+		if code, msg := rm.control(protocol.Control{Action: action}, ana, clock); code != "" {
+			t.Fatalf("%s: %s %s", action, code, msg)
+		}
+	}
+
+	ride(0, 0)
+	ride(1, 3)
+	ride(1, 6) // 6 m on the session
+	control("leave")
+	for climbed := 10.0; climbed <= 200; climbed += 10 {
+		ride(3, climbed) // her own, off the session
+	}
+	control("join")
+	ride(3, 200)
+	ride(1, 204) // 4 m more on it
+
+	rm.mu.Lock()
+	got := rm.everestTogetherLocked()
+	rm.mu.Unlock()
+	if got != 10 {
+		t.Fatalf("EverestTogether = %d, want 10: 6 m before she left and 4 after she came back", got)
+	}
+}
+
 func TestAClimbNoRideCanHaveIsRefused(t *testing.T) {
 	for _, tc := range []struct {
 		climbed float64

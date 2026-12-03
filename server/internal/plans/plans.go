@@ -230,13 +230,51 @@ func (s *Service) handleMove(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	n, err := s.store.Queries.MovePersonalPlan(r.Context(), db.MovePersonalPlanParams{ID: id, UserID: user.ID, Day: day})
+	fail := func(what string, err error) {
+		httpx.Fail(w, s.log, what, err, "The ride could not be moved. Try again.", "user", store.UUIDString(user.ID))
+	}
+	// The ceiling holds for a move too: a plan from before yesterday moved
+	// into the window is one more upcoming ride. Counted before and after,
+	// with the rider's row locked as the create does.
+	tx, err := s.store.Pool.Begin(r.Context())
 	if err != nil {
-		httpx.Fail(w, s.log, "plan move failed", err, "The ride could not be moved. Try again.", "user", store.UUIDString(user.ID))
+		fail("plan move begin failed", err)
+		return
+	}
+	defer func() { _ = tx.Rollback(r.Context()) }()
+	q := s.store.Queries.WithTx(tx)
+	if err := q.LockUser(r.Context(), user.ID); err != nil {
+		fail("plan move lock failed", err)
+		return
+	}
+	first, _ := s.window()
+	upcoming := db.CountUpcomingPersonalPlansParams{UserID: user.ID, Day: pgtype.Date{Time: first, Valid: true}}
+	before, err := q.CountUpcomingPersonalPlans(r.Context(), upcoming)
+	if err != nil {
+		fail("plan count failed", err)
+		return
+	}
+	n, err := q.MovePersonalPlan(r.Context(), db.MovePersonalPlanParams{ID: id, UserID: user.ID, Day: day})
+	if err != nil {
+		fail("plan move failed", err)
 		return
 	}
 	if n == 0 {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "That planned ride does not exist.")
+		return
+	}
+	after, err := q.CountUpcomingPersonalPlans(r.Context(), upcoming)
+	if err != nil {
+		fail("plan count failed", err)
+		return
+	}
+	if after > before && after > maxUpcoming {
+		httpx.WriteError(w, http.StatusTooManyRequests, "rate_limited",
+			fmt.Sprintf("You have %d rides planned, the most a plan holds. Remove one to make room.", maxUpcoming))
+		return
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		fail("plan move commit failed", err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

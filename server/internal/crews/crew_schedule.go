@@ -437,7 +437,12 @@ func (s *Service) handleCrewStarted(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
-		rider := protocol.Rider{ID: store.UUIDString(user.ID), Name: user.DisplayName, Role: role}
+		// The starter's numbers with them: the hub turns a plan's steps in
+		// watts into fractions of the picker's FTP, so each rider rides it at
+		// their own (#4628). Without an FTP the watts stayed the planner's
+		// for everyone.
+		rider := store.RiderOf(user)
+		rider.Role = role
 		id, code, message := s.presence.OpenSession(protocol.CrewSessionPlace(store.UUIDString(crew.ID), ""), rider, plan.WorkoutName, workoutJSON, route, store.UUIDString(plan.CreatedBy), store.UUIDString(plan.ID), awaited)
 		if code != "" {
 			status := http.StatusBadRequest
