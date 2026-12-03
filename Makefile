@@ -139,7 +139,7 @@ world-bench: web-deps ## the world's frame time, draws and triangles on software
 	@eval "$$($(DEV_ENV) print)"; cd web && node scripts/world-bench.mjs
 
 voice-bench: web-deps ## the same numbers for the world ridden in a voice channel against /ride alone (#4533; needs `make dev-server` + `make dev-web`) — docs/PERFORMANCE.md
-	@eval "$$($(DEV_ENV) print)"; cd web && BENCH_SCENES="$${BENCH_SCENES:-ride voice voice-standing}" BENCH_RATES="$${BENCH_RATES:-1}" node scripts/world-bench.mjs
+	@eval "$$($(DEV_ENV) print)"; cd web && BENCH_SCENES="$${BENCH_SCENES:-ride voice}" BENCH_RATES="$${BENCH_RATES:-1}" node scripts/world-bench.mjs
 
 route-lab: ## where the route lab is: pick a GPX/TCX/FIT and fly the road the world builds from it (dev only; needs `make dev-web`)
 	@eval "$$($(DEV_ENV) print)"; echo "http://localhost:$$WATTROOM_DEV_WEB_PORT/dev/route"

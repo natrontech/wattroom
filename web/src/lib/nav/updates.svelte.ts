@@ -79,7 +79,7 @@ export const updates = {
 		bridge = shell;
 		// onUpdate replays a download that finished before this ran.
 		bridge?.onUpdate((u) => (downloaded = u.version));
-		void changelog.load();
+		void changelog.peek();
 		versionWatch.start();
 		void checkManual();
 	},
@@ -100,6 +100,9 @@ export const updates = {
 	},
 	openSheet() {
 		sheet = true;
+		// The sheet opens on the release peek() read; what was skipped and the
+		// offers come with the full file.
+		void changelog.load();
 	},
 	closeSheet() {
 		sheet = false;
