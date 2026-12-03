@@ -12,6 +12,8 @@ import {
 	SCENE_H,
 	SCENE_W,
 	SPOT_DX,
+	TAG_DROP,
+	TAG_SPAN,
 	middleOf,
 	placeAt,
 	tagsOf,
@@ -153,6 +155,34 @@ describe('who sits where in the lounge', () => {
 			['a', 'warm'],
 		]);
 		expect(crew.seated.map((f) => f?.id)).toEqual(['b']);
+	});
+
+	it('keeps a picture on the wall’s room off the front row', () => {
+		// A tall room that a picture on the wall makes the stage alone.
+		const riders = PLACES.filter((p) => p.front).map((p, i) =>
+			rider(`r${i}`, { seat: p.seat }),
+		);
+		const crew = crewOf(riders, 0, 400, 316, undefined, undefined, true);
+		expect(crew.placed).toEqual([]);
+		const tags = tagsOf(crew, 400, 316, true);
+		expect(tags).toHaveLength(riders.length);
+		for (const t of tags) expect(t.y).toBeLessThan(316);
+	});
+
+	it('gives names on the floor room, dropping one beside a close neighbour', () => {
+		const riders = Array.from({ length: 12 }, (_, i) => rider(`r${i}`));
+		const tags = tagsOf(crewOf(riders, 0, 400, 316), 400, 316).slice(4);
+		for (const t of tags) {
+			expect(t.span).toBeGreaterThanOrEqual(SPOT_DX * 2);
+			for (const o of tags)
+				if (o !== t && Math.abs(o.y - t.y) < TAG_DROP)
+					expect(Math.abs(o.x - t.x)).toBeGreaterThanOrEqual(
+						(o.span + t.span) / 2,
+					);
+		}
+		// Two on the floor far apart get the widest names there are.
+		const two = tagsOf(crewOf(riders.slice(0, 6), 0, 400, 316), 400, 316);
+		expect(two.slice(4).map((t) => t.span)).toEqual([TAG_SPAN, TAG_SPAN]);
 	});
 
 	it('leaves a tall room’s places to a tall room', () => {

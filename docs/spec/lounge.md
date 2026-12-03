@@ -75,7 +75,9 @@ The room wears in with the crew's time together in voice, and that time unlocks 
 
 ## Visitors
 
-**12** visitors, each with its own weather. One slot in two of **5 min** brings one, for **24 s**. The album keeps the first time a crew saw each, and never who saw it.
+**12** visitors, each with its own weather. One slot in two of **5 min** brings one, for **24 s**. The album keeps the first time a crew saw each, and never who saw it. A visitor counts as seen only while it is drawn: the shooting star in the first fifth of its stay, and nothing at the window while a picture hangs on the wall.
+
+The sky, the visitors and the calendar follow Zurich time on the server's clock, so every screen in the channel sees the same window. The wall clock keeps the viewer's own hour.
 
 ## Furnishing
 

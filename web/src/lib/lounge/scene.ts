@@ -449,6 +449,11 @@ export interface Tag {
 	span: number;
 }
 
+/** How far a name hung a row lower drops, so it clears the one beside it. */
+export const TAG_DROP = 7;
+/** The widest a name off the sofa may be, in room pixels, with nobody beside it. */
+export const TAG_SPAN = 64;
+
 export function tagsOf(
 	crew: Crew,
 	w: number,
@@ -463,31 +468,56 @@ export function tagsOf(
 					{
 						id: f.id,
 						x: ox + SEAT_XS[i],
-						y: oy + 89 + (i % 2) * 7,
+						y: oy + 89 + (i % 2) * TAG_DROP,
 						head: oy + SEAT_BASE - 19,
 						span: (SEAT_XS[1] - SEAT_XS[0]) * 2,
 					},
 				]
 			: [],
 	);
+	const loose: Tag[] = [];
 	for (const { rider, x, y } of crew.bikes)
 		if (rider)
-			tags.push({
+			loose.push({
 				id: rider.id,
 				x: ox + x,
 				y: oy + y + 4,
 				head: oy + y - 31,
-				span: 40,
+				span: TAG_SPAN,
 			});
 	for (const { f, x, y } of [...crew.floor, ...crew.placed])
-		tags.push({
+		loose.push({
 			id: f.id,
 			x: ox + x,
 			y: oy + y + 4,
 			head: oy + y - 19,
-			span: SPOT_DX,
+			span: TAG_SPAN,
 		});
-	return tags;
+	return [...tags, ...spread(loose)];
+}
+
+/**
+ * Names off the sofa, each as wide as its row allows: a name drops a row
+ * when another sits close beside it on the same one, the way the sofa's
+ * do, and then takes the room to its nearest neighbour on its own row.
+ */
+function spread(tags: Tag[]): Tag[] {
+	const sorted = [...tags].sort((a, b) => a.x - b.x || a.y - b.y);
+	for (const [i, t] of sorted.entries()) {
+		const left = sorted
+			.slice(0, i)
+			.findLast((o) => o.y === t.y && t.x - o.x < SPOT_DX * 2);
+		if (left) t.y += TAG_DROP;
+	}
+	for (const t of sorted)
+		t.span = sorted.reduce(
+			(span, o) =>
+				o !== t && Math.abs(o.y - t.y) < TAG_DROP
+					? Math.min(span, Math.abs(o.x - t.x))
+					: span,
+			TAG_SPAN,
+		);
+	return sorted;
 }
 
 export type Hotspot =
@@ -506,23 +536,75 @@ export type Hotspot =
 	| 'bike'
 	| 'stone';
 
-/** What each clickable thing does, for the pointer that finds it. */
-export const SPOT_HINTS: Record<Hotspot, string> = {
-	lamp: 'Turn the lamp on or off, for everyone',
-	deck: 'The record player: play or skip, for everyone',
-	window: 'Change the weather, for everyone',
-	clock: 'The cuckoo clock',
-	stove: 'Light the stove, for everyone',
-	fish: 'The goldfish',
-	plant: 'The plant grows with every session you ride together',
-	arcade: 'Bergpreis: thirty seconds up the hill',
-	board: 'The next ride: open the Schedule',
-	cork: 'Your crew’s pins and last sessions',
-	laptop: 'A running session: go and join it',
-	logbook: 'Your logbook: your level, streak and hours, for you alone',
-	bike: 'Start riding',
-	stone: 'The km your crew rode together, by the riders on its weekly board',
+/** What the room is like now, as far as the hints need to know. */
+export interface HintState {
+	lampOn: boolean;
+	fire: boolean;
+	weather: Weather;
+	/** House radio is on the deck. */
+	onAir: boolean;
+	/** The crew has a session running to join. */
+	running: boolean;
+	/** The bike takes you back to your ride, not to a new one. */
+	riding: boolean;
+	/** A spectator's screen cannot ride. */
+	spectator: boolean;
+}
+
+const WEATHER_NEXT: Record<Weather, string> = {
+	rain: 'Clear skies next, for everyone',
+	clear: 'Snow next, for everyone',
+	snow: 'Rain next, for everyone',
 };
+
+/**
+ * What a clickable thing does now, for the pointer that finds it; '' where
+ * it does nothing, which also takes its pointer away.
+ */
+export function hintOf(spot: Hotspot, s: HintState): string {
+	switch (spot) {
+		case 'lamp':
+			return s.lampOn
+				? 'Turn the lamp off, for everyone'
+				: 'Turn the lamp on, for everyone';
+		case 'deck':
+			return s.onAir
+				? 'The record player: next track, for everyone'
+				: 'The record player: play house radio, for everyone';
+		case 'window':
+			return WEATHER_NEXT[s.weather];
+		case 'clock':
+			return 'The cuckoo clock';
+		case 'stove':
+			return s.fire
+				? 'Put the stove out, for everyone'
+				: 'Light the stove, for everyone';
+		case 'fish':
+			return 'The goldfish';
+		case 'plant':
+			return 'The plant grows with every session you ride together';
+		case 'arcade':
+			return 'The arcade: three games, Töggeli and your crew’s high scores';
+		case 'board':
+			return 'The next ride: open the Schedule';
+		case 'cork':
+			return 'Your crew’s pins and last sessions';
+		case 'laptop':
+			return s.running
+				? 'A running session: go and join it'
+				: 'No session running. Start one on the crew page';
+		case 'logbook':
+			return 'Your logbook: your level, streak and hours, for you alone';
+		case 'bike':
+			return s.riding ? 'Back to your ride' : s.spectator ? '' : 'Start riding';
+		case 'stone':
+			return 'The km your crew rode together, by the riders on its weekly board';
+	}
+}
+
+/** Whether a click on it does something: the laptop with no session to join does not. */
+export const acts = (spot: Hotspot, s: HintState): boolean =>
+	(spot !== 'laptop' || s.running) && hintOf(spot, s) !== '';
 
 const SPOTS: { spot: Hotspot; x: number; y: number; w: number; h: number }[] = [
 	{ spot: 'logbook', x: 28, y: 52, w: 15, h: 10 },
