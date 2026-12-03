@@ -196,10 +196,13 @@ export function play(
 ): void {
 	// debug-level so sound issues are diagnosable without ears on the machine
 	console.debug('[cue]', id, semitones || '', say ?? '');
+	// A cue nobody can hear opens nothing: making the AudioContext costs a
+	// muted rider 88 ms in the task that enters a voice channel. Nor does it
+	// get a caption, which for silence is noise.
+	if (muted || volume === 0) return;
 	const audio = ensure();
 	if (!audio) return;
-	// Written down only when it can be heard: a caption for silence is noise.
-	if (!muted && volume > 0) hear(id, say);
+	hear(id, say);
 	const { ctx: context, master: out } = audio;
 	const now = context.currentTime + Math.max(0, inMs) / 1000 + 0.01;
 	const shift = Math.pow(2, semitones / 12);

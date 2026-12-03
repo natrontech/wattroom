@@ -5,6 +5,7 @@ import {
 	voiceDspOptions,
 } from '#lib/channel/gate.ts';
 import { type VoiceDspParams, createVoiceDsp } from '#lib/channel/voice-dsp.ts';
+import { TALK_GATE, createTalkGate } from '#lib/channel/speaking.ts';
 
 /**
  * The mic's level, measured continuously (#514).
@@ -44,13 +45,21 @@ const POST_MS = 20;
  * Per render quantum: RMS, the same envelope as the fallback, audio passed
  * through untouched. Untouched matters — this node sits in the transmit path,
  * so anything it does to the samples is what the call hears.
+ *
+ * Handed a talk gate (`createTalkMeter`), it judges each quantum itself and
+ * posts only when the answer flips, never the level.
  */
 const WORKLET_SOURCE = `
+const createTalkGate = ${createTalkGate.toString()};
 class MicLevel extends AudioWorkletProcessor {
-	constructor() {
+	constructor(options) {
 		super();
 		this.env = 0;
 		this.since = 0;
+		const talk = options && options.processorOptions;
+		this.talk = talk ? createTalkGate(talk) : null;
+		this.open = false;
+		this.now = 0;
 	}
 	process(inputs, outputs) {
 		const input = inputs[0];
@@ -66,6 +75,15 @@ class MicLevel extends AudioWorkletProcessor {
 		const dt = (channel.length / sampleRate) * 1000;
 		const tau = rms > this.env ? ${ENV_ATTACK_MS} : ${ENV_RELEASE_MS};
 		this.env = rms + (this.env - rms) * Math.exp(-dt / tau);
+		if (this.talk) {
+			this.now += dt;
+			const open = this.talk(this.env, this.now);
+			if (open !== this.open) {
+				this.open = open;
+				this.port.postMessage(open);
+			}
+			return true;
+		}
 		this.since += dt;
 		if (this.since >= ${POST_MS}) {
 			this.since = 0;
@@ -129,17 +147,57 @@ export async function createMicMeter(
 	if (await addModule(ctx)) {
 		const node = new AudioWorkletNode(ctx, PROCESSOR);
 		node.port.onmessage = (event) => onLevel(event.data as number);
-		source.connect(node);
-		return {
-			kind: 'worklet',
-			out: node,
-			stop() {
-				node.port.onmessage = null;
-				node.disconnect();
-			},
-		};
+		return workletMeter(node, source);
 	}
+	return analyserMeter(ctx, source, onLevel);
+}
 
+/**
+ * Whether a remote voice is talking (#987, PERF-08): the same meter with
+ * `speaking.ts`'s gate run beside it, reporting only when the answer flips.
+ * A listener's meters only ever fed that answer, so the level itself never
+ * needs to cross to the main thread; the rider's own gate still does, every
+ * POST_MS, because its bar draws it.
+ */
+export async function createTalkMeter(
+	ctx: AudioContext,
+	source: AudioNode,
+	onTalk: (open: boolean) => void,
+): Promise<MicMeter> {
+	if (await addModule(ctx)) {
+		const node = new AudioWorkletNode(ctx, PROCESSOR, {
+			processorOptions: TALK_GATE,
+		});
+		node.port.onmessage = (event) => onTalk(event.data as boolean);
+		return workletMeter(node, source);
+	}
+	const gate = createTalkGate(TALK_GATE);
+	let open = false;
+	return analyserMeter(ctx, source, (level) => {
+		const next = gate(level, performance.now());
+		if (next === open) return;
+		open = next;
+		onTalk(open);
+	});
+}
+
+function workletMeter(node: AudioWorkletNode, source: AudioNode): MicMeter {
+	source.connect(node);
+	return {
+		kind: 'worklet',
+		out: node,
+		stop() {
+			node.port.onmessage = null;
+			node.disconnect();
+		},
+	};
+}
+
+function analyserMeter(
+	ctx: AudioContext,
+	source: AudioNode,
+	onLevel: (level: number) => void,
+): MicMeter {
 	const analyser = ctx.createAnalyser();
 	analyser.fftSize = 2048;
 	source.connect(analyser);

@@ -308,11 +308,14 @@ interface FakeLiveKitRoom {
 // with a worker behind it, so it is the one piece that has to be faked.
 vi.mock('#lib/channel/mic-level.ts', () => ({
 	createMicMeter: vi.fn(async () => ({ out: { connect() {} }, stop() {} })),
+	createTalkMeter: vi.fn(async () => ({ out: { connect() {} }, stop() {} })),
 	createVoiceGate: vi.fn(async () => null),
 }));
 
 const { createChannelAv, JOIN_TIMEOUT_MS } = await import('./av.svelte');
-const { createMicMeter } = vi.mocked(await import('#lib/channel/mic-level.ts'));
+const { createTalkMeter } = vi.mocked(
+	await import('#lib/channel/mic-level.ts'),
+);
 const { api } = await import('#lib/api.ts');
 const {
 	stopSharingNatively,
@@ -1460,7 +1463,7 @@ describe('a browser that blocks audio playback', () => {
 // NOT covered here, deliberately rather than by oversight: that a share is
 // kept off the talk meter, so a rider's machine playing music does not ring
 // them as speaking. The guard is one clause in av-output's `route`, and this
-// fake never runs a meter at all — createMicMeter needs an AudioWorklet — so
+// fake never runs a meter at all — createTalkMeter needs an AudioWorklet — so
 // a test for it passed with the clause deleted. A test that cannot fail is
 // worse than none: it claims the ground is covered.
 describe('a remote voice is heard once (#1339)', () => {
@@ -1748,8 +1751,8 @@ describe('a remote voice actually reaching av.speaking', () => {
 			});
 			await av.join();
 
-			createMicMeter.mockImplementationOnce(async (_ctx, source, onLevel) => {
-				onLevel(1);
+			createTalkMeter.mockImplementationOnce(async (_ctx, source, onTalk) => {
+				onTalk(true);
 				return { kind: 'analyser', out: source, stop() {} };
 			});
 			remoteVoice('jan');
@@ -1789,8 +1792,8 @@ describe('the duck effect surviving av.speaking changing shape mid-conversation'
 			});
 			await av.join();
 
-			createMicMeter.mockImplementation(async (_ctx, source, onLevel) => {
-				onLevel(1);
+			createTalkMeter.mockImplementation(async (_ctx, source, onTalk) => {
+				onTalk(true);
 				return { kind: 'analyser', out: source, stop() {} };
 			});
 

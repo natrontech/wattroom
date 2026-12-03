@@ -1,4 +1,4 @@
-import { createMicMeter, type MicMeter } from '#lib/channel/mic-level.ts';
+import { createTalkMeter, type MicMeter } from '#lib/channel/mic-level.ts';
 import { device } from '#lib/device.svelte.ts';
 import { mixer } from '#lib/sound/mixer.svelte.ts';
 import { riderOf } from '#lib/channel/tabs.ts';
@@ -61,14 +61,14 @@ export type RiderOutput = ReturnType<typeof createRiderOutput>;
 /**
  * @param sinkId the chosen output device, read at the moment it is applied —
  * a getter, not a value, because the context outlives any one pick.
- * @param onLevel every rider's envelope, taken on this graph (#987). Who is
+ * @param onTalk whether each rider is talking, taken on this graph (#987). Who is
  * talking is measured here rather than remembered from the server's broadcast:
  * the audio is already on its way through these nodes, and a meter that lives
  * on the chain cannot outlive the voice it is measuring.
  */
 export function createRiderOutput(
 	sinkId: () => string,
-	onLevel?: (identity: string, level: number) => void,
+	onTalk?: (identity: string, open: boolean) => void,
 ) {
 	let ctx: AudioContext | null = null;
 	let bus: AudioNode | null = null;
@@ -217,12 +217,12 @@ export function createRiderOutput(
 				// No meter on a share: the talk detector decides who is SPEAKING,
 				// and a rider whose computer is playing music is not. Ringing
 				// them would be the machine talking with their face on it.
-				if (!onLevel || share) {
+				if (!onTalk || share) {
 					source.connect(gain);
 				} else {
-					const level = (value: number) => onLevel(identity, value);
+					const talk = (open: boolean) => onTalk(identity, open);
 					source.connect(gain); // audible immediately; the meter is async
-					void createMicMeter(ctx, source, level)
+					void createTalkMeter(ctx, source, talk)
 						.then((meter) => {
 							if (!gains.has(identity)) {
 								meter.stop();

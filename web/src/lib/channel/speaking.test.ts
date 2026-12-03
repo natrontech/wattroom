@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { GATE_SHUT, gateStep } from '#lib/channel/gate.ts';
 import {
 	createSpeaking,
+	createTalkGate,
 	SPEAKING_AT,
 	SPEAKING_HOLD_MS,
+	TALK_GATE,
 } from '#lib/channel/speaking.ts';
 
 // Two tabs of Marco's, one of Ana's — the shape #293 made real.
@@ -100,5 +103,47 @@ describe('who is talking', () => {
 		const justUnder = SPEAKING_AT * 0.7;
 		talk.level('marco#1', justUnder, SPEAKING_HOLD_MS * 3);
 		expect(talk.riders).toEqual({ marco: true });
+	});
+});
+
+/**
+ * A remote voice is judged on the audio thread now (PERF-08), by a copy of the
+ * gate that keeps its own state. A copy that drifts from `gateStep` would light
+ * a remote rider at a different moment than the same voice lit before.
+ */
+describe('the talk gate the worklet runs', () => {
+	it('decides what gateStep decides, reading for reading', () => {
+		// Talk and pauses of random length, one reading per render quantum. A
+		// pause has the odd breath between the close mark and the open one, the
+		// reading that holds an open gate and cannot open a shut one.
+		let seed = 7;
+		const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+		const gate = createTalkGate(TALK_GATE);
+		let state = GATE_SHUT;
+		let flips = 0;
+		let talking = false;
+		for (let i = 0, now = 0; i < 20_000; i++, now += 128 / 48) {
+			if (random() < 0.005) talking = !talking;
+			const breath = random() < 0.005 ? 0.8 : 0.4;
+			const level = SPEAKING_AT * random() * (talking ? 2 : breath);
+			const before = state.open;
+			state = gateStep(state, level, SPEAKING_AT, now, SPEAKING_HOLD_MS);
+			if (state.open !== before) flips++;
+			expect(gate(level, now)).toBe(state.open);
+		}
+		// The walk has to actually cross the marks for the match to mean anything.
+		expect(flips).toBeGreaterThan(20);
+	});
+
+	it('takes its verdict per connection and still answers per rider', () => {
+		const talk = createSpeaking(riderOf);
+		expect(talk.talking('marco#1', true)).toBe(true);
+		expect(talk.talking('marco#2', false)).toBe(false);
+		expect(talk.riders).toEqual({ marco: true });
+		expect(talk.talking('marco#1', false)).toBe(true);
+		expect(talk.riders).toEqual({});
+		talk.talking('ana#1', true);
+		expect(talk.drop('ana#1')).toBe(true);
+		expect(talk.riders).toEqual({});
 	});
 });

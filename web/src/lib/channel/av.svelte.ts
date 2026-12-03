@@ -88,15 +88,14 @@ export function createChannelAv(address: PlaceAddress, seat?: VoiceSeatHost) {
 	// outlives any one pick.
 	const devices = deviceChoices();
 	// Who is talking, measured off the voice on its way to the speakers (#987)
-	// rather than remembered from the server's broadcast. `level` answers
-	// whether anything actually moved, so the reactive write happens on a
-	// change rather than fifty times a second per rider.
+	// rather than remembered from the server's broadcast. Each meter reports
+	// only when its voice starts or stops (PERF-08), and `talking` answers
+	// whether that moved the rider, so the reactive write happens on a change.
 	const talk = createSpeaking(riderOf);
 	const output = createRiderOutput(
 		() => devices.outId,
-		(identity, level) => {
-			if (talk.level(identity, level, performance.now()))
-				av.speaking = { ...talk.riders };
+		(identity, open) => {
+			if (talk.talking(identity, open)) av.speaking = { ...talk.riders };
 		},
 	);
 	const seats = createSeats();
