@@ -24,7 +24,6 @@
 		"@sveltejs/vite-plugin-svelte": "^7.3.2",
 		"@tailwindcss/vite": "^4.3.5",
 		"@types/node": "^26.6.11",
-		"@types/suncalc": "1.9.2",
 		"@types/three": "0.187.0",
 		"@types/web-bluetooth": "^0.0.22",
 		"fake-indexeddb": "^6.2.8",

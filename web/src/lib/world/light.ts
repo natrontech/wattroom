@@ -2,7 +2,7 @@
 // horizon, sinking with the ride's progress, and the sky the only light — no
 // key, no shadow, stars only once the zenith has darkened. A look whose sun
 // is up, a desk preview's, keeps its own sun and its own light.
-import SunCalc from 'suncalc';
+import { getPosition, getTimes } from 'suncalc';
 import * as THREE from 'three';
 import type { Style } from './styles';
 
@@ -43,11 +43,10 @@ export function sunAzimuth(
 	if (!place) return DEFAULT_AZIMUTH;
 	const lat = Math.round(place.lat * 10) / 10;
 	const lon = Math.round(place.lon * 10) / 10;
-	const { dusk } = SunCalc.getTimes(date, lat, lon);
-	if (Number.isNaN(dusk.getTime())) return DEFAULT_AZIMUTH;
-	// SunCalc's azimuth is radians from south, positive toward the west.
-	const { azimuth } = SunCalc.getPosition(dusk, lat, lon);
-	return ((azimuth * 180) / Math.PI + 540) % 360;
+	const { dusk } = getTimes(date, lat, lon);
+	if (!dusk) return DEFAULT_AZIMUTH;
+	// SunCalc 2 gives the azimuth in degrees clockwise from north, as we do.
+	return getPosition(dusk, lat, lon).azimuth;
 }
 
 /** Toward the sun from its elevation and bearing, degrees: north is −z, east +x. */

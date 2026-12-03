@@ -213,9 +213,6 @@ importers:
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
-      '@types/suncalc':
-        specifier: 1.9.2
-        version: 1.9.2
       '@types/three':
         specifier: 0.187.0
         version: 0.187.0
@@ -598,9 +595,6 @@ packages:
 
   '@types/stats.js@0.17.4':
     resolution: {integrity: sha512-jIBvWWShCvlBqBNIZt0KAshWpvSjhkwkEu4ZUcASoAvhmrgAUI2t1dXrjSL4xXVLB4FznPrIsX3nKXFl/Dt4vA==}
-
-  '@types/suncalc@1.9.2':
-    resolution: {integrity: sha512-ATAGBHHfA1TlE2tjfidLyTcysjoT2JHHEAmWRULh73SU9UTn++j5fqHEW16X6Y/2Li87jEQXzgu4R/OOdlDqzw==}
 
   '@types/three@0.187.0':
     resolution: {integrity: sha512-v+vKNarUtk4n2QRZ4+CN5ygMM0ARUjXjIQl0R/unMUfmStFeVqGbgqarbrpoGTXRZoulSH16ePrVJVxPJEbMUA==}
@@ -1458,8 +1452,6 @@ snapshots:
   '@types/sdp-transform@2.15.0': {}
 
   '@types/stats.js@0.17.4': {}
-
-  '@types/suncalc@1.9.2': {}
 
   '@types/three@0.187.0':
     dependencies:
