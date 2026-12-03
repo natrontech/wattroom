@@ -8,6 +8,7 @@ import {
 } from '#lib/ride/free-ride.svelte.ts';
 import {
 	createOwnRide,
+	ownNotSavedLine,
 	type OwnRideOutcome,
 } from '#lib/ride/own-ride.svelte.ts';
 import type { SessionState } from '#lib/protocol.ts';
@@ -119,9 +120,15 @@ export function holdChannelRide(first: ChannelRideDeps) {
 			if (now && !wasJoined && free.armed) void free.end().then(sayFreeRide);
 			wasJoined = now;
 		});
-		// In a session with no workout, the free ride is the ride.
+		// In a session with no workout, the free ride is the ride: armed on
+		// the step in. End ride there disarms it, and its closing card stays
+		// until Ride again; arming whenever it was disarmed started a second
+		// ride at the next pedal stroke.
+		let wasTogether = false;
 		$effect(() => {
-			if (via.joined() && together() && !free.armed) free.arm();
+			const now = via.joined() && together();
+			if (now && !wasTogether && !free.armed) free.arm();
+			wasTogether = now;
 		});
 	});
 
@@ -161,7 +168,7 @@ export function holdChannelRide(first: ChannelRideDeps) {
 		/** Leaving the call: the free ride and your workout are saved, the trainer let go. */
 		end() {
 			void free.end().then(sayFreeRide);
-			void own.leave().then(sayOwnRide);
+			void own.leave().then((outcome) => sayOwnRide(outcome, own));
 			// Before dispose: stop() closes the ride buffer and releases the
 			// trainer, and both need the reactive scope the root is about to end.
 			ride.stop();
@@ -216,16 +223,33 @@ function sayFreeRide(outcome: FreeRideOutcome | null) {
 		);
 }
 
-/** Your own workout, saved on the way out of the channel — sayFreeRide's rule. */
-function sayOwnRide(outcome: OwnRideOutcome | null) {
+/**
+ * Your own workout, saved on the way out of the channel — sayFreeRide's rule,
+ * with Try again while the server might still take it.
+ */
+function sayOwnRide(
+	outcome: OwnRideOutcome | null,
+	own: ReturnType<typeof createOwnRide>,
+) {
 	if (!outcome || 'nothing' in outcome) return;
-	if ('saved' in outcome)
+	if ('saved' in outcome) {
 		toasts.push('Your ride is saved.', {
 			href: outcome.saved ? `/history/${outcome.saved}` : undefined,
 		});
-	else
-		toasts.push(
-			`Your ride did not save — ${outcome.failure.message} It is kept on this device, and Ride offers it again.`,
-			{ tone: 'error', href: '/ride', seconds: 0 },
-		);
+		return;
+	}
+	const { failure, kept } = outcome;
+	toasts.push(
+		`Your ride did not save — ${failure.message} ${ownNotSavedLine(failure, kept)}`.trim(),
+		{
+			tone: 'error',
+			seconds: 0,
+			action: failure.final
+				? undefined
+				: {
+						label: 'Try again',
+						run: () => void own.retry().then((o) => sayOwnRide(o, own)),
+					},
+		},
+	);
 }

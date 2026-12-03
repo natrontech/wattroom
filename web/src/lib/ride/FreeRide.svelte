@@ -139,12 +139,24 @@
 	{#if free}
 		<RoadPick {free} />
 	{/if}
-	<!-- Armed, not yet ridden: one line on what happens — the setup is not
-	     the ride yet. -->
-	<p class="text-muted text-2xl leading-6">
-		Pedal to start. It records while you ride and saves when you press End ride
-		— you stay in the call the whole time.
-	</p>
+	{#if free?.armed}
+		<!-- Armed, not yet ridden: one line on what happens — the setup is not
+		     the ride yet. -->
+		<p class="text-muted text-2xl leading-6">
+			Pedal to start. It records while you ride and saves when you press End
+			ride — you stay in the call the whole time.
+		</p>
+	{:else if free && !free.saving}
+		<!-- Ended: pedalling on is no second ride until the rider says so.
+		     Above the rail's notes row, whose full width covers this card
+		     when a Ride together's line is in it. -->
+		<button
+			onclick={() => free?.arm()}
+			class="btn btn-primary btn-ride relative z-20 min-h-[44px] self-start"
+		>
+			Ride again
+		</button>
+	{/if}
 {/snippet}
 
 {#snippet foot()}
