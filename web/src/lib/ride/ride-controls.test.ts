@@ -220,7 +220,7 @@ describe('the phone remote’s line (#4253)', () => {
 
 describe('the answer on the phone’s Easier / Harder (#3334)', () => {
 	it.each([
-		['a blind gear is named', '0', false, 'Gear 0'],
+		['a blind gear is named', '±0', false, 'Gear ±0'],
 		['a blind gear up', '+2', false, 'Gear +2'],
 		['a blind gear down', '−3', false, 'Gear −3'],
 		['a table gear at its end', 'Gear 24', true, 'Gear 24 · end'],

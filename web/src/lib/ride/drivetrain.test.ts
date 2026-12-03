@@ -156,6 +156,7 @@ describe('the gear space', () => {
 
 	it('counts steps from the real gear when no ratio is known', () => {
 		let k = 1;
+		expect(gearSpace(null, k).label, 'a gear zero').toBe('±0');
 		for (let i = 0; i < 3; i++) k = gearSpace(null, k).step(1);
 		expect(gearSpace(null, k).label).toBe('+3');
 		expect(gearSpace(null, 1 / 1.0907 ** 2).label).toBe('−2');

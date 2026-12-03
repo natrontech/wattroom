@@ -202,6 +202,6 @@ export function remoteLine(
  * would move nothing.
  */
 export function answerLine({ label, atEnd }: GearState): string {
-	const words = /^[+−]?\d+$/.test(label) ? `Gear ${label}` : label;
+	const words = /^[+−±]?\d+$/.test(label) ? `Gear ${label}` : label;
 	return atEnd ? `${words} · end` : words;
 }

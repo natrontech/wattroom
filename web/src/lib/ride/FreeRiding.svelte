@@ -71,6 +71,7 @@
 	import { device } from '#lib/device.svelte.ts';
 	import RideRoom from '#lib/ride/RideRoom.svelte';
 	import { createWorldView } from '#lib/world/world-view.svelte.ts';
+	import WorldLoading from '#lib/world/WorldLoading.svelte';
 	import { tooltip } from '#lib/tooltip.svelte.ts';
 
 	let {
@@ -545,7 +546,9 @@
 {/snippet}
 
 {#snippet worldSlot()}
-	{#await world.load() then { default: RideWorld }}
+	{#await world.load()}
+		<WorldLoading />
+	{:then { default: RideWorld }}
 		{#if road}
 			{@const on = road}
 			<RideWorld
