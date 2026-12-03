@@ -353,8 +353,9 @@ export const theRide = {
 
 	/**
 	 * The rider walked away from the summary: the next riding screen opens on
-	 * the setup. What they flagged goes with them (#2619). A ride still
-	 * running is not touched: only End ride ends it.
+	 * the setup. What they flagged goes with them (#2619), and a finished
+	 * ride not yet sent is saved first. A ride still running is not touched:
+	 * only End ride ends it.
 	 */
 	dismiss() {
 		if (road?.ended) {
@@ -363,6 +364,9 @@ export const theRide = {
 			road = null;
 		}
 		if (session?.state !== 'done') return;
+		// Ended this very tick, as Test again in a ramp's cool-down ends it:
+		// the effect that saves a finished ride would find it gone.
+		save(session);
 		root?.flags.flush();
 		drop();
 	},

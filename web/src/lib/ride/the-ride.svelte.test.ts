@@ -27,6 +27,9 @@ vi.mock('#lib/ride/solo-trainer.svelte.ts', () => ({
 }));
 vi.mock('#lib/ride/road-alone.svelte.ts', () => ({ holdRoadAlone: vi.fn() }));
 vi.mock('#lib/ride/ride-alone-save.ts', () => ({ saveRideAlone: vi.fn() }));
+vi.mock('#lib/ride/ramp-alone.svelte.ts', () => ({
+	holdRampAlone: () => ({ dispose() {} }),
+}));
 vi.mock('#lib/ride/ride-alone-effects.svelte.ts', () => ({
 	holdRideAloneEffects: () => ({
 		flags: { riding() {}, flush() {}, recorder: { event() {}, tick() {} } },
@@ -52,6 +55,7 @@ vi.mock('#lib/world/picture.svelte.ts', () => ({
 	worldPicture: { clear: fake.clear },
 }));
 
+import { saveRideAlone } from '#lib/ride/ride-alone-save.ts';
 import { theRide } from './the-ride.svelte';
 
 const trainer = { name: 'Simulated Trainer' } as Trainer;
@@ -114,6 +118,22 @@ describe('theRide (ADR-0093)', () => {
 			fetch.mockRestore();
 			vi.useRealTimers();
 		}
+	});
+
+	// BUG-05: Test again in the ramp's cool-down ended the ride and let it go
+	// in one tick, before the effect that saves a finished ride ran.
+	it('saves a ride ended and let go in the same tick, once', async () => {
+		vi.mocked(saveRideAlone).mockClear();
+		await theRide.beginRamp(trainer);
+		const ridden = theRide.session;
+		expect(theRide.ramp).not.toBeNull();
+		// Test again: the cool-down stopped, then the summary let go.
+		theRide.dismiss();
+		expect(theRide.session).toBeNull();
+		expect(saveRideAlone).toHaveBeenCalledTimes(1);
+		expect(vi.mocked(saveRideAlone).mock.calls[0]?.[0]).toBe(ridden);
+		theRide.dismiss();
+		expect(saveRideAlone).toHaveBeenCalledTimes(1);
 	});
 
 	it('lets the last ride’s world picture go at the ride’s start', async () => {

@@ -8,6 +8,7 @@ import { toasts } from '#lib/toast.svelte.ts';
 import type { createRideSession } from '#lib/workout/session.svelte.ts';
 
 type Session = ReturnType<typeof createRideSession>;
+type SavedRide = { id: string; xp?: number; batzen?: RideBatzen };
 
 /** Where a save's answers land: the summary while it is this ride's, else a toast. */
 export type SaveAnswers = {
@@ -56,6 +57,25 @@ export function saveRideAlone(
 	const upload = recordingUpload(ridden, current.startedAt, current.recording, {
 		borrowed: ride.borrowed,
 	});
+	// The outbox may save the ride kept on this device before Try again
+	// does: the summary showing it says Saved then, with what the ride paid,
+	// and its photos and a ramp's FTP mark go with the ride.
+	let unclaim: (() => void) | null = null;
+	let onAccount = false;
+	const claimed = () => {
+		onAccount = true;
+		unclaim?.();
+		unclaim = null;
+	};
+	const claim = (rideId: string, saved: SavedRide) => {
+		if (rideId !== id) return false;
+		claimed();
+		if (!answers.current()) return false;
+		answers.kept?.(true);
+		answers.status(null, null);
+		answers.saved(saved.id || null, saved.xp, saved.batzen);
+		return answers.seen();
+	};
 	const attempt = () => {
 		if (answers.current()) answers.saving(true);
 		void uploadRide(upload).then(async (outcome) => {
@@ -64,6 +84,7 @@ export function saveRideAlone(
 			const seen = mine && answers.seen();
 			if (mine) answers.saving(false);
 			if ('saved' in outcome) {
+				claimed();
 				// The ride is on the account: NOW it stops being a ride to recover.
 				ended?.end();
 				// A retry that went through leaves one copy, on the account.
@@ -88,10 +109,13 @@ export function saveRideAlone(
 			else {
 				// Every second onto the device before anything says it is kept
 				// (#4600): the appends may have stopped reaching a store mid-ride.
-				kept = !!ended && (await ended.keep(buffered(current)));
+				kept = !!ended && (await ended.keep(bufferedRecording(current)));
 				// Not saved and no longer recorded: a ride to offer back (#2617),
 				// and to send again on its own once the server answers (#4600).
 				ended?.release();
+				// Saved meanwhile, by the outbox: that answer stands.
+				if (onAccount) return;
+				unclaim ??= outbox.claim(claim);
 				if (kept) outbox.kick();
 			}
 			if (mine) answers.kept?.(kept);
@@ -123,7 +147,7 @@ export function saveRideAlone(
 }
 
 /** The ride's seconds as the crash buffer holds them, every one (#4600). */
-function buffered(current: Session): BufferedSample[] {
+export function bufferedRecording(current: Session): BufferedSample[] {
 	const start = current.startedAt.getTime();
 	return current.recording.map(({ virtualMps: _, ...sample }) => ({
 		...sample,

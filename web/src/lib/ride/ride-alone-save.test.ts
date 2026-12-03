@@ -10,9 +10,20 @@ vi.mock('#lib/ride/save.ts', () => ({
 }));
 vi.mock('#lib/toast.svelte.ts', () => ({ toasts: { push } }));
 const kick = vi.fn();
+type Claim = (rideId: string, saved: { id: string; xp?: number }) => boolean;
+const claims = new Set<Claim>();
 vi.mock('#lib/ride/outbox.svelte.ts', () => ({
-	outbox: { kick: () => kick() },
+	outbox: {
+		kick: () => kick(),
+		claim: (fn: Claim) => {
+			claims.add(fn);
+			return () => claims.delete(fn);
+		},
+	},
 }));
+/** The outbox saved ride `rideId` in the background: what each claim answered. */
+const outboxSaved = (rideId: string, saved: { id: string; xp?: number }) =>
+	[...claims].map((claim) => claim(rideId, saved));
 vi.mock('#lib/account.svelte', () => ({ account: { me: { id: 'me' } } }));
 vi.mock('#lib/history.svelte.ts', () => ({
 	createHistoryStore: () => ({ remove: () => {}, add: () => null }),
@@ -82,6 +93,7 @@ describe('saveRideAlone', () => {
 		toastSaved.mockReset();
 		push.mockReset();
 		kick.mockReset();
+		claims.clear();
 	});
 
 	it('lands on the summary that shows its ride', async () => {
@@ -181,6 +193,69 @@ describe('saveRideAlone', () => {
 			retry();
 			await settle();
 			expect(a.kept).toHaveBeenLastCalledWith(true);
+		});
+
+		// BUG-04: the outbox saved the ride 15 s on, and the card still said
+		// it was not on the account, with Try again under it.
+		it('says Saved on the card once the outbox saves it', async () => {
+			const a = answers(() => true);
+			saveRideAlone(
+				ridden,
+				{ buffer: buffer(true), borrowed: false, ftp: 200 },
+				a,
+			);
+			await settle();
+			expect(outboxSaved('other', { id: 'r0' })).toEqual([false]);
+			// The ride's start is its id on the device.
+			expect(outboxSaved('0', { id: 'r1', xp: 7 })).toEqual([true]);
+			expect(a.saved).toHaveBeenLastCalledWith('r1', 7, undefined);
+			expect(a.status).toHaveBeenLastCalledWith(null, null);
+			expect(a.kept).toHaveBeenLastCalledWith(true);
+			expect(claims.size, 'the claim outlived its ride').toBe(0);
+		});
+
+		it('leaves the outbox’s toast to a card nobody is looking at', async () => {
+			let mine = true;
+			const a = answers(() => mine);
+			saveRideAlone(
+				ridden,
+				{ buffer: buffer(true), borrowed: false, ftp: 200 },
+				a,
+			);
+			await settle();
+			mine = false;
+			expect(outboxSaved('0', { id: 'r1' })).toEqual([false]);
+			expect(a.saved).not.toHaveBeenCalled();
+		});
+
+		it('keeps the outbox’s Saved when a Try again then fails', async () => {
+			const a = answers(() => true);
+			saveRideAlone(
+				ridden,
+				{ buffer: buffer(true), borrowed: false, ftp: 200 },
+				a,
+			);
+			await settle();
+			const retry = a.status.mock.calls.at(-1)![1] as () => void;
+			retry();
+			outboxSaved('0', { id: 'r1' });
+			await settle();
+			expect(a.status).toHaveBeenLastCalledWith(null, null);
+			expect(claims.size).toBe(0);
+		});
+
+		it('drops its claim once Try again saves it', async () => {
+			const a = answers(() => true);
+			saveRideAlone(
+				ridden,
+				{ buffer: buffer(true), borrowed: false, ftp: 200 },
+				a,
+			);
+			await settle();
+			upload.mockResolvedValue({ saved: { id: 'r1' } });
+			(a.status.mock.calls.at(-1)![1] as () => void)();
+			await settle();
+			expect(claims.size).toBe(0);
 		});
 	});
 });
