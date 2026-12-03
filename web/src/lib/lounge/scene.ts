@@ -367,6 +367,8 @@ export interface SceneInput {
 	day?: Day;
 	/** What this screen did today: bites taken, the fish gone gold, a new polaroid sliding in (0 to 1). */
 	today?: { bites: number; gold: boolean; slide?: number };
+	/** The room before its light is baked: the first frame, so it paints at once. */
+	unlit?: boolean;
 }
 
 /** How hard things move on this beat: a kick's fall-off, or a slow idle. */
