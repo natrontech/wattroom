@@ -2,10 +2,11 @@ package desktopfeed
 
 import (
 	"encoding/json"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"sync/atomic"
+	"sync"
 	"testing"
 	"time"
 )
@@ -13,15 +14,30 @@ import (
 // github is the releases repo as the feed reaches it: it counts the asks and
 // answers whatever status and body the test sets.
 type github struct {
-	asks   atomic.Int32
-	status atomic.Int32
-	body   atomic.Value
+	mu     sync.Mutex
+	asks   int
+	status int
+	body   string
+}
+
+func (g *github) set(status int, body string) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.status, g.body = status, body
+}
+
+func (g *github) asked() int {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.asks
 }
 
 func (g *github) ServeHTTP(w http.ResponseWriter, _ *http.Request) {
-	g.asks.Add(1)
-	w.WriteHeader(int(g.status.Load()))
-	_, _ = w.Write([]byte(g.body.Load().(string)))
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.asks++
+	w.WriteHeader(g.status)
+	_, _ = io.WriteString(w, g.body)
 }
 
 // What GitHub's releases/latest answers, with fields the page never reads.
@@ -31,8 +47,7 @@ const fromGitHub = `{"tag_name":"desktop-v2026.11.3","html_url":"https://github.
 
 func TestTheFeedAsksGitHubOncePerWindow(t *testing.T) {
 	gh := &github{}
-	gh.status.Store(http.StatusOK)
-	gh.body.Store(fromGitHub)
+	gh.set(http.StatusOK, fromGitHub)
 	upstream := httptest.NewServer(gh)
 	t.Cleanup(upstream.Close)
 
@@ -65,18 +80,17 @@ func TestTheFeedAsksGitHubOncePerWindow(t *testing.T) {
 	for range 5 {
 		get()
 	}
-	if n := gh.asks.Load(); n != 1 {
+	if n := gh.asked(); n != 1 {
 		t.Fatalf("GitHub asked %d times inside one window, want once", n)
 	}
 
 	// The next window: GitHub is down, and the last release still answers.
 	clock = clock.Add(refreshEvery)
-	gh.status.Store(http.StatusForbidden)
-	gh.body.Store(`{"message":"API rate limit exceeded"}`)
+	gh.set(http.StatusForbidden, `{"message":"API rate limit exceeded"}`)
 	if status, body := get(); status != http.StatusOK || body["tag_name"] != "desktop-v2026.11.3" {
 		t.Fatalf("GitHub down: %d %v, want the last release", status, body)
 	}
-	if n := gh.asks.Load(); n != 2 {
+	if n := gh.asked(); n != 2 {
 		t.Fatalf("GitHub asked %d times after the window, want twice", n)
 	}
 }
@@ -93,8 +107,7 @@ func TestTheFeedSaysWhenThereIsNoRelease(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			gh := &github{}
-			gh.status.Store(int32(tc.status))
-			gh.body.Store(`{"message":"Not Found"}`)
+			gh.set(tc.status, `{"message":"Not Found"}`)
 			upstream := httptest.NewServer(gh)
 			t.Cleanup(upstream.Close)
 			f := New("", slog.New(slog.DiscardHandler))
