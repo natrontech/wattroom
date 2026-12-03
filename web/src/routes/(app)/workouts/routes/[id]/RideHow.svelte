@@ -14,6 +14,8 @@
 	 * theirs to WAYS — so nothing here is a disabled promise. On a phone the
 	 * primary comes first; on a desk it closes the column. A device that cannot
 	 * reach a trainer still sees how, its primary disabled with the reason.
+	 * Where the page draws the primary in a bar of its own, it hears what the
+	 * primary is through `onaction`, and the column leaves its copy out there.
 	 */
 	let {
 		id,
@@ -21,6 +23,7 @@
 		climbs,
 		carry,
 		spectator = false,
+		onaction,
 	}: {
 		id: string;
 		length: number;
@@ -29,6 +32,8 @@
 		carry: number | null;
 		/** This device cannot reach a trainer (`device.spectator`). */
 		spectator?: boolean;
+		/** The page's own bar draws the primary between lg and xl (Routes). */
+		onaction?: (a: { id: string; href: string; label: string }) => void;
 	} = $props();
 
 	type Way = {
@@ -90,6 +95,13 @@
 			: stretch === 'climb' && climb
 				? `From the foot of Climb ${classed.indexOf(climb) + 1} at km ${formatKm(climb.startM)}; its top is at km ${formatKm(climb.topM)}.`
 				: `All ${formatKm(length)} km, from the start.`,
+	);
+	$effect(() =>
+		onaction?.({
+			id,
+			href: chosen.href(fromM),
+			label: chosen.primary ?? chosen.label,
+		}),
 	);
 	const chip = (on: boolean) =>
 		`btn btn-xs rounded-full border ${on ? 'border-neon text-ink' : 'border-muted/30 hover:border-muted/60'}`;
@@ -173,7 +185,7 @@
 			<p class="text-muted mt-2 text-xs">{said}</p>
 		</div>{/if}
 
-	<div class="order-first lg:order-none">
+	<div class="order-first lg:order-none {onaction ? 'lg:max-xl:hidden' : ''}">
 		{#if spectator}
 			<button type="button" disabled class="btn btn-primary btn-lg w-full">
 				{chosen.primary ?? chosen.label}

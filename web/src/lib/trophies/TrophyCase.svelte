@@ -23,7 +23,7 @@
 		The case fills as you ride and as you hang out: every kJ is an XP, every
 		five minutes in a lounge's voice is one more.
 		{#snippet cta()}
-			<a href="/workouts" class="btn btn-primary btn-xs">Ride solo</a>
+			<a href="/ride?alone" class="btn btn-primary btn-xs">Ride alone</a>
 		{/snippet}
 	</EmptyState>
 {:else}
