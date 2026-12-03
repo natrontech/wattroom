@@ -7,7 +7,7 @@
 import { LOUNGE as C, SKIES, SUNS, type Sky } from '#lib/lounge/palette.ts';
 import { disc, dot, line, rect, type Ctx } from '#lib/lounge/pixel.ts';
 import type { SceneInput } from '#lib/lounge/scene.ts';
-import type { Flyby } from '#lib/lounge/moments.ts';
+import type { Flyby, Procession } from '#lib/lounge/moments.ts';
 import { hash3 } from '#lib/lounge/hash.ts';
 import {
 	drawSillVisitor,
@@ -29,6 +29,8 @@ export function drawWindow(g: Ctx, s: SceneInput) {
 	stars(g, s);
 	buildings(g, s);
 	ground(g, s);
+	if (s.day?.booegg) booegg(g, s, s.day.booegg);
+	if (s.day?.procession) procession(g, s, s.day.procession);
 	if (s.flyby) flyby(g, s, s.flyby);
 	weather(g, s);
 	pastTheWindow(g, s);
@@ -84,7 +86,7 @@ function pastTheWindow(g: Ctx, s: SceneInput) {
 }
 
 /** Across the window at the moment the slot gives, the same on every screen. */
-function flyby(g: Ctx, s: SceneInput, { kind, f, dir }: Flyby) {
+function flyby(g: Ctx, s: SceneInput, { kind, f, dir, riders = 5 }: Flyby) {
 	const along = dir > 0 ? f : 1 - f;
 	const x = Math.round(X - 12 + along * (W + 24));
 	const blink = s.still || Math.floor(s.t * 2) % 2 === 0;
@@ -109,8 +111,9 @@ function flyby(g: Ctx, s: SceneInput, { kind, f, dir }: Flyby) {
 		line(g, x + 3, y + 4, x + 1, y + 8, C.ink);
 		rect(g, x - 1, y + 8, 3, 2, C.wood);
 	} else if (kind === 'peloton')
-		// A bunch on the road at the horizon: the world's riders, very far off.
-		for (let i = 0; i < 5; i++) {
+		// A bunch on the road at the horizon, very far off: the crew's own
+		// riders while its session runs.
+		for (let i = 0; i < riders; i++) {
 			const rx = x - dir * i * 4;
 			const bob = !s.still && Math.floor(s.t * 6 + i) % 2 === 0 ? 1 : 0;
 			rect(g, rx, HORIZON + 3 - bob, 1, 2, [C.teal, C.amber, C.heart][i % 3]);
@@ -132,6 +135,115 @@ function flyby(g: Ctx, s: SceneInput, { kind, f, dir }: Flyby) {
 			g.closePath();
 			g.fill();
 			g.globalAlpha = 1;
+		}
+	}
+}
+
+/** The Böögg's place on the horizon, right of the sun. */
+const BOOEGG_X = X + 64;
+const BOOEGG_GONE_SEC = 7200;
+
+/**
+ * Sechseläuten: the Böögg on its pyre from noon; at six the pyre burns, the
+ * flames climb until its head bursts, then they sink to embers by eight.
+ */
+function booegg(
+	g: Ctx,
+	s: SceneInput,
+	{ since, boom }: { since: number; boom: number },
+) {
+	const cx = BOOEGG_X;
+	const top = HORIZON - 4;
+	rect(g, cx - 4, top, 9, 4, C.woodDark);
+	rect(g, cx - 3, top + 1, 7, 1, C.wood);
+	rect(g, cx - 4, top + 3, 9, 1, C.wood);
+	const burst = since >= boom;
+	// Once its head goes, the rest of it goes with the fire: a stake is left.
+	if (burst) rect(g, cx, top - 6, 1, 6, C.ink);
+	else {
+		rect(g, cx - 2, top - 6, 5, 6, C.snow);
+		dot(g, cx, top - 4, C.ink);
+		dot(g, cx, top - 2, C.ink);
+		rect(g, cx - 1, top - 9, 3, 3, C.snow);
+		dot(g, cx + 1, top - 8, C.amber);
+		rect(g, cx - 2, top - 10, 5, 1, C.ink);
+		rect(g, cx - 1, top - 12, 3, 2, C.ink);
+	}
+	if (since < 0) return;
+	const k = s.still ? 0 : Math.floor(s.t * 8);
+	// The flames climb to the head, then sink to embers.
+	const climb = burst
+		? Math.max(0, 1 - (since - boom) / (BOOEGG_GONE_SEC - boom))
+		: Math.min(1, 0.3 + since / boom);
+	for (let c = -4; c <= 4; c++) {
+		const tall = Math.round(
+			climb * (10 - Math.abs(c) * 1.6) * (0.7 + hash3(k, c, 13) * 0.5),
+		);
+		for (let r = 0; r < tall; r++)
+			dot(
+				g,
+				cx + c,
+				top + 2 - r,
+				r < tall * 0.35 ? C.bulb : r < tall * 0.7 ? C.amber : C.redLight,
+			);
+	}
+	if (climb < 0.2)
+		for (let c = -3; c <= 3; c += 2) dot(g, cx + c, top + 2, C.redLight);
+	// The bang: the head's pieces fly for three seconds.
+	const age = since - boom;
+	if (age >= 0 && age < 3)
+		for (let i = 0; i < 10; i++) {
+			const a = (i / 10) * Math.PI * 2;
+			const r = 2 + age * 5;
+			dot(
+				g,
+				cx + Math.cos(a) * r,
+				top - 9 + Math.sin(a) * r + age * age,
+				i % 2 ? C.snow : C.amber,
+			);
+		}
+	// Smoke drifts off to the left.
+	for (let i = 0; i < 4; i++) {
+		const rise = ((s.still ? 0 : s.t * 3) + i * 4) % 16;
+		dot(g, cx - Math.round(rise / 3), top - 10 - rise, C.cable);
+	}
+}
+
+/** A procession's children: how many, and how far apart. */
+const CHILDREN = 6;
+const CHILD_GAP = 7;
+/** The row their feet walk on, on the near ground. */
+const LANE = Y + H - 5;
+
+/**
+ * Children crossing the near ground: on 1 March, Chalandamarz, in blue
+ * smocks and red caps ringing cowbells; in early November, at dusk, with
+ * their Räbeliechtli on sticks.
+ */
+function procession(g: Ctx, s: SceneInput, { kind, f }: Procession) {
+	const span = W + CHILDREN * CHILD_GAP + 8;
+	const lead = Math.round(X - 4 + f * span);
+	for (let i = 0; i < CHILDREN; i++) {
+		const x = lead - i * CHILD_GAP;
+		const step = !s.still && Math.floor(s.t * 5 + i) % 2 === 0;
+		rect(g, x, LANE - 1, 1, step ? 2 : 1, C.pantsDark);
+		rect(g, x + 2, LANE - 1, 1, step ? 1 : 2, C.pantsDark);
+		rect(g, x, LANE - 4, 3, 3, kind === 'bells' ? C.bookB : C.cable);
+		rect(g, x, LANE - 6, 3, 2, C.heart);
+		if (kind === 'bells') {
+			rect(g, x, LANE - 7, 3, 1, C.red);
+			rect(g, x + 3, LANE - 3 + (step ? 0 : 1), 2, 2, C.amber);
+		} else {
+			dot(g, x + 3, LANE - 4, C.woodLight);
+			dot(g, x + 4, LANE - 5, C.woodLight);
+			rect(
+				g,
+				x + 4,
+				LANE - 8,
+				2,
+				2,
+				s.still || hash3(i, Math.floor(s.t * 4), 5) > 0.2 ? C.bulb : C.amber,
+			);
 		}
 	}
 }
