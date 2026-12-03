@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { BANDS, DARKNESS, stepAt, type Light } from '#lib/lounge/light.ts';
+import {
+	BANDS,
+	DARKNESS,
+	lightField,
+	stepAt,
+	type Light,
+} from '#lib/lounge/light.ts';
 
 const room = { w: 320, h: 180, floorRow: 80 };
 const lamp: Light = { x: 90, y: 40, rx: 60, ry: 40, power: 1, on: 'wall' };
@@ -45,6 +51,27 @@ describe('the lounge’s light', () => {
 			true,
 		);
 		expect(stepAt(88, 40, [moon, lamp], DARKNESS.night, room).cool).toBe(false);
+	});
+
+	it('bakes a whole room to the same steps as one pixel at a time', () => {
+		const lights: Light[] = [
+			{ x: 160, y: 0, rx: 256, ry: 26, power: 0.3, on: 'wall' },
+			lamp,
+			{ x: 84.5, y: 92, rx: 80, ry: 20, power: 0.7, on: 'floor' },
+			{ x: 160, y: 98, rx: 84, ry: 24, power: 0.4, cool: true, on: 'floor' },
+			{ x: -20, y: 170, rx: 42, ry: 50, power: 0.8 },
+			{ x: 330, y: 60, rx: 36, ry: 30, power: 0.5, cool: true },
+		];
+		for (const sky of ['night', 'dusk', 'day'] as const) {
+			const field = lightField(lights, DARKNESS[sky], room);
+			for (let y = 0; y < room.h; y++)
+				for (let x = 0; x < room.w; x++) {
+					const one = stepAt(x, y, lights, DARKNESS[sky], room);
+					const i = y * room.w + x;
+					if (field.step[i] !== one.step || !!field.moon[i] !== one.cool)
+						expect({ x, y, step: field.step[i] }).toEqual({ x, y, ...one });
+				}
+		}
 	});
 
 	it('never steps past its bands', () => {
