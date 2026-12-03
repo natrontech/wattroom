@@ -4,11 +4,14 @@ import { pairError } from '#lib/ble/pair-error.ts';
 import type { Trainer } from '#lib/ble/trainer.ts';
 import type { RideBatzen } from '#lib/ride/batzen.ts';
 import { openRideBuffer, type RideBuffer } from '#lib/ride/buffer.ts';
+import { outbox } from '#lib/ride/outbox.svelte.ts';
 import {
 	recordingUpload,
 	uploadRide,
+	type RideUpload,
 	type SaveFailure,
 } from '#lib/ride/save.ts';
+import { bufferedRecording } from '#lib/ride/ride-alone-save.ts';
 import { replan } from '#lib/ride/ride-alone-session.ts';
 import { sensors } from '#lib/sensors.svelte.ts';
 import { wireMetrics } from '#lib/session/wire.ts';
@@ -19,8 +22,21 @@ type RideSession = ReturnType<typeof createRideSession>;
 
 export type OwnRideOutcome =
 	| { saved: string | null; xp?: number; batzen?: RideBatzen }
-	| { failure: SaveFailure }
+	/** `kept`: this device holds every second of it, checked (#4600). */
+	| { failure: SaveFailure; kept: boolean }
 	| { nothing: true };
+
+/**
+ * What an own workout whose save failed says after the server's words: where
+ * the ride is now and what happens next, as a ride alone says it. A refusal
+ * the server would repeat is not kept, and its words say why.
+ */
+export function ownNotSavedLine(failure: SaveFailure, kept: boolean): string {
+	if (failure.final) return '';
+	return kept
+		? 'It is kept on this device and saves on its own once the server answers.'
+		: 'This browser could not keep a copy of it, so keep this page open and press Try again.';
+}
 
 /**
  * Your own workout, beside the channel's session (#2329, ADR-0059 amended):
@@ -61,6 +77,13 @@ export function createOwnRide(deps: {
 	let buffer: RideBuffer | undefined;
 	let borrowed: Trainer | null = null;
 	let saved = false;
+	/** The ride that ended unsaved: its upload and its seconds, until the account has it. */
+	let unsaved: {
+		rideId: string;
+		upload: RideUpload;
+		buffer: RideBuffer | undefined;
+		current: RideSession;
+	} | null = null;
 
 	/** The trainer goes back to the channel, still paired, for the free ride or the session. */
 	function giveBack() {
@@ -85,27 +108,66 @@ export function createOwnRide(deps: {
 			outcome = { nothing: true };
 			return outcome;
 		}
+		unsaved = {
+			rideId: String(current.startedAt.getTime()),
+			upload: recordingUpload(rode, current.startedAt, current.recording),
+			buffer: ended,
+			current,
+		};
+		return send(unsaved);
+	}
+
+	/** One try at the account; the first, or Try again. */
+	async function send(last: NonNullable<typeof unsaved>) {
 		saving = true;
-		const result = await uploadRide(
-			recordingUpload(rode, current.startedAt, current.recording),
-		);
+		const result = await uploadRide(last.upload);
 		saving = false;
 		if ('saved' in result) {
-			ended?.end();
-			outcome = {
-				saved: result.saved.id || null,
-				xp: result.saved.xp,
-				batzen: result.saved.batzen,
-			};
+			// On the account: NOW it stops being a ride to recover.
+			last.buffer?.end();
+			if (unsaved === last) settled(result.saved);
 			return outcome;
 		}
-		// Kept in the crash buffer unless the server will refuse it again, so
-		// Ride offers it back (#794, #2617).
-		if (result.failure.final) ended?.end();
-		else ended?.release();
-		outcome = { failure: result.failure };
+		// Saved meanwhile by the outbox, or let go: that answer stands.
+		if (unsaved !== last) return outcome;
+		// A refusal the server would repeat is not a ride to recover.
+		let kept = false;
+		if (result.failure.final) {
+			last.buffer?.end();
+			unsaved = null;
+		} else {
+			// Every second onto the device before anything says it is kept
+			// (#4600), then offered back, and sent again on its own.
+			kept =
+				!!last.buffer &&
+				(await last.buffer.keep(bufferedRecording(last.current)));
+			last.buffer?.release();
+			if (kept) outbox.kick();
+			if (unsaved !== last) return outcome;
+		}
+		outcome = { failure: result.failure, kept };
 		return outcome;
 	}
+
+	/** The unsaved ride is on the account now; its card says so. */
+	function settled(on: { id: string; xp?: number; batzen?: RideBatzen }) {
+		unsaved = null;
+		outcome = { saved: on.id || null, xp: on.xp, batzen: on.batzen };
+	}
+
+	/**
+	 * The outbox saved a ride (#4600): this one's card says Saved, and no
+	 * toast doubles it.
+	 */
+	function claim(
+		rideId: string,
+		on: { id: string; xp?: number; batzen?: RideBatzen },
+	) {
+		if (unsaved?.rideId !== rideId) return false;
+		settled(on);
+		return true;
+	}
+	$effect(() => outbox.claim(claim));
 
 	$effect(() => {
 		if (session?.state === 'done' && workout) void save(session, workout);
@@ -149,6 +211,7 @@ export function createOwnRide(deps: {
 			if (session && session.state !== 'done') return;
 			error = null;
 			outcome = null;
+			unsaved = null;
 			saved = false;
 			await deps.endFreeRide();
 			const trainer = deps.ride.handOff();
@@ -232,12 +295,21 @@ export function createOwnRide(deps: {
 			session.stop();
 			return save(session, workout, false);
 		},
-		/** Off the summary and back to the channel's free ride. */
+		/** Try again (#4600): the same upload; the server keys it on its start. */
+		async retry(): Promise<OwnRideOutcome | null> {
+			if (!unsaved || saving) return null;
+			return send(unsaved);
+		},
+		/**
+		 * Off the summary and back to the channel's free ride. An unsaved ride
+		 * this device kept is the outbox's now, which says when it saves.
+		 */
 		dismiss() {
 			if (session && session.state !== 'done') return;
 			session = null;
 			workout = null;
 			outcome = null;
+			unsaved = null;
 			error = null;
 		},
 	};

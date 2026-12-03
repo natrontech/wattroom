@@ -16,6 +16,7 @@
 		createRideSounds,
 		guardOfRide,
 	} from '#lib/ride/ride-sounds.svelte.ts';
+	import { ownNotSavedLine } from '#lib/ride/own-ride.svelte.ts';
 	import { describeBlock } from '#lib/workout/block.ts';
 	import { signalLost as isSignalLost } from '#lib/workout/ride-state.ts';
 	import Radio from '@lucide/svelte/icons/radio';
@@ -171,9 +172,21 @@
 				{/snippet}
 				{#snippet status()}
 					{#if outcome && 'failure' in outcome}
+						{@const { failure, kept } = outcome}
 						<Banner tone="warn">
-							It did not save — {outcome.failure.message} It is kept on this device,
-							and Ride offers it again.
+							It did not save — {failure.message}
+							{ownNotSavedLine(failure, kept)}
+							{#snippet action()}
+								{#if !failure.final}
+									<button
+										onclick={() => void own.retry()}
+										disabled={own.saving}
+										class="btn btn-secondary"
+									>
+										Try again
+									</button>
+								{/if}
+							{/snippet}
 						</Banner>
 					{:else if outcome && 'nothing' in outcome}
 						<p class="text-muted text-sm" role="status">
