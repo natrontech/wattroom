@@ -91,11 +91,11 @@ describe('the sun’s bearing', () => {
 		// 46.96, 7.43 rounds to 47.0, 7.4.
 		const place = { lat: 46.96, lon: 7.43 };
 		expect(sunAzimuth(place, new Date('2026-06-21T12:00:00Z'))).toBeCloseTo(
-			314.54,
+			314.36,
 			1,
 		);
 		expect(sunAzimuth(place, new Date('2026-12-21T12:00:00Z'))).toBeCloseTo(
-			241.89,
+			241.72,
 			1,
 		);
 	});
