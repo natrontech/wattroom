@@ -25,6 +25,21 @@ export const VISITOR_NOTES: Record<Visitor, { name: string; hint: string }> = {
 	marmot: { name: 'Marmot', hint: 'Spring wakes the sleepers.' },
 };
 
+/** Who comes by on the floor: everyone else passes the window. */
+const ON_THE_FLOOR: readonly Visitor[] = ['hedgehog', 'mouse'];
+/** The shooting star crosses the window in the first fifth of its stay (draw-visitors.ts). */
+const STAR_SHOWS = 0.2;
+
+/**
+ * Whether a visitor is on screen now, so the album only keeps what was
+ * there to see: a shooting star only while it streaks, and nothing at the
+ * window while a picture on the wall hides it.
+ */
+export function sighted(v: { kind: Visitor; f: number }, cinema: boolean) {
+	if (cinema && !ON_THE_FLOOR.includes(v.kind)) return false;
+	return v.kind !== 'star' || v.f < STAR_SHOWS;
+}
+
 export async function fetchAlbum(crew: string): Promise<Sighting[]> {
 	const res = await api<{ sightings: Sighting[] }>(
 		`/api/crews/${crew}/sightings`,

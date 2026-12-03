@@ -97,8 +97,11 @@
 		VISITOR_NOTES,
 		fetchAlbum,
 		saveSighting,
+		sighted,
 		type Sighting,
 	} from '#lib/lounge/album.ts';
+	import { throttle } from '#lib/lounge/throttle.ts';
+	import { zurichDate } from '#lib/lounge/zurich.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import type { LiveRider } from '#lib/channel/types.ts';
 	import Beer from '@lucide/svelte/icons/beer';
@@ -123,8 +126,10 @@
 		SCENE_H,
 		SCENE_W,
 		ARCADE_SEAT,
-		SPOT_HINTS,
 		DOING_WORDS,
+		acts,
+		hintOf,
+		type HintState,
 		placeAt,
 		wallScreen,
 		type Crew,
@@ -309,16 +314,52 @@
 	let pins = $state(0);
 	/** What the room remembers of the crew (memory.ts). */
 	let memory = $state(NO_MEMORY);
-	// Read again on a lobby ping: a pin pinned or a session ended elsewhere
-	// reaches the wall without anyone reopening the room.
-	$effect(() => {
-		void presence.version;
+	const readPins = () => {
 		const crew = station;
 		void fetchPins(crew).then((res) => {
 			if (res.ok && crew === station) pins = res.data.length;
 		});
+	};
+	/** Read the room's memory again: a new score or rug shows at once. */
+	const reread = () => {
+		const crew = station;
 		void fetchRoomMemory(crew).then((seen) => {
 			if (crew === station) memory = seen;
+		});
+	};
+	$effect(() => {
+		void station;
+		untrack(() => {
+			readPins();
+			reread();
+		});
+	});
+	// A lobby ping comes with every join, leave and mic in the crew, so the
+	// wall reads again at most every few seconds: a pin pinned elsewhere
+	// reaches the corkboard without anyone reopening the room. The memory's
+	// three reads wait longer, and come at once when a session starts or ends.
+	const pinsLater = throttle(readPins, 5_000);
+	const memoryLater = throttle(reread, 30_000);
+	let pingSeen = presence.version;
+	$effect(() => {
+		const version = presence.version;
+		untrack(() => {
+			if (version === pingSeen) return;
+			pingSeen = version;
+			pinsLater.call();
+			memoryLater.call();
+		});
+	});
+	$effect(() => () => {
+		pinsLater.stop();
+		memoryLater.stop();
+	});
+	let sessionSeen: string | undefined;
+	$effect(() => {
+		const now = running?.id ?? '';
+		untrack(() => {
+			if (sessionSeen !== undefined && now !== sessionSeen) reread();
+			sessionSeen = now;
 		});
 	});
 
@@ -379,14 +420,6 @@
 		live?.room({ seat: seatBefore });
 	}
 
-	/** Read the room's memory again: a new score or rug shows at once. */
-	const reread = () => {
-		const crew = station;
-		void fetchRoomMemory(crew).then((seen) => {
-			if (crew === station) memory = seen;
-		});
-	};
-
 	/** The crew's album of visitors: what it has seen, and when. */
 	let album = $state<Sighting[]>([]);
 	let albumLoaded = false;
@@ -444,6 +477,9 @@
 	/** Who rode a frame ago, and who keeps a towel on until when (figures.ts). */
 	let ridingSeen: Set<string> = new Set();
 	let coolingUntil: Map<string, number> = new Map();
+	/** The room's clock in Zurich (zurich.ts), worked out once a second. */
+	let roomSecond = -1;
+	let roomDate = new Date();
 
 	function frame(g: CanvasRenderingContext2D, dt: number, still: boolean) {
 		// The clock runs either way: reduced motion holds the picture, not time,
@@ -453,9 +489,16 @@
 		const off = cooled(riders, ridingSeen, coolingUntil, clock);
 		ridingSeen = off.riding;
 		coolingUntil = off.until;
-		const now = new Date();
+		// The wall clock keeps the viewer's hour; the sky, the visitors and the
+		// calendar keep Zurich's, so every screen sees the same window.
+		const here = new Date();
 		const sec = serverNow() / 1000;
-		// A mood brings its own sky; otherwise the window keeps the viewer's hour.
+		if (Math.floor(sec) !== roomSecond) {
+			roomSecond = Math.floor(sec);
+			roomDate = zurichDate(roomSecond * 1000);
+		}
+		const now = roomDate;
+		// A mood brings its own sky; otherwise the window keeps Zurich's hour.
 		const sky = mood ? MOODS[mood].sky : skyAt(now.getHours());
 		const lampOn = !lounge?.lampOff;
 		const dark = shadeFor(lampOn, sky, fire);
@@ -473,6 +516,7 @@
 			size.h,
 			new Set(coolingUntil.keys()),
 			{ sec, music: !!deck?.playing },
+			size.cinema,
 		);
 		watchHearts(riders);
 		noteDoing(drawn, sec);
@@ -485,7 +529,7 @@
 			pizza: pizzaNight(now),
 			christmasEve: now.getMonth() === 11 && now.getDate() === 24,
 		});
-		if (visitor) noteVisitor(visitor.kind);
+		if (visitor && sighted(visitor, size.cinema)) noteVisitor(visitor.kind);
 		drawScene(g, {
 			...size,
 			visitor,
@@ -505,10 +549,10 @@
 				const tag = tags.find((t) => t.id === cheer.id);
 				return tag ? [{ x: tag.x, y: tag.head, born: at }] : [];
 			}),
-			hours: now.getHours(),
-			minutes: now.getMinutes(),
+			hours: here.getHours(),
+			minutes: here.getMinutes(),
 			cuckoo:
-				cuckooing(now.getMinutes(), now.getSeconds()) || clock < cuckooUntil,
+				cuckooing(here.getMinutes(), here.getSeconds()) || clock < cuckooUntil,
 			shade,
 			flyby: flybyAt(seed, sec),
 			mugDown: clock < mugUntil,
@@ -698,8 +742,35 @@
 		};
 	}
 
-	function click(e: MouseEvent) {
+	/** What the hints need of the room, as it is now. */
+	const hintState = $derived<HintState>({
+		lampOn: !lounge?.lampOff,
+		fire,
+		weather: weatherOf(lounge),
+		onAir,
+		running: !!running,
+		riding: rideRoom.on,
+		spectator: device.spectator,
+	});
+
+	/**
+	 * What a pointer is over, first match wins: a name, a place to sit, a
+	 * thing that does something, then the cat, which naps on some of them.
+	 */
+	function overOf(e: MouseEvent) {
 		const { who, cat, spot, seat } = at(e);
+		const doing = spot && acts(spot, hintState) ? spot : undefined;
+		return {
+			who,
+			seat: who ? 0 : seat,
+			spot: who || seat ? undefined : spot,
+			doing: who || seat ? undefined : doing,
+			cat: !who && !seat && !doing && cat,
+		};
+	}
+
+	function click(e: MouseEvent) {
+		const { who, cat, spot, seat } = overOf(e);
 		// A flip by hand leaves the mood: the room is no longer its preset.
 		const state = { ...lounge, weather: weatherOf(lounge), mood: '' };
 		if (who) touch(who, e as MouseEvent & { currentTarget: HTMLElement });
@@ -916,9 +987,9 @@
 					height={roomH}
 					onclick={click}
 					onmousemove={(e) => {
-						const over = at(e);
+						const over = overOf(e);
 						canvas!.style.cursor =
-							over.who || over.cat || over.spot || over.seat
+							over.who || over.cat || over.doing || over.seat
 								? 'pointer'
 								: 'default';
 						canvas!.title = over.who
@@ -930,13 +1001,13 @@
 									: over.spot === 'stone'
 										? stoneSays
 										: over.spot
-											? SPOT_HINTS[over.spot]
+											? hintOf(over.spot, hintState)
 											: '';
 					}}
 					class="absolute bottom-0 left-0 block [image-rendering:pixelated]"
 					style:width="{roomW * scale}px"
 					style:height="{roomH * scale}px"
-					aria-label="The lounge: who is in the call, on the sofa, the cushions or a trainer. Click someone to send a heart, yourself to change your look or read your logbook, or the cat, the lamp, the window, the stove, the clock, the goldfish or the plant. The record player plays the next track for everyone."
+					aria-label="The lounge: who is in the call, on the sofa, the cushions or a trainer. Click someone to send a heart, yourself to change your look, or a free place to sit there. The lamp, the window, the stove and the record player change the room for everyone; the cat, the clock, the goldfish and the plant answer you. The logbook on the desk holds your own numbers, the km stone your crew's km, and the arcade cabinet three games and Töggeli."
 				></canvas>
 				{#if cinema && screen}
 					{@const cloth = wallScreen(roomW, roomH)}
@@ -974,7 +1045,7 @@
 									: ''}"
 								style:left="{tag.x * scale}px"
 								style:top="{top + tag.y * scale}px"
-								style:max-width="{Math.max(56, tag.span * scale)}px"
+								style:max-width="{Math.max(48, tag.span * scale)}px"
 							>
 								{#if r.away}<Away size={12} class="text-muted shrink-0" />{/if}
 								{#if r.totalXp !== undefined}<span
