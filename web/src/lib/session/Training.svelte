@@ -21,6 +21,7 @@
 	import GamePanel from '#lib/session/GamePanel.svelte';
 	import RidingSurface from '#lib/session/RidingSurface.svelte';
 	import ViewSwitch from '#lib/world/ViewSwitch.svelte';
+	import WorldLoading from '#lib/world/WorldLoading.svelte';
 	import { createWorldView } from '#lib/world/world-view.svelte.ts';
 	import IntervalGraph from '#lib/components/IntervalGraph.svelte';
 	import { climbView, landed } from '#lib/ride/climb-view.ts';
@@ -214,7 +215,9 @@
 <!-- The world, on the desk docked behind the slots and on a phone a band
      in its column (#4218): one RideWorld, whichever layout draws it. -->
 {#snippet road()}
-	{#await world.load() then { default: RideWorld }}
+	{#await world.load()}
+		<WorldLoading />
+	{:then { default: RideWorld }}
 		{#if channel.ridden}
 			<RideWorld
 				road={channel.ridden.road}
