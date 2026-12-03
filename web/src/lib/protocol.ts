@@ -1076,6 +1076,36 @@ export interface LoungeState {
   mood?: string;
 }
 /**
+ * LoungeOp is one rider's change to the lounge: only the parts it names,
+ * which the hub applies to its own copy. Two riders flipping different
+ * things in the same tick both land, where a whole LoungeState from each
+ * would leave only the second. An absent field is left as it is.
+ */
+export interface LoungeOp {
+  lampOff?: boolean;
+  /**
+   * From LoungeWeathers.
+   */
+  weather?: string;
+  fire?: boolean;
+  /**
+   * From LoungeMoods, or "" to leave the preset, as any flip by hand does.
+   */
+  mood?: string;
+  /**
+   * From LoungeRadioStyles, or "" for records.
+   */
+  radioStyle?: string;
+  /**
+   * Where house radio skips to; it only ever grows.
+   */
+  radioShiftMs?: number /* int64 */;
+  /**
+   * A pet of the cat: one more, whatever else the op carries.
+   */
+  pet?: boolean;
+}
+/**
  * MaxRoomSeat is how many places the cozy room has: the sofa's four, then the
  * room's others. The client keeps their positions, in web/src/lib/lounge/scene.ts.
  */
@@ -1098,6 +1128,11 @@ export interface RoomAct {
    * Whose heart it is: a rider's id.
    */
   to?: string;
+  /**
+   * A flip of the lamp, the window, the stove, the mood or house radio,
+   * or a pet of the cat, for everyone in the channel.
+   */
+  lounge?: LoungeOp;
 }
 /**
  * RoomItem is something a crew can put in its cozy room: bought in Batzen,
@@ -2881,10 +2916,19 @@ export interface ToeggeliState {
    */
   winner?: string;
   /**
-   * "" the match ran its course; "left" someone walked away from the table.
+   * "" the match ran its course; ToeggeliEndedLeft someone walked away
+   * from the table; ToeggeliEndedIdle nobody moved a rod for a while.
    */
   ended?: string;
 }
+/**
+ * Why a match ended early, in ToeggeliState.Ended.
+ */
+export const ToeggeliEndedLeft = "left";
+/**
+ * Why a match ended early, in ToeggeliState.Ended.
+ */
+export const ToeggeliEndedIdle = "idle";
 /**
  * ToeggeliInvite is a challenge, to the rider it names, while it stands.
  */

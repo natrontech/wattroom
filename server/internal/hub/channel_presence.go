@@ -54,6 +54,7 @@ func (rm *channelState) sayDepartedLocked(now time.Time) {
 		// go too.
 		if _, inVoice := rm.voiceNow[riderID]; !inVoice {
 			delete(rm.departed, riderID)
+			delete(rm.seats, riderID)
 			if rider, ok := rm.departedRiders[riderID]; ok && rider.Name != "" {
 				rm.events.add(presenceLine("left", rider.Name, now), now)
 			}
@@ -102,7 +103,9 @@ func (rm *channelState) leave(c *client) {
 		// Away is presence, and the rider is no longer present (#706).
 		// Left behind, it would greet them as away on the next join.
 		delete(rm.away, c.rider.ID)
-		delete(rm.seats, c.rider.ID)
+		// The seat stays through the grace window: a reload is a leave and a
+		// join inside it, and keeps the rider where they sat. The tick
+		// frees it with the departure (sayDepartedLocked).
 		delete(rm.emotes, c.rider.ID)
 		// Their clip left with them: every listener stops it on the leave,
 		// so a stale entry would only tell the next joiner to start a sound

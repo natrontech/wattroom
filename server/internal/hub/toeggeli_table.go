@@ -14,6 +14,7 @@ const (
 	toeggeliMatchMs   = 180_000
 	toeggeliGoalMs    = 1_500
 	toeggeliOverMs    = 4_000
+	toeggeliIdleMs    = 20_000 // no rod moved: the match ends with no winner
 	toeggeliBall      = 0.025
 	toeggeliMouth     = 0.18 // half the goal's width, about the middle
 	toeggeliKickOff   = 0.35 // the ball's speed from the middle, tables a second
@@ -38,6 +39,10 @@ type table struct {
 	pause int64
 	// Which side kicks off next: -1 toward the left, 1 toward the right.
 	serve float64
+	// Milliseconds of play since either rod last moved or kicked, and
+	// whether one has since the last kick-off.
+	idle    int64
+	touched bool
 }
 
 func newTable(left, leftName, right, rightName string) *table {
@@ -51,6 +56,7 @@ func newTable(left, leftName, right, rightName string) *table {
 
 // kickOff puts the ball in the middle, rolling toward whoever lost the last goal.
 func (t *table) kickOff() {
+	t.touched = false
 	t.state.BallX, t.state.BallY = 0.5, 0.5
 	t.vx, t.vy = t.serve*toeggeliKickOff, 0.12*t.serve
 }
@@ -93,6 +99,13 @@ func (t *table) step(dt float64) (goal, over bool) {
 		t.finish()
 		return false, true
 	}
+	// An untouched ball still bounces into goals: a table left alone ends
+	// rather than scoring for nobody's hands.
+	t.idle += ms
+	if t.idle >= toeggeliIdleMs {
+		s.Phase, s.Ended, s.Winner, t.pause = protocol.ToeggeliOver, protocol.ToeggeliEndedIdle, "", 0
+		return false, true
+	}
 	s.BallX += t.vx * dt
 	s.BallY += t.vy * dt
 	// The side walls.
@@ -103,6 +116,12 @@ func (t *table) step(dt float64) (goal, over bool) {
 	}
 	// The ends: a goal through the mouth, the wall beside it.
 	inMouth := math.Abs(s.BallY-0.5) < toeggeliMouth
+	if (s.BallX < 0 || s.BallX > 1) && inMouth && !t.touched {
+		// Nobody has played since the kick-off: the ball goes back to
+		// the middle and nobody scores.
+		t.kickOff()
+		return false, false
+	}
 	if s.BallX < 0 && inMouth {
 		return t.scored(false)
 	}
@@ -196,8 +215,14 @@ func (t *table) move(rider string, y float64, kick bool) {
 	y = math.Min(1, math.Max(0, y))
 	switch rider {
 	case t.state.Left:
+		if y != t.state.LeftY || kick {
+			t.idle, t.touched = 0, true
+		}
 		t.state.LeftY, t.state.LeftKick = y, kick
 	case t.state.Right:
+		if y != t.state.RightY || kick {
+			t.idle, t.touched = 0, true
+		}
 		t.state.RightY, t.state.RightKick = y, kick
 	}
 }

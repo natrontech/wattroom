@@ -31,6 +31,9 @@ const rider = (name: string, extra: Partial<LiveRider> = {}) =>
 		...extra,
 	}) as LiveRider;
 
+const sitting = (crew: ReturnType<typeof crewOf>) =>
+	crew.seated.flatMap((f) => (f ? [f.id] : []));
+
 describe('who sits where in the lounge', () => {
 	it('puts a rider on a trainer, four on the sofa and the rest round the rug', () => {
 		const riders = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((n) =>
@@ -38,7 +41,7 @@ describe('who sits where in the lounge', () => {
 		);
 		const crew = crewOf(riders, 0, SCENE_W, SCENE_H);
 		expect(crew.bikes.map((b) => b.rider?.id)).toEqual(['c', undefined]);
-		expect(crew.seated.map((f) => f?.id)).toEqual(['a', 'b', 'd', 'e']);
+		expect(crew.seated.map((f) => f?.id).sort()).toEqual(['a', 'b', 'd', 'e']);
 		expect(crew.floor.map((c) => c.f.id)).toEqual(['f', 'g', 'h']);
 		expect(crew.more).toBe(0);
 	});
@@ -126,7 +129,7 @@ describe('who sits where in the lounge', () => {
 
 	it('wears headphones while the mic is off', () => {
 		const crew = crewOf([rider('a', { muted: true })], 0, SCENE_W, SCENE_H);
-		expect(crew.seated[0]!.muted).toBe(true);
+		expect(crew.seated.find(Boolean)!.muted).toBe(true);
 	});
 
 	it('hands a towel to whoever just stopped riding, and takes it back', () => {
@@ -150,7 +153,8 @@ describe('who sits where in the lounge', () => {
 			SCENE_W,
 			SCENE_H,
 		);
-		expect(crew.seated.map((f) => f?.id)).toEqual(['a', 'c', 'b']);
+		expect(crew.seated[2]?.id).toBe('b');
+		expect(sitting(crew).sort()).toEqual(['a', 'b', 'c']);
 		const gap = crewOf([rider('a', { seat: 4 })], 0, SCENE_W, SCENE_H);
 		expect(gap.seated.map((f) => f?.id)).toEqual([
 			undefined,
@@ -171,7 +175,36 @@ describe('who sits where in the lounge', () => {
 		expect(crew.placed.map(({ f }) => [f.id, f.doing])).toEqual([
 			['a', 'warm'],
 		]);
-		expect(crew.seated.map((f) => f?.id)).toEqual(['b']);
+		expect(sitting(crew)).toEqual(['b']);
+	});
+
+	it('moves nobody already sitting when someone comes or goes', () => {
+		const kept = new Map<string, number>();
+		const at = (ids: string[]) => {
+			const crew = crewOf(
+				ids.map((n) => rider(n)),
+				0,
+				SCENE_W,
+				SCENE_H,
+				undefined,
+				undefined,
+				false,
+				kept,
+			);
+			const where = new Map<string, string>();
+			crew.seated.forEach((f, i) => f && where.set(f.id, `sofa ${i}`));
+			for (const { f, x, y } of crew.floor) where.set(f.id, `${x},${y}`);
+			return where;
+		};
+		const before = at(['a', 'b', 'c', 'd', 'e', 'f']);
+		const joined = at(['g', 'a', 'b', 'c', 'd', 'e', 'f']);
+		for (const [id, spot] of before) expect(joined.get(id)).toBe(spot);
+		const left = at(['g', 'a', 'c', 'd', 'e', 'f']);
+		for (const [id, spot] of left) expect(spot).toBe(joined.get(id));
+		// The seat b left goes to whoever comes next, not to someone moving up.
+		const next = at(['g', 'a', 'c', 'd', 'e', 'f', 'h']);
+		for (const [id, spot] of left) expect(next.get(id)).toBe(spot);
+		expect(next.get('h')).toBe(joined.get('b'));
 	});
 
 	it('keeps a picture on the wall’s room off the front row', () => {

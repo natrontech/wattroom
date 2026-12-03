@@ -172,6 +172,55 @@ func TestLoungeFlipReachesTheKeeper(t *testing.T) {
 	}
 }
 
+// Two riders flip different things in the same tick: both land.
+// A whole state from each would have kept only the second.
+func TestTwoLoungeOpsInOneTickBothLand(t *testing.T) {
+	rm := newChannelState("c")
+	off, snow := true, "snow"
+	rm.applyLounge(protocol.LoungeOp{LampOff: &off})
+	rm.applyLounge(protocol.LoungeOp{Weather: &snow})
+	rm.applyLounge(protocol.LoungeOp{Pet: true})
+	got := rm.loungeLocked()
+	if got == nil || !got.LampOff || got.Weather != "snow" || got.Pets != 1 {
+		t.Fatalf("lounge = %+v, want the lamp off, snow and one pet", got)
+	}
+}
+
+func TestLoungeOpKeepsWhatItDoesNotName(t *testing.T) {
+	rm := newChannelState("c")
+	rm.setLounge(protocol.LoungeState{Fire: true, RadioStyle: "chip", RadioShiftMs: 9000, Mood: "snow", Weather: "snow"})
+	back, rain, polka, old := "", "", "polka", int64(10)
+	rm.applyLounge(protocol.LoungeOp{Mood: &back, Weather: &rain, RadioStyle: &polka, RadioShiftMs: &old})
+	got := rm.loungeLocked()
+	want := protocol.LoungeState{Fire: true, RadioStyle: "chip", RadioShiftMs: 9000}
+	if got == nil || *got != want {
+		t.Fatalf("lounge = %+v, want %+v", got, want)
+	}
+}
+
+// Over the socket: two riders' ops a few milliseconds apart, and the tick
+// shows both.
+func TestLoungeOpsFromTwoRidersReachTheChannel(t *testing.T) {
+	_, url := awayServer(t)
+	watcher := dial(t, url, "coach:owner")
+	kim := dial(t, url, "kim:member")
+	ana := dial(t, url, "ana:member")
+	off, clear := true, "clear"
+	for _, sent := range []struct {
+		conn *websocket.Conn
+		op   protocol.LoungeOp
+	}{{kim, protocol.LoungeOp{LampOff: &off}}, {ana, protocol.LoungeOp{Weather: &clear}}} {
+		ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+		if err := wsjson.Write(ctx, sent.conn, protocol.ClientMessage{Room: &protocol.RoomAct{Lounge: &sent.op}}); err != nil {
+			t.Fatalf("send %+v: %v", sent.op, err)
+		}
+		cancel()
+	}
+	awaitLounge(t, watcher, "the lamp off in clear skies", func(l *protocol.LoungeState) bool {
+		return l != nil && l.LampOff && l.Weather == "clear"
+	})
+}
+
 func TestSetRoom(t *testing.T) {
 	rm := newChannelState("c")
 	now := time.Unix(1000, 0)
@@ -200,5 +249,36 @@ func TestSetRoom(t *testing.T) {
 	rm.roomStateOf(&r, now.Add(emoteHolds))
 	if r.Emote != "" || r.Seat != 2 {
 		t.Fatalf("an emote outlived its hold: %+v", r)
+	}
+}
+
+// A reload is a leave and a join inside the grace window: the rider keeps
+// their seat. Gone past it, the seat is free.
+func TestASeatOutlivesAReloadButNotADeparture(t *testing.T) {
+	now := pat(0)
+	rm := presenceRoom(&now)
+	seat := 6
+	kim := socket("r-kim", "Kim")
+	rm.join(kim)
+	rm.setRoom("r-kim", protocol.RoomAct{Seat: &seat}, now)
+
+	rm.leave(kim)
+	now = pat(3)
+	rm.join(socket("r-kim", "Kim"))
+	rm.mu.Lock()
+	rm.sayDepartedLocked(pat(int(presenceGrace.Seconds()) * 2))
+	rm.mu.Unlock()
+	if rm.seats["r-kim"] != seat {
+		t.Fatalf("seat after a reload = %d, want %d", rm.seats["r-kim"], seat)
+	}
+
+	for c := range rm.clients {
+		rm.leave(c)
+	}
+	rm.mu.Lock()
+	rm.sayDepartedLocked(now.Add(presenceGrace + time.Second))
+	rm.mu.Unlock()
+	if _, seated := rm.seats["r-kim"]; seated {
+		t.Fatal("a rider gone past the grace window kept their seat")
 	}
 }

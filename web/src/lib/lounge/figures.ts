@@ -250,6 +250,8 @@ export function floorSpots(w: number, h: number, cinema = false): Spot[] {
 /**
  * Everyone in the call, placed: each rider on a trainer, four on the sofa,
  * the rest round the rug. Anyone past the last spot is counted, not drawn.
+ * `kept` holds where each sat the last time and is rewritten, so a screen
+ * that passes the same map every frame never moves anyone already sitting.
  */
 export function crewOf(
 	riders: LiveRider[],
@@ -259,6 +261,7 @@ export function crewOf(
 	cooling: ReadonlySet<string> = NOBODY,
 	now: { sec: number; music: boolean } = { sec: 0, music: false },
 	cinema = false,
+	kept: Map<string, number> = new Map(),
 ): Crew {
 	const slots = bikeSlots(Math.max(SCENE_W, w), h, cinema);
 	const onBikes = ridersOf(riders, t).slice(0, slots.length);
@@ -271,31 +274,52 @@ export function crewOf(
 		...f,
 		doing: f.speaking ? '' : idleOf(f.id, now.sec, now.music),
 	});
-	// Those who took a place first, first come first kept; the rest as it falls.
+	// Slots: the sofa's seats 0 to 3, then SEATS + each floor spot.
+	const spots = floorSpots(Math.max(SCENE_W, w), h, cinema);
 	const sofa: (Figure | null)[] = Array.from({ length: SEATS }, () => null);
+	const floor: (Figure | null)[] = spots.map(() => null);
 	const placed: Crew['placed'] = [];
 	const taken = new Set<number>();
-	const others: Figure[] = [];
-	for (const f of rest) {
-		const seat = f.seat ?? 0;
-		const place = PLACES.find((p) => p.seat === seat);
-		if (seat >= 1 && seat <= SEATS && !sofa[seat - 1]) sofa[seat - 1] = up(f);
-		else if (place && !taken.has(seat) && (!place.front || front)) {
-			taken.add(seat);
+	const free = (i: number) => (i < SEATS ? !sofa[i] : !floor[i - SEATS]);
+	const was = new Map(kept);
+	kept.clear();
+	// Who sits where they picked keeps it, then a new pick, then whoever was
+	// already sitting; nobody moves for a newcomer.
+	const rank = (f: Figure) =>
+		f.seat ? (was.get(f.id) === f.seat - 1 ? 0 : 1) : was.has(f.id) ? 2 : 3;
+	let more = 0;
+	for (const f of [...rest].sort((a, b) => rank(a) - rank(b))) {
+		const place = PLACES.find((p) => p.seat === f.seat);
+		if (place && !taken.has(place.seat) && (!place.front || front)) {
+			taken.add(place.seat);
 			placed.push({ f: { ...f, doing: place.doing }, x: place.x, y: place.y });
-		} else others.push(f);
+			continue;
+		}
+		const want = f.seat && f.seat <= SEATS ? f.seat - 1 : was.get(f.id);
+		let at =
+			want !== undefined && want < SEATS + floor.length && free(want)
+				? want
+				: -1;
+		// A newcomer: the sofa seat their id picks or the next free one, then
+		// the floor nearest the table.
+		for (let j = 0; at < 0 && j < SEATS + floor.length; j++) {
+			const i = j < SEATS ? (fnv(f.id) + j) % SEATS : j;
+			if (free(i)) at = i;
+		}
+		if (at < 0) {
+			more++;
+			continue;
+		}
+		if (at < SEATS) sofa[at] = up(f);
+		else floor[at - SEATS] = up(f);
+		kept.set(f.id, at);
 	}
-	for (let i = 0; i < SEATS && others.length; i++)
-		if (!sofa[i]) sofa[i] = up(others.shift()!);
 	while (sofa.length && !sofa[sofa.length - 1]) sofa.pop();
-	const spots = floorSpots(Math.max(SCENE_W, w), h, cinema);
 	return {
 		bikes,
 		seated: sofa,
-		floor: others
-			.slice(0, spots.length)
-			.map((f, i) => ({ f: up(f), ...spots[i] })),
+		floor: floor.flatMap((f, i) => (f ? [{ f, ...spots[i] }] : [])),
 		placed,
-		more: Math.max(0, others.length - spots.length),
+		more,
 	};
 }
