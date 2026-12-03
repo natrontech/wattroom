@@ -89,7 +89,11 @@ Bounds, enforced identically by the schema CHECKs, the profile PATCH and the web
   bonus the rider had earned. Neither answer was wrong; showing a rider both
   was. One helper decides it for the SQL and the Go alike
   (`server/internal/stats/zone.go`), because a query bucketing in one zone
-  while Go re-buckets in another is the same bug one level down.
+  while Go re-buckets in another is the same bug one level down. The same
+  helper turns the old names Chrome still reports (Asia/Calcutta,
+  Europe/Kiev) into the zones Postgres 18 knows (Asia/Kolkata, Europe/Kyiv):
+  Go loads the old names and Postgres refuses them, which 500'd the rider's
+  own page and dropped their streak bonus.
   - **Crew buckets are UTC**, and that is a different question, not an
     oversight: a crew's riders sit in several zones and a crew has no zone of
     its own. The **crew streak**, its month, its session days and its weekly

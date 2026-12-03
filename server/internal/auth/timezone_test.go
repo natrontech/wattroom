@@ -39,6 +39,18 @@ func TestUpdateTimezone(t *testing.T) {
 	if w := putTimezone(t, s, cookie, `{"timezone":"America/New_York"}`); w.Code != http.StatusNoContent {
 		t.Fatalf("second put = %d: %s", w.Code, w.Body.String())
 	}
+
+	// Chrome's ICU name, which Postgres 18 refuses, is stored as the zone
+	// Postgres knows.
+	if w := putTimezone(t, s, cookie, `{"timezone":"Asia/Calcutta"}`); w.Code != http.StatusNoContent {
+		t.Fatalf("legacy put = %d: %s", w.Code, w.Body.String())
+	}
+	if stored, err = s.store.Queries.GetUser(t.Context(), user.ID); err != nil {
+		t.Fatalf("read user: %v", err)
+	}
+	if stored.Timezone == nil || *stored.Timezone != "Asia/Kolkata" {
+		t.Fatalf("stored %v, want Asia/Kolkata", stored.Timezone)
+	}
 }
 
 func TestUpdateTimezoneRefusesJunk(t *testing.T) {

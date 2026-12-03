@@ -280,14 +280,16 @@ func (s *Service) handleGet(w http.ResponseWriter, r *http.Request) {
 		// The zone "this month" is counted in (#1653) is the rider's own —
 		// stats.ZoneName, the same resolver the streak and the Load chart
 		// use since #2063, so the four surfaces cannot drift apart again.
+		// A month that fails to read drops its block, not the page: a zone
+		// Postgres refused once 500'd the rider's whole page.
 		month, err := s.store.Queries.RiderMonth(ctx, db.RiderMonthParams{
 			UserID: id, Tz: stats.ZoneName(rider.Timezone),
 		})
 		if err != nil {
-			s.fail(w, "month", err, me)
-			return
+			s.log.Error("rider page: month", "err", err, "user", store.UUIDString(me.ID))
+		} else {
+			out.Month = &monthJSON{Rides: month.Rides, Seconds: month.Seconds, Kj: month.Kj}
 		}
-		out.Month = &monthJSON{Rides: month.Rides, Seconds: month.Seconds, Kj: month.Kj}
 		shared, err := s.store.Queries.ListSharedRides(ctx, db.ListSharedRidesParams{
 			Rider: id, Viewer: me.ID, Max: maxSharedRides,
 		})

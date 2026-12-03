@@ -34,6 +34,12 @@ func TestZoneFallsBackToUTC(t *testing.T) {
 		{"the server's own zone, asked for by name", ptr("Local"), "UTC"},
 		{"a real zone", ptr("Europe/Zurich"), "Europe/Zurich"},
 		{"a real zone west of UTC", ptr("America/Denver"), "America/Denver"},
+		// What Chrome reports through ICU, and Postgres 18 refuses: a
+		// stored one heals on read.
+		{"Chrome's name for India", ptr("Asia/Calcutta"), "Asia/Kolkata"},
+		{"Chrome's name for Kyiv", ptr("Europe/Kiev"), "Europe/Kyiv"},
+		{"Chrome's name for Buenos Aires", ptr("America/Buenos_Aires"), "America/Argentina/Buenos_Aires"},
+		{"an old US name", ptr("US/Eastern"), "America/New_York"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

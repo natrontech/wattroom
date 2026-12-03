@@ -470,16 +470,18 @@ func TestProfileXpCountsTheLedgerNotJustRides(t *testing.T) {
 }
 
 // The rider page's month is bucketed in the rider's own zone, and the zone
-// comes out of a column any client can write (POST /api/me/timezone validates
+// comes out of a column any client can write (PUT /api/me/timezone validates
 // with time.LoadLocation). LoadLocation accepts "Local", Postgres does not
 // know that name at all, and the page 500'd — so stats.ZoneName refuses it.
 // Swap it back for `*rider.Timezone` and this returns 500 with an empty body.
+// The old names Chrome reports (Asia/Calcutta) did the same: Go loads them
+// and Postgres 18 refuses them. Stored before the mapping, they heal on read.
 func TestRiderMonthSurvivesAZoneNamePostgresRefuses(t *testing.T) {
 	h := setup(t)
 	h.befriend(t, "alice", "dan")
 	h.ride(t, "dan", crewFixture{}, 250, false)
 
-	for _, tz := range []string{"Local", "Europe/Zurich"} {
+	for _, tz := range []string{"Local", "Europe/Zurich", "Asia/Calcutta", "America/Buenos_Aires", "US/Eastern"} {
 		t.Run(tz, func(t *testing.T) {
 			dan := h.users.ByToken["dan"]
 			if err := h.store.Queries.UpdateUserTimezone(t.Context(), db.UpdateUserTimezoneParams{
