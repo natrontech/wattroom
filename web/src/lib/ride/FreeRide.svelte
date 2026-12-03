@@ -147,12 +147,10 @@
 			ride — you stay in the call the whole time.
 		</p>
 	{:else if free && !free.saving}
-		<!-- Ended: pedalling on is no second ride until the rider says so.
-		     Above the rail's notes row, whose full width covers this card
-		     when a Ride together's line is in it. -->
+		<!-- Ended: pedalling on is no second ride until the rider says so. -->
 		<button
 			onclick={() => free?.arm()}
-			class="btn btn-primary btn-ride relative z-20 min-h-[44px] self-start"
+			class="btn btn-primary btn-ride min-h-[44px] self-start"
 		>
 			Ride again
 		</button>

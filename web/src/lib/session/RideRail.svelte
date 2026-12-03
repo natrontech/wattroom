@@ -292,9 +292,8 @@
 	{/if}
 	{#if strip}<div class="h-[max(2rem,4vh)]">{@render strip()}</div>{/if}
 	{#if children}
-		<div
-			class="relative z-10 flex flex-wrap gap-x-4 {WORDS} [&:not(:has(*))]:hidden"
-		>
+		<!-- Unlifted: it spans the rail, and a card under the seat must stay on top of it. -->
+		<div class="flex flex-wrap gap-x-4 {WORDS} [&:not(:has(*))]:hidden">
 			{@render children()}
 		</div>
 	{/if}

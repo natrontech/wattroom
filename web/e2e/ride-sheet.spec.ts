@@ -1,4 +1,5 @@
-import { expect, test } from './crew';
+import { expect, test, voicePath } from './crew';
+import { pressInBar } from './bar';
 
 /**
  * The ride sheet (#4616): in a call, every way into a ride asks with whom
@@ -52,4 +53,32 @@ test('in a call, Ride asks with whom, and each answer acts on tap', async ({
 	await expect(
 		page.getByRole('heading', { name: 'Recovery Spin' }),
 	).toBeVisible();
+});
+
+// In Each on their own the crew's Everest line sits under the numbers, and
+// where they wrap it reached the setup card and took its clicks.
+test('Each on their own: the setup card takes its clicks under the Everest line', async ({
+	riders,
+	channels,
+}) => {
+	test.skip(
+		!!process.env.PLAYWRIGHT_BASE_URL,
+		'the ?as= dev provider only exists on a dev server',
+	);
+	const page = await riders('Ride Sheet Together');
+	const opened = await channels.open(
+		page,
+		`Ride Sheet Together ${Date.now() % 100000}`,
+	);
+	await page.goto(`${voicePath(opened)}/training`);
+	await pressInBar(page, 'Start a session');
+	await page.getByRole('button', { name: /^Each on their own/ }).click();
+	// The voice channel's road carries into the session, and with it the line.
+	await expect(page.getByTestId('everest-together')).toBeVisible({
+		timeout: 15_000,
+	});
+	await page.setViewportSize({ width: 1024, height: 768 });
+	const simulated = page.getByRole('button', { name: 'Ride simulated' });
+	await simulated.click({ timeout: 10_000 });
+	await expect(simulated, 'Ride simulated never took the click').toHaveCount(0);
 });
