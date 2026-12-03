@@ -119,6 +119,28 @@ describe('recording a free ride', () => {
 		expect(free.seconds).toBe(2);
 	});
 
+	// UX-07: End's undo window. What is pedalled while the ride waits on
+	// Undo is not ride, and Undo carries the same ride on, nothing lost.
+	it('records nothing disarmed, and rides the same ride on when armed again', async () => {
+		uploads.length = 0;
+		const free = createFreeRide({ ftp: () => 200 });
+		free.arm();
+		for (let second = 0; second < 40; second++)
+			free.second({ ...pedal, at: second * 1000 });
+		free.disarm();
+		for (let second = 40; second < 45; second++)
+			free.second({ ...pedal, at: second * 1000 });
+		expect(free.seconds).toBe(40);
+		expect(free.recording, 'the ride ended instead of waiting').toBe(true);
+		free.arm();
+		for (let second = 45; second < 70; second++)
+			free.second({ ...pedal, at: second * 1000 });
+		expect(free.seconds).toBe(65);
+		expect(await free.end()).toEqual({ saved: { id: 'r1' } });
+		expect(uploads).toHaveLength(1);
+		expect((uploads[0] as { samples: unknown[] }).samples).toHaveLength(65);
+	});
+
 	// #4316: a reading that lands a second late leaves the one before it empty;
 	// a short silence is drawn between its two readings, a stop or a long one is not.
 	it('keeps its length when one reading lands a second late', async () => {

@@ -58,6 +58,14 @@ export const CONTROLS: Record<
 	end: { label: 'End ride', word: 'End', icon: CircleStop },
 };
 
+/**
+ * End ride in the now bar (UX-07): last, as the phone's tile is, and apart
+ * from the rest. The margin takes the row's spare room, so End stands at its
+ * right edge and never beside TV; danger, so it never reads as one more view
+ * control. The row's fit needs no room for it: an auto margin shrinks to 0.
+ */
+export const END_BUTTON = 'btn btn-danger btn-ride ml-auto whitespace-nowrap';
+
 /** Why Camera and Photo wait, on the bar and the phone. */
 export const NEEDS_3D = 'Camera and Photo need 3D.';
 

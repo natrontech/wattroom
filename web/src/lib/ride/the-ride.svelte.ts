@@ -221,11 +221,15 @@ export const theRide = {
 	get live() {
 		return theRide.alone || !!channelRide.current?.riding;
 	},
-	/** Live, and alone: the trainer is off the channel's grid. */
+	/**
+	 * Live, and alone: the trainer is off the channel's grid. A road ride
+	 * whose End can still be undone is not live: its screen has closed,
+	 * though its trainer is held until the save (UX-07).
+	 */
 	get alone() {
 		return (
 			(!!session && session.state !== 'idle' && session.state !== 'done') ||
-			!!road?.solo.trainer
+			(!!road?.solo.trainer && !road.closing)
 		);
 	},
 	/** A ride alone to draw: under way, or its summary. */
@@ -244,6 +248,7 @@ export const theRide = {
 		const free = road?.free;
 		return (
 			theRide.live ||
+			!!road?.closing ||
 			outcome.saving ||
 			!outcome.kept ||
 			!!free?.saving ||

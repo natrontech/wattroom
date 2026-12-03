@@ -19,7 +19,11 @@
 	import ModeSwitch from '#lib/ride/ModeSwitch.svelte';
 	import type { RideShift } from '#lib/ride/ride-shift.ts';
 	import RideControlButton from '#lib/ride/RideControlButton.svelte';
-	import { NEEDS_3D, PHOTOS_FULL } from '#lib/ride/ride-controls.ts';
+	import {
+		END_BUTTON,
+		NEEDS_3D,
+		PHOTOS_FULL,
+	} from '#lib/ride/ride-controls.ts';
 	import { worldPicture } from '#lib/world/picture.svelte.ts';
 	import { rideOffers } from '#lib/ride/ride-offers.svelte.ts';
 	import ViewSwitch from '#lib/world/ViewSwitch.svelte';
@@ -65,9 +69,9 @@
 	// Pause, as the phone's (#3217): a ride alone, once the count-in is over.
 	const clock = $derived(pauseOf(session));
 
-	// End sits in the cluster with TV and Skip block, 44 px each, and a ride
-	// it ends cannot be resumed — one stray thumb filed a truncated ride
-	// (#2623). It asks, the way a session's End always has (errors.md). The
+	// End stands apart at the row's end (UX-07), and a workout it ends cannot
+	// be resumed — one stray thumb filed a truncated ride (#2623). It asks,
+	// the way a session's End always has (errors.md). The
 	// phone's End asks on the phone, so it ends at once here.
 	async function endRide() {
 		if (await askToEndWorkout()) session.stop();
@@ -154,11 +158,7 @@
 				Change workout
 			</button>
 		{/if}
-		<button
-			onclick={endRide}
-			data-ride-control="end"
-			class="btn btn-secondary btn-ride whitespace-nowrap"
-		>
+		<button onclick={endRide} data-ride-control="end" class={END_BUTTON}>
 			End ride
 		</button>
 	{/if}

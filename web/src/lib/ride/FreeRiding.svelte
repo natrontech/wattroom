@@ -25,7 +25,11 @@
 	import { FLAG_NOTICE_MS, FLAG_SAID } from '#lib/ride/flag.ts';
 	import FlagButton from '#lib/ride/FlagButton.svelte';
 	import RideControlButton from '#lib/ride/RideControlButton.svelte';
-	import { NEEDS_3D, PHOTOS_FULL } from '#lib/ride/ride-controls.ts';
+	import {
+		END_BUTTON,
+		NEEDS_3D,
+		PHOTOS_FULL,
+	} from '#lib/ride/ride-controls.ts';
 	import { worldPicture } from '#lib/world/picture.svelte.ts';
 	import { rideOffers } from '#lib/ride/ride-offers.svelte.ts';
 	import { askCamera, askPhoto } from '#lib/world/ride-view.ts';
@@ -443,7 +447,7 @@
 			onclick={onend}
 			disabled={ending}
 			data-ride-control="end"
-			class="btn btn-secondary btn-ride whitespace-nowrap"
+			class={END_BUTTON}
 		>
 			End ride
 		</button>

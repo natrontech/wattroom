@@ -235,7 +235,7 @@
 			{/if}
 		{/snippet}
 	</SessionSummary>
-{:else if ride?.solo.trainer}
+{:else if ride?.solo.trainer && !ride.closing}
 	{@const free = ride.free}
 	{@const solo = ride.solo}
 	<!-- The riding surface (ADR-0046, #3669): the road free ride rides what a
@@ -337,6 +337,11 @@
 			{/if}
 		{:else if ride?.free.saving}
 			<p class="text-muted text-sm" role="status">Saving your ride…</p>
+		{:else if ride?.closing}
+			<!-- End's undo window (UX-07): the toast holds Undo, the save waits. -->
+			<p class="text-muted text-sm" role="status">
+				Saving it in a few seconds.
+			</p>
 		{:else}
 			<p class="text-muted text-sm" role="status">
 				Under a minute — nothing to save.
