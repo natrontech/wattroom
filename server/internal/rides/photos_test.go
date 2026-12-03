@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/natrontech/wattroom/server/internal/protocol"
@@ -172,6 +173,57 @@ func TestRiderPhotoCeiling(t *testing.T) {
 	bobs := h.save(t, "bob", 120, 200)
 	if status, _ := call(t, h.mux, "bob", http.MethodPut, photoPath(bobs, 1, "world"), jpeg("bob")); status != http.StatusNoContent {
 		t.Fatalf("bob: %d", status)
+	}
+}
+
+// Uploads at once with room for one keep exactly one: the bytes held are
+// read with the rider's row locked, in the transaction that writes. Read
+// outside it, each upload saw the same room and every one of them landed.
+func TestPhotoUploadsAtOnceStayUnderTheCeiling(t *testing.T) {
+	h := setup(t)
+	full := h.save(t, "alice", 120, 200)
+	fullID, err := store.ParseUUID(full)
+	if err != nil {
+		t.Fatal(err)
+	}
+	photo := jpeg("at once")
+	if _, err := h.store.Pool.Exec(t.Context(), `
+		insert into ride_photos (ride_id, user_id, n, view, bytes, size_bytes)
+		values ($1, $2, 1, 'world', $3, $4)`,
+		fullID, h.users.ByToken["alice"].ID, []byte(jpeg("big")), protocol.MaxRiderPhotoBytes-len(photo)); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+
+	// Every slot of a second ride at the same moment.
+	id := h.save(t, "alice", 120, 200)
+	var paths []string
+	for n := 1; n <= protocol.MaxRidePhotos; n++ {
+		paths = append(paths, photoPath(id, n, "world"), photoPath(id, n, "overhead"))
+	}
+	statuses := make([]int, len(paths))
+	var wg sync.WaitGroup
+	for i, path := range paths {
+		wg.Go(func() { statuses[i], _ = call(t, h.mux, "alice", http.MethodPut, path, photo) })
+	}
+	wg.Wait()
+
+	kept := 0
+	for _, status := range statuses {
+		switch status {
+		case http.StatusNoContent:
+			kept++
+		case http.StatusConflict:
+		default:
+			t.Fatalf("an upload answered %d: %v", status, statuses)
+		}
+	}
+	var held int64
+	if err := h.store.Pool.QueryRow(t.Context(),
+		"select coalesce(sum(size_bytes), 0) from ride_photos where user_id = $1", h.users.ByToken["alice"].ID).Scan(&held); err != nil {
+		t.Fatal(err)
+	}
+	if kept != 1 || held > protocol.MaxRiderPhotoBytes {
+		t.Fatalf("%d uploads at once with room for one kept %d, holding %d of %d bytes", len(paths), kept, held, protocol.MaxRiderPhotoBytes)
 	}
 }
 

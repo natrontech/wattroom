@@ -564,14 +564,15 @@ func TestJoiningTheCrewAnswersMember(t *testing.T) {
 // The day someone joined is theirs to keep: promoting or unbanning them used
 // to restamp it, which also made the founding member the newest for
 // succession (audit 2026-09-09). And the crew's size is the crew's, not the
-// visible list's.
+// visible list's. The day is UTC's, as every crew bucket is: it read the
+// server's own zone once, and this failed west of Greenwich.
 func TestARoleChangeKeepsTheJoinDate(t *testing.T) {
 	h := setup(t)
 	crew := h.newCrew(t, "alice", "Crew Since")
 	h.join(t, "bob", crew)
 	bobID := h.users.ByToken["bob"].ID
 	if _, err := h.store.Pool.Exec(t.Context(),
-		"update crew_roles set joined_at = '2026-01-15', set_at = '2026-01-15' where crew_id = $1 and user_id = $2", crew.ID, bobID); err != nil {
+		"update crew_roles set joined_at = '2026-01-15 00:00+00', set_at = '2026-01-15 00:00+00' where crew_id = $1 and user_id = $2", crew.ID, bobID); err != nil {
 		t.Fatalf("backdate: %v", err)
 	}
 	bob := store.UUIDString(bobID)

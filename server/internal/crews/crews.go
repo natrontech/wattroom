@@ -21,7 +21,9 @@ type crewPersonJSON struct {
 	AvatarURL   *string `json:"avatarUrl,omitempty"`
 	// owner | admin | member — banned people are on their own list.
 	Role string `json:"role"`
-	// When they joined the crew.
+	// The day they joined the crew, in UTC like every crew bucket
+	// (docs/spec/stats.md): a crew has no zone, and the server's own must
+	// not pick the day.
 	Since string `json:"since"`
 	// Medals the crew's sessions awarded them, lifetime — on the Members
 	// page's roster only (#2442), counted by id like the room's (#1371).
@@ -195,7 +197,7 @@ func (s *Service) crewPeople(ctx context.Context, crew db.GetCrewRow, user db.Us
 		}
 		people = append(people, crewPersonJSON{
 			ID: id, DisplayName: p.DisplayName, AvatarURL: p.AvatarUrl,
-			Role: personRole, Since: p.Since.Time.Format("2006-01-02"),
+			Role: personRole, Since: p.Since.Time.UTC().Format(time.DateOnly),
 			StatusLine: status.Of(p.StatusEmoji, p.StatusEmojiID, p.StatusText, p.StatusExpiresAt, now),
 		})
 	}
@@ -211,7 +213,7 @@ func (s *Service) crewPeople(ctx context.Context, crew db.GetCrewRow, user db.Us
 		banned = append(banned, crewPersonJSON{
 			ID: store.UUIDString(p.ID), DisplayName: p.DisplayName,
 			AvatarURL: p.AvatarUrl,
-			Role:      protocol.RoleBanned, Since: p.SetAt.Time.Format("2006-01-02"),
+			Role:      protocol.RoleBanned, Since: p.SetAt.Time.UTC().Format(time.DateOnly),
 		})
 	}
 	return people, banned, nil
