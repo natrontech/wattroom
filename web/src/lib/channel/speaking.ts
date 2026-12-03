@@ -1,4 +1,9 @@
-import { GATE_SHUT, gateStep, type GateState } from '#lib/channel/gate.ts';
+import {
+	closeLevel,
+	GATE_SHUT,
+	gateStep,
+	type GateState,
+} from '#lib/channel/gate.ts';
 import { GATE_DEFAULT } from '#lib/channel/gate-scale.ts';
 
 /**
@@ -39,6 +44,46 @@ export const SPEAKING_AT = GATE_DEFAULT;
  */
 export const SPEAKING_HOLD_MS = 400;
 
+export interface TalkGateOptions {
+	openAt: number;
+	/** Once open, the level holds it down to here (`closeLevel`). */
+	closeAt: number;
+	holdMs: number;
+}
+
+/** The remote voices' gate, in the numbers the worklet is handed. */
+export const TALK_GATE: TalkGateOptions = {
+	openAt: SPEAKING_AT,
+	closeAt: closeLevel(SPEAKING_AT),
+	holdMs: SPEAKING_HOLD_MS,
+};
+
+/**
+ * `gateStep`'s decision with the state kept inside, for the audio thread
+ * (PERF-08). A remote voice's meter used to post its level fifty times a
+ * second for the main thread to judge, 235 messages a second in a six-rider
+ * call; judged where the level is taken, it posts only when the answer flips.
+ * The ring lights on the render quantum that crosses the mark rather than on
+ * the next post, so never later than before.
+ *
+ * Self-contained, no imports and no module state, because `mic-level.ts`
+ * ships it into the AudioWorklet by its source. The test holds it to
+ * `gateStep`, reading for reading.
+ */
+export function createTalkGate(o: TalkGateOptions) {
+	let open = false;
+	let loudAt = 0;
+	return (level: number, now: number): boolean => {
+		if (level >= (open ? o.closeAt : o.openAt)) {
+			open = true;
+			loudAt = now;
+		} else if (open && now - loudAt >= o.holdMs) {
+			open = false;
+		}
+		return open;
+	};
+}
+
 export interface Speaking {
 	/**
 	 * One envelope reading for one CONNECTION. Returns whether the answer for
@@ -46,6 +91,11 @@ export interface Speaking {
 	 * levels arrive fifty times a second per rider.
 	 */
 	level(identity: string, level: number, now: number): boolean;
+	/**
+	 * One connection's answer, already decided by `createTalkGate` on the
+	 * audio thread. Returns whether anybody's changed, as `level` does.
+	 */
+	talking(identity: string, open: boolean): boolean;
 	/** That connection is gone: no reading can arrive, so nothing holds it lit. */
 	drop(identity: string): boolean;
 	/** Left the call entirely. */
@@ -93,6 +143,11 @@ export function createSpeaking(
 				SPEAKING_HOLD_MS,
 			);
 			gates.set(identity, gate);
+			return settle();
+		},
+		talking(identity, open) {
+			owner.set(identity, riderOf(identity));
+			gates.set(identity, { open, loudAt: 0 });
 			return settle();
 		},
 		drop(identity) {

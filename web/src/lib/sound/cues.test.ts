@@ -369,3 +369,54 @@ describe('when and where a cue sounds', () => {
 		expect(pans).toEqual([-0.3, cues.PAN_LIMIT, -cues.PAN_LIMIT, 0]);
 	});
 });
+
+/**
+ * A muted rider entering a voice channel paid 88 ms for an AudioContext that
+ * could only ever play silence (PERF-02): the connection cue opened the bus
+ * before anything asked whether the cue could be heard.
+ */
+describe('a cue nobody can hear', () => {
+	type Cues = Awaited<ReturnType<typeof freshCues>>;
+
+	beforeEach(() => {
+		vi.spyOn(console, 'debug').mockImplementation(() => {});
+		starts.length = 0;
+	});
+
+	function counting() {
+		const made = { n: 0 };
+		class Counting extends FakeAudioContext {
+			constructor() {
+				super();
+				made.n++;
+			}
+		}
+		vi.stubGlobal('AudioContext', Counting);
+		return made;
+	}
+
+	it.each([
+		['the fader at 0', (cues: Cues) => cues.setVolume(0)],
+		['muted', (cues: Cues) => cues.setMuted(true)],
+	])('opens no audio context with %s', async (_, silence) => {
+		const made = counting();
+		const cues = await freshCues();
+		silence(cues);
+		cues.play('go');
+		expect(made.n).toBe(0);
+		expect(starts).toEqual([]);
+		vi.stubGlobal('AudioContext', FakeAudioContext);
+	});
+
+	it('plays the first cue once the fader comes back up', async () => {
+		const made = counting();
+		const cues = await freshCues();
+		cues.setVolume(0);
+		cues.play('go');
+		cues.setVolume(0.5);
+		cues.play('go');
+		expect(made.n).toBe(1);
+		expect(starts.length).toBeGreaterThan(0);
+		vi.stubGlobal('AudioContext', FakeAudioContext);
+	});
+});
