@@ -4,11 +4,13 @@ import {
 	BIKE_XS,
 	SEAT_BASE,
 	SEAT_XS,
+	PLACES,
+	acts,
 	hintOf,
 	type HintState,
 } from '#lib/lounge/scene.ts';
 import { OWL } from '#lib/lounge/draw-room.ts';
-import { PUMPKIN } from '#lib/lounge/draw-moments.ts';
+import { PRESENTS, PUMPKIN, RAEBELI_XS } from '#lib/lounge/draw-moments.ts';
 
 type Box = readonly [x0: number, y0: number, x1: number, y1: number];
 
@@ -45,6 +47,30 @@ describe('what the calendar puts in the room', () => {
 	);
 });
 
+/** A sitter at rest: hair, head, shirt and knees. */
+const SITTER: Box[] = SEAT_XS.map(
+	(x) => [x - 6, SEAT_BASE - 23, x + 5, SEAT_BASE + 6] as const,
+);
+
+describe('the small days', () => {
+	it('stands the Räbeliechtli between the sitters’ heads', () => {
+		for (const x of RAEBELI_XS)
+			for (const seat of SITTER)
+				expect(overlaps([x - 1, 46, x + 5, 56], seat)).toBe(false);
+	});
+
+	it('keeps the presents clear of the desk, the sofa and the trainers', () => {
+		const desk = PLACES.find((p) => p.doing === 'type')!;
+		const atDesk: Box = [desk.x - 10, desk.y - 23, desk.x + 10, desk.y + 2];
+		for (const [x, y, w, h] of PRESENTS) {
+			const box: Box = [x - 1, y - 2, x + w, y + h];
+			expect(overlaps(box, atDesk)).toBe(false);
+			for (const seat of SEATED) expect(overlaps(box, seat)).toBe(false);
+			for (const bike of RIDDEN) expect(overlaps(box, bike)).toBe(false);
+		}
+	});
+});
+
 describe("the plant's hint", () => {
 	const room: HintState = {
 		lampOn: true,
@@ -62,5 +88,13 @@ describe("the plant's hint", () => {
 		expect(hintOf('lamp', { ...room, season: 'winter' })).toBe(
 			hintOf('lamp', room),
 		);
+	});
+
+	it('offers what is on the breakfast table, and nothing once it is eaten', () => {
+		expect(hintOf('table', { ...room, breakfast: 'zopf' })).toMatch(/Zopf/);
+		expect(hintOf('table', { ...room, breakfast: 'gipfeli' })).toMatch(
+			/Gipfeli/,
+		);
+		expect(acts('table', room)).toBe(false);
 	});
 });

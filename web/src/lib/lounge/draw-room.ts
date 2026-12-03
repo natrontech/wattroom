@@ -38,10 +38,14 @@ import { bakeLight, type Light } from '#lib/lounge/light.ts';
 import { plantStage, wearStage } from '#lib/lounge/memory.ts';
 import { RUGS, SOFAS } from '#lib/lounge/furnish.ts';
 import {
+	drawBreakfast,
 	drawFondue,
+	drawPresents,
 	drawPumpkin,
+	drawRaebeli,
 	momentDressing,
 } from '#lib/lounge/draw-moments.ts';
+import type { Jersey } from '#lib/lounge/moments.ts';
 import {
 	FRONT_LAMPS,
 	foreground,
@@ -83,7 +87,7 @@ export function drawBack(g: Ctx, s: SceneInput, ox: number, oy: number) {
 	const plates = Math.floor(s.club.boardMetres / 1e6);
 	const trainers = s.crew.bikes.map((b) => `${b.x},${b.y}`).join(' ');
 	const size = `${s.w}x${s.h}:${!!s.cinema}`;
-	const key = `${size}:${s.lampOn}:${s.season}:${s.sky}:${s.fire}:${s.moment}:${plantStage(s.club.sessions)}:${JSON.stringify(s.club.picks)}:${worn}:${plates}:${trainers}`;
+	const key = `${size}:${s.lampOn}:${s.season}:${s.sky}:${s.fire}:${s.moment}:${plantStage(s.club.sessions)}:${JSON.stringify(s.club.picks)}:${worn}:${plates}:${trainers}:${s.day?.jersey}:${s.day?.aprilFool}`;
 	const now = performance.now();
 	if (size !== sized.size) sized = { size, at: now };
 	if (
@@ -102,7 +106,8 @@ export function drawBack(g: Ctx, s: SceneInput, ox: number, oy: number) {
 		canvas.height = s.h;
 		const b = canvas.getContext('2d', { willReadFrequently: true })!;
 		walls(b, s.w, s.h, oy, s.club.picks.wall);
-		if (oy >= 24 && !s.cinema) upperWall(b, s.w, ox, oy, s.moment === 'tour');
+		if (oy >= 24 && !s.cinema)
+			upperWall(b, s.w, ox, oy, s.day?.jersey ?? '', !!s.day?.aprilFool);
 		const lamps = paintSides(b, s, ox, oy);
 		b.translate(ox, oy);
 		curtains(b);
@@ -229,8 +234,18 @@ function walls(g: Ctx, w: number, h: number, oy: number, paper?: string) {
 	}
 }
 
-/** A tall room's wall above the stage: a string of pennants and two framed jerseys. */
-function upperWall(g: Ctx, w: number, ox: number, oy: number, tour: boolean) {
+/**
+ * A tall room's wall above the stage: a string of pennants and two framed
+ * jerseys, the left one the race's that runs. On 1 April both hang upside down.
+ */
+function upperWall(
+	g: Ctx,
+	w: number,
+	ox: number,
+	oy: number,
+	race: Jersey,
+	flip: boolean,
+) {
 	const y0 = Math.round(oy * 0.45) + 8;
 	const hues = [C.teal, C.heart, C.amber, C.lilac];
 	for (let x = 0; x < w; x++)
@@ -254,11 +269,49 @@ function upperWall(g: Ctx, w: number, ox: number, oy: number, tour: boolean) {
 	]) {
 		outlined(g, [[x, y0 + 8, 18, 18, C.trim]], C.ink);
 		rect(g, x + 2, y0 + 10, 14, 14, C.poster);
-		const shirt = n ? C.teal : tour ? C.amber : C.heart;
-		rect(g, x + 4, y0 + 12, 10, 3, shirt);
-		rect(g, x + 6, y0 + 15, 6, 7, shirt);
-		rect(g, x + 8, y0 + 12, 2, 1, C.poster);
-		rect(g, x + 6, y0 + 18, 6, 1, C.paper);
+		g.save();
+		if (flip) {
+			g.translate(0, 2 * y0 + 34);
+			g.scale(1, -1);
+		}
+		if (!n && race) jersey(g, x + 4, y0 + 12, race, true);
+		else {
+			const shirt = n ? C.teal : C.heart;
+			rect(g, x + 4, y0 + 12, 10, 3, shirt);
+			rect(g, x + 6, y0 + 15, 6, 7, shirt);
+			rect(g, x + 8, y0 + 12, 2, 1, C.poster);
+			rect(g, x + 6, y0 + 18, 6, 1, C.paper);
+		}
+		g.restore();
+	}
+}
+
+/**
+ * A race leader's jersey, 12 × 7 pinned to the corkboard or 10 × 10 in a
+ * frame: the Giro's pink, the Tour's and the Tour de Suisse's yellow, the
+ * latter with its cross, the Vuelta's red, the rainbow bands of the Worlds.
+ */
+function jersey(g: Ctx, x: number, y: number, race: Jersey, framed = false) {
+	const hue =
+		race === 'giro'
+			? C.heart
+			: race === 'vuelta'
+				? C.red
+				: race === 'worlds'
+					? C.paper
+					: C.amber;
+	const [w, body, tall] = framed ? [10, 6, 7] : [12, 6, 4];
+	const bx = x + (w - body) / 2;
+	rect(g, x, y, w, 3, hue);
+	rect(g, bx, y + 3, body, tall, hue);
+	if (framed) rect(g, x + w / 2 - 1, y, 2, 1, C.poster);
+	if (race === 'worlds')
+		[C.bookB, C.red, C.ink, C.amber, C.leaf].forEach((c, i) =>
+			rect(g, bx, y + 1 + i, body, 1, c),
+		);
+	if (race === 'suisse') {
+		rect(g, bx + 1, y + 2, 3, 3, C.red);
+		dot(g, bx + 2, y + 3, C.paper);
 	}
 }
 
@@ -650,8 +703,12 @@ export function drawLive(g: Ctx, s: SceneInput) {
 	lantern(g, s);
 	if (s.season === 'winter') treeLights(g, s);
 	else if (s.bloom) bloom(g);
+	if (s.day?.christmasEve) drawPresents(g, s);
+	if (s.day?.raebeli) drawRaebeli(g, s);
 	if (s.fondue) drawFondue(g, s);
 	else if (s.pizza) pizza(g);
+	else if (s.day?.breakfast)
+		drawBreakfast(g, s.day.breakfast, s.today?.bites ?? 0);
 	if (s.season === 'halloween') drawPumpkin(g, s);
 	if (s.owl) owl(g, s);
 	if (hasFront(s.w, s.h, s.cinema)) arcade(g, s);
@@ -664,7 +721,11 @@ function lantern(g: Ctx, s: SceneInput) {
 	rect(g, 178 + lean, 106, 1, 2, C.bulb);
 }
 
-/** The goldfish on the cabinet swims to and fro; tapped, it jumps. */
+/**
+ * The goldfish on the cabinet swims to and fro; tapped, it jumps. Fed five
+ * times running it turns gold for the day, and on 1 April a rubber duck
+ * floats over it.
+ */
 function fishBowl(g: Ctx, s: SceneInput) {
 	ellipse(g, 275, 55, 6, 5, C.ink);
 	ellipse(g, 275, 55, 5, 4, C.bookB);
@@ -674,10 +735,27 @@ function fishBowl(g: Ctx, s: SceneInput) {
 	const hop =
 		s.fishJump && !s.still ? Math.round(Math.sin(s.t * 9) * 3) - 4 : 0;
 	const left = !s.still && Math.cos(s.t * 1.3) < 0;
-	rect(g, 274 + swim, 56 + hop, 3, 2, C.amber);
-	rect(g, left ? 277 + swim : 273 + swim, 56 + hop, 1, 2, C.amberDark);
+	const gold = !!s.today?.gold;
+	rect(g, 274 + swim, 56 + hop, 3, 2, gold ? C.bulb : C.amber);
+	rect(
+		g,
+		left ? 277 + swim : 273 + swim,
+		56 + hop,
+		1,
+		2,
+		gold ? C.amber : C.amberDark,
+	);
+	if (gold && (s.still || Math.floor(s.t * 3) % 4 === 0))
+		dot(g, 275 + swim, 56 + hop, C.star);
 	if (!s.still && Math.floor(s.t * 2) % 3 === 0)
 		rect(g, 276 + swim, 52, 1, 1, C.paper);
+	if (s.day?.aprilFool) {
+		const bob = !s.still && Math.floor(s.t * 1.5) % 2 === 0 ? 1 : 0;
+		rect(g, 276, 49 + bob, 4, 2, C.amber);
+		rect(g, 278, 47 + bob, 2, 2, C.amber);
+		dot(g, 280, 48 + bob, C.amberDark);
+		dot(g, 279, 47 + bob, C.ink);
+	}
 }
 
 /** How tall the flames stand in each of the glass's nine columns: highest in the middle. */
@@ -779,7 +857,18 @@ function arcade(g: Ctx, s: SceneInput) {
 	}
 }
 
+/** The sign's neon; on 1 April it hangs upside down in its frame. */
 function signBars(g: Ctx, s: SceneInput) {
+	g.save();
+	if (s.day?.aprilFool) {
+		g.translate(0, 57);
+		g.scale(1, -1);
+	}
+	neon(g, s);
+	g.restore();
+}
+
+function neon(g: Ctx, s: SceneInput) {
 	if (s.club.picks.sign === 'sign.bike') {
 		neonBike(g, pulseOf(s) > 0.5 ? C.tealLight : C.teal);
 		return;
@@ -823,20 +912,23 @@ function notes(g: Ctx, s: SceneInput) {
 		rect(g, x + 1, y + 2, 3, 1, C.cable);
 		dot(g, x + 2, y, C.red);
 	}
-	const tour = s.moment === 'tour';
+	const race = s.day?.jersey ?? '';
+	const slide = s.today?.slide;
 	// A polaroid of each of the last sessions: a dot for each who rode it.
-	s.club.polaroids.slice(0, tour ? 1 : 3).forEach((riders, i) => {
+	// A new one drops onto the board the first time this screen sees it.
+	s.club.polaroids.slice(0, race ? 1 : 3).forEach((riders, i) => {
 		const x = 246 + i * 8;
-		rect(g, x, 28, 7, 8, C.paper);
-		rect(g, x + 1, 29, 5, 4, C.slate);
+		const y =
+			28 - (!i && slide !== undefined ? Math.round((1 - slide) ** 2 * 16) : 0);
+		rect(g, x, y, 7, 8, C.paper);
+		rect(g, x + 1, y + 1, 5, 4, C.slate);
 		for (let n = 0; n < Math.min(5, riders); n++)
-			dot(g, x + 1 + n, 32, C.amber);
-		dot(g, x + 3, 28, C.red);
+			dot(g, x + 1 + n, y + 4, C.amber);
+		dot(g, x + 3, y, C.red);
 	});
-	if (tour) {
-		// July: the leader's jersey, pinned beside the last polaroid.
-		rect(g, 254, 29, 12, 3, C.amber);
-		rect(g, 257, 32, 6, 4, C.amber);
+	if (race) {
+		// While a race runs, its leader's jersey, pinned beside the last polaroid.
+		jersey(g, 254, 29, race);
 		dot(g, 260, 29, C.red);
 	}
 }

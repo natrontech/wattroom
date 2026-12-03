@@ -25,7 +25,9 @@ import { drawLights } from '#lib/lounge/draw-sides.ts';
 import { drawCheers, drawConfetti } from '#lib/lounge/draw-moments.ts';
 import { drawFloorVisitor } from '#lib/lounge/draw-visitors.ts';
 import type {
+	Breakfast,
 	Cat,
+	Day,
 	Flyby,
 	Moment,
 	Season,
@@ -361,6 +363,10 @@ export interface SceneInput {
 	visitor?: { kind: Visitor; f: number };
 	/** Past midnight: an owl on the sill. */
 	owl: boolean;
+	/** The calendar's lesser days: a jersey, a breakfast, the Böögg (moments.ts). */
+	day?: Day;
+	/** What this screen did today: bites taken, the fish gone gold, a new polaroid sliding in (0 to 1). */
+	today?: { bites: number; gold: boolean; slide?: number };
 }
 
 /** How hard things move on this beat: a kick's fall-off, or a slow idle. */
@@ -534,7 +540,8 @@ export type Hotspot =
 	| 'laptop'
 	| 'logbook'
 	| 'bike'
-	| 'stone';
+	| 'stone'
+	| 'table';
 
 /** What the room is like now, as far as the hints need to know. */
 export interface HintState {
@@ -551,6 +558,8 @@ export interface HintState {
 	spectator: boolean;
 	/** In December the tree stands where the plant does. */
 	season?: Season;
+	/** A weekend breakfast with a bite left on the table. */
+	breakfast?: Breakfast;
 }
 
 const WEATHER_NEXT: Record<Weather, string> = {
@@ -603,6 +612,12 @@ export function hintOf(spot: Hotspot, s: HintState): string {
 			return s.riding ? 'Back to your ride' : s.spectator ? '' : 'Start riding';
 		case 'stone':
 			return 'The km your crew rode together, by the riders on its weekly board';
+		case 'table':
+			return s.breakfast === 'gipfeli'
+				? 'Take a Gipfeli'
+				: s.breakfast === 'zopf'
+					? 'Take a bite of the Zopf'
+					: '';
 	}
 }
 
@@ -626,6 +641,8 @@ const SPOTS: { spot: Hotspot; x: number; y: number; w: number; h: number }[] = [
 	{ spot: 'bike', x: BIKE_XS[0] - 20, y: 100, w: 40, h: 40 },
 	{ spot: 'stone', x: STONE_X - 2, y: STONE_Y - 16, w: 14, h: 18 },
 ];
+/** The low table, while a weekend breakfast is on it. */
+const TABLE = { spot: 'table' as const, x: 138, y: 100, w: 46, h: 22 };
 const ARCADE = {
 	spot: 'arcade' as const,
 	x: 222,
@@ -639,8 +656,11 @@ export function spotAt(
 	x: number,
 	y: number,
 	front = false,
+	breakfast = false,
 ): Hotspot | undefined {
-	return [...SPOTS, ...(front ? [ARCADE] : [])].find(
-		(s) => x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h,
-	)?.spot;
+	return [
+		...SPOTS,
+		...(front ? [ARCADE] : []),
+		...(breakfast ? [TABLE] : []),
+	].find((s) => x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h)?.spot;
 }

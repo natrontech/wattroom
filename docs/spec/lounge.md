@@ -135,4 +135,19 @@ Table football between two riders in the voice channel; everyone in it can watch
 
 ## The calendar
 
-Fasnacht runs from Schmutziger Donnerstag to the Tuesday, 52 to 47 days before Easter. Easter runs Good Friday to Easter Monday. New Year and 1 August start at 18:00 the evening before, and Samichlaus the same on 5 December. The yellow jersey hangs 1 to 27 July, blossom falls 1 April to 15 May, leaves 20 September to 15 November. Fondue replaces Friday's pizza from December to February.
+Fasnacht runs from Schmutziger Donnerstag to the Tuesday, 52 to 47 days before Easter. Easter runs Good Friday to Easter Monday. New Year and 1 August start at 18:00 the evening before, and Samichlaus the same on 5 December. Blossom falls 1 April to 15 May, leaves 20 September to 15 November. Fondue replaces Friday's pizza from December to February.
+
+The calendar follows Zurich's clock on every screen.
+
+| Day               | What the room does                                                                                                                                                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A race's jersey   | on the corkboard and in the left frame: Giro 9 to 31 May, Tour de Suisse 13 to 21 June, Tour 1 to 27 July, Vuelta 22 August to 13 September, Worlds 20 to 27 September                                                                      |
+| Weekend breakfast | **06:00 to 11:00**: a Zopf of **5** bites on Sundays, a basket of **4** Gipfeli on Saturdays; a tap takes one, counted per screen for the day. Not on Samichlaus                                                                            |
+| Chalandamarz      | 1 March, **08:00 to 18:00**: children with cowbells cross the window                                                                                                                                                                        |
+| Sechseläuten      | third Monday of April, a week later on Easter Monday and a week earlier in Holy Week. The Böögg stands from **12:00**, burns from **18:00**, its head bursts **6 to 36 min** later (the same on every screen), embers are cold by **20:00** |
+| Räbeliechtli      | 1 to 15 November: three on the sill between the sitters' heads, lit from **17:00**; until **21:00** children carry theirs past the window                                                                                                   |
+| Christmas Eve     | a present for each of the first **8** in the call, in their shirt's colour                                                                                                                                                                  |
+| 1 April           | the sign and the framed jerseys hang upside down; a rubber duck floats in the bowl                                                                                                                                                          |
+| The goldfish      | **5** taps within **3 s** turn it gold for the rest of the day, on that screen                                                                                                                                                              |
+| A procession      | one each **240 s** slot, **40 s** across the window                                                                                                                                                                                         |
+| A crew session    | while it runs, the peloton passes in every flyby slot, one rider per rider, up to **12**. The next time a screen opens the room after it, the new polaroid drops onto the corkboard (**1.2 s**), once                                       |

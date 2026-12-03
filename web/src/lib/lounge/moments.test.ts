@@ -6,7 +6,13 @@ import {
 	owlHours,
 	pizzaNight,
 	FLYBY_SLOT_SEC,
+	PELOTON_MOST,
+	PROCESSION_SLOT_SEC,
+	breakfastOf,
 	catAt,
+	dayOf,
+	jerseyOf,
+	sechselaeuten,
 	cuckooing,
 	easterSunday,
 	flybyAt,
@@ -76,6 +82,20 @@ describe('the lounge moments every screen shares', () => {
 		expect(seen).toBeLessThan(slots * 45);
 	});
 
+	it('sends the peloton past every slot while the crew rides, a rider for each', () => {
+		const slots = new Set<number>();
+		for (let sec = 0; sec < DAY / 4; sec += 2) {
+			const now = flybyAt(42, sec, 3);
+			if (!now) continue;
+			expect(now.kind).toBe('peloton');
+			expect(now.riders).toBe(3);
+			slots.add(Math.floor(sec / FLYBY_SLOT_SEC));
+		}
+		expect(slots.size).toBe(Math.ceil(DAY / 4 / FLYBY_SLOT_SEC));
+		const crowd = [...Array(200)].map((_, i) => flybyAt(42, i * 2, 40));
+		expect(crowd.find(Boolean)?.riders).toBe(PELOTON_MOST);
+	});
+
 	it('gives two crews different windows', () => {
 		const a: string[] = [];
 		const b: string[] = [];
@@ -131,12 +151,83 @@ describe('the lounge moments every screen shares', () => {
 		expect(on(4, 3)).toBe('easter');
 		expect(on(4, 6)).toBe('easter');
 		expect(on(4, 7)).toBe('blossom');
-		expect(on(7, 10)).toBe('tour');
+		expect(on(7, 10)).toBe('');
 		expect(on(7, 31)).toBe('');
 		expect(on(8, 1)).toBe('august');
 		expect(on(10, 3)).toBe('leaves');
 		expect(on(12, 6)).toBe('samichlaus');
 		expect(on(3, 3)).toBe('');
+	});
+
+	it('hangs each race’s jersey while the race runs', () => {
+		const on = (m: number, d: number) => jerseyOf(new Date(2026, m - 1, d, 12));
+		expect(on(5, 8)).toBe('');
+		expect(on(5, 9)).toBe('giro');
+		expect(on(6, 13)).toBe('suisse');
+		expect(on(6, 22)).toBe('');
+		expect(on(7, 27)).toBe('tour');
+		expect(on(8, 22)).toBe('vuelta');
+		expect(on(9, 13)).toBe('vuelta');
+		expect(on(9, 20)).toBe('worlds');
+		expect(on(9, 28)).toBe('');
+	});
+
+	it('lays breakfast on weekend mornings only', () => {
+		// 2026-12-06 is a Sunday, the 5th a Saturday.
+		expect(breakfastOf(new Date(2026, 11, 6, 9))).toBe('zopf');
+		expect(breakfastOf(new Date(2026, 11, 5, 6))).toBe('gipfeli');
+		expect(breakfastOf(new Date(2026, 11, 6, 11))).toBe('');
+		expect(breakfastOf(new Date(2026, 11, 6, 5))).toBe('');
+		expect(breakfastOf(new Date(2026, 11, 7, 9))).toBe('');
+	});
+
+	it('finds Sechseläuten, round Easter too', () => {
+		const iso = (y: number) => {
+			const d = sechselaeuten(y);
+			return `${d.getMonth() + 1}-${d.getDate()}`;
+		};
+		expect(iso(2019)).toBe('4-8');
+		expect(iso(2022)).toBe('4-25');
+		expect(iso(2024)).toBe('4-15');
+		expect(iso(2025)).toBe('4-28');
+		expect(iso(2026)).toBe('4-20');
+	});
+
+	it('burns the Böögg at six on Sechseläuten', () => {
+		expect(dayOf(new Date(2026, 3, 20, 11)).booegg).toBeUndefined();
+		expect(dayOf(new Date(2026, 3, 20, 12)).booegg?.since).toBe(-6 * 3600);
+		const lit = dayOf(new Date(2026, 3, 20, 18, 10)).booegg;
+		expect(lit?.since).toBe(600);
+		expect(lit?.boom).toBeGreaterThanOrEqual(360);
+		expect(lit?.boom).toBeLessThan(2160);
+		expect(dayOf(new Date(2026, 3, 20, 20)).booegg).toBeUndefined();
+		expect(dayOf(new Date(2026, 3, 21, 18)).booegg).toBeUndefined();
+	});
+
+	it('sends a procession past the window in each slot of its hours', () => {
+		const passes = (date: Date) => {
+			for (let sec = 0; sec < PROCESSION_SLOT_SEC; sec += 2) {
+				const p = dayOf(date, 1_800_000_000 + sec).procession;
+				if (p) return p.kind;
+			}
+			return undefined;
+		};
+		expect(passes(new Date(2026, 2, 1, 10))).toBe('bells');
+		expect(passes(new Date(2026, 2, 1, 19))).toBeUndefined();
+		expect(passes(new Date(2026, 10, 5, 18))).toBe('lanterns');
+		expect(passes(new Date(2026, 10, 5, 12))).toBeUndefined();
+		expect(passes(new Date(2026, 10, 16, 18))).toBeUndefined();
+	});
+
+	it('knows the small days', () => {
+		const d = dayOf(new Date(2026, 11, 24, 20));
+		expect(d.key).toBe('2026-12-24');
+		expect(d.christmasEve).toBe(true);
+		expect(d.aprilFool).toBe(false);
+		expect(dayOf(new Date(2027, 3, 1, 9)).aprilFool).toBe(true);
+		expect(dayOf(new Date(2026, 10, 15, 9)).raebeli).toEqual({ lit: false });
+		expect(dayOf(new Date(2026, 10, 15, 17)).raebeli).toEqual({ lit: true });
+		expect(dayOf(new Date(2026, 10, 16, 18)).raebeli).toBeUndefined();
 	});
 
 	it('turns Friday night into fondue only in winter', () => {

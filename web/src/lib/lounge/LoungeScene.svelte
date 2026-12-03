@@ -63,8 +63,10 @@
 	import { recordAt } from '#lib/lounge/records.ts';
 	import { cooled, crewOf } from '#lib/lounge/figures.ts';
 	import {
+		BITES,
 		catAt,
 		cuckooing,
+		dayOf,
 		discoOn,
 		flybyAt,
 		fondueNight,
@@ -74,8 +76,18 @@
 		seasonOf,
 		VISITORS,
 		visitorAt,
+		type Day,
 		type Visitor,
 	} from '#lib/lounge/moments.ts';
+	import {
+		GOLD_TAPS,
+		bitesOn,
+		feed,
+		gild,
+		goldOn,
+		newPolaroid,
+		takeBite,
+	} from '#lib/lounge/today.ts';
 	import Album from '#lib/lounge/Album.svelte';
 	import ArcadeGame from '#lib/lounge/ArcadeGame.svelte';
 	import Furnish from '#lib/lounge/Furnish.svelte';
@@ -233,6 +245,17 @@
 	let scratchUntil = 0;
 	let fishUntil = 0;
 	let bloomUntil = 0;
+	/** Today's calendar, and what this screen did with it (today.ts). */
+	let day: Day = dayOf(new Date());
+	let bites = bitesOn(day.key);
+	let gold = goldOn(day.key);
+	let fishTaps: number[] = [];
+	/** When a new polaroid started dropping onto the corkboard, and how long it takes. */
+	let slideAt = -Infinity;
+	const SLIDE_SEC = 1.2;
+	/** The breakfast on the table while a bite of it is left. */
+	const spread = () =>
+		day.breakfast && bites < BITES[day.breakfast] ? day.breakfast : '';
 	let arcadeUntil = 0;
 	let waveAt = -Infinity;
 	let clock = 0;
@@ -324,7 +347,12 @@
 	const reread = () => {
 		const crew = station;
 		void fetchRoomMemory(crew).then((seen) => {
-			if (crew === station) memory = seen;
+			if (crew !== station) return;
+			if (seen !== NO_MEMORY && newPolaroid(crew, seen.sessions)) {
+				slideAt = clock;
+				play('shutter');
+			}
+			memory = seen;
 		});
 	};
 	$effect(() => {
@@ -498,6 +526,12 @@
 			roomDate = zurichDate(roomSecond * 1000);
 		}
 		const now = roomDate;
+		const today = dayOf(now, sec);
+		if (today.key !== day.key) {
+			bites = bitesOn(today.key);
+			gold = goldOn(today.key);
+		}
+		day = today;
 		// A mood brings its own sky; otherwise the window keeps Zurich's hour.
 		const sky = mood ? MOODS[mood].sky : skyAt(now.getHours());
 		const lampOn = !lounge?.lampOff;
@@ -554,7 +588,7 @@
 			cuckoo:
 				cuckooing(here.getMinutes(), here.getSeconds()) || clock < cuckooUntil,
 			shade,
-			flyby: flybyAt(seed, sec),
+			flyby: flybyAt(seed, sec, running?.riders.length ?? 0),
 			mugDown: clock < mugUntil,
 			scratch: clock < scratchUntil,
 			season: seasonOf(now),
@@ -574,6 +608,15 @@
 				initial: (crewName[0] ?? 'W').toUpperCase(),
 			},
 			owl: owlHours(now.getHours()),
+			day,
+			today: {
+				bites,
+				gold,
+				slide:
+					clock - slideAt < SLIDE_SEC
+						? (clock - slideAt) / SLIDE_SEC
+						: undefined,
+			},
 		});
 	}
 
@@ -737,7 +780,7 @@
 				Math.abs(x - ox - cat.x) <= 11 &&
 				y - oy <= cat.y + 1 &&
 				y - oy >= cat.y - 20,
-			spot: spotAt(x - ox, y - oy, hasFront(roomW, roomH, cinema)),
+			spot: spotAt(x - ox, y - oy, hasFront(roomW, roomH, cinema), !!spread()),
 			seat: placeAt(x - ox, y - oy, hasFront(roomW, roomH, cinema)),
 		};
 	}
@@ -760,7 +803,10 @@
 	 */
 	function overOf(e: MouseEvent) {
 		const { who, cat, spot, seat } = at(e);
-		const doing = spot && acts(spot, hintState) ? spot : undefined;
+		const doing =
+			spot && acts(spot, { ...hintState, breakfast: spread() })
+				? spot
+				: undefined;
 		return {
 			who,
 			seat: who ? 0 : seat,
@@ -794,8 +840,18 @@
 		else if (spot === 'stove') {
 			if (pick === '') live?.setLounge({ ...state, fire: !fire });
 			else retune({ fire: !fire });
-		} else if (spot === 'fish') fishUntil = clock + 1.2;
-		else if (spot === 'plant') bloomUntil = clock + 30;
+		} else if (spot === 'fish') {
+			fishUntil = clock + 1.2;
+			fishTaps = feed(fishTaps, clock);
+			if (!gold && fishTaps.length >= GOLD_TAPS) {
+				gold = true;
+				gild(day.key);
+				play('summit');
+			}
+		} else if (spot === 'table') {
+			bites = takeBite(day.key);
+			play('poke');
+		} else if (spot === 'plant') bloomUntil = clock + 30;
 		else if (spot === 'arcade') playGame();
 		else if (spot === 'board') void goto(`/crew/${station}/schedule`);
 		else if (spot === 'cork') void goto(`/crew/${station}`);
@@ -1002,7 +1058,7 @@
 									: over.spot === 'stone'
 										? stoneSays
 										: over.spot
-											? hintOf(over.spot, hintState)
+											? hintOf(over.spot, { ...hintState, breakfast: spread() })
 											: '';
 					}}
 					class="absolute bottom-0 left-0 block [image-rendering:pixelated]"

@@ -15,7 +15,7 @@ import {
 	type Ctx,
 } from '#lib/lounge/pixel.ts';
 import type { SceneInput } from '#lib/lounge/scene.ts';
-import type { Moment } from '#lib/lounge/moments.ts';
+import { BITES, type Breakfast, type Moment } from '#lib/lounge/moments.ts';
 import { hash3 } from '#lib/lounge/hash.ts';
 
 /** Tucked behind and under things: none of them in the open. */
@@ -112,6 +112,125 @@ export function drawPumpkin(g: Ctx, s: SceneInput) {
 	rect(g, x + 2, y - 1, 2, 1, eye);
 	rect(g, x - 2, y + 1, 5, 1, eye);
 	dot(g, x, y + 2, eye);
+}
+
+/**
+ * A weekend morning's breakfast on the table, over the bowl: Sunday's Zopf on
+ * its board, a bite shorter for every bite this screen took, or Saturday's
+ * basket of Gipfeli, one fewer for each taken.
+ */
+export function drawBreakfast(
+	g: Ctx,
+	kind: Exclude<Breakfast, ''>,
+	bites: number,
+) {
+	const left = Math.max(0, BITES[kind] - bites);
+	if (kind === 'zopf') {
+		outlined(g, [[151, 108, 20, 2, C.woodLight]], C.ink);
+		rect(g, 151, 108, 20, 1, C.woodTop);
+		const w = left * 3;
+		for (let i = 0; i < BITES.zopf - left; i++)
+			dot(g, 154 + w + i * 3, 107, C.amberDark);
+		if (!w) return;
+		// The plait: a lobe every three pixels, a crease between, a glaze on each.
+		rect(g, 152, 103, w + 2, 4, C.ink);
+		for (let x = 0; x < w; x++) {
+			const c = x % 3;
+			if (c) dot(g, 153 + x, 102, C.ink);
+			dot(g, 153 + x, 103, c === 0 ? C.ink : c === 1 ? C.bulb : C.amber);
+			dot(g, 153 + x, 104, c === 2 ? C.amberDark : C.amber);
+			dot(g, 153 + x, 105, c === 0 ? C.amberDark : C.amber);
+			dot(g, 153 + x, 106, C.amberDark);
+		}
+		dot(g, 153, 103, C.ink);
+		dot(g, 152 + w, 106, C.ink);
+		return;
+	}
+	outlined(g, [[152, 106, 16, 3, C.woodLight]], C.ink);
+	for (let x = 152; x < 168; x += 2) dot(g, x, 107, C.wood);
+	rect(g, 152, 106, 16, 1, C.woodTop);
+	for (let i = 0; i < left; i++) {
+		const x = 153 + i * 4;
+		rect(g, x, 104, 3, 2, C.amber);
+		dot(g, x - 1, 105, C.amberDark);
+		dot(g, x + 3, 105, C.amberDark);
+		dot(g, x + 1, 104, C.bulb);
+	}
+}
+
+/**
+ * Räbeliechtli on the window sill from 1 to 15 November, between the
+ * sitters' heads, their carved stars lit from five in the evening.
+ */
+export const RAEBELI_XS = [134, 157, 180] as const;
+/** The sill's top row: the lanterns stand on it. */
+const SILL = 56;
+
+export function drawRaebeli(g: Ctx, s: SceneInput) {
+	const lit = !!s.day?.raebeli?.lit;
+	RAEBELI_XS.forEach((x, i) => {
+		const flicker = s.still ? 0 : hash3(Math.floor(s.t * 5), i, 9);
+		if (lit) pool(g, x + 2, SILL - 3, 6, 4, C.bulb, 0.25 + flicker * 0.1);
+		dot(g, x + 1, SILL - 7, C.cable);
+		dot(g, x + 2, SILL - 8, C.cable);
+		dot(g, x + 3, SILL - 7, C.cable);
+		// Lit, the turnip glows through its thin walls and its star burns bright.
+		const body = lit ? C.bulb : C.paper;
+		outlined(
+			g,
+			[
+				[x + 1, SILL - 6, 3, 1, C.lilac],
+				[x, SILL - 5, 5, 3, body],
+				[x + 1, SILL - 2, 3, 1, body],
+			],
+			C.ink,
+		);
+		const carved = lit ? (flicker > 0.8 ? C.amber : C.star) : C.cable;
+		for (const [dx, dy] of [
+			[1, 5],
+			[3, 5],
+			[2, 4],
+			[1, 3],
+			[3, 3],
+		])
+			dot(g, x + dx, SILL - dy, carved);
+	});
+}
+
+/**
+ * Christmas Eve: a present for each of the first eight in the call, in their
+ * shirt's colour, round the tree's pot and under the desk. Left, top,
+ * width, height; drawn back to front.
+ */
+export const PRESENTS = [
+	[3, 80, 6, 5],
+	[24, 79, 6, 6],
+	[39, 81, 5, 4],
+	[31, 82, 6, 3],
+	[8, 84, 5, 3],
+	[16, 85, 6, 4],
+	[27, 86, 5, 3],
+	[4, 88, 5, 3],
+] as const;
+
+export function drawPresents(g: Ctx, s: SceneInput) {
+	const { crew } = s;
+	const all = [
+		...crew.seated.flatMap((f) => (f ? [f] : [])),
+		...crew.bikes.flatMap((b) => (b.rider ? [b.rider] : [])),
+		...crew.placed.map((p) => p.f),
+		...crew.floor.map((p) => p.f),
+	];
+	all.slice(0, PRESENTS.length).forEach((f, i) => {
+		const [x, y, w, h] = PRESENTS[i];
+		outlined(g, [[x, y, w, h, f.shirt]], C.ink);
+		rect(g, x + w - 1, y, 1, h, f.shirtShade);
+		const mid = x + Math.floor(w / 2);
+		rect(g, mid, y, 1, h, C.paper);
+		rect(g, x, y + Math.floor(h / 2), w, 1, C.paper);
+		dot(g, mid - 1, y - 1, C.paper);
+		dot(g, mid + 1, y - 1, C.paper);
+	});
 }
 
 /** Fasnacht and New Year: confetti, falling the whole height of the room. */
