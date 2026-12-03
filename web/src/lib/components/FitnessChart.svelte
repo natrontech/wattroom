@@ -73,9 +73,9 @@
 		<span class="bg-z2 inline-block h-0.5 w-4"></span>
 		fatigue
 	</span>
-	<span class="text-muted ml-auto hidden text-[11px] sm:block"
-		>click a day to see its rides</span
-	>
+	<span class="text-muted ml-auto hidden text-[11px] sm:block">
+		click a day to see its rides
+	</span>
 </div>
 
 <div class="mt-3 w-full" bind:clientWidth={width}>
@@ -107,8 +107,10 @@
 			<text
 				x={plotW + 8}
 				y={y(v) + 4}
-				class="fill-muted font-display text-[12px]">{Math.round(v)}</text
+				class="fill-muted font-display text-[12px]"
 			>
+				{Math.round(v)}
+			</text>
 		{/each}
 		<line
 			x1="0"
@@ -140,16 +142,17 @@
 			stroke-linejoin="round"
 			class="text-ink"
 		/>
-		<text x="0" y={H - 8} class="fill-muted font-display text-[12px]"
-			>{dayLabel(series[0].date)}</text
-		>
+		<text x="0" y={H - 8} class="fill-muted font-display text-[12px]">
+			{dayLabel(series[0].date)}
+		</text>
 		<text
 			x={plotW}
 			y={H - 8}
 			text-anchor="end"
 			class="fill-muted font-display text-[12px]"
-			>{dayLabel(series[series.length - 1].date)}</text
 		>
+			{dayLabel(series[series.length - 1].date)}
+		</text>
 		{#if hovered !== null}
 			{@const p = series[hovered]}
 			<line

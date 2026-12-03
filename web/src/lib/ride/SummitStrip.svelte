@@ -25,8 +25,9 @@
 		<span class="text-muted ride-label">Summit</span>
 		<span
 			class="border-neon bg-surface text-ink rounded border px-1 leading-none font-bold tracking-normal"
-			>{climbStage.summit.cls}</span
 		>
+			{climbStage.summit.cls}
+		</span>
 		{#if confetti}
 			<span aria-hidden="true" class="pointer-events-none absolute inset-0">
 				{#each Array.from({ length: PIECES }, (_, i) => i) as i (i)}

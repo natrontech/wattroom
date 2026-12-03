@@ -302,8 +302,9 @@
 						<button
 							onclick={() => source.retry()}
 							class="btn btn-secondary btn-xs"
-							><RotateCw size={12} /> Retry</button
 						>
+							<RotateCw size={12} /> Retry
+						</button>
 					{/snippet}
 				</Banner>
 			{:else if timeline.length === 0}
@@ -325,9 +326,9 @@
 						     clock, and a log reaches back days. -->
 						<div class="flex items-center gap-3 py-1" role="separator">
 							<span class="bg-ink/10 h-px flex-1"></span>
-							<span class="text-muted-dim text-[11px] font-medium"
-								>{formatDay(message.at)}</span
-							>
+							<span class="text-muted-dim text-[11px] font-medium">
+								{formatDay(message.at)}
+							</span>
 							<span class="bg-ink/10 h-px flex-1"></span>
 						</div>
 					{/if}
@@ -380,8 +381,9 @@
 									<span
 										class="min-w-0 truncate text-sm font-medium"
 										{@attach hoverCard(() => message.fromId)}
-										>{message.from}</span
 									>
+										{message.from}
+									</span>
 									<StatusMark
 										line={people.face(message.fromId)?.statusLine}
 										size={13}
@@ -390,8 +392,9 @@
 										datetime={new Date(message.at).toISOString()}
 										title={formatStamp(message.at)}
 										class="text-muted-dim num shrink-0 text-[10px]"
-										>{formatTime(message.at)}</time
 									>
+										{formatTime(message.at)}
+									</time>
 								</span>
 							{/if}
 							{#if message.id && editingId === message.id}
@@ -452,9 +455,10 @@
 		<button
 			onclick={() => log?.dispatchEvent(new Event('wattroom-pin'))}
 			class="btn btn-secondary btn-xs"
-			><ArrowDown size={12} />
-			{missed} new {missed === 1 ? 'message' : 'messages'}</button
 		>
+			<ArrowDown size={12} />
+			{missed} new {missed === 1 ? 'message' : 'messages'}
+		</button>
 	</div>
 {/if}
 <!-- Your own send does NOT pin the log: #291's rule (a reader scrolled back

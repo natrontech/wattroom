@@ -47,6 +47,8 @@
 		class="inline-block shrink-0 text-center leading-none {cls}"
 		style:font-size="{size}px"
 		style:width="{size * 1.2}px"
-		aria-hidden="true">{cheer}</span
+		aria-hidden="true"
 	>
+		{cheer}
+	</span>
 {/if}

@@ -249,9 +249,10 @@
 			     already decided on is the fastest one to start. -->
 			<TodayRide />
 			{#if headline}
-				<a href={headline.href} class="btn btn-primary btn-lg col-span-2"
-					><Radio size={15} /> {headline.cta}</a
-				>
+				<a href={headline.href} class="btn btn-primary btn-lg col-span-2">
+					<Radio size={15} />
+					{headline.cta}
+				</a>
 			{/if}
 			{#if doors}
 				<RideDoors
@@ -262,9 +263,9 @@
 			{:else}
 				<!-- The alone door, by the doors' own name, where there is no
 			     lounge to offer beside it. -->
-				<a href="/ride?alone" class="btn btn-lg {skin('alone')}"
-					><User size={15} /> Ride alone</a
-				>
+				<a href="/ride?alone" class="btn btn-lg {skin('alone')}">
+					<User size={15} /> Ride alone
+				</a>
 			{/if}
 			<div class="flex flex-wrap items-center gap-2">
 				{#if ready}
@@ -275,9 +276,10 @@
 					<button
 						onclick={() => (opening = true)}
 						class="btn {crewless ? 'btn-lg' : ''} {skin('crew')}"
-						><Plus size={15} />
-						{joinFirst ? 'Join a crew' : 'Start a crew'}</button
 					>
+						<Plus size={15} />
+						{joinFirst ? 'Join a crew' : 'Start a crew'}
+					</button>
 				{:else if !presence.error}
 					<!-- Not "start your first" before the list has said there is none
 			     (#2848): a rider with crews was one tap from founding a
@@ -359,9 +361,9 @@
 		<div class="panel">
 			<p class="eyebrow">ftp</p>
 			<p class="font-display text-2xl font-bold tabular-nums">
-				{account.me?.ftpWatts ?? '–'}<span class="text-muted ml-1 text-xs"
-					>W</span
-				>
+				{account.me?.ftpWatts ?? '–'}<span class="text-muted ml-1 text-xs">
+					W
+				</span>
 			</p>
 			{#if wkgNow}
 				<p class="text-muted text-[11px] tabular-nums">{wkgNow} w/kg</p>
@@ -393,9 +395,9 @@
 				<Skeleton class="mt-1 h-3 w-24" />
 			{:else}
 				<p class="font-display text-2xl font-bold tabular-nums">
-					{week.count}<span class="text-muted ml-1 text-xs"
-						>ride{week.count === 1 ? '' : 's'}</span
-					>
+					{week.count}<span class="text-muted ml-1 text-xs">
+						ride{week.count === 1 ? '' : 's'}
+					</span>
 				</p>
 				<p class="text-muted text-[11px] tabular-nums">
 					{week.minutes} min · {week.kj.toLocaleString()} kJ
@@ -410,8 +412,10 @@
 			{:else if form}
 				<p class="font-display text-2xl font-bold tabular-nums">
 					{form.formPct > 0 ? '+' : ''}{Math.round(form.formPct)}<span
-						class="text-muted ml-1 text-xs">%</span
+						class="text-muted ml-1 text-xs"
 					>
+						%
+					</span>
 				</p>
 				<p class="text-muted text-[11px]">{form.zone}</p>
 			{:else}

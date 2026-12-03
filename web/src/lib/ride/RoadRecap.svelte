@@ -70,8 +70,10 @@
 			<span
 				class="border-neon bg-surface text-ink absolute -mt-1 -translate-x-1/2 -translate-y-full rounded border px-1 text-sm leading-none font-bold"
 				style:left="{(chip.x / W) * 100}%"
-				style:top="{(chip.y / H) * 100}%">{chip.cls}</span
+				style:top="{(chip.y / H) * 100}%"
 			>
+				{chip.cls}
+			</span>
 		{/each}
 	</div>
 	<!-- Your zones along it: the trace's colours, laid on the metres they
@@ -107,23 +109,23 @@
 				<li class="flex items-baseline gap-2 text-sm">
 					<span
 						class="border-neon w-8 shrink-0 rounded border text-center text-xs leading-5 font-bold"
-						>{climb.cls}</span
 					>
-					<span class="text-muted num text-xs"
-						>{formatKm(climb.topM - climb.startM)} km · {Math.round(
-							climb.gainM,
-						)} m</span
-					>
+						{climb.cls}
+					</span>
+					<span class="text-muted num text-xs">
+						{formatKm(climb.topM - climb.startM)} km · {Math.round(climb.gainM)} m
+					</span>
 					{#if climb.pr}
 						<span
 							class="text-neon inline-flex items-center gap-1 text-xs font-medium"
-							><Trophy class="size-3.5" aria-hidden="true" />PR</span
 						>
+							<Trophy class="size-3.5" aria-hidden="true" />PR
+						</span>
 					{/if}
 					{#if climb.seconds !== undefined}
-						<span class="font-display ml-auto tabular-nums"
-							>{formatClock(climb.seconds)}</span
-						>
+						<span class="font-display ml-auto tabular-nums">
+							{formatClock(climb.seconds)}
+						</span>
 					{/if}
 				</li>
 			{/each}

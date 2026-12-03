@@ -65,7 +65,8 @@
 			onclick={onRecover}
 			disabled={busy}
 			class="btn btn-primary btn-lg ml-auto shrink-0 max-sm:ml-0 max-sm:w-full"
-			>{busy ? 'Pairing…' : (copy.action ?? 'Reconnect')}</button
 		>
+			{busy ? 'Pairing…' : (copy.action ?? 'Reconnect')}
+		</button>
 	{/if}
 </div>

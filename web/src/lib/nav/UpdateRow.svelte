@@ -42,14 +42,17 @@
 	<span
 		class="lift grid size-8 shrink-0 place-items-center rounded-md {neutral
 			? 'bg-ink text-paper'
-			: 'bg-neon text-on-neon'}"><Glyph size={17} /></span
+			: 'bg-neon text-on-neon'}"
 	>
+		<Glyph size={17} />
+	</span>
 	<span class="min-w-0 flex-1 text-left">
-		<span class="block truncate text-sm leading-tight font-semibold"
-			>{title}</span
-		>
-		<span class="text-muted block truncate text-[11px] leading-snug">{sub}</span
-		>
+		<span class="block truncate text-sm leading-tight font-semibold">
+			{title}
+		</span>
+		<span class="text-muted block truncate text-[11px] leading-snug">
+			{sub}
+		</span>
 	</span>
 {/snippet}
 
@@ -92,8 +95,10 @@
 			onclick={onskip}
 			class="text-muted hover:text-ink grid size-6 shrink-0 place-items-center rounded"
 			title="Not now"
-			aria-label="not now"><X size={14} /></button
+			aria-label="not now"
 		>
+			<X size={14} />
+		</button>
 	</div>
 {:else}
 	<div class="update-row installing" role="status">

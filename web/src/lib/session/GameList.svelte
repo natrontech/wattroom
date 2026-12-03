@@ -47,8 +47,9 @@
 					onclick={() => onStart({ gameMode: game.id, route })}
 					disabled={running}
 					class="btn btn-secondary btn-lg mt-3 self-start disabled:opacity-40"
-					>Start game</button
 				>
+					Start game
+				</button>
 			</div>
 		{/each}
 	</div>
@@ -56,8 +57,8 @@
 		class="text-muted mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm"
 	>
 		Races ride one of your roads: {RACES.map((r) => r.label).join(' · ')}.
-		<button onclick={onRace} class="btn btn-secondary btn-xs"
-			>Race on a road</button
-		>
+		<button onclick={onRace} class="btn btn-secondary btn-xs">
+			Race on a road
+		</button>
 	</p>
 </div>

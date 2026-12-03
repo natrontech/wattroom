@@ -195,22 +195,25 @@
 	>
 		<span
 			class="text-ink ride-stage:@[18rem]:text-2xl truncate text-sm font-semibold"
-			{@attach hoverCard(() => rider.id)}>{rider.name}</span
+			{@attach hoverCard(() => rider.id)}
 		>
+			{rider.name}
+		</span>
 		<!-- Their status (ADR-0060): the emoji, the words on hover. -->
 		<StatusMark line={people.face(rider.id)?.statusLine} size={14} />
 		{#if rider.eliminated}
 			<!-- Knocked out of the running game (#1590): computed for every
 			     tile and drawn by none. -->
-			<span class="eyebrow text-muted ride-stage:@[18rem]:text-2xl shrink-0"
-				>out</span
-			>
+			<span class="eyebrow text-muted ride-stage:@[18rem]:text-2xl shrink-0">
+				out
+			</span>
 		{/if}
 		{#if rider.coach}
 			<span
 				class="{MARK_SURFACE} ride-stage:@[18rem]:text-2xl rounded-full px-1.5 py-0.5 text-[9px]"
-				>coach</span
 			>
+				coach
+			</span>
 		{/if}
 		{#if rider.inVoice && !rider.muted}
 			<span class={VOICE_DOT} title="in voice" aria-label="in voice"></span>
@@ -249,11 +252,13 @@
 					? 'text-muted'
 					: rider.you
 						? 'text-watt glow-text'
-						: 'text-ink'}">{rider.watts}</span
+						: 'text-ink'}"
 			>
-			<span class="text-ink/80 ride-stage:@[18rem]:text-lg text-xs font-medium"
-				>W</span
-			>
+				{rider.watts}
+			</span>
+			<span class="text-ink/80 ride-stage:@[18rem]:text-lg text-xs font-medium">
+				W
+			</span>
 		</div>
 	{/if}
 
@@ -287,8 +292,11 @@
 			<a
 				href={sessionPath(crew, rider.onSession)}
 				class="btn btn-secondary btn-xs pointer-events-auto"
-				title="Join {sessionName}"><Bike size={12} /> {sessionName}</a
+				title="Join {sessionName}"
 			>
+				<Bike size={12} />
+				{sessionName}
+			</a>
 		{/if}
 	</div>
 
@@ -302,8 +310,9 @@
 		>
 			<span
 				class="bg-surface/85 text-warn ride-stage:@[18rem]:text-2xl rounded-full px-2 py-0.5 text-[10px] font-medium tracking-wider uppercase"
-				>{rider.linkLost ? 'voice only' : 'no signal'}</span
 			>
+				{rider.linkLost ? 'voice only' : 'no signal'}
+			</span>
 		</div>
 	{/if}
 
@@ -313,11 +322,11 @@
 			data-testid="tile-stats"
 		>
 			{#each extras as extra (extra.key)}
-				<span class={STAT_FIT[extra.key]}
-					>{extra.text}<span class="text-ink/80 ride-stage:@[18rem]:text-lg">
-						{extra.unit}</span
-					></span
-				>
+				<span class={STAT_FIT[extra.key]}>
+					{extra.text}<span class="text-ink/80 ride-stage:@[18rem]:text-lg">
+						{extra.unit}
+					</span>
+				</span>
 			{/each}
 		</div>
 	{/if}

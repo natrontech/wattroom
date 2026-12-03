@@ -28,8 +28,10 @@
 				{:else}
 					<a
 						href="/game-modes#{mode.slug}"
-						class="font-display font-bold group-hover:underline">{mode.name}</a
+						class="font-display font-bold group-hover:underline"
 					>
+						{mode.name}
+					</a>
 				{/if}
 				<p class="text-muted mt-1 text-sm">{mode.line}</p>
 			</div>
@@ -49,9 +51,9 @@
 				class="panel border-watt/40 hover:bg-watt/10 flex h-full flex-col justify-center gap-2 text-center"
 			>
 				<span class="font-display text-lg font-bold">Try one now</span>
-				<span class="text-muted text-sm"
-					>A Sprint Roulette sprint, right on this page.</span
-				>
+				<span class="text-muted text-sm">
+					A Sprint Roulette sprint, right on this page.
+				</span>
 			</a>
 		</li>
 	{/if}

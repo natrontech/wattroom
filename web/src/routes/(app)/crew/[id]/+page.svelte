@@ -124,9 +124,9 @@
 		<Banner tone="error">
 			{error}
 			{#snippet action()}
-				<button onclick={() => void load(id)} class="btn-link text-xs"
-					>Retry</button
-				>
+				<button onclick={() => void load(id)} class="btn-link text-xs">
+					Retry
+				</button>
 			{/snippet}
 		</Banner>
 	{:else if !crew}
@@ -171,15 +171,19 @@
 						{#if account.me?.homeCrewId === crew.id}
 							<span
 								class="text-muted flex shrink-0 items-center gap-1 text-xs"
-								title={MAIN_CREW_HINT}><Star size={13} /> main crew</span
+								title={MAIN_CREW_HINT}
 							>
+								<Star size={13} /> main crew
+							</span>
 						{:else}
 							<button
 								onclick={() => crew && makeMainCrewFlow(crew)}
 								class="btn btn-secondary btn-xs shrink-0"
 								title={MAIN_CREW_HINT}
-								><Star size={13} /> {MAIN_CREW_LABEL}</button
 							>
+								<Star size={13} />
+								{MAIN_CREW_LABEL}
+							</button>
 						{/if}
 					{/if}
 					{#if crew.code}
@@ -187,8 +191,10 @@
 							onclick={() => crew?.code && shareInviteLink(crew.code)}
 							class="btn btn-secondary btn-xs shrink-0"
 							title="Crew code {crew.code}: anyone with it joins {crew.name}"
-							><Copy size={13} /> {shareVerb()} invite link</button
 						>
+							<Copy size={13} />
+							{shareVerb()} invite link
+						</button>
 					{/if}
 					{#if administers}
 						<!-- Name, picture, icon, channels and reactions live on
@@ -197,8 +203,9 @@
 						<a
 							href="/crew/{crew.id}/settings"
 							class="btn btn-secondary btn-xs shrink-0"
-							><Settings size={13} /> Settings</a
 						>
+							<Settings size={13} /> Settings
+						</a>
 					{/if}
 				</div>
 			{/if}
@@ -210,8 +217,10 @@
 			<p class="text-muted mt-2 text-xs">
 				Named after you until you rename it — in <a
 					href="/crew/{crew.id}/settings"
-					class="underline">Settings</a
-				>.
+					class="underline"
+				>
+					Settings
+				</a>.
 			</p>
 		{/if}
 
@@ -250,8 +259,9 @@
 				onclick={leaveCrew}
 				disabled={busy || owner}
 				class="btn-link text-danger shrink-0 text-xs disabled:opacity-50"
-				>Leave the crew</button
 			>
+				Leave the crew
+			</button>
 		</div>
 	{/if}
 </main>

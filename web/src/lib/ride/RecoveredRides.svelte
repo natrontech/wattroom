@@ -109,19 +109,23 @@
 				<button
 					onclick={() => save(ride)}
 					disabled={busy}
-					class="btn btn-primary btn-xs">Save to your account</button
+					class="btn btn-primary btn-xs"
 				>
+					Save to your account
+				</button>
 			{/if}
 			<button
 				onclick={() => download(ride)}
 				disabled={busy}
 				class="btn {canSave(ride) && !refused.includes(ride.rideId)
 					? 'btn-secondary'
-					: 'btn-primary'} btn-xs">Download .fit</button
+					: 'btn-primary'} btn-xs"
 			>
-			<button onclick={() => discard(ride)} class="btn btn-secondary btn-xs"
-				>Discard</button
-			>
+				Download .fit
+			</button>
+			<button onclick={() => discard(ride)} class="btn btn-secondary btn-xs">
+				Discard
+			</button>
 			<!-- A ride on a road carries on along it from where it stopped
 			     (#3027) — a new ride from that metre; this one stays to save. -->
 			{#if resumeAt(ride)}
@@ -131,8 +135,9 @@
 						at.m,
 					)}"
 					class="btn btn-secondary btn-xs"
-					>Resume at km {(at.m / 1000).toFixed(1)}</a
 				>
+					Resume at km {(at.m / 1000).toFixed(1)}
+				</a>
 			{/if}
 		</div>
 	</div>

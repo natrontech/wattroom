@@ -163,8 +163,9 @@
 						<span class="min-w-0 flex-1 truncate">{item.label}</span>
 						<span
 							class="font-display text-muted shrink-0 text-[11px] tabular-nums"
-							>{item.format(value)}</span
 						>
+							{item.format(value)}
+						</span>
 					</span>
 					<input
 						type="range"
@@ -206,9 +207,9 @@
 							class="shrink-0 opacity-80"
 						/>{/if}
 					<span class="min-w-0 flex-1 truncate">{item.label}</span>
-					{#if item.hint}<span class="text-muted shrink-0 text-[11px]"
-							>{item.hint}</span
-						>{/if}
+					{#if item.hint}<span class="text-muted shrink-0 text-[11px]">
+							{item.hint}
+						</span>{/if}
 				</button>
 			{/if}
 		{/each}

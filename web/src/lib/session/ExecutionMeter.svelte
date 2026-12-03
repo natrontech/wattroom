@@ -38,8 +38,10 @@
 				<span
 					class="w-12 shrink-0 truncate text-[11px] {entry.you
 						? 'text-ink'
-						: 'text-muted'}">{entry.name}</span
+						: 'text-muted'}"
 				>
+					{entry.name}
+				</span>
 				<div class="flex-1" data-testid="execution-bar">
 					<ProgressBar
 						pct={entry.pct ?? 0}
@@ -56,9 +58,9 @@
 						: 'bg-muted/30'}"
 					title={entry.inBand ? 'in band' : 'off target'}
 				></span>
-				<span class="num w-8 shrink-0 text-right text-[11px]"
-					>{entry.pct === null ? '—' : `${entry.pct}%`}</span
-				>
+				<span class="num w-8 shrink-0 text-right text-[11px]">
+					{entry.pct === null ? '—' : `${entry.pct}%`}
+				</span>
 			</li>
 		{/each}
 	</ul>

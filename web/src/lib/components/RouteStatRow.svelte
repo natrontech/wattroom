@@ -11,6 +11,7 @@
 	{#each parts as part, i (part)}
 		{@const n = part.match(/^([\d.]+)(.*)$/)}{i ? ' · ' : ''}<span
 			class="whitespace-nowrap"
-			>{#if n}<span class="text-ink">{n[1]}</span>{n[2]}{:else}{part}{/if}</span
-		>{/each}
+		>
+			{#if n}<span class="text-ink">{n[1]}</span>{n[2]}{:else}{part}{/if}
+		</span>{/each}
 </p>

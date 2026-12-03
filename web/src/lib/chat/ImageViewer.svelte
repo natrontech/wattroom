@@ -58,8 +58,10 @@
 					onclick={closeImage}
 					class="bg-surface-raised ring-ink/10 text-muted hover:text-ink icon-btn icon-btn-lg ring-1"
 					aria-label="Close the image"
-					title="Close the image (Esc)"><X size={20} /></button
+					title="Close the image (Esc)"
 				>
+					<X size={20} />
+				</button>
 			</div>
 			<!-- Fit: the whole picture, no scrolling. Full size: its own pixels,
 			     scrolled — a screenshot fit to a laptop's height is unreadable.

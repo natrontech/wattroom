@@ -149,8 +149,9 @@
 		title={label}
 		aria-label={label}
 		class="hover:bg-surface-raised focus-visible:ring-neon grid h-9 w-9 place-items-center rounded focus-visible:ring-2"
-		><CheerIcon cheer={key} size={22} /></button
 	>
+		<CheerIcon cheer={key} size={22} />
+	</button>
 {/snippet}
 
 {#snippet crewCell(name: string, id: string)}
@@ -160,14 +161,15 @@
 		title=":{name}:"
 		aria-label=":{name}:"
 		class="hover:bg-surface-raised focus-visible:ring-neon grid h-9 w-9 place-items-center rounded focus-visible:ring-2"
-		><img
+	>
+		<img
 			src="/api/crews/{crewId}/emoji/{id}"
 			alt=""
 			width="24"
 			height="24"
 			class="object-contain"
-		/></button
-	>
+		/>
+	</button>
 {/snippet}
 
 <div
@@ -212,8 +214,10 @@
 				onclick={() => (tab = -1)}
 				class="grid h-8 w-8 shrink-0 place-items-center rounded {tab === -1
 					? 'bg-surface-raised text-ink'
-					: 'text-muted hover:text-ink'}"><Star size={15} /></button
+					: 'text-muted hover:text-ink'}"
 			>
+				<Star size={15} />
+			</button>
 			{#each groups as group, i (group.label)}
 				{@const Icon = TAB_ICONS[group.key]}
 				<button
@@ -225,8 +229,10 @@
 					onclick={() => (tab = i)}
 					class="grid h-8 w-8 shrink-0 place-items-center rounded {tab === i
 						? 'bg-surface-raised text-ink'
-						: 'text-muted hover:text-ink'}"><Icon size={15} /></button
+						: 'text-muted hover:text-ink'}"
 				>
+					<Icon size={15} />
+				</button>
 			{/each}
 		</div>
 	{/if}
@@ -263,8 +269,9 @@
 						title="Change your reactions"
 						aria-label="Change your reactions"
 						class="text-muted hover:text-ink hover:bg-surface-raised grid h-9 w-9 place-items-center rounded"
-						><Pencil size={16} /></a
 					>
+						<Pencil size={16} />
+					</a>
 				</div>
 			{/if}
 			{#if crewId}
@@ -279,8 +286,9 @@
 						title="Add an emoji to the crew"
 						aria-label="Add an emoji to the crew"
 						class="text-muted hover:text-ink hover:bg-surface-raised grid h-9 w-9 place-items-center rounded"
-						><Plus size={16} /></a
 					>
+						<Plus size={16} />
+					</a>
 				</div>
 			{/if}
 			{#if recentHere.length}

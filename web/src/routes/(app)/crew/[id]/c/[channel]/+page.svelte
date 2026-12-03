@@ -32,9 +32,9 @@
 			<Banner tone="error">
 				{data.error}
 				{#snippet action()}
-					<button onclick={() => void refreshAll()} class="btn-link text-xs"
-						>Retry</button
-					>
+					<button onclick={() => void refreshAll()} class="btn-link text-xs">
+						Retry
+					</button>
 				{/snippet}
 			</Banner>
 		</div>

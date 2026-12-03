@@ -103,14 +103,14 @@
 						class="flex flex-wrap items-baseline gap-x-3 py-2 hover:underline"
 					>
 						<span class="eyebrow w-10">{l.label}</span>
-						<span class="font-display tabular-nums"
-							>{formatClockLong(l.ride.seconds)}{speed(l.ride)}</span
-						>
-						<span class="text-muted ml-auto flex items-center gap-1 text-xs"
-							>{formatShortDate(Date.parse(l.ride.startedAt))}<ChevronRight
+						<span class="font-display tabular-nums">
+							{formatClockLong(l.ride.seconds)}{speed(l.ride)}
+						</span>
+						<span class="text-muted ml-auto flex items-center gap-1 text-xs">
+							{formatShortDate(Date.parse(l.ride.startedAt))}<ChevronRight
 								size={14}
-							/></span
-						>
+							/>
+						</span>
 					</a>
 				</li>
 			{/each}
@@ -127,28 +127,28 @@
 				aria-label="legend"
 			>
 				<span class="flex items-center gap-1" role="listitem">
-					<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"
-						><circle cx="5" cy="5" r="4" class="fill-ink" /></svg
-					>
+					<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+						<circle cx="5" cy="5" r="4" class="fill-ink" />
+					</svg>
 					timed
 				</span>
 				<span class="flex items-center gap-1" role="listitem">
-					<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"
-						><circle
+					<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+						<circle
 							cx="5"
 							cy="5"
 							r="3.5"
 							fill="none"
 							class="stroke-ink"
 							stroke-width="1.5"
-						/></svg
-					>
+						/>
+					</svg>
 					together or ERG
 				</span>
 				{#if trend}
 					<span class="flex items-center gap-1" role="listitem">
-						<svg width="16" height="10" viewBox="0 0 16 10" aria-hidden="true"
-							><line
+						<svg width="16" height="10" viewBox="0 0 16 10" aria-hidden="true">
+							<line
 								x1="0"
 								x2="16"
 								y1="5"
@@ -156,8 +156,8 @@
 								class="stroke-neon"
 								stroke-width="2"
 								stroke-dasharray="4 3"
-							/></svg
-						>
+							/>
+						</svg>
 						trend of the timed rides
 					</span>
 				{/if}
@@ -184,23 +184,26 @@
 							x={PAD.left + plotW + 8}
 							y={y(kmh) + 4}
 							class="fill-muted font-display text-[12px]"
-							>{kmh.toFixed(1)} km/h</text
 						>
+							{kmh.toFixed(1)} km/h
+						</text>
 					{/each}
 					<text
 						x={PAD.left}
 						y={H - 6}
 						class="fill-muted font-display text-[12px]"
-						>{formatShortDate(span.first)}</text
 					>
+						{formatShortDate(span.first)}
+					</text>
 					{#if span.len > 0}
 						<text
 							x={PAD.left + plotW}
 							y={H - 6}
 							text-anchor="end"
 							class="fill-muted font-display text-[12px]"
-							>{formatShortDate(span.first + span.len)}</text
 						>
+							{formatShortDate(span.first + span.len)}
+						</text>
 					{/if}
 					{#if trend}
 						<line

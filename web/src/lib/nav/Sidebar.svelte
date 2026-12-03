@@ -208,9 +208,9 @@
 							<entry.icon size={15} class="shrink-0" />
 							{entry.label}
 							{#if waiting > 0}
-								<span class="{UNREAD_COUNT} ml-auto"
-									>{unreadCount(waiting)}</span
-								>
+								<span class="{UNREAD_COUNT} ml-auto">
+									{unreadCount(waiting)}
+								</span>
 							{/if}
 						</a>
 					</li>
@@ -222,9 +222,9 @@
 			{#if presence.error && crews.length === 0}
 				<p class="text-muted px-2 pt-3 text-xs">
 					{presence.error}
-					<button onclick={() => presence.reload()} class="btn-link"
-						>Retry</button
-					>
+					<button onclick={() => presence.reload()} class="btn-link">
+						Retry
+					</button>
 				</p>
 			{:else if presence.loaded && crews.length === 0}
 				<!-- In no crew at all (#2144): the way in is joining one, and
@@ -232,9 +232,9 @@
 				     teaching, so never on a riding surface (G4, #3723). -->
 				<p class="text-muted ride:hidden px-2 pt-3 text-xs">
 					Not in a crew yet —
-					<button onclick={() => (opening = true)} class="btn-link"
-						>join one with its code</button
-					>, or start one of your own.
+					<button onclick={() => (opening = true)} class="btn-link">
+						join one with its code
+					</button>, or start one of your own.
 				</p>
 			{/if}
 		{/if}
@@ -271,28 +271,30 @@
 				title={dmsFolded
 					? 'show your conversations'
 					: 'hide your conversations'}
-				>direct messages{#if dmsFolded && dmsUnread}<span
+			>
+				direct messages{#if dmsFolded && dmsUnread}<span
 						class="{UNREAD_DOT} ml-2"
 						title="someone wrote"
 					></span>{/if}<span
 					class="-my-2 -mr-2 ml-auto grid h-6 w-6 shrink-0 place-items-center"
-					><ChevronRight
+				>
+					<ChevronRight
 						size={14}
 						class="transition-transform motion-reduce:transition-none {dmsFolded
 							? ''
 							: 'rotate-90'}"
-					/></span
-				></button
-			>
+					/>
+				</span>
+			</button>
 		</div>
 		{#if dmHeads.error && dmHeads.heads.length === 0 && !dmsFolded}
 			<!-- A refused poll is not "no conversations" (#1816, #2848): the
 			     prompt below told a rider with threads to start their first. -->
 			<p class="text-muted mx-2 mb-2 px-2 py-1 text-xs">
 				Messages did not load.
-				<button onclick={() => dmHeads.retry()} class="btn-link text-xs"
-					>Retry</button
-				>
+				<button onclick={() => dmHeads.retry()} class="btn-link text-xs">
+					Retry
+				</button>
 			</p>
 		{:else if dmHeads.loaded && dmHeads.heads.length === 0 && !dmsFolded}
 			<!-- A heading over nothing taught nothing (#1819): the first thread
@@ -300,8 +302,9 @@
 			<a
 				href="/friends"
 				class="text-muted hover:text-ink ride:hidden mx-2 mb-2 block rounded px-2 py-1 text-xs"
-				>Message a friend to start one</a
 			>
+				Message a friend to start one
+			</a>
 		{:else if dmHeads.heads.length > 0 && !dmsFolded}
 			<ul class="pb-2">
 				{#each dmHeads.heads as head (head.peerId)}

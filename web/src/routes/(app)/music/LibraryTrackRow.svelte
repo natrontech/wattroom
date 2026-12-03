@@ -124,8 +124,10 @@
 				<button
 					type="button"
 					onclick={onCancel}
-					class="btn btn-secondary btn-xs">Cancel</button
+					class="btn btn-secondary btn-xs"
 				>
+					Cancel
+				</button>
 			</div>
 		</form>
 	{:else}
@@ -151,8 +153,9 @@
 							<button
 								onclick={() => onPick(name)}
 								class="border-muted/25 text-muted hover:border-neon/50 rounded-full border px-2 py-1.5 text-[11px]"
-								>{name}</button
 							>
+								{name}
+							</button>
 						{/each}
 					</p>
 				{/if}
@@ -160,15 +163,17 @@
 			{#if track.bpm}
 				<span
 					class="border-muted/30 text-muted shrink-0 rounded border px-1.5 text-[10px] tabular-nums"
-					title="beats per minute">{track.bpm} bpm</span
+					title="beats per minute"
 				>
+					{track.bpm} bpm
+				</span>
 			{/if}
-			<span class="text-muted num shrink-0 text-xs"
-				>{trackClock(track.durationMs)}</span
-			>
-			<span class="text-muted hidden shrink-0 text-xs sm:inline"
-				>{trackSize(track.sizeBytes)}</span
-			>
+			<span class="text-muted num shrink-0 text-xs">
+				{trackClock(track.durationMs)}
+			</span>
+			<span class="text-muted hidden shrink-0 text-xs sm:inline">
+				{trackSize(track.sizeBytes)}
+			</span>
 			<!-- Capability gating (ux.md): somebody else's track shows no
 					     controls rather than buttons that would 403. -->
 			<!-- Capability gating again (ux.md): with no voice channel open there
@@ -180,18 +185,21 @@
 					aria-label="Queue {track.title}"
 					title="Queue in {channelName}"
 					class="btn btn-secondary btn-xs shrink-0"
-					><ListPlus size={13} /></button
 				>
+					<ListPlus size={13} />
+				</button>
 			{/if}
 			{#if owned}
-				<button onclick={onEdit} class="btn btn-secondary btn-xs shrink-0"
-					>Edit</button
-				>
+				<button onclick={onEdit} class="btn btn-secondary btn-xs shrink-0">
+					Edit
+				</button>
 				<button
 					onclick={onDelete}
 					aria-label="Delete {track.title}"
-					class="btn btn-danger btn-xs shrink-0"><Trash2 size={13} /></button
+					class="btn btn-danger btn-xs shrink-0"
 				>
+					<Trash2 size={13} />
+				</button>
 			{/if}
 		</div>
 	{/if}

@@ -36,9 +36,9 @@
 		<tbody>
 			{#each rows as row (row.key)}
 				<tr class="border-muted/10 border-b last:border-0">
-					<th scope="row" class="text-muted px-4 py-3 align-top font-normal"
-						>{row.label}</th
-					>
+					<th scope="row" class="text-muted px-4 py-3 align-top font-normal">
+						{row.label}
+					</th>
 					<td class="px-4 py-3 align-top">{OURS[row.key]}</td>
 					{#each rivals as r (r.slug)}
 						<td class="text-muted px-4 py-3 align-top">{r[row.key]}</td>

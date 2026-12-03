@@ -240,9 +240,9 @@
 								aria-labelledby="picture-label"
 							/>
 						</label>
-						<span class="text-muted text-[11px]"
-							>PNG, JPEG, WebP or GIF. Shown wherever you are.</span
-						>
+						<span class="text-muted text-[11px]">
+							PNG, JPEG, WebP or GIF. Shown wherever you are.
+						</span>
 					</div>
 					{#if pictureError}
 						<span class="text-danger mt-2 block text-xs">{pictureError}</span>
@@ -254,12 +254,14 @@
 						<button
 							type="button"
 							onclick={() => (dressing = true)}
-							class="btn btn-secondary btn-xs">Change your look</button
+							class="btn btn-secondary btn-xs"
 						>
-						<span class="text-muted text-[11px]"
-							>Hair, clothes and extras for you in the lounge. Click yourself
-							there to change it too.</span
-						>
+							Change your look
+						</button>
+						<span class="text-muted text-[11px]">
+							Hair, clothes and extras for you in the lounge. Click yourself
+							there to change it too.
+						</span>
 					</div>
 				</div>
 			</section>
@@ -352,8 +354,9 @@
 								<a
 									href={withBack('/ramp', '/settings/profile')}
 									class="hover:text-ink underline"
-									>A ramp test measures it for you.</a
 								>
+									A ramp test measures it for you.
+								</a>
 							{/if}
 						</span>
 					</label>
@@ -374,9 +377,9 @@
 						class="input num mt-1 w-full"
 					/>
 					{@render fieldError('weightKg')}
-					<span class="text-muted mt-1 block text-[11px]"
-						>Only used for w/kg — the number every contest here is scored on.</span
-					>
+					<span class="text-muted mt-1 block text-[11px]">
+						Only used for w/kg — the number every contest here is scored on.
+					</span>
 				</label>
 				<label class="block">
 					<span class="eyebrow">LTHR (bpm)</span>
@@ -397,8 +400,9 @@
 							<a
 								href={withBack('/ramp', '/settings/profile')}
 								class="hover:text-ink underline"
-								>A ramp test with a strap suggests one.</a
 							>
+								A ramp test with a strap suggests one.
+							</a>
 						{/if}
 					</span>
 				</label>
@@ -412,16 +416,17 @@
 								>
 									<span
 										class="text-ink inline-flex items-center gap-1 font-semibold"
-										><ZoneDot zone={range.zone} />Z{range.zone}</span
 									>
+										<ZoneDot zone={range.zone} />Z{range.zone}
+									</span>
 									<span class="text-muted ml-1">{range.name}</span>
-									<span class="num ml-1"
-										>{range.zone === 1
+									<span class="num ml-1">
+										{range.zone === 1
 											? `≤ ${range.high}`
 											: range.high !== undefined
 												? `${range.low}–${range.high}`
-												: `${range.low}+`}</span
-									>
+												: `${range.low}+`}
+									</span>
 								</span>
 							{/each}
 						</div>
@@ -448,9 +453,9 @@
 								and expires in a day.
 							</span>
 						{:else if account.me?.emailVerified}
-							<span class="text-ok mt-1 block text-[11px]"
-								>Confirmed. {EMAIL_IS_FOR}</span
-							>
+							<span class="text-ok mt-1 block text-[11px]">
+								Confirmed. {EMAIL_IS_FOR}
+							</span>
 						{:else}
 							<span class="text-muted mt-1 block text-[11px]">
 								Save it and we send a link to confirm. {EMAIL_IS_FOR}
@@ -458,12 +463,14 @@
 						{/if}
 						<!-- What the address is used for beyond recovery lives with
 						     the other notifications (#1828), not in the profile form. -->
-						<span class="text-muted mt-1 block text-[11px]"
-							>Whether a planned session mails you is on <a
+						<span class="text-muted mt-1 block text-[11px]">
+							Whether a planned session mails you is on <a
 								href="/settings/data"
-								class="btn-link">Notifications</a
-							>.</span
-						>
+								class="btn-link"
+							>
+								Notifications
+							</a>.
+						</span>
 					</label>
 				{/if}
 			</div>

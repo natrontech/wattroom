@@ -29,7 +29,7 @@
 </script>
 
 {#if room && !device.spectator}
-	<button onclick={open} class="btn btn-secondary btn-lg"
-		><Radio size={15} /> Start a session in {room.name}</button
-	>
+	<button onclick={open} class="btn btn-secondary btn-lg">
+		<Radio size={15} /> Start a session in {room.name}
+	</button>
 {/if}

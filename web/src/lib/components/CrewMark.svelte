@@ -36,7 +36,8 @@
 		<span
 			class="font-display font-bold"
 			style="font-size:{Math.round(size * 0.5)}px"
-			>{name.slice(0, 1).toUpperCase()}</span
 		>
+			{name.slice(0, 1).toUpperCase()}
+		</span>
 	{/if}
 </span>

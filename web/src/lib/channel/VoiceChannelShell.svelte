@@ -131,9 +131,9 @@
 	}
 </script>
 
-<svelte:head
-	><title>{channel?.name ?? 'Voice channel'} · WattRoom</title></svelte:head
->
+<svelte:head>
+	<title>{channel?.name ?? 'Voice channel'} · WattRoom</title>
+</svelte:head>
 
 {#if !crew || !channel}
 	<main class="page">
@@ -146,9 +146,9 @@
 					     a channel gone from a crew that still loads leads back to
 					     the crew (#2537). -->
 					{#if crew}
-						<a href="/crew/{crewId}" class="btn-link text-xs"
-							>Back to the crew</a
-						>
+						<a href="/crew/{crewId}" class="btn-link text-xs">
+							Back to the crew
+						</a>
 					{:else}
 						<a href="/home" class="btn-link text-xs">Home</a>
 					{/if}
@@ -160,8 +160,10 @@
 				{#snippet action()}
 					<button
 						onclick={() => void load(crewId, channelId)}
-						class="btn-link text-xs">Retry</button
+						class="btn-link text-xs"
 					>
+						Retry
+					</button>
 				{/snippet}
 			</Banner>
 		{/if}

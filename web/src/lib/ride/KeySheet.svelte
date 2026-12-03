@@ -17,13 +17,14 @@
 			<dt>
 				<kbd
 					class="border-ink/30 rounded border px-2 py-1 text-2xl whitespace-nowrap"
-					>{keys}</kbd
 				>
+					{keys}
+				</kbd>
 			</dt>
 			<dd class="text-2xl">{does}</dd>
 		{/each}
 	</dl>
-	<button class="btn btn-secondary btn-ride mt-4" onclick={onclose}
-		>Close</button
-	>
+	<button class="btn btn-secondary btn-ride mt-4" onclick={onclose}>
+		Close
+	</button>
 </Modal>

@@ -20,12 +20,16 @@
 		<div class="mt-5 flex flex-row-reverse flex-wrap justify-end gap-2">
 			<button
 				onclick={() => confirmation.settle(false)}
-				class="btn btn-secondary btn-lg">{ask.cancel}</button
+				class="btn btn-secondary btn-lg"
 			>
+				{ask.cancel}
+			</button>
 			<button
 				onclick={() => confirmation.settle(true)}
-				class="btn btn-danger-solid btn-lg">{ask.action}</button
+				class="btn btn-danger-solid btn-lg"
 			>
+				{ask.action}
+			</button>
 		</div>
 	</Modal>
 {/if}

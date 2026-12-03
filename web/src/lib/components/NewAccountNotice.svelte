@@ -40,11 +40,13 @@
 		<div class="mt-3 flex flex-wrap items-center gap-2">
 			<button
 				onclick={() => (dismissed = true)}
-				class="btn btn-secondary btn-xs">This is my account</button
+				class="btn btn-secondary btn-xs"
 			>
-			<button onclick={useAnother} class="btn btn-ghost btn-xs"
-				>Use a different provider</button
-			>
+				This is my account
+			</button>
+			<button onclick={useAnother} class="btn btn-ghost btn-xs">
+				Use a different provider
+			</button>
 		</div>
 	</div>
 {/if}

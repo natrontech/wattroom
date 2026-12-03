@@ -135,9 +135,9 @@
 	{/if}
 
 	{#snippet retryConnect()}
-		<button onclick={() => connect(retryProvider)} class="btn-link text-xs"
-			>Retry</button
-		>
+		<button onclick={() => connect(retryProvider)} class="btn-link text-xs">
+			Retry
+		</button>
 	{/snippet}
 
 	{#if disconnectError}
@@ -193,9 +193,9 @@
 								{/each}
 							</svg>
 						{:else if id === 'github'}
-							<svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 fill-current"
-								><path d={GITHUB_MARK} /></svg
-							>
+							<svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 fill-current">
+								<path d={GITHUB_MARK} />
+							</svg>
 						{/if}
 						Connect {providerName[id] ?? id}
 					</button>

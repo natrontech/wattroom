@@ -94,24 +94,28 @@
 		>
 			<CalendarClock size={16} class="text-muted shrink-0" />
 			<span class="truncate font-medium">{plan.workoutName}</span>
-			<span class="text-muted shrink-0 text-xs"
-				>{formatWhen(plan.startsAt, true)}</span
-			>
+			<span class="text-muted shrink-0 text-xs">
+				{formatWhen(plan.startsAt, true)}
+			</span>
 			{#if plan.yourAnswer === 'in'}
 				<Check size={14} class="shrink-0" aria-label="you're in" />
 			{/if}
 		</button>
 		{#if due && device.spectator}
-			<span class="bg-surface/85 text-ink rounded px-2 py-1 text-xs font-medium"
-				>starting soon</span
+			<span
+				class="bg-surface/85 text-ink rounded px-2 py-1 text-xs font-medium"
 			>
+				starting soon
+			</span>
 		{:else if due && canStart}
 			<!-- Without a trainer the card asks first, as it does unfolded. -->
 			<button
 				onclick={() => (unpaired ? (open = true) : void start())}
 				disabled={busy}
-				class="btn btn-accent bg-surface/85 shrink-0">Start</button
+				class="btn btn-accent bg-surface/85 shrink-0"
 			>
+				Start
+			</button>
 		{/if}
 	</div>
 {:else if plan}
@@ -126,8 +130,9 @@
 				onclick={() => (open = false)}
 				aria-label="Fold the plan"
 				class="btn btn-ghost icon-btn-sm absolute top-2 right-2 p-0"
-				><X size={16} /></button
 			>
+				<X size={16} />
+			</button>
 		{/if}
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 			<CalendarClock size={16} class="text-muted shrink-0" />
@@ -151,10 +156,9 @@
 						onclick={() => void start()}
 						disabled={busy}
 						class="btn {unpaired ? 'btn-secondary' : 'btn-accent'} btn-lg"
-						>{unpaired
-							? 'Start without a trainer'
-							: `Start ${plan.workoutName}`}</button
 					>
+						{unpaired ? 'Start without a trainer' : `Start ${plan.workoutName}`}
+					</button>
 				</span>
 			{/if}
 		</div>

@@ -64,21 +64,20 @@
 				class="btn {riding ? 'btn-secondary' : 'btn-primary'} min-h-11 {docked
 					? 'flex-1'
 					: 'whitespace-nowrap'} {docked && voiceElsewhere ? 'basis-full' : ''}"
-				><Headphones size={14} />
-				<span class={docked ? '' : rideBar.on ? 'sr-only' : 'max-sm:sr-only'}
-					>{voiceElsewhere
+			>
+				<Headphones size={14} />
+				<span class={docked ? '' : rideBar.on ? 'sr-only' : 'max-sm:sr-only'}>
+					{voiceElsewhere
 						? 'Use this device for voice'
 						: voiceStatus === 'failed'
 							? 'Try voice again'
-							: 'Join voice'}</span
-				></button
-			>
+							: 'Join voice'}
+				</span>
+			</button>
 		{:else if docked}
-			<span class="text-muted flex-1 px-1 text-xs"
-				>{voiceStatus === 'connecting'
-					? 'joining voice…'
-					: 'reconnecting…'}</span
-			>
+			<span class="text-muted flex-1 px-1 text-xs">
+				{voiceStatus === 'connecting' ? 'joining voice…' : 'reconnecting…'}
+			</span>
 		{/if}
 		<QuickAudio compact />
 	{:else}
@@ -102,8 +101,9 @@
 				return voice ? micMenu(voice, () => voice.toggleMic()) : [];
 			})}
 		>
-			{#if micStarting}<span class="text-[10px] leading-none">starting</span
-				>{:else if micOn}<Mic size={18} />{:else}<MicOff size={18} />{/if}
+			{#if micStarting}<span class="text-[10px] leading-none">
+					starting
+				</span>{:else if micOn}<Mic size={18} />{:else}<MicOff size={18} />{/if}
 		</button>
 		<button
 			onclick={() => av?.toggleCam()}
@@ -119,8 +119,10 @@
 				onclick={() => av?.flipCam()}
 				class="{ICON} text-muted-dim hover:text-muted"
 				title="front or back camera"
-				aria-label="flip camera"><SwitchCamera size={18} /></button
+				aria-label="flip camera"
 			>
+				<SwitchCamera size={18} />
+			</button>
 		{/if}
 		<!-- The danger token while sharing (#563): the state that can put a
 		     private tab on the stage. -->
@@ -143,7 +145,9 @@
 			onclick={() => av?.leave()}
 			class="{ICON} text-muted-dim hover:text-danger"
 			title="leave voice — stay in the channel"
-			aria-label="leave voice"><PhoneOff size={18} /></button
+			aria-label="leave voice"
 		>
+			<PhoneOff size={18} />
+		</button>
 	{/if}
 </div>

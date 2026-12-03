@@ -132,8 +132,9 @@
 					<button
 						onclick={() => void run(query)}
 						class="btn btn-secondary btn-xs"
-						><RotateCw size={12} /> Retry</button
 					>
+						<RotateCw size={12} /> Retry
+					</button>
 				{/snippet}
 			</Banner>
 		{:else if results.length === 0}
@@ -167,8 +168,9 @@
 					onclick={() => void more()}
 					disabled={loadingMore}
 					class="btn btn-secondary btn-xs w-full"
-					>{loadingMore ? 'Loading…' : 'More GIFs'}</button
 				>
+					{loadingMore ? 'Loading…' : 'More GIFs'}
+				</button>
 			{/if}
 		{/if}
 	</div>

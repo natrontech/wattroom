@@ -78,8 +78,10 @@
 	<span
 		class="grid size-7 shrink-0 place-items-center rounded-lg {lit
 			? 'bg-neon text-on-neon'
-			: 'border-ink/20 border'}"><Glyph size={15} /></span
+			: 'border-ink/20 border'}"
 	>
+		<Glyph size={15} />
+	</span>
 {/snippet}
 
 <Modal label="What's new" {onclose} placement="right" class="max-w-lg">
@@ -91,8 +93,10 @@
 					type="button"
 					onclick={onclose}
 					class="border-ink/15 hover:bg-ink/5 grid size-9 place-items-center rounded-lg border"
-					aria-label="close"><X size={16} /></button
+					aria-label="close"
 				>
+					<X size={16} />
+				</button>
 			</div>
 			<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-8 pt-2">
 				<h2 class="font-display text-4xl font-bold tracking-tight">
@@ -102,8 +106,9 @@
 				{#if release.version === changelog.version}
 					<span
 						class="border-neon/45 text-ink rounded-full border px-2 py-0.5 text-[11px] font-semibold"
-						>running now</span
 					>
+						running now
+					</span>
 				{/if}
 			</div>
 
@@ -165,12 +170,12 @@
 								<summary
 									class="flex cursor-pointer list-none items-center gap-3 px-3 py-2.5 text-sm [&::-webkit-details-marker]:hidden"
 								>
-									<span class="font-display w-24 shrink-0 font-bold"
-										>{earlier.version}</span
-									>
-									<span class="min-w-0 flex-1 truncate"
-										>{first ? headline(first.text) : ''}</span
-									>
+									<span class="font-display w-24 shrink-0 font-bold">
+										{earlier.version}
+									</span>
+									<span class="min-w-0 flex-1 truncate">
+										{first ? headline(first.text) : ''}
+									</span>
 									<ChevronDown
 										size={14}
 										class="text-muted shrink-0 transition-transform group-open:rotate-180"
@@ -179,12 +184,12 @@
 								<ul class="space-y-2 px-3 pb-3">
 									{#each entries(earlier) as item}
 										<li class="flex gap-2.5 text-sm leading-relaxed">
-											<span class="eyebrow mt-0.5 w-16 shrink-0"
-												>{item.heading}</span
-											>
-											<span
-												><MessageText text={item.text} preview={false} /></span
-											>
+											<span class="eyebrow mt-0.5 w-16 shrink-0">
+												{item.heading}
+											</span>
+											<span>
+												<MessageText text={item.text} preview={false} />
+											</span>
 										</li>
 									{/each}
 								</ul>
@@ -200,11 +205,13 @@
 				<a
 					href={withBack('/whats-new', page.url.pathname + page.url.search)}
 					onclick={onclose}
-					class="btn-link text-sm">All releases</a
+					class="btn-link text-sm"
 				>
-				<button type="button" onclick={gotIt} class="btn btn-primary btn-lg"
-					>Got it</button
-				>
+					All releases
+				</a>
+				<button type="button" onclick={gotIt} class="btn btn-primary btn-lg">
+					Got it
+				</button>
 			</div>
 		</div>
 	{/if}

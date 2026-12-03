@@ -107,8 +107,10 @@
 			<button
 				onclick={jump}
 				data-ride-control="ride-with"
-				class="btn btn-secondary btn-ride">Ride with {mate.name}</button
+				class="btn btn-secondary btn-ride"
 			>
+				Ride with {mate.name}
+			</button>
 		{/if}
 	{/each}
 	<SessionControls compact />
@@ -124,10 +126,11 @@
 			title="Ride a workout"
 			data-ride-control="workout"
 			class="btn btn-secondary btn-ride"
-			><ChartColumn size={18} /><span class="max-2xl:hidden"
-				>Ride a workout</span
-			></button
 		>
+			<ChartColumn size={18} /><span class="max-2xl:hidden">
+				Ride a workout
+			</span>
+		</button>
 	{/if}
 {/snippet}
 
@@ -167,16 +170,18 @@
 			class="border-muted/20 flex flex-wrap items-center gap-3 rounded-lg border p-3"
 		>
 			<p class="text-sm">
-				You're riding <strong
-					>{channel.shared?.workoutName || 'the session'}</strong
-				> here. Leave the ride on its screen to free-ride instead.
+				You're riding <strong>
+					{channel.shared?.workoutName || 'the session'}
+				</strong> here. Leave the ride on its screen to free-ride instead.
 			</p>
 			<div class="ml-auto flex flex-wrap items-center gap-2">
 				<SessionControls compact />
 				<a
 					href={ridePath(channel.address, session)}
-					class="btn btn-accent btn-ride"><Radio size={15} /> Go to the ride</a
+					class="btn btn-accent btn-ride"
 				>
+					<Radio size={15} /> Go to the ride
+				</a>
 			</div>
 		</div>
 	{:else if session}
@@ -191,8 +196,9 @@
 			<a
 				href={ridePath(channel.address, session)}
 				class="btn btn-accent btn-ride ml-auto"
-				><Radio size={15} /> Join the ride</a
 			>
+				<Radio size={15} /> Join the ride
+			</a>
 		</div>
 	{:else if crewSession}
 		<div
@@ -206,8 +212,9 @@
 			<a
 				href={joinSessionPath(channel.address.crew, crewSession.id)}
 				class="btn btn-accent btn-ride ml-auto"
-				><Radio size={15} /> Join the ride</a
 			>
+				<Radio size={15} /> Join the ride
+			</a>
 		</div>
 	{/if}
 
@@ -265,9 +272,9 @@
 			<p class="text-muted text-sm" role="status">Saving your free ride…</p>
 		{:else if free.outcome && 'saved' in free.outcome}
 			<p class="text-sm" role="status">
-				Saved. <a href="/history/{free.outcome.saved.id}" class="underline"
-					>See it in your history</a
-				> — and on Strava, if you connected it.
+				Saved. <a href="/history/{free.outcome.saved.id}" class="underline">
+					See it in your history
+				</a> — and on Strava, if you connected it.
 			</p>
 		{:else if free.outcome && 'failure' in free.outcome}
 			{@const { failure, kept } = free.outcome}
@@ -277,9 +284,9 @@
 					{notSavedLine(failure, kept)}
 				</p>
 				{#if !failure.final}
-					<button onclick={() => void free.retry()} class="btn btn-secondary"
-						>Try again</button
-					>
+					<button onclick={() => void free.retry()} class="btn btn-secondary">
+						Try again
+					</button>
 				{/if}
 			</div>
 		{:else if free.outcome && 'short' in free.outcome}

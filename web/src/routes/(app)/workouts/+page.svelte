@@ -206,14 +206,16 @@
 			role="status"
 		>
 			<p class="min-w-0">
-				Pick a workout for <span class="font-semibold"
-					>{onName ?? 'your road'}</span
-				> · Terrain Match picks the start
+				Pick a workout for <span class="font-semibold">
+					{onName ?? 'your road'}
+				</span> · Terrain Match picks the start
 			</p>
 			<a
 				href="/workouts/routes/{encodeURIComponent(on)}"
-				class="btn btn-ghost btn-xs">Cancel</a
+				class="btn btn-ghost btn-xs"
 			>
+				Cancel
+			</a>
 		</div>
 	{/if}
 
@@ -239,9 +241,9 @@
 			{#if custom.full}
 				<!-- The ceiling is said where the shelf is, not discovered on the
 				     editor's Save (#1414, errors.md). -->
-				<span class="text-muted text-xs"
-					>{custom.max} workouts — the shelf is full. Delete one to build another.</span
-				>
+				<span class="text-muted text-xs">
+					{custom.max} workouts — the shelf is full. Delete one to build another.
+				</span>
 			{:else if !shelfEmpty}
 				<!-- Buttons, not inline words (#2886): at 16 px they were under
 				     ux.md's 24 px floor on a phone. An empty shelf's doors are its
@@ -249,14 +251,14 @@
 				<!-- -mr-3: the last door's text, not its padding, meets the cards'
 				     right edge. -->
 				<span class="-mr-3 flex flex-wrap gap-1">
-					<a href="/workouts/edit" class="btn btn-ghost btn-xs"
-						>Build a workout</a
-					>
+					<a href="/workouts/edit" class="btn btn-ghost btn-xs">
+						Build a workout
+					</a>
 					<!-- Both doors sit behind the same ceiling: an import lands on
 					     this shelf exactly as a built workout does (#2327). -->
-					<a href="/workouts/import" class="btn btn-ghost btn-xs"
-						>Import a file</a
-					>
+					<a href="/workouts/import" class="btn btn-ghost btn-xs">
+						Import a file
+					</a>
 				</span>
 			{/if}
 		</div>
@@ -266,9 +268,12 @@
 				<Banner tone="error">
 					{custom.error}
 					{#snippet action()}
-						<button onclick={() => void custom.retry()} class="btn-link text-xs"
-							>Retry</button
+						<button
+							onclick={() => void custom.retry()}
+							class="btn-link text-xs"
 						>
+							Retry
+						</button>
 					{/snippet}
 				</Banner>
 			</div>
@@ -282,12 +287,12 @@
 					{#snippet icon()}<ListPlus size={20} class="text-muted" />{/snippet}
 					Workouts you build or import land here and follow you to any device.
 					{#snippet cta()}
-						<a href="/workouts/edit" class="btn btn-primary btn-xs"
-							>Build a workout</a
-						>
-						<a href="/workouts/import" class="btn btn-ghost btn-xs ml-2"
-							>Import a file</a
-						>
+						<a href="/workouts/edit" class="btn btn-primary btn-xs">
+							Build a workout
+						</a>
+						<a href="/workouts/import" class="btn btn-ghost btn-xs ml-2">
+							Import a file
+						</a>
 					{/snippet}
 				</EmptyState>
 			</div>
@@ -308,9 +313,12 @@
 						menu={() => customMenu(entry)}
 					>
 						{#snippet actions()}
-							<a href="/workouts/edit?w={entry.id}" class="btn btn-ghost btn-xs"
-								>Edit</a
+							<a
+								href="/workouts/edit?w={entry.id}"
+								class="btn btn-ghost btn-xs"
 							>
+								Edit
+							</a>
 							{@render ride(entry.id, entry.workout)}
 							<span
 								role="separator"
@@ -319,8 +327,10 @@
 							></span>
 							<button
 								onclick={() => removeCustom(entry)}
-								class="btn btn-ghost btn-xs text-danger">Delete</button
+								class="btn btn-ghost btn-xs text-danger"
 							>
+								Delete
+							</button>
 						{/snippet}
 					</WorkoutCard>
 				{/each}
@@ -374,8 +384,10 @@
 				onclick={() => (active = option as Focus | 'All')}
 				class="rounded px-3 py-1.5 text-xs {active === option
 					? 'bg-surface-raised text-ink'
-					: 'text-muted hover:text-ink'}">{option}</button
+					: 'text-muted hover:text-ink'}"
 			>
+				{option}
+			</button>
 		{/each}
 	</div>
 
@@ -397,9 +409,9 @@
 			>
 				{#snippet badge()}
 					{#if suggestion && suggested.includes(entry.focus)}
-						<span class="eyebrow text-ok" title={suggestion.why}
-							>suggested today</span
-						>
+						<span class="eyebrow text-ok" title={suggestion.why}>
+							suggested today
+						</span>
 					{/if}
 				{/snippet}
 				{#snippet actions()}
@@ -430,14 +442,18 @@
 	{#if on}
 		<button
 			onclick={() => (routeFor = { id, workout })}
-			class="btn btn-primary btn-xs ml-auto">Ride</button
+			class="btn btn-primary btn-xs ml-auto"
 		>
+			Ride
+		</button>
 	{:else}
 		<!-- In a call, Ride asks with whom first (#4616); out of one it rides. -->
 		<a
 			href="/ride?w={id}"
 			onclick={(e) => rideClick(e, { pick: id })}
-			class="btn btn-primary btn-xs ml-auto">Ride</a
+			class="btn btn-primary btn-xs ml-auto"
 		>
+			Ride
+		</a>
 	{/if}
 {/snippet}

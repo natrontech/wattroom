@@ -62,15 +62,17 @@
 			aria-selected={tab === 'crew'}
 			onclick={() => (tab = 'crew')}
 			class="btn btn-xs {tab === 'crew' ? 'btn-secondary' : 'text-muted'}"
-			>Crew</button
 		>
+			Crew
+		</button>
 		<button
 			role="tab"
 			aria-selected={tab === 'mine'}
 			onclick={() => (tab = 'mine')}
 			class="btn btn-xs {tab === 'mine' ? 'btn-secondary' : 'text-muted'}"
-			>Mine</button
 		>
+			Mine
+		</button>
 	</div>
 
 	<div class="mt-2 min-w-0">
@@ -79,9 +81,9 @@
 		{:else if store.error}
 			<p class="text-danger text-[11px] leading-relaxed">
 				{store.error}
-				<button onclick={() => store.refresh()} class="ml-1 underline"
-					>Retry</button
-				>
+				<button onclick={() => store.refresh()} class="ml-1 underline">
+					Retry
+				</button>
 			</p>
 		{:else if store.all.length === 0}
 			<p class="text-muted text-[11px] leading-relaxed">
@@ -120,8 +122,10 @@
 			<button
 				disabled={!newName.trim() || creating}
 				class="btn btn-secondary btn-xs shrink-0 disabled:opacity-40"
-				aria-label="create playlist"><Plus size={14} /></button
+				aria-label="create playlist"
 			>
+				<Plus size={14} />
+			</button>
 		</form>
 		{#if createError}<p class="text-danger mt-1 text-[11px]">
 				{createError}

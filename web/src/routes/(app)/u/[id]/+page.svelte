@@ -239,11 +239,11 @@
 	});
 </script>
 
-<svelte:head
-	><title
+<svelte:head>
+	<title
 		>{rider ? (rider.friend === 'self' ? 'You' : rider.displayName) : 'Rider'} · WattRoom</title
-	></svelte:head
->
+	>
+</svelte:head>
 
 {#snippet openRides()}
 	<a href="/history" class="btn btn-secondary btn-xs">Open Rides</a>
@@ -266,9 +266,9 @@
 		<Banner tone="error">
 			{error}
 			{#snippet action()}
-				<button onclick={() => void load(id)} class="btn-link text-xs"
-					>Retry</button
-				>
+				<button onclick={() => void load(id)} class="btn-link text-xs">
+					Retry
+				</button>
 			{/snippet}
 		</Banner>
 	{:else if !rider}
@@ -306,16 +306,16 @@
 					riding here since {since}
 				</p>
 				<div class="mt-3 flex flex-wrap items-center gap-3">
-					<span class="font-display text-lg font-bold tabular-nums"
-						>level {level}</span
-					>
+					<span class="font-display text-lg font-bold tabular-nums">
+						level {level}
+					</span>
 					<div class="w-40">
 						<ProgressBar pct={levelProgress(rider.totalXp) * 100} />
 					</div>
-					<span class="text-muted text-[11px] tabular-nums"
-						>{toNext.toLocaleString()} XP to {level + 1} · {rider.totalXp.toLocaleString()}
-						lifetime</span
-					>
+					<span class="text-muted text-[11px] tabular-nums">
+						{toNext.toLocaleString()} XP to {level + 1} · {rider.totalXp.toLocaleString()}
+						lifetime
+					</span>
 				</div>
 			</div>
 			<!-- A row of their own below sm (#2183, the crew header's lesson in
@@ -326,51 +326,61 @@
 				{#if rider.friend === 'self'}
 					<!-- Your own page is where you look for your trophies (#575);
 					     Home's level tile was the only way in. -->
-					<a href="/settings/profile" class="btn btn-secondary"
-						><Pencil size={15} /> Edit profile</a
-					>
-					<button onclick={statusEditor.show} class="btn btn-secondary"
-						><Smile size={15} />
-						{account.me?.statusLine ? 'Edit status' : 'Set a status'}</button
-					>
+					<a href="/settings/profile" class="btn btn-secondary">
+						<Pencil size={15} /> Edit profile
+					</a>
+					<button onclick={statusEditor.show} class="btn btn-secondary">
+						<Smile size={15} />
+						{account.me?.statusLine ? 'Edit status' : 'Set a status'}
+					</button>
 				{:else if rider.friend === 'accepted'}
 					<a
 						href="/messages/dm/{rider.id}"
 						onclick={() => dm.show(rider!.id, rider!.displayName)}
-						class="btn btn-secondary"><MessageSquare size={15} /> Message</a
+						class="btn btn-secondary"
 					>
+						<MessageSquare size={15} /> Message
+					</a>
 				{:else if rider.friend === 'pending_in'}
 					{@const them = { id: rider.id, name: rider.displayName }}
 					<button
 						onclick={() => void answer(acceptRequest(them))}
 						disabled={busy}
-						class="btn btn-primary"><Check size={15} /> Accept friend</button
+						class="btn btn-primary"
 					>
+						<Check size={15} /> Accept friend
+					</button>
 					<!-- The other answer, which this page did not have: a rider
 					     sent here to see who is asking could only say yes. -->
 					<button
 						onclick={() => void answer(dismissRequest(them))}
 						disabled={busy}
-						class="btn btn-ghost"><X size={15} /> Dismiss</button
+						class="btn btn-ghost"
 					>
+						<X size={15} /> Dismiss
+					</button>
 				{:else if rider.friend === 'pending_out'}
 					{@const them = { id: rider.id, name: rider.displayName }}
 					<!-- Was a disabled button saying the state and nothing else;
 					     the panel gained Withdraw in #2008 and this did not. -->
-					<span class="text-muted text-center text-xs"
-						>Asked — waiting on them</span
-					>
+					<span class="text-muted text-center text-xs">
+						Asked — waiting on them
+					</span>
 					<button
 						onclick={() => void answer(withdrawRequest(them))}
 						disabled={busy}
-						class="btn btn-secondary"><UserPlus size={15} /> Withdraw</button
+						class="btn btn-secondary"
 					>
+						<UserPlus size={15} /> Withdraw
+					</button>
 				{:else if rider.canAdd}
 					<button
 						onclick={() => friendAction('/api/friends', { userId: rider!.id })}
 						disabled={busy}
-						class="btn btn-primary"><UserPlus size={15} /> Add friend</button
+						class="btn btn-primary"
 					>
+						<UserPlus size={15} /> Add friend
+					</button>
 				{/if}
 				{#if rider.presence.channel && rider.friend !== 'self'}
 					<!-- Your own page reached the app in #575; the way in on it
@@ -382,9 +392,10 @@
 							? '/training'
 							: ''}"
 						class="btn btn-accent"
-						><Radio size={15} />
-						{rider.presence.riding ? 'Join the ride' : 'Walk in'}</a
 					>
+						<Radio size={15} />
+						{rider.presence.riding ? 'Join the ride' : 'Walk in'}
+					</a>
 				{/if}
 			</div>
 		</header>
@@ -396,9 +407,9 @@
 						<div class="panel">
 							<p class="eyebrow">{s.label}</p>
 							<p class="font-display text-2xl font-bold tabular-nums">
-								{s.value}{#if s.unit}<span class="text-muted ml-1 text-sm"
-										>{s.unit}</span
-									>{/if}
+								{s.value}{#if s.unit}<span class="text-muted ml-1 text-sm">
+										{s.unit}
+									</span>{/if}
 							</p>
 							<p class="text-muted text-[11px]">{s.hint}</p>
 						</div>
@@ -409,12 +420,12 @@
 					<section>
 						<div class="flex items-baseline gap-3">
 							<h2 class="eyebrow">Activity</h2>
-							<span class="text-muted-dim flex items-center gap-1 text-[11px]"
-								><Eye size={11} />
+							<span class="text-muted-dim flex items-center gap-1 text-[11px]">
+								<Eye size={11} />
 								{rider.friend === 'self'
 									? 'rides you chose to share'
-									: `rides ${rider.displayName} chose to share`}</span
-							>
+									: `rides ${rider.displayName} chose to share`}
+							</span>
 						</div>
 						{#if rider.sharedRides.length === 0}
 							<div class="mt-3">
@@ -446,20 +457,21 @@
 								{#each rider.sharedRides as ride (ride.id)}
 									<li class="panel panel-lg">
 										<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-											<span class="font-display font-bold"
-												>{ride.title || ride.workoutName}</span
-											>
-											<span class="text-muted text-xs"
-												>{ridePlace(ride)} · {new Date(
+											<span class="font-display font-bold">
+												{ride.title || ride.workoutName}
+											</span>
+											<span class="text-muted text-xs">
+												{ridePlace(ride)} · {new Date(
 													ride.startedAt,
-												).toLocaleDateString()}</span
-											>
+												).toLocaleDateString()}
+											</span>
 											{#if ride.medals?.length}
 												<span
 													class="text-muted ml-auto flex items-center gap-1 text-[11px]"
-													><Award size={12} />
-													{ride.medals.map(medalName).join(', ')}</span
 												>
+													<Award size={12} />
+													{ride.medals.map(medalName).join(', ')}
+												</span>
 											{/if}
 										</div>
 										<p class="text-muted mt-1 text-xs">{rideLine(ride)}</p>
@@ -484,9 +496,9 @@
 						<Banner tone="error">
 							{trophiesError}
 							{#snippet action()}
-								<button onclick={() => void load(id)} class="btn-link text-xs"
-									>Retry</button
-								>
+								<button onclick={() => void load(id)} class="btn-link text-xs">
+									Retry
+								</button>
 							{/snippet}
 						</Banner>
 					{/if}
@@ -510,12 +522,12 @@
 								<li class="panel flex items-center gap-2.5 px-3 py-2.5">
 									<Award size={18} class="text-neon shrink-0" />
 									<span class="min-w-0">
-										<span class="block truncate text-xs font-medium"
-											>{medalName(kind)}</span
-										>
-										<span class="text-muted block text-[10px] tabular-nums"
-											>× {count}</span
-										>
+										<span class="block truncate text-xs font-medium">
+											{medalName(kind)}
+										</span>
+										<span class="text-muted block text-[10px] tabular-nums">
+											× {count}
+										</span>
 									</span>
 								</li>
 							{/each}

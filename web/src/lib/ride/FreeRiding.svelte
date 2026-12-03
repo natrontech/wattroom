@@ -309,8 +309,9 @@
 					onclick={() => void pair.run()}
 					disabled={pair.busy}
 					class="btn btn-primary btn-ride shrink-0"
-					>{pair.busy ? 'Pairing…' : fault.action}</button
 				>
+					{pair.busy ? 'Pairing…' : fault.action}
+				</button>
 			{/if}
 		</div>
 	{/if}
@@ -358,8 +359,9 @@
 			class="btn btn-secondary btn-ride"
 			aria-label={inWatts ? 'fewer watts' : 'lower grade'}
 			{@attach tooltip(inWatts ? 'Fewer watts' : 'Lower grade')}
-			><Minus size={18} /></button
 		>
+			<Minus size={18} />
+		</button>
 		<button
 			onclick={() => free.nudge(1)}
 			disabled={atMax}
@@ -367,8 +369,9 @@
 			class="btn btn-secondary btn-ride"
 			aria-label={inWatts ? 'more watts' : 'steeper grade'}
 			{@attach tooltip(inWatts ? 'More watts' : 'Steeper grade')}
-			><Plus size={18} /></button
 		>
+			<Plus size={18} />
+		</button>
 	{/if}
 	<!-- The gears arrive with a trainer: nothing to shift before one pairs. -->
 	{#if gear && shift && !inWatts && !idle}
@@ -390,9 +393,10 @@
 			aria-haspopup="menu"
 			data-ride-control="pacer"
 			class="btn btn-secondary btn-ride whitespace-nowrap"
-			>{pacer.category ? `Pacer ${pacer.category}` : 'Ride with a pacer'}
-			<ChevronDown size={16} /></button
 		>
+			{pacer.category ? `Pacer ${pacer.category}` : 'Ride with a pacer'}
+			<ChevronDown size={16} />
+		</button>
 	{/if}
 	{#if road && !inWatts && (free.repeatable || free.repeats)}
 		<!-- Climb repeats (#3193): SIM only, so not offered in Watts. -->
@@ -400,8 +404,9 @@
 			onclick={() => free.setRepeats(!free.repeats)}
 			data-ride-control="repeats"
 			class="btn btn-secondary btn-ride whitespace-nowrap"
-			>{free.repeats ? 'Stop repeats' : 'Climb repeats'}</button
 		>
+			{free.repeats ? 'Stop repeats' : 'Climb repeats'}
+		</button>
 	{/if}
 	<!-- What the bar has no room for goes under its More (bar-fit.ts). -->
 	{#if onflag}<FlagButton onflag={flag} sends="after" />{/if}
@@ -438,8 +443,10 @@
 			onclick={onend}
 			disabled={ending}
 			data-ride-control="end"
-			class="btn btn-secondary btn-ride whitespace-nowrap">End ride</button
+			class="btn btn-secondary btn-ride whitespace-nowrap"
 		>
+			End ride
+		</button>
 	{/if}
 {/snippet}
 
@@ -448,9 +455,9 @@
 		<!-- Warm up and Cool down (#4100), one button off a road. -->
 		<div class="contents">
 			{#if free.ramp}
-				<button onclick={free.stopRamp} class="btn btn-secondary btn-ride"
-					>Stop {rampLabel?.toLowerCase()}</button
-				>
+				<button onclick={free.stopRamp} class="btn btn-secondary btn-ride">
+					Stop {rampLabel?.toLowerCase()}
+				</button>
 			{:else}
 				<button
 					onclick={(event) => {
@@ -459,8 +466,9 @@
 					}}
 					aria-haspopup="menu"
 					class="btn btn-secondary btn-ride whitespace-nowrap"
-					>Warm up or cool down <ChevronDown size={16} /></button
 				>
+					Warm up or cool down <ChevronDown size={16} />
+				</button>
 			{/if}
 		</div>
 	{/if}
@@ -482,8 +490,10 @@
 		elapsed={free.seconds}
 		title={freeRideLabel(road)}
 		gear={gear && !inWatts ? gear.label : undefined}
-		status={faultLine}>{@render notes()}</RideRail
+		status={faultLine}
 	>
+		{@render notes()}
+	</RideRail>
 {/snippet}
 
 {#snippet bar()}

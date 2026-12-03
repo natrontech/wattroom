@@ -195,8 +195,10 @@
 				disabled={phase === 'playing'}
 				onclick={() => pick(g.id)}
 				class="btn {picked === g.id ? 'btn-primary' : 'btn-ghost'}"
-				><Icon size={16} /> {g.name}</button
 			>
+				<Icon size={16} />
+				{g.name}
+			</button>
 		{/each}
 		<button
 			type="button"
@@ -205,8 +207,9 @@
 			disabled={phase === 'playing'}
 			onclick={() => pick('toeggeli')}
 			class="btn {picked === 'toeggeli' ? 'btn-primary' : 'btn-ghost'}"
-			><Goal size={16} /> Töggeli</button
 		>
+			<Goal size={16} /> Töggeli
+		</button>
 	</div>
 	{#if !solo}
 		<ToeggeliTable
@@ -245,8 +248,9 @@
 					onclick={begin}
 					disabled={!view && !failed}
 					class="btn btn-primary"
-					>{phase === 'done' ? 'Play again' : 'Start'}</button
 				>
+					{phase === 'done' ? 'Play again' : 'Start'}
+				</button>
 			{/if}
 			{#if phase === 'done'}
 				<p class="font-display text-lg font-bold tabular-nums">
@@ -273,8 +277,9 @@
 				aria-selected={board === id}
 				onclick={() => (board = id)}
 				class="btn btn-xs {board === id ? 'btn-secondary' : 'btn-ghost'}"
-				>{label}</button
 			>
+				{label}
+			</button>
 		{/each}
 	</div>
 	{#if failed}
@@ -290,20 +295,20 @@
 						? 'bg-neon/10'
 						: ''}"
 				>
-					<span class="flex min-w-0 items-center gap-1.5 truncate"
-						>{i + 1}. {entry.name}{#if entry.crown}<Crown
+					<span class="flex min-w-0 items-center gap-1.5 truncate">
+						{i + 1}. {entry.name}{#if entry.crown}<Crown
 								size={14}
 								class="text-warn shrink-0"
 								aria-label="record holder"
-							/>{/if}</span
-					>
-					<span class="font-display tabular-nums"
-						>{entry.value}{board === 'cup' || !solo
+							/>{/if}
+					</span>
+					<span class="font-display tabular-nums">
+						{entry.value}{board === 'cup' || !solo
 							? entry.value === 1
 								? ' win'
 								: ' wins'
-							: ''}</span
-					>
+							: ''}
+					</span>
 				</li>
 			{/each}
 		</ol>

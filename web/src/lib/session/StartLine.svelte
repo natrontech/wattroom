@@ -82,13 +82,15 @@
 								class="font-display rounded px-2 text-xs leading-5 font-bold {i ===
 								0
 									? 'bg-neon text-on-neon'
-									: 'border-neon/60 border'}">{cls}</span
+									: 'border-neon/60 border'}"
 							>
+								{cls}
+							</span>
 						{/each}
 						{#if card.terrainKm}
-							<span class="text-muted text-xs"
-								>Terrain Match starts at km {card.terrainKm}</span
-							>
+							<span class="text-muted text-xs">
+								Terrain Match starts at km {card.terrainKm}
+							</span>
 						{/if}
 					</div>
 				{/if}
@@ -100,29 +102,33 @@
 				<li
 					class="border-frame flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded border px-3 py-1.5"
 				>
-					<span class="min-w-0 flex-1 truncate text-sm font-medium"
-						>{rider.name}{#if rider.you}<span class="text-muted font-normal"
-								>{' (you)'}</span
-							>{/if}</span
-					>
+					<span class="min-w-0 flex-1 truncate text-sm font-medium">
+						{rider.name}{#if rider.you}<span class="text-muted font-normal">
+								{' (you)'}
+							</span>{/if}
+					</span>
 					<span
 						class="flex items-center gap-1 text-xs {rider.trainer
 							? 'text-ink'
 							: 'text-muted line-through opacity-60'}"
 						title={rider.trainer ? 'trainer ready' : 'no trainer yet'}
-						><Bike size={14} /> trainer</span
 					>
+						<Bike size={14} /> trainer
+					</span>
 					<span
 						class="flex items-center gap-1 text-xs {rider.heartRate
 							? 'text-ink'
 							: 'text-muted line-through opacity-60'}"
 						title={rider.heartRate ? 'heart rate on' : 'no heart rate'}
-						><HeartPulse size={14} /> HR</span
 					>
+						<HeartPulse size={14} /> HR
+					</span>
 					<!-- ADR-0048: a number nobody chose says it is a guess. -->
-					<span class="num text-xs {rider.ftpGuess ? 'text-muted' : 'text-ink'}"
-						>{rider.ftp} W{rider.ftpGuess ? ' · guess' : ''}</span
+					<span
+						class="num text-xs {rider.ftpGuess ? 'text-muted' : 'text-ink'}"
 					>
+						{rider.ftp} W{rider.ftpGuess ? ' · guess' : ''}
+					</span>
 				</li>
 			{:else}
 				<li class="text-muted text-sm">Nobody is on the line yet.</li>
@@ -145,8 +151,10 @@
 				<button
 					onclick={start}
 					disabled={!!view.wait}
-					class="btn btn-primary btn-lg">Start the ride</button
+					class="btn btn-primary btn-lg"
 				>
+					Start the ride
+				</button>
 			{/if}
 			{#if device.spectator}
 				<p class="text-muted text-sm">{spectatorRideLine}</p>
@@ -154,20 +162,26 @@
 				{#if unpaired}<TrainerOverview compact />{/if}
 				<button
 					onclick={() => channel.control('leave')}
-					class="btn btn-secondary btn-lg">Leave the start line</button
+					class="btn btn-secondary btn-lg"
 				>
+					Leave the start line
+				</button>
 			{:else}
 				<button
 					onclick={() => channel.control('join')}
-					class="btn btn-accent btn-lg">Join the start line</button
+					class="btn btn-accent btn-lg"
 				>
+					Join the start line
+				</button>
 			{/if}
 			{#if channel.canDrive}
 				<!-- The coach's way out before the count-in (#4562): nothing is ridden yet, so it goes at once. -->
 				<button
 					onclick={() => cancelSession(channel)}
-					class="btn btn-danger btn-lg ml-auto">Cancel session</button
+					class="btn btn-danger btn-lg ml-auto"
 				>
+					Cancel session
+				</button>
 			{/if}
 		</div>
 		{#if channel.canDrive && view.wait}

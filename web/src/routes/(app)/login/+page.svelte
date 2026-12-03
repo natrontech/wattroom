@@ -228,9 +228,9 @@
 						class="rounded-lg"
 					/>
 					<p class="min-w-0 text-sm">
-						You are invited to <span class="font-display font-bold"
-							>{invite.name}</span
-						>
+						You are invited to <span class="font-display font-bold">
+							{invite.name}
+						</span>
 						<span class="text-muted block text-xs">Sign in to join.</span>
 					</p>
 				</div>
@@ -247,15 +247,15 @@
 			{:else if backToApp}
 				<!-- The browser half is done (#1188): the link opens the app. -->
 				<p class="mt-8 text-sm">You are signed in. Back to the WattRoom app.</p>
-				<a href={backToApp} class="btn btn-primary btn-lg mt-4 w-full"
-					>Open WattRoom</a
-				>
+				<a href={backToApp} class="btn btn-primary btn-lg mt-4 w-full">
+					Open WattRoom
+				</a>
 				<p class="text-muted mt-3 text-xs">
 					If nothing happened, the app is not installed on this computer — get
 					it at
-					<a href="/download" class="hover:text-ink underline"
-						>wattroom.ch/download</a
-					>.
+					<a href="/download" class="hover:text-ink underline">
+						wattroom.ch/download
+					</a>.
 				</p>
 			{:else if shell}
 				<!-- Inside the desktop shell: one button, the browser does the rest. -->
@@ -276,9 +276,9 @@
 						{#if browserOpened}
 							<p class="text-muted mt-5 text-xs" aria-live="polite">
 								Waiting for your browser…
-								<button onclick={openBrowser} class="btn-link"
-									>open it again</button
-								>
+								<button onclick={openBrowser} class="btn-link">
+									open it again
+								</button>
 							</p>
 						{/if}
 					{/if}
@@ -344,25 +344,29 @@
 										{/each}
 									</svg>
 								{:else if id === 'github'}
-									<svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 fill-current"
-										><path d={GITHUB_MARK} /></svg
+									<svg
+										viewBox="0 0 24 24"
+										class="h-5 w-5 shrink-0 fill-current"
 									>
+										<path d={GITHUB_MARK} />
+									</svg>
 								{:else}
 									<span
 										class="font-display text-muted w-5 shrink-0 text-center text-xs font-bold"
-										>&gt;_</span
 									>
+										&gt;_
+									</span>
 								{/if}
 								<span class="min-w-0">
 									{providerLabels[id]?.label ?? id}
 									{#if previous === id}
-										<span class="text-muted block text-[11px] font-normal"
-											>you used this last time</span
-										>
+										<span class="text-muted block text-[11px] font-normal">
+											you used this last time
+										</span>
 									{:else if providerLabels[id]?.note}
-										<span class="text-muted block text-[11px] font-normal"
-											>{providerLabels[id].note}</span
-										>
+										<span class="text-muted block text-[11px] font-normal">
+											{providerLabels[id].note}
+										</span>
 									{/if}
 								</span>
 							</button>
@@ -375,9 +379,12 @@
 					     press. Hidden where mail is unconfigured, since nobody on
 					     such a server has a confirmed address to recover from. -->
 					{#if account.mailAvailable}
-						<a href="/login/recover" class="text-muted hover:text-ink underline"
-							>Lost your passkey or sign-in?</a
+						<a
+							href="/login/recover"
+							class="text-muted hover:text-ink underline"
 						>
+							Lost your passkey or sign-in?
+						</a>
 					{/if}
 				</p>
 				<p class="text-muted mt-3 text-[11px]">
@@ -400,8 +407,10 @@
 						{#snippet action()}
 							<button
 								onclick={() => void account.load()}
-								class="btn-link text-xs">Retry</button
+								class="btn-link text-xs"
 							>
+								Retry
+							</button>
 						{/snippet}
 					</Banner>
 				</div>
@@ -423,8 +432,10 @@
 			free &amp; open source ·
 			<a
 				href="https://github.com/natrontech/wattroom"
-				class="hover:text-ink underline">star on GitHub</a
+				class="hover:text-ink underline"
 			>
+				star on GitHub
+			</a>
 			· by
 			<a href="https://natron.io" class="hover:text-ink underline">Natron</a>
 			·

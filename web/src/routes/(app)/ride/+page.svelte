@@ -245,11 +245,11 @@
 	}
 </script>
 
-<svelte:head
-	><title
+<svelte:head>
+	<title
 		>{shelfPending || shelfMissing || doors ? 'Ride' : `${tabName} · Ride`} · WattRoom</title
-	></svelte:head
->
+	>
+</svelte:head>
 
 <!-- Mid-ride the whole frame is the ride, sidebar included (ADR-0020): the
      layout reads theRide.live. Setup and the summary are desk surfaces;
@@ -299,9 +299,9 @@
 				{custom.error ?? 'That workout is not on your shelf any more.'}
 				{#snippet action()}
 					{#if custom.error}
-						<button onclick={() => custom.retry()} class="btn-link text-xs"
-							>Retry</button
-						>
+						<button onclick={() => custom.retry()} class="btn-link text-xs">
+							Retry
+						</button>
 					{:else}
 						<a href="/workouts" class="btn-link text-xs">Open Workouts</a>
 					{/if}

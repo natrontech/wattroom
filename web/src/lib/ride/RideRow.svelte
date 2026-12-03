@@ -68,8 +68,10 @@
 	     so every card is the same height and the grid stays even. -->
 	<span
 		class="font-display truncate font-bold sm:col-start-1 sm:row-start-1"
-		{title}>{title}</span
+		{title}
 	>
+		{title}
+	</span>
 	<div
 		class="flex flex-wrap items-baseline gap-x-4 gap-y-1 sm:col-start-1 sm:row-start-2"
 	>
@@ -77,13 +79,13 @@
 			<!-- The one delivery state worth a mark on the row (#1553): the ride
 			     page says why and has the retry. Pending and delivered are the
 			     normal course and stay quiet here. -->
-			<span class="eyebrow text-danger" title="Open the ride to try again"
-				>not on Strava</span
-			>
+			<span class="eyebrow text-danger" title="Open the ride to try again">
+				not on Strava
+			</span>
 		{/if}
-		<span class="text-muted text-xs"
-			>{new Date(ride.startedAt).toLocaleDateString()}</span
-		>
+		<span class="text-muted text-xs">
+			{new Date(ride.startedAt).toLocaleDateString()}
+		</span>
 		<!-- Where it was ridden (#2457): its own item, so the row's gap spaces
 		     it and a narrow row wraps it whole. -->
 		{#if server?.crew}
@@ -96,22 +98,22 @@
 		<!-- How far a road ride went and what it climbed (#3053): the server's
 		     replay, on a ride that had a road. -->
 		{#if server?.distanceM != null}
-			<span class="text-muted num text-xs"
-				>{kmAndClimb(server.distanceM, server.climbedM ?? 0)}</span
-			>
+			<span class="text-muted num text-xs">
+				{kmAndClimb(server.distanceM, server.climbedM ?? 0)}
+			</span>
 		{/if}
 	</div>
 	<!-- Fixed widths, so the figures sit in the same columns on every card. -->
 	<div
 		class="flex items-baseline gap-x-4 justify-self-start sm:col-start-2 sm:row-start-1 sm:gap-x-3 sm:justify-self-end"
 	>
-		<span class="text-muted num text-xs sm:w-14 sm:text-right"
-			>{formatClock(ride.seconds)}</span
-		>
+		<span class="text-muted num text-xs sm:w-14 sm:text-right">
+			{formatClock(ride.seconds)}
+		</span>
 		<span class="num text-xs sm:w-14 sm:text-right">{ride.avgWatts} W</span>
-		<span class="text-muted num text-xs sm:w-16 sm:text-right"
-			>{ride.kj} kJ</span
-		>
+		<span class="text-muted num text-xs sm:w-16 sm:text-right">
+			{ride.kj} kJ
+		</span>
 		<!-- A ride whose workout prescribed no target has no execution to show;
 		     the dash says so on hover rather than sitting there unexplained. -->
 		<span
@@ -119,10 +121,11 @@
 			title={ride.executionScored === false
 				? 'This workout had no power targets to score'
 				: undefined}
-			>{ride.executionScored === false
-				? '—'
-				: `${Math.round(ride.execution * 100)}%`}</span
 		>
+			{ride.executionScored === false
+				? '—'
+				: `${Math.round(ride.execution * 100)}%`}
+		</span>
 	</div>
 	{#if server}
 		<!-- Per-ride sharing (ADR-0024): off by default, one tap to flip.

@@ -208,10 +208,9 @@
 
 <div class="mt-2.5 grid grid-cols-2 gap-x-5 gap-y-2.5">
 	<label class="block text-xs">
-		<span class="text-muted"
-			>start · <span class="font-display tabular-nums">{seconds(start)}</span
-			></span
-		>
+		<span class="text-muted">
+			start · <span class="font-display tabular-nums">{seconds(start)}</span>
+		</span>
 		<input
 			type="range"
 			min="0"
@@ -223,9 +222,9 @@
 		/>
 	</label>
 	<label class="block text-xs">
-		<span class="text-muted"
-			>end · <span class="font-display tabular-nums">{seconds(end)}</span></span
-		>
+		<span class="text-muted">
+			end · <span class="font-display tabular-nums">{seconds(end)}</span>
+		</span>
 		<input
 			type="range"
 			min="0"
@@ -237,10 +236,9 @@
 		/>
 	</label>
 	<label class="block text-xs">
-		<span class="text-muted"
-			>fade in · <span class="font-display tabular-nums">{seconds(fadeIn)}</span
-			></span
-		>
+		<span class="text-muted">
+			fade in · <span class="font-display tabular-nums">{seconds(fadeIn)}</span>
+		</span>
 		<input
 			type="range"
 			min="0"
@@ -252,11 +250,11 @@
 		/>
 	</label>
 	<label class="block text-xs">
-		<span class="text-muted"
-			>fade out · <span class="font-display tabular-nums"
-				>{seconds(fadeOut)}</span
-			></span
-		>
+		<span class="text-muted">
+			fade out · <span class="font-display tabular-nums">
+				{seconds(fadeOut)}
+			</span>
+		</span>
 		<input
 			type="range"
 			min="0"
@@ -268,11 +266,11 @@
 		/>
 	</label>
 	<label class="col-span-2 block text-xs">
-		<span class="text-muted"
-			>gain · <span class="font-display tabular-nums"
-				>{gainDb > 0 ? '+' : ''}{gainDb.toFixed(1)} dB</span
-			></span
-		>
+		<span class="text-muted">
+			gain · <span class="font-display tabular-nums">
+				{gainDb > 0 ? '+' : ''}{gainDb.toFixed(1)} dB
+			</span>
+		</span>
 		<input
 			type="range"
 			min="-12"
@@ -311,16 +309,18 @@
 		{#if sounding}<Pause size={13} />{:else}<Play size={13} />{/if}
 		{sounding ? 'playing · only you' : 'Preview'}
 	</button>
-	<span class="text-muted font-display text-xs tabular-nums"
-		>keeps {seconds(kept)}{sounding ? ' · loops' : ''}</span
-	>
+	<span class="text-muted font-display text-xs tabular-nums">
+		keeps {seconds(kept)}{sounding ? ' · loops' : ''}
+	</span>
 	<span class="flex-1"></span>
-	<button onclick={() => boardPanel.back()} class="btn btn-ghost btn-xs"
-		>Cancel</button
-	>
+	<button onclick={() => boardPanel.back()} class="btn btn-ghost btn-xs">
+		Cancel
+	</button>
 	<button
 		onclick={() => void save()}
 		disabled={saving || tooLong}
-		class="btn btn-primary btn-xs">{saving ? 'Saving…' : 'Save'}</button
+		class="btn btn-primary btn-xs"
 	>
+		{saving ? 'Saving…' : 'Save'}
+	</button>
 </div>

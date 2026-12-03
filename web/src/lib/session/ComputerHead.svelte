@@ -102,8 +102,9 @@
 				class="{size.power} inline-block {stale
 					? 'text-muted'
 					: 'text-watt glow-text'}"
-				><TabularFigures value={stale ? '—' : power} /></span
-			>{' '}<span class="text-muted {size.unit} font-normal">W</span>
+			>
+				<TabularFigures value={stale ? '—' : power} />
+			</span>{' '}<span class="text-muted {size.unit} font-normal">W</span>
 		</p>
 		{#if !centred}
 			<div class={size.side}>
@@ -117,15 +118,16 @@
 	{#if centred}
 		<!-- One line, never two (TARGETS phone-ride 3). Silent zone at 0 W, as below. -->
 		<p class="flex items-baseline justify-center gap-x-3 text-xl leading-9">
-			<span class="flex items-baseline gap-2"
-				><span data-field="wkg" class="num {size.value} leading-none font-bold"
-					>{stale ? '—' : wkg(power, kg)}</span
-				><span class="text-muted">W/kg</span></span
-			>
+			<span class="flex items-baseline gap-2">
+				<span data-field="wkg" class="num {size.value} leading-none font-bold">
+					{stale ? '—' : wkg(power, kg)}
+				</span><span class="text-muted">W/kg</span>
+			</span>
 			{#if shown > 0}
-				<span data-testid="head-zone" class="min-w-0 truncate"
-					>Z{zone} {ZONE_NAMES[zone]}</span
-				>
+				<span data-testid="head-zone" class="min-w-0 truncate">
+					Z{zone}
+					{ZONE_NAMES[zone]}
+				</span>
 			{/if}
 		</p>
 	{:else if shown > 0}
@@ -148,10 +150,10 @@
 		<!-- The window's ends, and the band named under itself (v2-erg). -->
 		<p class="num text-muted flex justify-between {size.words}">
 			<span>{lo}</span>
-			<span
-				>{target - band.band} · <span class="text-neon">{target}</span> · {target +
-					band.band}</span
-			>
+			<span>
+				{target - band.band} · <span class="text-neon">{target}</span> · {target +
+					band.band}
+			</span>
 			<span>{hi} W</span>
 		</p>
 		<!-- The block's share once a second of it is scored: SPEC scores a
@@ -160,9 +162,9 @@
 		<p data-testid="head-block" class="flex items-baseline gap-3">
 			<span class={size.label}>Block</span>
 			{#if blockExecution !== null}
-				<span class="num {size.value} leading-none font-bold"
-					>{stale ? '—' : Math.round(blockExecution * 100)}</span
-				><span class="text-muted {size.words}">% on target</span>
+				<span class="num {size.value} leading-none font-bold">
+					{stale ? '—' : Math.round(blockExecution * 100)}
+				</span><span class="text-muted {size.words}">% on target</span>
 			{:else}
 				<span
 					class="{size.words} font-semibold {stale
@@ -170,14 +172,15 @@
 						: band.inBand
 							? 'text-ok'
 							: 'text-warn'}"
-					>{stale
+				>
+					{stale
 						? '—'
 						: band.inBand
 							? 'on target'
 							: band.delta > 0
 								? 'over target'
-								: 'under target'}</span
-				>
+								: 'under target'}
+				</span>
 			{/if}
 		</p>
 	{/if}

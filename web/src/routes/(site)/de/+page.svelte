@@ -97,8 +97,9 @@
 				<li class="panel panel-lg">
 					<span
 						class="font-display border-neon/50 grid h-9 w-9 place-items-center rounded-full border text-sm font-bold"
-						>{i + 1}</span
 					>
+						{i + 1}
+					</span>
 					<h3 class="font-display mt-4 text-lg font-bold">{s.titel}</h3>
 					<p class="text-muted mt-2 text-sm leading-relaxed">{s.text}</p>
 				</li>

@@ -92,9 +92,9 @@
 	<p class="text-muted-dim mt-2 text-[11px]">
 		{#if onName}
 			Names appear once the browser grants the mic —
-			<button type="button" class="btn-link" onclick={onName}
-				>name them now</button
-			>.
+			<button type="button" class="btn-link" onclick={onName}>
+				name them now
+			</button>.
 		{:else}
 			Names appear once a mic test or a voice join grants mic access.
 		{/if}

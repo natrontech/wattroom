@@ -32,7 +32,8 @@
 			x={left + PAD}
 			y={top + PAD + 8 + i * LINE}
 			class="font-display text-[13px] {i === 0 ? 'fill-ink' : 'fill-muted'}"
-			>{line}</text
 		>
+			{line}
+		</text>
 	{/each}
 </g>

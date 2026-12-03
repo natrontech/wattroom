@@ -259,9 +259,9 @@
 			<div class="flex flex-wrap items-center justify-center gap-3">
 				{#if !channel.trainer || targetsNote}<TrainerOverview compact />{/if}
 				{#if mayJoin}
-					<button onclick={joinRide} class="btn btn-accent btn-lg"
-						>Join the ride</button
-					>
+					<button onclick={joinRide} class="btn btn-accent btn-lg">
+						Join the ride
+					</button>
 				{/if}
 				<SessionControls compact />
 			</div>
@@ -311,16 +311,20 @@
 					data-ride-control="end"
 					class="btn btn-secondary btn-ride"
 					aria-label="Leave the ride"
-					title="Leave the ride">Leave</button
+					title="Leave the ride"
 				>
+					Leave
+				</button>
 			{:else if mayJoin}
 				<button
 					onclick={joinRide}
 					data-ride-control="end"
 					class="btn btn-accent btn-ride"
 					aria-label="Join the ride"
-					title="Join the ride">Join</button
+					title="Join the ride"
 				>
+					Join
+				</button>
 			{/if}
 			<!-- The coach's controls last, End last among them in its own box: a
 			     destructive action comes last, after a separator (G8, #4235). -->
@@ -395,9 +399,11 @@
 			more={rider.you && channel.you.inSession ? sessionMore : undefined}
 			status={trainerLine}
 			strip={graphed ? undefined : strip}
-			>{#if !rider.you}<span class="text-muted">following {rider.name}</span
-				>{/if}{#if channel.race}<RaceRadio race={channel.race} />{/if}</RideRail
 		>
+			{#if !rider.you}<span class="text-muted">
+					following {rider.name}
+				</span>{/if}{#if channel.race}<RaceRadio race={channel.race} />{/if}
+		</RideRail>
 	{/snippet}
 	{#snippet moment()}
 		{#if channel.sprint}<MomentCard
@@ -414,8 +420,9 @@
 			aria-hidden="true"
 			data-testid="count-in"
 			class="font-display text-ink text-[9rem] leading-none font-bold tabular-nums"
-			>{channel.shared?.countdownRemaining}</span
 		>
+			{channel.shared?.countdownRemaining}
+		</span>
 	{/snippet}
 	{#snippet roadMapView()}{#if map}<RoadMap
 				view={map}

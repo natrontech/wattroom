@@ -42,7 +42,7 @@
 		aria-label={aria}
 		class="min-w-0 flex-1"
 	/>
-	<span class="font-display w-11 shrink-0 text-right text-sm tabular-nums"
-		>{shown}</span
-	>
+	<span class="font-display w-11 shrink-0 text-right text-sm tabular-nums">
+		{shown}
+	</span>
 </label>

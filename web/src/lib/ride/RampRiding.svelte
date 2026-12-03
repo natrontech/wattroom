@@ -109,8 +109,10 @@
 		<p class="text-muted mt-3 text-xs">
 			The riding is on your history too — <a
 				href="/history/{theRide.savedId}"
-				class="underline">see the ride</a
-			>.
+				class="underline"
+			>
+				see the ride
+			</a>.
 		</p>
 	{:else if theRide.saveStatus}
 		<div class="mt-3">
@@ -118,9 +120,9 @@
 				{theRide.saveStatus}
 				{#snippet action()}
 					{#if theRide.retrySave}
-						<button onclick={theRide.retrySave} class="btn btn-secondary"
-							>Try again</button
-						>
+						<button onclick={theRide.retrySave} class="btn btn-secondary">
+							Try again
+						</button>
 					{/if}
 				{/snippet}
 			</Banner>
@@ -133,12 +135,12 @@
 
 {#snippet rampControls()}
 	<div class="flex flex-wrap items-center justify-end gap-2">
-		<button onclick={() => (tv = true)} class="btn btn-secondary btn-ride"
-			>TV</button
-		>
-		<button onclick={stopTest} class="btn btn-secondary btn-ride"
-			>I'm done</button
-		>
+		<button onclick={() => (tv = true)} class="btn btn-secondary btn-ride">
+			TV
+		</button>
+		<button onclick={stopTest} class="btn btn-secondary btn-ride">
+			I'm done
+		</button>
 		<FlagButton onflag={flag} sends="after" />
 	</div>
 {/snippet}
@@ -184,24 +186,26 @@
 			<div class="min-w-0 flex-1">
 				<p class="eyebrow">test over · cool-down</p>
 				<p class="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-					<span class="whitespace-nowrap"
-						><span class="font-display text-4xl font-bold tabular-nums"
-							>{session.target > 0 ? session.target : '—'}</span
-						>
-						<span class="text-muted text-sm">W, easing down</span></span
-					>
-					<span class="whitespace-nowrap"
-						><span class="font-display text-muted text-2xl tabular-nums"
-							>{formatClock(Math.max(0, session.total - session.elapsed))}</span
-						>
-						<span class="text-muted text-sm">left</span></span
-					>
+					<span class="whitespace-nowrap">
+						<span class="font-display text-4xl font-bold tabular-nums">
+							{session.target > 0 ? session.target : '—'}
+						</span>
+						<span class="text-muted text-sm">W, easing down</span>
+					</span>
+					<span class="whitespace-nowrap">
+						<span class="font-display text-muted text-2xl tabular-nums">
+							{formatClock(Math.max(0, session.total - session.elapsed))}
+						</span>
+						<span class="text-muted text-sm">left</span>
+					</span>
 				</p>
 			</div>
 			<button
 				onclick={() => session.stop()}
-				class="btn btn-primary btn-ride max-sm:w-full">End ride</button
+				class="btn btn-primary btn-ride max-sm:w-full"
 			>
+				End ride
+			</button>
 		</div>
 	{/if}
 
@@ -218,8 +222,10 @@
 					<!-- The trainer goes back to the pre-ride, still paired (#2615). -->
 					<button
 						onclick={theRide.cancelCountdown}
-						class="btn btn-secondary btn-ride">Cancel</button
+						class="btn btn-secondary btn-ride"
 					>
+						Cancel
+					</button>
 				{/snippet}
 			</CountdownScreen>
 		</div>

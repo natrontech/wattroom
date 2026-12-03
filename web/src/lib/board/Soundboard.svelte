@@ -268,24 +268,28 @@
 				<button
 					onclick={() => boardPanel.go('clips')}
 					class="icon-btn hover:text-ink hover:bg-ink/5 ml-auto"
-					aria-label="your clips"><Library size={16} /></button
+					aria-label="your clips"
 				>
+					<Library size={16} />
+				</button>
 				<button
 					onclick={() => boardPanel.hide()}
 					class="icon-btn hover:text-ink hover:bg-ink/5"
-					aria-label="close the soundboard"><X size={16} /></button
+					aria-label="close the soundboard"
 				>
+					<X size={16} />
+				</button>
 			{:else}
 				<button
 					onclick={() => boardPanel.back()}
 					class="icon-btn hover:text-ink hover:bg-ink/5"
-					aria-label="back to the pads"><ArrowLeft size={16} /></button
+					aria-label="back to the pads"
 				>
-				<span class="truncate"
-					>{face === 'clips'
-						? 'your clips'
-						: `trim ${trimmed?.name ?? ''}`}</span
-				>
+					<ArrowLeft size={16} />
+				</button>
+				<span class="truncate">
+					{face === 'clips' ? 'your clips' : `trim ${trimmed?.name ?? ''}`}
+				</span>
 				<span class="font-display ml-auto shrink-0 tabular-nums">
 					{#if face === 'clips'}
 						{megabytes(board.used)} of {megabytes(board.limit)}
@@ -322,8 +326,9 @@
 				/>
 				<span
 					class="font-display w-9 shrink-0 text-right text-[11px] tabular-nums"
-					>{Math.round(mixer.board * 100)}%</span
 				>
+					{Math.round(mixer.board * 100)}%
+				</span>
 			</label>
 
 			{#if last}
@@ -332,9 +337,9 @@
 				>
 					<span class="text-ink/85 truncate">{last.from}</span>
 					<span class="shrink-0">fired</span>
-					<span class="font-display text-ink/85 min-w-0 flex-1 truncate"
-						>{nameOf(last.clipId) ?? 'a sound'}</span
-					>
+					<span class="font-display text-ink/85 min-w-0 flex-1 truncate">
+						{nameOf(last.clipId) ?? 'a sound'}
+					</span>
 				</p>
 			{/if}
 		{:else if face === 'clips'}

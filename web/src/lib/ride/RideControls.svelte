@@ -82,8 +82,10 @@
 		<button
 			onclick={countIn.cancel}
 			data-ride-control="cancel"
-			class="btn btn-secondary btn-ride">Cancel</button
+			class="btn btn-secondary btn-ride"
 		>
+			Cancel
+		</button>
 	{:else}
 		{#if open}
 			<!-- The free ride's switch (#4283): Road by its grade, or Watts by it. -->
@@ -148,13 +150,16 @@
 				onclick={onchange}
 				data-ride-control="change"
 				class="btn btn-secondary btn-ride whitespace-nowrap"
-				>Change workout</button
 			>
+				Change workout
+			</button>
 		{/if}
 		<button
 			onclick={endRide}
 			data-ride-control="end"
-			class="btn btn-secondary btn-ride whitespace-nowrap">End ride</button
+			class="btn btn-secondary btn-ride whitespace-nowrap"
 		>
+			End ride
+		</button>
 	{/if}
 </div>

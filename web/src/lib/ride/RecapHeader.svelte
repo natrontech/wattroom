@@ -29,9 +29,9 @@
 		<p class="eyebrow">{eyebrow}</p>
 		<h1 class="page-title-sm mt-1 leading-tight break-words">
 			{#if titleHref}
-				<a href={titleHref} class="underline decoration-1 underline-offset-4"
-					>{title}</a
-				>
+				<a href={titleHref} class="underline decoration-1 underline-offset-4">
+					{title}
+				</a>
 			{:else}
 				{title}
 			{/if}

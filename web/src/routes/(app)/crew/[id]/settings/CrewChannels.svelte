@@ -91,9 +91,9 @@
 			<Banner tone="error">
 				{error}
 				{#snippet action()}
-					<button onclick={() => void load()} class="btn-link text-xs"
-						>Retry</button
-					>
+					<button onclick={() => void load()} class="btn-link text-xs">
+						Retry
+					</button>
 				{/snippet}
 			</Banner>
 		</div>
@@ -159,8 +159,10 @@
 				/>
 				<button
 					disabled={creating || full || !draft[group.kind].trim()}
-					class="btn btn-secondary btn-sm">Add</button
+					class="btn btn-secondary btn-sm"
 				>
+					Add
+				</button>
 			</form>
 			{#if full}
 				<p class="text-muted mt-1.5 text-xs">

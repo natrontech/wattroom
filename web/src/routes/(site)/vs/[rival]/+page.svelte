@@ -23,9 +23,9 @@
 	lede={r.summary}
 >
 	<a href="/login" class="btn btn-primary btn-lg">Try WattRoom free</a>
-	<a href={r.url} class="btn btn-secondary btn-lg" rel="nofollow"
-		>Visit {r.name}</a
-	>
+	<a href={r.url} class="btn btn-secondary btn-lg" rel="nofollow">
+		Visit {r.name}
+	</a>
 </PageHero>
 
 <section class="mx-auto w-full max-w-5xl px-4 sm:px-6">
@@ -34,8 +34,10 @@
 		it, in {monthYear(CHECKED)}; if something has changed, tell us on
 		<a
 			href="https://github.com/natrontech/wattroom/issues"
-			class="hover:text-ink underline">GitHub</a
-		>.
+			class="hover:text-ink underline"
+		>
+			GitHub
+		</a>.
 	</p>
 	<CompareTable rivals={[r]} />
 </section>

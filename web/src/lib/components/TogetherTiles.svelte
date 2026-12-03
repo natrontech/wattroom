@@ -37,26 +37,28 @@
 		<p class="eyebrow">together</p>
 		<p class="font-display text-2xl font-bold tabular-nums">
 			{Math.round((together?.seconds ?? 0) / 3600).toLocaleString()}<span
-				class="text-muted ml-1 text-sm">h</span
+				class="text-muted ml-1 text-sm"
 			>
+				h
+			</span>
 		</p>
 		<p class="text-muted text-[11px]">ridden together</p>
 	</div>
 	<div class="panel">
 		<p class="eyebrow">{streakLabel}</p>
 		<p class="font-display text-2xl font-bold tabular-nums">
-			{streakWeeks}<span class="text-muted ml-1 text-sm"
-				>wk{streakWeeks === 1 ? '' : 's'}</span
-			>
+			{streakWeeks}<span class="text-muted ml-1 text-sm">
+				wk{streakWeeks === 1 ? '' : 's'}
+			</span>
 		</p>
 		<p class="text-muted text-[11px]">a session every week</p>
 	</div>
 	<div class="panel">
 		<p class="eyebrow">this month</p>
 		<p class="font-display text-2xl font-bold tabular-nums">
-			{together?.sessionsThisMonth ?? 0}<span class="text-muted ml-1 text-sm"
-				>session{(together?.sessionsThisMonth ?? 0) === 1 ? '' : 's'}</span
-			>
+			{together?.sessionsThisMonth ?? 0}<span class="text-muted ml-1 text-sm">
+				session{(together?.sessionsThisMonth ?? 0) === 1 ? '' : 's'}
+			</span>
 		</p>
 		<p class="text-muted text-[11px]">
 			{monthOnMonth}

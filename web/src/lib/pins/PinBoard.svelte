@@ -173,8 +173,9 @@ Whitelist is on — ask Nina.`;
 				disabled={full}
 				title={full ? `This board is full at ${MaxCrewPins} pins.` : undefined}
 				class="btn btn-secondary btn-xs ml-auto"
-				><PinIcon size={13} /> Pin something</button
 			>
+				<PinIcon size={13} /> Pin something
+			</button>
 		{/if}
 	</div>
 
@@ -190,8 +191,10 @@ Whitelist is on — ask Nina.`;
 			{#snippet cta()}
 				<button
 					onclick={() => (draft = { title: '', body: '' })}
-					class="btn btn-secondary btn-lg">Pin something</button
+					class="btn btn-secondary btn-lg"
 				>
+					Pin something
+				</button>
 			{/snippet}
 		</EmptyState>
 	{:else}
@@ -234,8 +237,10 @@ Whitelist is on — ask Nina.`;
 							onclick={() => open(pin)}
 							class="text-muted hover:text-ink icon-btn"
 							aria-label="Edit {pin.title}"
-							title="Edit"><Pencil size={14} /></button
+							title="Edit"
 						>
+							<Pencil size={14} />
+						</button>
 					</div>
 					{#each parsePin(pin.body) as line, i (i)}
 						{#if line.kind === 'text'}
@@ -319,14 +324,16 @@ Whitelist is on — ask Nina.`;
 			<div class="mt-4"><Banner tone="error">{saveError}</Banner></div>
 		{/if}
 		<div class="mt-5 flex flex-row-reverse flex-wrap justify-end gap-2">
-			<button onclick={() => (draft = null)} class="btn btn-secondary btn-lg"
-				>Cancel</button
-			>
+			<button onclick={() => (draft = null)} class="btn btn-secondary btn-lg">
+				Cancel
+			</button>
 			<button
 				onclick={save}
 				disabled={!ready || saving}
-				class="btn btn-primary btn-lg">{draft.id ? 'Save' : 'Pin it'}</button
+				class="btn btn-primary btn-lg"
 			>
+				{draft.id ? 'Save' : 'Pin it'}
+			</button>
 		</div>
 	</Modal>
 {/if}

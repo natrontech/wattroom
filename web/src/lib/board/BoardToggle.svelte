@@ -25,5 +25,7 @@
 	class="btn btn-lg min-w-0 flex-1 border {boardPanel.open
 		? 'btn-primary border-transparent'
 		: 'border-muted/20 hover:border-muted/50'}"
-	title="your soundboard"><Drum size={13} /> Soundboard</button
+	title="your soundboard"
 >
+	<Drum size={13} /> Soundboard
+</button>

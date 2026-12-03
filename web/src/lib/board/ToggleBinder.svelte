@@ -79,8 +79,9 @@
 		title="back to {fallback}"
 		aria-label="reset the chord to {fallback}"
 		class="text-muted hover:text-ink grid h-8 w-8 shrink-0 place-items-center rounded disabled:opacity-30"
-		><RotateCcw size={13} /></button
 	>
+		<RotateCcw size={13} />
+	</button>
 	{#if refusal}
 		<span class="text-danger basis-full text-[11px]">{refusal}</span>
 	{/if}

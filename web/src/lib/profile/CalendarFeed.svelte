@@ -71,8 +71,10 @@
 		<button
 			onclick={() => void copyCalendarLink(link)}
 			disabled={!token}
-			class="btn btn-secondary"><Copy size={14} /> Copy calendar link</button
+			class="btn btn-secondary"
 		>
+			<Copy size={14} /> Copy calendar link
+		</button>
 	</div>
 	<!-- The warning on the page, not buried (ADR-0021): this link says more than
 	     a room's did. The reset is folded, because needing it is rare. -->
@@ -82,9 +84,11 @@
 	</p>
 	<details class="mt-1">
 		<!-- py-1.5: a fold is a control, and 24 px is the floor (#2886). -->
-		<summary class="text-muted hover:text-ink cursor-pointer py-1.5 text-[11px]"
-			>Advanced</summary
+		<summary
+			class="text-muted hover:text-ink cursor-pointer py-1.5 text-[11px]"
 		>
+			Advanced
+		</summary>
 		<p class="text-muted mt-2 max-w-md text-xs">
 			If the link ever leaks, reset it: every calendar that has the old one
 			stops updating until it subscribes again.
@@ -92,7 +96,9 @@
 		<button
 			onclick={() => void rotate()}
 			disabled={!token}
-			class="btn btn-secondary btn-xs mt-2">Reset calendar link</button
+			class="btn btn-secondary btn-xs mt-2"
 		>
+			Reset calendar link
+		</button>
 	</details>
 </section>

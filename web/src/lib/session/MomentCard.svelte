@@ -55,16 +55,16 @@
 	{#if phase === 'klaxon'}
 		<p class="ride-label">Sprint · armed</p>
 		<p class={WORDS}>
-			Starts in <span class="num text-4xl leading-none font-bold"
-				>{Math.max(0, Math.ceil((sprint.startsAtMs - now) / 1000))}</span
-			> s
+			Starts in <span class="num text-4xl leading-none font-bold">
+				{Math.max(0, Math.ceil((sprint.startsAtMs - now) / 1000))}
+			</span> s
 		</p>
 	{:else if phase === 'live'}
 		<p class="ride-label">Sprint · all out</p>
 		<p class={WORDS}>
-			<span class="num text-4xl leading-none font-bold"
-				>{Math.max(0, (sprint.endsAtMs - now) / 1000).toFixed(0)}</span
-			> s left
+			<span class="num text-4xl leading-none font-bold">
+				{Math.max(0, (sprint.endsAtMs - now) / 1000).toFixed(0)}
+			</span> s left
 		</p>
 		{#if leader}
 			<p class="{WORDS} flex items-baseline gap-2">

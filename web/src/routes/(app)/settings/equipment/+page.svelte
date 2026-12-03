@@ -147,8 +147,10 @@
 			     behind the one gate every surface now shares. -->
 			<button
 				onclick={() => void sensors.pair('heart-rate', true)}
-				class="btn btn-secondary">Simulate a strap</button
+				class="btn btn-secondary"
 			>
+				Simulate a strap
+			</button>
 		{/if}
 	</div>
 
@@ -179,9 +181,9 @@
 			<!-- One number, and the default is right for almost everyone (ux.md's
 			     95% rule): folded, the way the calendar link's reset is. -->
 			<details class="mt-3">
-				<summary class="text-muted hover:text-ink cursor-pointer text-[11px]"
-					>Sprint grade</summary
-				>
+				<summary class="text-muted hover:text-ink cursor-pointer text-[11px]">
+					Sprint grade
+				</summary>
 				<label class="mt-2 block max-w-40">
 					<span class="eyebrow">sprint grade (%)</span>
 					<input
@@ -192,9 +194,9 @@
 						onchange={() => saveSprint({ sprintGrade })}
 						class="input num mt-1 w-full"
 					/>
-					<span class="text-muted mt-1 block text-[11px]"
-						>The slope a sprint moment throws you onto.</span
-					>
+					<span class="text-muted mt-1 block text-[11px]">
+						The slope a sprint moment throws you onto.
+					</span>
 				</label>
 			</details>
 		{/if}
@@ -212,9 +214,9 @@
 			<Gauge size={16} class="text-muted shrink-0" />
 			<span class="min-w-0">
 				<span class="block text-sm font-medium">Ramp test</span>
-				<span class="text-muted block text-xs"
-					>Measure your FTP — {RAMP_TAKES}</span
-				>
+				<span class="text-muted block text-xs">
+					Measure your FTP — {RAMP_TAKES}
+				</span>
 			</span>
 		</a>
 	</section>

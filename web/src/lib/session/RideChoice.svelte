@@ -178,9 +178,9 @@
 						<Users size={20} class="shrink-0" />
 						<span>
 							<span class="block font-semibold">Join the session</span>
-							<span class="text-muted text-xs"
-								><span class="font-display">{running.riders}</span> riding in {channelName}</span
-							>
+							<span class="text-muted text-xs">
+								<span class="font-display">{running.riders}</span> riding in {channelName}
+							</span>
 						</span>
 					</button>
 				{:else}
@@ -191,9 +191,9 @@
 						<Radio size={20} class="shrink-0" />
 						<span>
 							<span class="block font-semibold">Start a session</span>
-							<span class="text-muted text-xs"
-								>{channelName} rides with you, you coach</span
-							>
+							<span class="text-muted text-xs">
+								{channelName} rides with you, you coach
+							</span>
 						</span>
 					</button>
 				{/if}
@@ -214,17 +214,17 @@
 				>
 					<p class="flex gap-3">
 						<CalendarCheck size={18} class="mt-0.5 shrink-0" />
-						<span
-							>{pick ? 'Your workout' : 'A workout'} or a free ride: you choose on
-							the next screen.</span
-						>
+						<span>
+							{pick ? 'Your workout' : 'A workout'} or a free ride: you choose on
+							the next screen.
+						</span>
 					</p>
 					<p class="flex gap-3">
 						<Mountain size={18} class="mt-0.5 shrink-0" />
-						<span
-							>Either rides on a road if you pick one. With a workout, ERG holds
-							your targets and the road shows where you are.</span
-						>
+						<span>
+							Either rides on a road if you pick one. With a workout, ERG holds
+							your targets and the road shows where you are.
+						</span>
 					</p>
 				</div>
 			{:else}
@@ -260,9 +260,9 @@
 			<span>
 				Each on their own, everyone's own watts and weight move them, so on a
 				road the channel spreads out. To stay together, pick
-				<button class="btn-link" onclick={() => (what = 'bunch')}
-					>One road, one bunch</button
-				>.
+				<button class="btn-link" onclick={() => (what = 'bunch')}>
+					One road, one bunch
+				</button>.
 			</span>
 		</p>
 	{/if}

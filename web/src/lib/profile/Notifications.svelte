@@ -71,16 +71,16 @@
 			{/if}
 		</p>
 		{#if notify.supported && notify.enabled}
-			<button class="btn btn-primary" onclick={sendTest}
-				>Send a test notification</button
-			>
-			<button class="btn btn-secondary" onclick={() => notify.disable()}
-				>Turn off</button
-			>
+			<button class="btn btn-primary" onclick={sendTest}>
+				Send a test notification
+			</button>
+			<button class="btn btn-secondary" onclick={() => notify.disable()}>
+				Turn off
+			</button>
 		{:else if notify.supported && !blocked}
-			<button class="btn btn-primary" onclick={() => void turnOn()}
-				>Turn on notifications</button
-			>
+			<button class="btn btn-primary" onclick={() => void turnOn()}>
+				Turn on notifications
+			</button>
 		{/if}
 	</div>
 	{#if tested && notify.enabled}
@@ -112,16 +112,18 @@
 					Email me about sessions in my crews — planned, moved, cancelled, and an
 					hour before
 					{#if pending}
-						<span class="text-muted block text-xs"
-							>Confirm your address first — the link is in your inbox.</span
-						>
+						<span class="text-muted block text-xs">
+							Confirm your address first — the link is in your inbox.
+						</span>
 					{:else if !verified}
-						<span class="text-muted block text-xs"
-							>Needs a confirmed email address first — add one on <a
+						<span class="text-muted block text-xs">
+							Needs a confirmed email address first — add one on <a
 								href="/settings/profile"
-								class="btn-link">Profile</a
-							>.</span
-						>
+								class="btn-link"
+							>
+								Profile
+							</a>.
+						</span>
 					{/if}
 				</span>
 			</label>

@@ -244,8 +244,10 @@
 						<span class="min-w-0 flex-1">You cannot hear the call.</span>
 						<button
 							onclick={() => void av?.startPlayback()}
-							class="btn btn-secondary btn-xs shrink-0">Let me hear</button
+							class="btn btn-secondary btn-xs shrink-0"
 						>
+							Let me hear
+						</button>
 					</div>
 				{/if}
 				{#if showAv && voiceError && !(voiceStatus === 'failed' && onPlace)}
@@ -253,23 +255,24 @@
 					<div class="flex items-center gap-2 text-xs">
 						<span class="text-danger min-w-0 flex-1">{voiceError.message}</span>
 						{#if voiceError.signIn}
-							<a href="/login" class="btn btn-secondary btn-xs shrink-0"
-								>Sign in</a
-							>
+							<a href="/login" class="btn btn-secondary btn-xs shrink-0">
+								Sign in
+							</a>
 						{/if}
 					</div>
 				{/if}
 				{#if showAv && voiceStatus !== 'off' && handedOff}
 					<div class="text-muted flex items-center gap-2 text-xs">
-						<span class="min-w-0 flex-1"
-							>Your mic and camera moved to the voice channel open in another
-							tab.</span
-						>
+						<span class="min-w-0 flex-1">
+							Your mic and camera moved to the voice channel open in another
+							tab.
+						</span>
 						<button
 							onclick={() => av?.takeOver()}
 							class="btn btn-secondary btn-xs shrink-0"
-							>Use this tab instead</button
 						>
+							Use this tab instead
+						</button>
 					</div>
 				{/if}
 			</div>
@@ -290,8 +293,10 @@
 					onclick={() => (navDrawer.open = true)}
 					class="{ICON} text-muted hover:text-ink"
 					aria-label="open navigation"
-					aria-expanded={navDrawer.open}><Menu size={18} /></button
+					aria-expanded={navDrawer.open}
 				>
+					<Menu size={18} />
+				</button>
 			{/if}
 
 			<!-- Where you are connected, and the way back to it from any page.
@@ -317,9 +322,9 @@
 						class="shrink-0 {inVoice ? 'text-ok' : 'text-muted'}"
 					/>
 					<span class="min-w-0 {rideBar.on ? 'max-lg:sr-only' : ''}">
-						<span class="block truncate text-sm font-medium"
-							>{place.address.name}</span
-						>
+						<span class="block truncate text-sm font-medium">
+							{place.address.name}
+						</span>
 						<span class="text-muted block truncate text-[11px] max-sm:hidden">
 							{#if voiceStatus === 'live'}
 								<span class="text-ok">in voice</span>{camOn
@@ -368,8 +373,9 @@
 							aria-label="More ride controls"
 							aria-haspopup="menu"
 							class="btn btn-secondary order-1 h-11 w-11 p-0!"
-							><Ellipsis size={20} /></button
 						>
+							<Ellipsis size={20} />
+						</button>
 					{/if}
 				</div>
 			{/if}
@@ -381,17 +387,19 @@
 								onclick={() => askRide()}
 								class="btn btn-secondary min-h-11"
 								title="Ride: alone, or with {conn.address.name}"
-								><Bike size={14} />
-								<span class="max-md:sr-only">Ride</span></button
 							>
+								<Bike size={14} />
+								<span class="max-md:sr-only">Ride</span>
+							</button>
 						</div>
 					{:else if riding && !rideBar.on}
 						<a
 							href={rideDock.screen}
 							data-testid="back-to-ride"
 							class="btn btn-secondary min-h-11"
-							><Bike size={14} /> Back to ride</a
 						>
+							<Bike size={14} /> Back to ride
+						</a>
 					{/if}
 					<!-- No jukebox mid-ride on a phone (#4347), on its side too:
 					     a 390 px tall screen has no room for the pop-up and the
@@ -408,11 +416,13 @@
 								? 'text-ink bg-ink/5'
 								: 'text-muted'}"
 							title={track ? `Playing: ${track}` : 'The jukebox'}
-							><Music size={18} class="shrink-0" /><span
+						>
+							<Music size={18} class="shrink-0" /><span
 								class="truncate {rideBar.on ? 'sr-only' : 'max-lg:sr-only'}"
-								>{track || 'Music'}</span
-							></button
-						>{/if}
+							>
+								{track || 'Music'}
+							</span>
+						</button>{/if}
 					{#if onPlace}
 						<button
 							bind:this={nowPanel.react}
@@ -426,8 +436,9 @@
 								: 'text-muted hover:text-ink'}"
 							title="Cheers and the soundboard"
 							aria-label="cheers and the soundboard"
-							><SmilePlus size={18} /></button
 						>
+							<SmilePlus size={18} />
+						</button>
 					{/if}
 					{#if !docked}<AwayLeave />{/if}
 				</div>{/if}

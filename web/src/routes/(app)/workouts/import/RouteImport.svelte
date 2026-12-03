@@ -105,8 +105,10 @@
 			{#each outcome.tracks as label, track (label)}
 				<button
 					onclick={() => (choice = { ...choice, track })}
-					class="btn btn-secondary btn-lg num">{label}</button
+					class="btn btn-secondary btn-lg num"
 				>
+					{label}
+				</button>
 			{/each}
 		</div>
 	</div>
@@ -118,8 +120,10 @@
 			{#snippet action()}
 				<button
 					onclick={() => (choice = { ...choice, flat: true })}
-					class="btn btn-secondary btn-xs">Ride it flat</button
+					class="btn btn-secondary btn-xs"
 				>
+					Ride it flat
+				</button>
 			{/snippet}
 		</Banner>
 	</div>
@@ -135,25 +139,29 @@
 				<span class="flex shrink-0 gap-2">
 					<a
 						href="/workouts/routes/{encodeURIComponent(saved!.id)}"
-						class="btn btn-secondary btn-xs">Open it</a
+						class="btn btn-secondary btn-xs"
 					>
+						Open it
+					</a>
 					{#if !spectator}
 						<a
 							href="/ride?road={encodeURIComponent(saved!.id)}"
-							class="btn btn-secondary btn-xs">Ride it</a
+							class="btn btn-secondary btn-xs"
 						>
+							Ride it
+						</a>
 					{/if}
 				</span>
 			{/snippet}
 		</Banner>
 		{#if saved.renameError}
-			<Banner tone="warn"
-				>Your own name for it did not stick: {saved.renameError}</Banner
-			>
+			<Banner tone="warn">
+				Your own name for it did not stick: {saved.renameError}
+			</Banner>
 		{/if}
-		<button onclick={onanother} class="btn btn-secondary btn-lg"
-			>Import another file</button
-		>
+		<button onclick={onanother} class="btn btn-secondary btn-lg">
+			Import another file
+		</button>
 	</div>
 {:else if imported}
 	<div class="mt-4">
@@ -172,8 +180,10 @@
 							<button
 								onclick={() => void save()}
 								disabled={saving}
-								class="btn-link text-xs">Try again</button
+								class="btn-link text-xs"
 							>
+								Try again
+							</button>
 						{/snippet}
 					</Banner>
 				{/if}
@@ -183,14 +193,18 @@
 					<button
 						onclick={() => void save()}
 						disabled={saving}
-						class="btn btn-primary btn-lg w-full">Save to my routes</button
+						class="btn btn-primary btn-lg w-full"
 					>
+						Save to my routes
+					</button>
 					{#if !spectator}
 						<button
 							onclick={() => void rideNow()}
 							disabled={saving}
-							class="btn btn-secondary btn-lg w-full">Ride it now</button
+							class="btn btn-secondary btn-lg w-full"
 						>
+							Ride it now
+						</button>
 					{/if}
 					{#if imported.src === 'stravagpx'}
 						<p class="text-muted flex items-start gap-1 text-xs">

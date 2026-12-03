@@ -334,8 +334,10 @@
 				<button
 					data-testid="clean-exit"
 					class="text-ink min-h-11 font-semibold"
-					onclick={onshow}>Show panels · H</button
+					onclick={onshow}
 				>
+					Show panels · H
+				</button>
 				{#if cleanLine}<span class="num text-muted">{cleanLine}</span>{/if}
 			</div>
 		{:else if header}

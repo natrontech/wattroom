@@ -137,10 +137,12 @@
 			</p>
 			<div class="{WORDS} shrink-0 whitespace-nowrap">
 				<p>
-					{#if eyebrow}<span class="first-letter:uppercase">{eyebrow}</span
-						>{:else}{unit[0].toUpperCase() + unit.slice(1)}
-						<span class="num">{block.index} of {block.count}</span
-						>{/if}{#if (block.label || title).toLowerCase() !== eyebrow.toLowerCase()}
+					{#if eyebrow}<span class="first-letter:uppercase">
+							{eyebrow}
+						</span>{:else}{unit[0].toUpperCase() + unit.slice(1)}
+						<span class="num">
+							{block.index} of {block.count}
+						</span>{/if}{#if (block.label || title).toLowerCase() !== eyebrow.toLowerCase()}
 						{' '}· {block.label || title}{/if}
 				</p>
 				{#if block.band}

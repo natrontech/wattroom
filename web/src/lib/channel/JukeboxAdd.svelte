@@ -200,8 +200,10 @@
 	<button
 		disabled={!text.trim() || busy}
 		class="btn btn-secondary btn-xs shrink-0 disabled:opacity-40"
-		aria-label="add to the queue"><Plus size={14} /></button
+		aria-label="add to the queue"
 	>
+		<Plus size={14} />
+	</button>
 </form>
 
 {#if hits.length}
@@ -213,17 +215,19 @@
 				<Music size={12} class="text-muted shrink-0" />
 				<span class="min-w-0 flex-1 truncate text-[11px]">
 					{track.title}{#if track.artist}<span class="text-muted">
-							· {track.artist}</span
-						>{/if}
+							· {track.artist}
+						</span>{/if}
 				</span>
-				<span class="text-muted num shrink-0 text-[10px]"
-					>{trackClock(track.durationMs)}</span
-				>
+				<span class="text-muted num shrink-0 text-[10px]">
+					{trackClock(track.durationMs)}
+				</span>
 				<button
 					onclick={() => queueTrack(track)}
 					class="btn btn-secondary btn-xs shrink-0"
-					aria-label="Queue {track.title}"><ListPlus size={13} /></button
+					aria-label="Queue {track.title}"
 				>
+					<ListPlus size={13} />
+				</button>
 			</li>
 		{/each}
 	</ul>
@@ -247,8 +251,9 @@
 				onclick={chooseVideo}
 				disabled={busy}
 				class="btn btn-secondary btn-xs min-w-0 flex-1 disabled:opacity-40"
-				>Just this video</button
 			>
+				Just this video
+			</button>
 			<button
 				onclick={chooseSet}
 				disabled={busy || !!setError}

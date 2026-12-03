@@ -102,8 +102,10 @@
 				{#snippet controls()}
 					<button
 						onclick={() => own.cancel()}
-						class="btn btn-secondary btn-ride">Cancel</button
+						class="btn btn-secondary btn-ride"
 					>
+						Cancel
+					</button>
 				{/snippet}
 			</CountdownScreen>
 		{:else if session.state !== 'done'}
@@ -118,8 +120,9 @@
 					<a
 						href={ridePath(channel.address, running)}
 						class="btn btn-accent btn-ride ml-auto"
-						><Radio size={15} /> Join the ride</a
 					>
+						<Radio size={15} /> Join the ride
+					</a>
 				</div>
 			{/if}
 			<RidingScreen
@@ -146,9 +149,9 @@
 			>
 				{#snippet actions()}
 					{#if outcome && 'saved' in outcome && outcome.saved}
-						<a href="/history/{outcome.saved}" class="btn btn-secondary"
-							>See your ride</a
-						>
+						<a href="/history/{outcome.saved}" class="btn btn-secondary">
+							See your ride
+						</a>
 					{:else if own.saving}
 						<button disabled class="btn btn-secondary">Saving…</button>
 					{/if}
@@ -161,8 +164,10 @@
 					<button
 						onclick={() => own.dismiss()}
 						disabled={own.saving}
-						class="btn btn-primary">Done</button
+						class="btn btn-primary"
 					>
+						Done
+					</button>
 				{/snippet}
 				{#snippet status()}
 					{#if outcome && 'failure' in outcome}

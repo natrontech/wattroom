@@ -110,9 +110,9 @@
 		<Banner tone="error">
 			{data.error ?? 'The crew could not be loaded.'}
 			{#snippet action()}
-				<button onclick={() => void refreshAll()} class="btn-link text-xs"
-					>Retry</button
-				>
+				<button onclick={() => void refreshAll()} class="btn-link text-xs">
+					Retry
+				</button>
 			{/snippet}
 		</Banner>
 	{:else}
@@ -126,8 +126,9 @@
 				<a
 					href="/crew/{data.crew.id}/schedule?plan"
 					class="btn btn-secondary btn-xs ml-auto"
-					><CalendarClock size={13} /> Plan a session</a
 				>
+					<CalendarClock size={13} /> Plan a session
+				</a>
 			{/if}
 		</div>
 		<p class="text-muted mb-6 text-xs">
@@ -164,9 +165,9 @@
 				<div class="panel">
 					<p class="eyebrow">you rode</p>
 					<p class="font-display text-2xl font-bold tabular-nums">
-						{totals.yours}<span class="text-muted ml-1 text-sm"
-							>of {totals.sessions}</span
-						>
+						{totals.yours}<span class="text-muted ml-1 text-sm">
+							of {totals.sessions}
+						</span>
 					</p>
 					<p class="text-muted text-[11px]">sessions</p>
 				</div>
@@ -184,8 +185,9 @@
 				<a
 					href="/crew/{data.crew.id}/schedule?plan"
 					class="btn btn-primary btn-lg mt-4"
-					><CalendarClock size={15} /> Plan a session</a
 				>
+					<CalendarClock size={15} /> Plan a session
+				</a>
 			</div>
 		{/if}
 
@@ -199,9 +201,9 @@
 							href={data.crew ? planPath(data.crew.id, p.id) : undefined}
 							class="min-w-0 flex-1 hover:underline"
 						>
-							<span class="block truncate text-sm font-medium"
-								>{p.workoutName}</span
-							>
+							<span class="block truncate text-sm font-medium">
+								{p.workoutName}
+							</span>
 							<span class="text-muted block truncate text-xs">
 								{formatWhen(
 									p.startsAt,
@@ -231,8 +233,9 @@
 								disabled={!json}
 								aria-expanded={planning === workout.name}
 								class="btn btn-secondary btn-xs disabled:opacity-40"
-								><Repeat size={13} /> Plan it again</button
 							>
+								<Repeat size={13} /> Plan it again
+							</button>
 							{#if json && planning === workout.name}
 								<div class="border-ink/5 basis-full border-t pt-3">
 									<div class="flex flex-wrap items-end gap-3">
@@ -253,8 +256,9 @@
 											onclick={() => void plan(workout.name, json)}
 											disabled={busy || !when}
 											class="btn btn-primary btn-lg ml-auto shrink-0 disabled:opacity-40"
-											>Plan it</button
 										>
+											Plan it
+										</button>
 									</div>
 									{#if refusal}
 										<p class="text-danger mt-2 text-xs" role="alert">

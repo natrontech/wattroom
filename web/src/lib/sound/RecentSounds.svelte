@@ -18,9 +18,9 @@
 		{#each heard.list as cue (cue.seq)}
 			<li class="flex items-baseline justify-between gap-3 text-sm">
 				<span class="min-w-0">{cue.text}</span>
-				<span class="text-muted font-display shrink-0 text-xs tabular-nums"
-					>{ago(now - cue.at)}</span
-				>
+				<span class="text-muted font-display shrink-0 text-xs tabular-nums">
+					{ago(now - cue.at)}
+				</span>
 			</li>
 		{/each}
 	</ol>

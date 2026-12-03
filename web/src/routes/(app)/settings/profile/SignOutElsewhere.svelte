@@ -48,12 +48,14 @@
 	<button
 		onclick={signOutElsewhere}
 		disabled={signingOut}
-		class="btn btn-secondary btn-xs">Sign out everywhere else</button
+		class="btn btn-secondary btn-xs"
 	>
-	<span class="ml-2"
-		>Every other browser and device signed in to this account is signed out;
-		this one stays.</span
-	>
+		Sign out everywhere else
+	</button>
+	<span class="ml-2">
+		Every other browser and device signed in to this account is signed out; this
+		one stays.
+	</span>
 	{#if survivors.length > 0}
 		<p class="text-ink mt-3" data-testid="surviving-tokens">
 			Personal tokens are not signed out, and these can still read your rides.

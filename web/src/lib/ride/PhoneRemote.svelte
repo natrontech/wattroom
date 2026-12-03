@@ -180,9 +180,9 @@
 				onclick={() => press(t.control)}
 			>
 				<c.icon size={26} aria-hidden="true" />
-				<span class="truncate"
-					>{t.control === 'end' && arming ? 'Tap again' : c.word}</span
-				>
+				<span class="truncate">
+					{t.control === 'end' && arming ? 'Tap again' : c.word}
+				</span>
 			</button>
 		{/each}
 	</div>
@@ -229,8 +229,10 @@
 					<span
 						class="text-neon font-display text-xl"
 						aria-live="polite"
-						data-testid="remote-gear">{answerLine(live.gear)}</span
+						data-testid="remote-gear"
 					>
+						{answerLine(live.gear)}
+					</span>
 				{/if}
 			</button>
 		{/each}

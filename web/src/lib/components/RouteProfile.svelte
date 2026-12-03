@@ -77,8 +77,10 @@
 					<span
 						class="bg-neon text-on-neon font-display absolute -translate-x-1/2 -translate-y-[calc(100%+4px)] rounded px-2 text-xs leading-5 font-bold"
 						style="left: {pct(c.topM)}; top: {topY(c)}"
-						aria-hidden="true">{c.cls}</span
+						aria-hidden="true"
 					>
+						{c.cls}
+					</span>
 				{/each}
 			{/if}
 		</div>
@@ -95,9 +97,9 @@
 	>
 		<span class="absolute left-0">0</span>
 		{#each kmTicks(road.length).filter((k) => road.length - k * 1000 > road.length * 0.12) as k (k)}
-			<span class="absolute -translate-x-1/2" style="left: {pct(k * 1000)}"
-				>{k}</span
-			>
+			<span class="absolute -translate-x-1/2" style="left: {pct(k * 1000)}">
+				{k}
+			</span>
 		{/each}
 		<!-- A tick too near the end gives way to the road's length. -->
 		<span class="absolute right-0">{km.toFixed(1)} km</span>

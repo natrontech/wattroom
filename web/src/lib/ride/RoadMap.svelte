@@ -170,10 +170,11 @@
 					style:right="{margins.x + 12}px"
 					style:bottom="{margins.y + 12}px"
 					class="border-frame bg-surface/90 text-ink pointer-events-none absolute flex items-center gap-1.5 rounded border px-[0.5em] py-[0.15em] text-[max(16px,2.4vh)] leading-snug font-bold whitespace-nowrap"
-					>{#if mapZoom.loop}<ZoomOut aria-hidden="true" class="size-[1em]" />
-						Whole map{:else}<ZoomIn aria-hidden="true" class="size-[1em]" />
-						Your loop{/if}</span
 				>
+					{#if mapZoom.loop}<ZoomOut aria-hidden="true" class="size-[1em]" />
+						Whole map{:else}<ZoomIn aria-hidden="true" class="size-[1em]" />
+						Your loop{/if}
+				</span>
 			</button>
 		{:else}
 			{@render drawn()}
@@ -261,16 +262,20 @@
 			<span
 				class="border-neon bg-surface text-ink absolute -translate-x-1/2 -translate-y-[160%] rounded border px-[0.4em] text-[max(16px,2.4vh)] leading-snug font-bold"
 				style:left="{top.p[0]}px"
-				style:top="{top.p[1]}px">{top.cls}</span
+				style:top="{top.p[1]}px"
 			>
+				{top.cls}
+			</span>
 		{/each}
 		{#each around as mate, i (i)}
 			<span
 				data-testid="map-mate-label"
 				class="bg-surface/85 text-ink absolute translate-x-3 -translate-y-1/2 rounded px-1.5 text-[max(15px,2vh)] leading-snug font-semibold whitespace-nowrap"
 				style:left="{mate.p[0]}px"
-				style:top="{mate.p[1]}px">{mate.label}</span
+				style:top="{mate.p[1]}px"
 			>
+				{mate.label}
+			</span>
 		{/each}
 		{#if end}
 			<!-- The road's end, and how far there is to go to it. -->
@@ -279,10 +284,11 @@
 				class="border-frame bg-surface text-ink absolute flex -translate-x-1/2 translate-y-3 items-center gap-1 rounded border px-[0.4em] text-[max(16px,2.4vh)] leading-snug font-bold whitespace-nowrap"
 				style:left="{end[0]}px"
 				style:top="{end[1]}px"
-				><Flag aria-hidden="true" class="size-[0.9em]" /><span class="num"
-					>{toGo.toFixed(1)} km</span
-				></span
 			>
+				<Flag aria-hidden="true" class="size-[0.9em]" /><span class="num">
+					{toGo.toFixed(1)} km
+				</span>
+			</span>
 		{/if}
 	{/if}
 </div>

@@ -62,9 +62,9 @@
 		<Banner tone="error">
 			{error}
 			{#snippet action()}
-				<button onclick={() => void load()} class="btn-link text-xs"
-					>Try again</button
-				>
+				<button onclick={() => void load()} class="btn-link text-xs">
+					Try again
+				</button>
 			{/snippet}
 		</Banner>
 	</div>

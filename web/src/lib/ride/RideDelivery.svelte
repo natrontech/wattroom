@@ -48,8 +48,10 @@
 					class="underline"
 					href="https://www.strava.com/activities/{delivery.remoteId}"
 					target="_blank"
-					rel="noreferrer noopener">activity {delivery.remoteId}</a
-				>{/if}.
+					rel="noreferrer noopener"
+				>
+					activity {delivery.remoteId}
+				</a>{/if}.
 			{#if delivery.staleSince}
 				<!-- #2281: the ride grew after it was delivered, and the
 				     copy on Strava never catches up — StartRideExport will
@@ -77,8 +79,9 @@
 				onclick={retryExport}
 				disabled={retrying}
 				class="btn btn-secondary btn-xs mt-2 block"
-				>{retrying ? 'Queueing…' : 'Try sending it again'}</button
 			>
+				{retrying ? 'Queueing…' : 'Try sending it again'}
+			</button>
 			{#if retryError}
 				<span class="text-danger mt-2 block">{retryError}</span>
 			{/if}

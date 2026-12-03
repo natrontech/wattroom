@@ -161,13 +161,17 @@
 							markSkipped();
 							skipped = true;
 						}}
-						class="btn btn-ghost">Later</button
+						class="btn btn-ghost"
 					>
+						Later
+					</button>
 				{:else}
 					<button
 						onclick={() => account.signOut()}
-						class="btn btn-ghost text-muted">Sign out</button
+						class="btn btn-ghost text-muted"
 					>
+						Sign out
+					</button>
 				{/if}
 			</div>
 		</div>

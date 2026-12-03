@@ -172,10 +172,9 @@
 	}
 </script>
 
-<svelte:head
-	><title>{route ? `${route.name} · ` : ''}Routes · WattRoom</title
-	></svelte:head
->
+<svelte:head>
+	<title>{route ? `${route.name} · ` : ''}Routes · WattRoom</title>
+</svelte:head>
 
 <main class="page">
 	<BackLink {back} />
@@ -198,9 +197,9 @@
 			<Banner tone="error">
 				{error}
 				{#snippet action()}
-					<button onclick={() => void load(id)} class="btn-link text-xs"
-						>Retry</button
-					>
+					<button onclick={() => void load(id)} class="btn-link text-xs">
+						Retry
+					</button>
 				{/snippet}
 			</Banner>
 		</div>
@@ -219,8 +218,9 @@
 			{#if route.ownerOnly}
 				<span
 					class="border-frame text-muted inline-flex items-center gap-1 rounded border px-2 text-xs"
-					><Lock size={12} /> Only you</span
 				>
+					<Lock size={12} /> Only you
+				</span>
 			{/if}
 		</div>
 		<RouteStatRow parts={statRow(route, loop)} />
@@ -311,9 +311,9 @@
 							maxlength="80"
 							class="input min-w-0 flex-1"
 						/>
-						<button disabled={!renamed || renaming} class="btn btn-secondary"
-							>Rename</button
-						>
+						<button disabled={!renamed || renaming} class="btn btn-secondary">
+							Rename
+						</button>
 					</div>
 					{#if renameError}
 						<!-- Field-level, under the field (errors.md). -->
@@ -325,9 +325,9 @@
 				</form>
 				<p class="text-muted max-w-prose text-xs">{routePrivacyLine}</p>
 				<div>
-					<button onclick={() => void remove()} class="btn btn-danger"
-						>Delete the route</button
-					>
+					<button onclick={() => void remove()} class="btn btn-danger">
+						Delete the route
+					</button>
 				</div>
 			</div>{/if}
 	{/if}

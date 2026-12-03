@@ -66,13 +66,15 @@
 		<li>Heart rate is health data and is treated as such.</li>
 	</ul>
 	<div class="mt-5 flex flex-wrap gap-2">
-		<button onclick={exportAll} disabled={exporting} class="btn btn-secondary"
-			>{exporting ? 'Exporting…' : 'Export everything'}</button
-		>
+		<button onclick={exportAll} disabled={exporting} class="btn btn-secondary">
+			{exporting ? 'Exporting…' : 'Export everything'}
+		</button>
 		<button
 			onclick={() => account.signOut()}
-			class="btn-link self-center text-xs">Sign out</button
+			class="btn-link self-center text-xs"
 		>
+			Sign out
+		</button>
 	</div>
 	<!-- What "everything" is (#2181, ADR-0053): a zip since #2150, and a
 	     rider deciding whether to press it should know their uploads travel
@@ -87,9 +89,9 @@
 
 	<!-- The destructive action lives apart from the routine ones (#126). -->
 	<div class="border-ink/5 mt-6 border-t pt-4">
-		<button onclick={() => (confirming = true)} class="btn btn-danger"
-			>Delete account</button
-		>
+		<button onclick={() => (confirming = true)} class="btn btn-danger">
+			Delete account
+		</button>
 	</div>
 
 	{#if confirming}
@@ -114,15 +116,19 @@
 				<button
 					onclick={remove}
 					disabled={typed !== 'DELETE' || deleting}
-					class="btn btn-danger-solid">Delete my account</button
+					class="btn btn-danger-solid"
 				>
+					Delete my account
+				</button>
 				<button
 					onclick={() => {
 						confirming = false;
 						typed = '';
 					}}
-					class="btn btn-secondary">Cancel</button
+					class="btn btn-secondary"
 				>
+					Cancel
+				</button>
 			</div>
 		</div>
 	{/if}

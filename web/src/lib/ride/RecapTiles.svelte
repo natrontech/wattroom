@@ -20,9 +20,9 @@
 		<div class="panel py-2" data-testid="recap-tile">
 			<div class="eyebrow leading-none">{tile.label}</div>
 			<div class="mt-1 flex items-baseline gap-1">
-				<span class="font-display text-2xl leading-none font-bold tabular-nums"
-					>{tile.value}</span
-				>
+				<span class="font-display text-2xl leading-none font-bold tabular-nums">
+					{tile.value}
+				</span>
 				{#if tile.unit}
 					<span class="text-muted text-xs">{tile.unit}</span>
 				{/if}

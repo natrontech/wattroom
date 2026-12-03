@@ -139,9 +139,9 @@
 	     with no invite, so the big button says what Home's does. -->
 	<div class="mt-8 flex flex-wrap items-center justify-center gap-3">
 		<a href="/login" class="btn btn-primary btn-lg">Start your crew</a>
-		<a href="#sprint" class="btn btn-secondary btn-lg"
-			><Zap size={18} /> Try the sprint</a
-		>
+		<a href="#sprint" class="btn btn-secondary btn-lg">
+			<Zap size={18} /> Try the sprint
+		</a>
 	</div>
 	<p class="text-muted mt-4 text-xs">
 		Free · open source · runs in Chrome or Edge ·
@@ -210,9 +210,9 @@
 			title="Different FTPs. One session."
 			lede="Friends never ride at the same watts. WattRoom never asks them to: a workout is written in percentages of FTP, and every trainer holds its own rider’s share. Drag your FTP and watch."
 		/>
-		<a href="/group-workouts" class="btn-link link-standalone mt-5 text-sm"
-			>How group workouts work</a
-		>
+		<a href="/group-workouts" class="btn-link link-standalone mt-5 text-sm">
+			How group workouts work
+		</a>
 	</div>
 	<FtpSlider />
 </section>
@@ -229,8 +229,9 @@
 			<li class="panel panel-lg">
 				<span
 					class="font-display border-neon/50 text-ink grid h-9 w-9 place-items-center rounded-full border text-sm font-bold"
-					>{step.n}</span
 				>
+					{step.n}
+				</span>
 				<h3 class="font-display mt-4 text-lg font-bold">{step.title}</h3>
 				<p class="text-muted mt-2 text-sm leading-relaxed">{step.body}</p>
 			</li>
@@ -266,9 +267,9 @@
 		<GameModeCards tryHref="#sprint" />
 	</div>
 	<p class="mt-6 text-center">
-		<a href="/game-modes" class="btn-link text-sm"
-			>All seven games and three races, and how they play</a
-		>
+		<a href="/game-modes" class="btn-link text-sm">
+			All seven games and three races, and how they play
+		</a>
 	</p>
 </section>
 
@@ -298,9 +299,9 @@
 		<CompareTable rivals={RIVALS} />
 	</div>
 	<p class="mt-4">
-		<a href="/zwift-alternative" class="btn-link text-sm"
-			>The full comparison, with sources</a
-		>
+		<a href="/zwift-alternative" class="btn-link text-sm">
+			The full comparison, with sources
+		</a>
 	</p>
 </section>
 
@@ -322,9 +323,9 @@
 		<h3 class="font-display mt-4 text-lg font-bold">Open source, all of it</h3>
 		<p class="text-muted mt-2 text-sm leading-relaxed">
 			The whole thing is on GitHub under the AGPL. A club can
-			<a href="/self-host" class="hover:text-ink underline"
-				>run its own server</a
-			>
+			<a href="/self-host" class="hover:text-ink underline">
+				run its own server
+			</a>
 			with one Docker Compose stack.
 		</p>
 	</div>

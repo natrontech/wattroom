@@ -76,28 +76,30 @@
 		<span class="flex shrink-0 items-baseline gap-1.5">
 			<span
 				class="font-display {numeral} text-4xl leading-none font-bold tabular-nums"
-				>{quiet ? '—' : watts}</span
 			>
-			<span class="eyebrow"
-				>w{#if kg !== undefined}
-					· {quiet ? '—' : wkg(watts, kg)} W/kg{/if}</span
-			>
+				{quiet ? '—' : watts}
+			</span>
+			<span class="eyebrow">
+				w{#if kg !== undefined}
+					· {quiet ? '—' : wkg(watts, kg)} W/kg{/if}
+			</span>
 		</span>
-		<span class="min-w-0 flex-1"
-			><PowerTrack watts={shown} {target} {ftp} {fullScale} class="h-3" /></span
-		>
+		<span class="min-w-0 flex-1">
+			<PowerTrack watts={shown} {target} {ftp} {fullScale} class="h-3" />
+		</span>
 		<span
 			class="shrink-0 text-xs tabular-nums {state.inBand
 				? 'text-ok'
 				: 'text-muted'}"
-			>{idle
+		>
+			{idle
 				? 'no trainer'
 				: stale
 					? 'no signal'
 					: state.has
 						? `${targetLabel} ${target} W`
-						: 'no target'}</span
-		>
+						: 'no target'}
+		</span>
 	</div>
 {:else}
 	<!-- In flow, not pinned to the foot of a fixed box (#2888): 112 px held
@@ -134,8 +136,9 @@
 					class="font-display {numeral} block leading-[0.85] font-bold tabular-nums {tv
 						? 'text-[16vh]'
 						: 'text-watts'}"
-					><TabularFigures value={quiet ? '—' : watts} /></span
 				>
+					<TabularFigures value={quiet ? '—' : watts} />
+				</span>
 				{#if kg !== undefined}
 					<!-- W/kg beside the 3 s power, under it from 1000 W (D17, ride-road-world item 9). -->
 					<span
@@ -147,8 +150,10 @@
 						<span
 							class="font-display text-ink leading-none font-bold tabular-nums {tv
 								? 'text-[6vh]'
-								: 'text-4xl'}">{quiet ? '—' : wkg(watts, kg)}</span
+								: 'text-4xl'}"
 						>
+							{quiet ? '—' : wkg(watts, kg)}
+						</span>
 					</span>
 				{/if}
 			</div>
@@ -164,9 +169,10 @@
 					class="ride-label order-3 flex items-center justify-center gap-1 {tv
 						? 'text-[3vh]'
 						: ''}"
-					><ZoneDot {zone} class={tv ? 'size-[1.8vh]' : 'size-1.5'} />z{zone}
-					{ZONE_NAMES[zone]}</span
 				>
+					<ZoneDot {zone} class={tv ? 'size-[1.8vh]' : 'size-1.5'} />z{zone}
+					{ZONE_NAMES[zone]}
+				</span>
 			{/if}
 		</div>
 	</div>

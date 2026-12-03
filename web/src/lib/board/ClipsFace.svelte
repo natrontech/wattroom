@@ -164,13 +164,13 @@
 							/>
 						{/each}
 					</svg>
-					<span class="font-display min-w-0 flex-1 truncate text-[13px]"
-						>{clip.name}</span
-					>
+					<span class="font-display min-w-0 flex-1 truncate text-[13px]">
+						{clip.name}
+					</span>
 				</button>
-				<span class="text-muted font-display shrink-0 text-[10px] tabular-nums"
-					>{seconds(keptMillis(clip))}</span
-				>
+				<span class="text-muted font-display shrink-0 text-[10px] tabular-nums">
+					{seconds(keptMillis(clip))}
+				</span>
 				<!-- Hearing a clip used to mean firing it at the room (#981). The
 				     one control that glows here is the one that is making a
 				     sound right now — it is live data (ADR-0005). -->
@@ -211,8 +211,10 @@
 				<button
 					onclick={() => void remove(clip.id)}
 					class="icon-btn text-muted hover:text-danger shrink-0"
-					aria-label="delete {clip.name}"><Trash2 size={13} /></button
+					aria-label="delete {clip.name}"
 				>
+					<Trash2 size={13} />
+				</button>
 			</li>
 		{/each}
 	</ul>

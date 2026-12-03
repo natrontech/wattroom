@@ -220,9 +220,9 @@
 		<Banner tone="error">
 			{error}
 			{#snippet action()}
-				<button onclick={() => void retry()} class="btn-link text-xs"
-					>Retry</button
-				>
+				<button onclick={() => void retry()} class="btn-link text-xs">
+					Retry
+				</button>
 			{/snippet}
 		</Banner>
 	{:else if !crew}
@@ -235,8 +235,10 @@
 		<p class="text-muted mt-2 text-sm">
 			The crew's settings are its owner's and admins'. <a
 				href="/crew/{crew.id}"
-				class="underline">Back to the crew</a
-			>.
+				class="underline"
+			>
+				Back to the crew
+			</a>.
 		</p>
 		<!-- The one section every member may use (#2643): any of them adds an
 		     emoji, so the list lives where each of them can reach it. -->
@@ -246,8 +248,10 @@
 			<h1 class="page-title">Crew settings</h1>
 			<a
 				href="/crew/{crew.id}"
-				class="text-muted hover:text-ink text-xs underline">{crew.name}</a
+				class="text-muted hover:text-ink text-xs underline"
 			>
+				{crew.name}
+			</a>
 		</header>
 
 		<section class="panel panel-xl mt-5">
@@ -261,9 +265,9 @@
 					aria-invalid={nameError ? 'true' : undefined}
 					class="input mt-1 w-full"
 				/>
-				{#if nameError}<span class="text-danger mt-1 block text-xs"
-						>{nameError}</span
-					>{/if}
+				{#if nameError}<span class="text-danger mt-1 block text-xs">
+						{nameError}
+					</span>{/if}
 			</label>
 
 			<div class="mt-5">
@@ -296,15 +300,17 @@
 							<button
 								onclick={removeImage}
 								disabled={busy}
-								class="btn btn-ghost btn-xs">Remove</button
+								class="btn btn-ghost btn-xs"
 							>
+								Remove
+							</button>
 						{/if}
 					</div>
 				</div>
-				<span class="text-muted mt-1.5 block text-xs"
-					>Up to 2 MB. Shown in the sidebar, on the crew's page and at its door.
-					Without one, the icon below stands in.</span
-				>
+				<span class="text-muted mt-1.5 block text-xs">
+					Up to 2 MB. Shown in the sidebar, on the crew's page and at its door.
+					Without one, the icon below stands in.
+				</span>
 			</div>
 
 			<div class="mt-5">
@@ -347,9 +353,9 @@
 						void saveSettings({ boardEnabled: !crew?.boardEnabled })}
 					disabled={busy}
 				/>
-				<span class="text-sm font-medium"
-					>{crew.boardEnabled ? 'Running' : 'Off'}</span
-				>
+				<span class="text-sm font-medium">
+					{crew.boardEnabled ? 'Running' : 'Off'}
+				</span>
 			</label>
 		</section>
 
@@ -376,9 +382,9 @@
 					onchange={() => void saveSettings({ listed: !crew?.listed })}
 					disabled={busy}
 				/>
-				<span class="text-sm font-medium"
-					>{crew.listed ? 'Listed' : 'Invite-only'}</span
-				>
+				<span class="text-sm font-medium">
+					{crew.listed ? 'Listed' : 'Invite-only'}
+				</span>
 			</label>
 		</section>
 
@@ -390,13 +396,15 @@
 					Calendars subscribed to a room's link stopped updating when rooms
 					became channels. The crew's own calendar link is on its <a
 						href="/crew/{crew.id}/schedule"
-						class="underline">Schedule</a
+						class="underline"
 					>
+						Schedule
+					</a>
 					— share that one instead.
 					{#snippet action()}
-						<button onclick={dismissCalendarNotice} class="btn-link text-xs"
-							>Got it</button
-						>
+						<button onclick={dismissCalendarNotice} class="btn-link text-xs">
+							Got it
+						</button>
 					{/snippet}
 				</Banner>
 			</div>
@@ -415,15 +423,19 @@
 			<button
 				onclick={() => void rotateCode()}
 				disabled={busy}
-				class="btn btn-secondary btn-xs mt-3">Make a new invite link</button
+				class="btn btn-secondary btn-xs mt-3"
 			>
+				Make a new invite link
+			</button>
 		</section>
 
 		<p class="text-muted mt-6 text-xs">
 			The invite itself, admins, bans and handing the crew on live on <a
 				href="/crew/{crew.id}"
-				class="underline">the crew's page</a
-			>.
+				class="underline"
+			>
+				the crew's page
+			</a>.
 		</p>
 		{#if crew.role === 'owner'}
 			<!-- Both halves of this line used to be wrong (#1935): a crew with
@@ -437,7 +449,9 @@
 		{/if}
 		<button
 			onclick={() => goto(`/crew/${crew?.id}`)}
-			class="btn btn-secondary btn-xs mt-4">Back to the crew</button
+			class="btn btn-secondary btn-xs mt-4"
 		>
+			Back to the crew
+		</button>
 	{/if}
 </main>

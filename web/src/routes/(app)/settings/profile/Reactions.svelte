@@ -57,8 +57,9 @@
 				class="border-muted/25 rounded-full border p-2 {pressed
 					? 'ring-neon bg-neon/15 ring-1'
 					: 'hover:border-muted/60'} disabled:cursor-not-allowed disabled:opacity-40"
-				><CheerIcon cheer={key} size={18} /></button
 			>
+				<CheerIcon cheer={key} size={18} />
+			</button>
 		{/each}
 		<button
 			type="button"
@@ -68,8 +69,9 @@
 			aria-label="add an emoji to your reactions"
 			title={full ? 'the set is full' : 'add an emoji'}
 			class="border-muted/25 hover:border-muted/60 text-muted rounded-full border border-dashed p-2 disabled:cursor-not-allowed disabled:opacity-40"
-			><Plus size={18} /></button
 		>
+			<Plus size={18} />
+		</button>
 		{#if picking && adder}
 			<EmojiPicker
 				anchor={adder}
@@ -80,14 +82,15 @@
 				onClose={() => (picking = false)}
 			/>
 		{/if}
-		<span class="text-muted ml-1 text-xs tabular-nums"
-			>{cheers.length} of {MaxCheers}</span
-		>
+		<span class="text-muted ml-1 text-xs tabular-nums">
+			{cheers.length} of {MaxCheers}
+		</span>
 	</div>
 	<button
 		onclick={() => void save([])}
 		disabled={busy}
 		class="btn-link mt-3 text-xs disabled:opacity-40"
-		>Reset to the base set</button
 	>
+		Reset to the base set
+	</button>
 </section>

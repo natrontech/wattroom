@@ -50,14 +50,14 @@
 	<!-- Not one big anchor: the card carries several actions, and nesting them
 	     inside a link is invalid and unreachable by keyboard. -->
 	<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-5 pt-4">
-		<a {href} onclick={onopen} class="font-display font-bold hover:underline"
-			>{workout.name}</a
-		>
+		<a {href} onclick={onopen} class="font-display font-bold hover:underline">
+			{workout.name}
+		</a>
 		{#if focus}<span class="eyebrow">{focus}</span>{/if}
 		{@render badge?.()}
-		<span class="text-muted num ml-auto text-xs"
-			>{formatClock(durationSeconds(workout))}</span
-		>
+		<span class="text-muted num ml-auto text-xs">
+			{formatClock(durationSeconds(workout))}
+		</span>
 	</div>
 	{#if summary}
 		<p class="text-muted px-5 pt-1 text-xs">{summary}</p>
@@ -80,8 +80,10 @@
 			}}
 			class="icon-btn text-muted hover:text-ink -mr-2"
 			aria-label="More for {workout.name}"
-			aria-haspopup="menu"><Ellipsis size={16} /></button
+			aria-haspopup="menu"
 		>
+			<Ellipsis size={16} />
+		</button>
 	</div>
 	<WorkoutPreview
 		segments={flatten(workout)}

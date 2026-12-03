@@ -75,14 +75,18 @@
 					class="font-display {rider.stale
 						? 'text-muted'
 						: 'text-ink'} text-xl leading-none font-bold tabular-nums"
-					data-testid="crew-watts">{rider.stale ? '—' : rider.watts}</span
+					data-testid="crew-watts"
 				>
+					{rider.stale ? '—' : rider.watts}
+				</span>
 				<span class="text-muted text-[9px]">W</span>
 			{/if}
 			<span
 				class="text-muted ml-auto truncate text-[10px]"
-				data-testid="crew-name">{rider.name}</span
+				data-testid="crew-name"
 			>
+				{rider.name}
+			</span>
 		</span>
 	</div>
 	<!-- bpm only when something is reporting it (#2160): a permanent "0 bpm"

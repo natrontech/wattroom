@@ -53,12 +53,13 @@
 			onclick={() => (open = !open)}
 			aria-expanded={open}
 			class="font-display text-left font-bold hover:underline"
-			>{workout.name}</button
 		>
+			{workout.name}
+		</button>
 		{#if segments.length}
-			<span class="text-muted num ml-auto text-xs"
-				>{formatClock(segmentsDuration(segments))}</span
-			>
+			<span class="text-muted num ml-auto text-xs">
+				{formatClock(segmentsDuration(segments))}
+			</span>
 		{/if}
 	</div>
 	<p class="text-muted px-5 pt-1 text-xs tabular-nums">
@@ -79,13 +80,14 @@
 			onclick={() => (open = !open)}
 			aria-expanded={open}
 			class="text-muted hover:text-ink ml-auto flex items-center gap-1 text-xs"
-			>{open ? 'Hide' : 'Show'} its sessions<ChevronDown
+		>
+			{open ? 'Hide' : 'Show'} its sessions<ChevronDown
 				size={13}
 				class="transition-transform motion-reduce:transition-none {open
 					? 'rotate-180'
 					: ''}"
-			/></button
-		>
+			/>
+		</button>
 	</div>
 
 	{#if open}

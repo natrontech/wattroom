@@ -81,9 +81,9 @@
 			<Banner tone="error">
 				{error}
 				{#snippet action()}
-					<button class="btn-link text-xs" onclick={() => void save()}
-						>Retry</button
-					>
+					<button class="btn-link text-xs" onclick={() => void save()}>
+						Retry
+					</button>
 				{/snippet}
 			</Banner>
 		</div>
@@ -102,8 +102,10 @@
 					onclick={() => (rpe = rpe === n ? null : n)}
 					class="btn min-h-11 px-0 tabular-nums {rpe === n
 						? 'btn-primary'
-						: 'btn-secondary'}">{n}</button
+						: 'btn-secondary'}"
 				>
+					{n}
+				</button>
 			{/each}
 		</div>
 		<p class="text-muted mt-2 text-xs">
@@ -145,8 +147,10 @@
 			type="button"
 			onclick={() => void save()}
 			disabled={!changed || tooLong || saving}
-			class="btn btn-primary btn-lg">{saving ? 'Saving…' : 'Save'}</button
+			class="btn btn-primary btn-lg"
 		>
+			{saving ? 'Saving…' : 'Save'}
+		</button>
 		{#if anything}
 			<button
 				type="button"
@@ -154,8 +158,10 @@
 					rpe = null;
 					note = '';
 				}}
-				class="btn btn-ghost btn-xs">Clear</button
+				class="btn btn-ghost btn-xs"
 			>
+				Clear
+			</button>
 		{/if}
 		{#if !changed && (feel.rpe !== null || feel.note !== null)}
 			<span class="text-muted text-xs">Saved.</span>

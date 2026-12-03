@@ -196,11 +196,11 @@
 	}
 </script>
 
-<svelte:head
-	><title
+<svelte:head>
+	<title
 		>{asRoute ? 'Import a route' : 'Import a workout or a route'} · WattRoom</title
-	></svelte:head
->
+	>
+</svelte:head>
 
 <main class="page">
 	<BackLink {back} class="mb-3" />
@@ -239,8 +239,10 @@
 					<a
 						href="/api/intervals/start"
 						data-sveltekit-reload
-						class="btn btn-secondary ml-auto">Pull my planned workouts</a
+						class="btn btn-secondary ml-auto"
 					>
+						Pull my planned workouts
+					</a>
 				{/if}
 			</div>
 			{#if !pull}
@@ -260,8 +262,10 @@
 								<a
 									href="/api/intervals/start"
 									data-sveltekit-reload
-									class="btn-link text-xs">Pull again</a
+									class="btn-link text-xs"
 								>
+									Pull again
+								</a>
 							{/if}
 						{/snippet}
 					</Banner>
@@ -276,17 +280,19 @@
 					{#each pull.workouts as planned, index (index)}
 						<li class="flex flex-wrap items-center gap-3 py-2">
 							<span class="text-muted num text-xs">{planned.date}</span>
-							<span class="min-w-0 flex-1 truncate text-sm"
-								>{planned.name || 'Planned workout'}</span
-							>
+							<span class="min-w-0 flex-1 truncate text-sm">
+								{planned.name || 'Planned workout'}
+							</span>
 							{#if saved.includes(index)}
 								<span class="text-ok text-xs">On your shelf</span>
 							{:else}
 								<button
 									onclick={() => preview(index)}
 									aria-pressed={previewing === index}
-									class="btn btn-secondary btn-xs">Preview</button
+									class="btn btn-secondary btn-xs"
 								>
+									Preview
+								</button>
 							{/if}
 						</li>
 					{/each}
@@ -322,17 +328,20 @@
 						Drop it here or choose one. You will see exactly what it became —
 						and what it could not bring — before anything is saved.
 					</p>
-					<button onclick={() => picker?.click()} class="btn btn-primary btn-lg"
-						>Choose a file</button
+					<button
+						onclick={() => picker?.click()}
+						class="btn btn-primary btn-lg"
 					>
+						Choose a file
+					</button>
 				</div>
 			{:else}
 				<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 					<FileUp size={16} class="text-muted shrink-0" />
 					<p class="min-w-0 flex-1 truncate font-mono text-xs">{fileName}</p>
-					<button onclick={() => picker?.click()} class="btn btn-ghost btn-xs"
-						>Choose another file</button
-					>
+					<button onclick={() => picker?.click()} class="btn btn-ghost btn-xs">
+						Choose another file
+					</button>
 				</div>
 
 				{#if routeSource !== null}
@@ -356,9 +365,9 @@
 							<h2 class="font-display min-w-0 truncate text-base font-bold">
 								{imported.workout.name}
 							</h2>
-							<span class="text-muted num ml-auto text-xs"
-								>{formatClock(total)}</span
-							>
+							<span class="text-muted num ml-auto text-xs">
+								{formatClock(total)}
+							</span>
 						</div>
 
 						<div class="mt-3">
@@ -395,8 +404,10 @@
 									<button
 										onclick={() => void save(savedAndEdit)}
 										disabled={saving}
-										class="btn-link text-xs">Try again</button
+										class="btn-link text-xs"
 									>
+										Try again
+									</button>
 								{/snippet}
 							</Banner>
 						</div>
@@ -405,13 +416,17 @@
 						<button
 							onclick={() => void save(false)}
 							disabled={saving || blocked !== null}
-							class="btn btn-primary btn-lg">Save to my shelf</button
+							class="btn btn-primary btn-lg"
 						>
+							Save to my shelf
+						</button>
 						<button
 							onclick={() => void save(true)}
 							disabled={saving || blocked !== null}
-							class="btn btn-ghost btn-lg">Save and edit</button
+							class="btn btn-ghost btn-lg"
 						>
+							Save and edit
+						</button>
 						{#if blocked}
 							<span class="text-muted text-xs">{blocked}</span>
 						{/if}
@@ -423,8 +438,10 @@
 								{#snippet action()}
 									<button
 										onclick={() => void custom.retry()}
-										class="btn-link text-xs">Retry</button
+										class="btn-link text-xs"
 									>
+										Retry
+									</button>
 								{/snippet}
 							</Banner>
 						</div>
@@ -438,9 +455,9 @@
 		<p class="text-muted mt-6 text-xs">
 			A converted workout is a WattRoom workout: every target scales to your
 			FTP, and you can reshape it in the editor afterwards.
-			<a href="/workouts" class="hover:text-ink whitespace-nowrap underline"
-				>Back to workouts</a
-			>
+			<a href="/workouts" class="hover:text-ink whitespace-nowrap underline">
+				Back to workouts
+			</a>
 		</p>
 	{/if}
 </main>

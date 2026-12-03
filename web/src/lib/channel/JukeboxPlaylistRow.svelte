@@ -290,17 +290,18 @@
 				<button
 					onclick={() => (renaming = true)}
 					class="block max-w-full truncate text-left text-xs font-medium"
-					>{playlist.name}</button
 				>
+					{playlist.name}
+				</button>
 			{:else}
 				<!-- Not a control for a rider who cannot rename it (#2162, ux.md:
 				     never render one that fails on click). The menu's Rename and
 				     the × are gated on `canManage` and this path was not, so a
 				     member on the crew tab could open the box, type, and read
 				     the server's refusal under the row. -->
-				<span class="block max-w-full truncate text-xs font-medium"
-					>{playlist.name}</span
-				>
+				<span class="block max-w-full truncate text-xs font-medium">
+					{playlist.name}
+				</span>
 			{/if}
 			<p class="text-muted text-[10px]">
 				{playlist.trackCount}
@@ -312,8 +313,10 @@
 				onclick={queue}
 				disabled={busy || !playlist.trackCount}
 				class="btn btn-secondary btn-xs shrink-0 disabled:opacity-40"
-				aria-label="queue this playlist into {address.name}">Queue</button
+				aria-label="queue this playlist into {address.name}"
 			>
+				Queue
+			</button>
 		{/if}
 	</div>
 
@@ -350,17 +353,17 @@
 									class="bg-surface h-6 w-11 shrink-0 rounded object-cover"
 								/>
 							{/if}
-							<span class="min-w-0 flex-1 truncate text-[11px]"
-								>{track.playlistTitle ?? track.title}{#if track.artist}<span
+							<span class="min-w-0 flex-1 truncate text-[11px]">
+								{track.playlistTitle ?? track.title}{#if track.artist}<span
 										class="text-muted"
 									>
-										· {track.artist}</span
-									>{/if}</span
-							>
+										· {track.artist}
+									</span>{/if}
+							</span>
 							{#if track.tracks?.length}
-								<span class="text-muted num shrink-0 text-[9px]"
-									>{track.tracks.length}</span
-								>
+								<span class="text-muted num shrink-0 text-[9px]">
+									{track.tracks.length}
+								</span>
 							{/if}
 							<!-- Hover reveals it on a desk; a finger has no hover, so on
 							     touch it was an invisible target and the long-press menu
@@ -370,8 +373,9 @@
 									onclick={() => void removeTrack(track, i)}
 									aria-label="remove this track"
 									class="text-muted hover:text-danger grid h-6 w-6 shrink-0 place-items-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:hidden"
-									><X size={12} /></button
 								>
+									<X size={12} />
+								</button>
 							{/if}
 						</li>
 					{/each}
@@ -390,8 +394,9 @@
 				<button
 					onclick={() => void remove()}
 					class="btn btn-xs text-danger mt-2 flex items-center gap-1"
-					><Trash2 size={12} />Delete playlist</button
 				>
+					<Trash2 size={12} />Delete playlist
+				</button>
 			{/if}
 		</div>
 	{/if}

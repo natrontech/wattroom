@@ -43,9 +43,10 @@
 		<a
 			href={ridePath(channel.address, sessionId)}
 			class="btn btn-accent btn-lg ride-stage:ride-word ride-stage:py-2"
-			><Radio size={15} />
-			{channel.canControl ? 'Go to the ride' : 'Join the ride'}</a
 		>
+			<Radio size={15} />
+			{channel.canControl ? 'Go to the ride' : 'Join the ride'}
+		</a>
 	{:else if sessionId}
 		<!-- A phone watches (#2635): the session's watch page is the phone's
 		     view of it since #2450, and the Lounge had no way there once the
@@ -53,8 +54,9 @@
 		<a
 			href="{sessionPath(channel.address.crew, sessionId)}/watch"
 			class="btn btn-accent btn-lg ride-stage:ride-word ride-stage:py-2"
-			><Radio size={15} /> Watch the session</a
 		>
+			<Radio size={15} /> Watch the session
+		</a>
 	{/if}
 	{@render freeRide()}
 </div>

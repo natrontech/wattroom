@@ -36,7 +36,9 @@
 			class="btn btn-lg rounded-full border {picked === mode.id
 				? 'border-neon text-ink'
 				: 'border-muted/30 hover:border-muted/60'}"
-			><Icon size={18} /> {mode.label}</button
 		>
+			<Icon size={18} />
+			{mode.label}
+		</button>
 	{/each}
 </section>

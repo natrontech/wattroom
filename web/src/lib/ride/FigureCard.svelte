@@ -111,16 +111,18 @@
 								onclick={() => (build = b)}
 								class="btn btn-lg capitalize {build === b
 									? 'btn-primary'
-									: 'btn-secondary'}">{b}</button
+									: 'btn-secondary'}"
 							>
+								{b}
+							</button>
 						{/each}
 					</div>
 				</fieldset>
 
 				<label class="block">
-					<span class="text-muted mb-2 flex gap-2 text-xs"
-						>Height <span class="text-ink">{metres(heightCm)}</span></span
-					>
+					<span class="text-muted mb-2 flex gap-2 text-xs">
+						Height <span class="text-ink">{metres(heightCm)}</span>
+					</span>
 					<input
 						type="range"
 						min={MinFigureHeightCm}
@@ -156,14 +158,18 @@
 				type="button"
 				disabled={busy}
 				onclick={() => answer({})}
-				class="btn btn-secondary btn-lg">Skip</button
+				class="btn btn-secondary btn-lg"
 			>
+				Skip
+			</button>
 			<button
 				type="button"
 				disabled={busy}
 				onclick={() => answer({ build, heightCm, skin })}
-				class="btn btn-primary btn-lg">Save</button
+				class="btn btn-primary btn-lg"
 			>
+				Save
+			</button>
 		</div>
 	</section>
 </div>

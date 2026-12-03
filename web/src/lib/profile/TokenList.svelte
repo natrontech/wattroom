@@ -49,9 +49,9 @@
 						? `· last used ${new Date(entry.lastUsedAt).toLocaleDateString()}`
 						: '· never used'}
 				</span>
-				<button onclick={() => void revoke(entry)} class="btn-link ml-auto"
-					>Revoke</button
-				>
+				<button onclick={() => void revoke(entry)} class="btn-link ml-auto">
+					Revoke
+				</button>
 			</li>
 		{/each}
 	</ul>

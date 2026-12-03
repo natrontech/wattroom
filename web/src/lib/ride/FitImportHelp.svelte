@@ -25,6 +25,7 @@
 		target="_blank"
 		rel="noreferrer noopener"
 		class="link-standalone mt-2 underline underline-offset-2"
-		>Garmin's import instructions and troubleshooting</a
 	>
+		Garmin's import instructions and troubleshooting
+	</a>
 </details>

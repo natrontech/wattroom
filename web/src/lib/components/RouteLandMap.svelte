@@ -95,10 +95,11 @@
 				data-testid="map-zoom"
 				class="btn btn-secondary btn-xs absolute right-3 bottom-3"
 				onclick={zoom}
-				>{#if zoomed}<ZoomOut aria-hidden="true" class="size-3.5" />
-					Whole map{:else}<ZoomIn aria-hidden="true" class="size-3.5" />
-					The loop{/if}</button
 			>
+				{#if zoomed}<ZoomOut aria-hidden="true" class="size-3.5" />
+					Whole map{:else}<ZoomIn aria-hidden="true" class="size-3.5" />
+					The loop{/if}
+			</button>
 		{/if}
 	</figure>
 {/if}

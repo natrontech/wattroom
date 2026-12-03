@@ -44,14 +44,14 @@
 </script>
 
 {#snippet row(rider: LiveRider)}
-	<span data-testid="crew-name" class="min-w-0 flex-1 truncate"
-		>{rider.name}</span
-	>
+	<span data-testid="crew-name" class="min-w-0 flex-1 truncate">
+		{rider.name}
+	</span>
 	{#if !rider.stale && rider.ftp > 0}
 		<!-- The zone as a digit: ink, never colour alone (#3213, WCAG 1.4.1). -->
-		<span data-testid="crew-zone" class="num text-muted shrink-0 text-2xl"
-			>Z{zoneOf(rider.watts, rider.ftp)}</span
-		>
+		<span data-testid="crew-zone" class="num text-muted shrink-0 text-2xl">
+			Z{zoneOf(rider.watts, rider.ftp)}
+		</span>
 	{/if}
 	<!-- The head's rider's W/kg has one home, beside the 3 s power (D17):
 	     their row keeps the place, unseen, so the zones stay one column. -->
@@ -59,8 +59,10 @@
 		aria-hidden={inHead(rider)}
 		class="num shrink-0 text-4xl leading-none {inHead(rider)
 			? 'invisible'
-			: ''}">{rider.stale ? '—' : wkg(rider.watts, rider.kg)}</span
+			: ''}"
 	>
+		{rider.stale ? '—' : wkg(rider.watts, rider.kg)}
+	</span>
 {/snippet}
 
 <ul aria-label="the crew" class="flex w-max max-w-full min-w-60 flex-col">
@@ -75,8 +77,10 @@
 					onclick={() => onFollow(rider.id)}
 					aria-pressed={rider.id === followedId}
 					title="follow {rider.name}"
-					class="{ROW} w-full text-left">{@render row(rider)}</button
+					class="{ROW} w-full text-left"
 				>
+					{@render row(rider)}
+				</button>
 			{:else}
 				<div class={ROW}>{@render row(rider)}</div>
 			{/if}

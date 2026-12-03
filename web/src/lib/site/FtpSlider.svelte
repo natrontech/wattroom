@@ -70,8 +70,10 @@
 		<button
 			class="icon-btn icon-btn-sm btn-ghost"
 			aria-label="Previous block"
-			onclick={() => pick(at - 1)}><ChevronLeft size={16} /></button
+			onclick={() => pick(at - 1)}
 		>
+			<ChevronLeft size={16} />
+		</button>
 		<div
 			class="flex h-28 flex-1 items-end gap-0.5"
 			role="group"
@@ -95,19 +97,20 @@
 		<button
 			class="icon-btn icon-btn-sm btn-ghost"
 			aria-label="Next block"
-			onclick={() => pick(at + 1)}><ChevronRight size={16} /></button
+			onclick={() => pick(at + 1)}
 		>
+			<ChevronRight size={16} />
+		</button>
 	</div>
 
 	<ul class="mt-5 flex flex-col gap-2.5" aria-live="polite">
 		{#each rows as r, i (i)}
 			{@const watts = Math.round(r.ftp * block.pct)}
 			<li class="grid grid-cols-[4.5rem_1fr_4.5rem] items-center gap-3">
-				<span class="text-sm {r.you ? 'text-ink font-semibold' : 'text-muted'}"
-					>{r.name}
-					<span class="text-muted num block text-[11px]">FTP {r.ftp} W</span
-					></span
-				>
+				<span class="text-sm {r.you ? 'text-ink font-semibold' : 'text-muted'}">
+					{r.name}
+					<span class="text-muted num block text-[11px]">FTP {r.ftp} W</span>
+				</span>
 				<span class="bg-ink/5 h-3 overflow-hidden rounded-full">
 					<span
 						class="block h-full rounded-full transition-[width] duration-(--dur-live) motion-reduce:transition-none"
@@ -116,8 +119,9 @@
 				</span>
 				<span
 					class="num text-right text-lg font-bold {r.you ? 'text-watt' : ''}"
-					>{watts} W</span
 				>
+					{watts} W
+				</span>
 			</li>
 		{/each}
 	</ul>

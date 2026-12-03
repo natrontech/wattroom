@@ -27,19 +27,22 @@
 			aria-pressed={plan.yourAnswer === word}
 			class="btn btn-xs {plan.yourAnswer === word
 				? 'btn-primary'
-				: 'btn-secondary'}">{word === 'in' ? "I'm in" : "I'm out"}</button
+				: 'btn-secondary'}"
 		>
+			{word === 'in' ? "I'm in" : "I'm out"}
+		</button>
 	{/each}
-	<span class="text-muted text-xs"
-		>{rsvpSummary(tallyOf(plan), whoIsInOf(plan))}</span
-	>
+	<span class="text-muted text-xs">
+		{rsvpSummary(tallyOf(plan), whoIsInOf(plan))}
+	</span>
 </div>
 {#if roster.length}
 	<details class="mt-1">
 		<summary
 			class="text-muted hover:text-ink inline-flex min-h-6 cursor-pointer items-center text-xs"
-			>Show names</summary
 		>
+			Show names
+		</summary>
 		<dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
 			{#each roster as group (group.word)}
 				<dt class="text-muted">{group.word}</dt>

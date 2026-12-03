@@ -116,8 +116,9 @@
 			<span
 				class="font-display font-bold select-none"
 				style="font-size:{Math.round(size * 0.38)}px"
-				>{name.charAt(0).toUpperCase()}</span
 			>
+				{name.charAt(0).toUpperCase()}
+			</span>
 		{/if}
 	</span>
 	{#if xp != null}
@@ -154,8 +155,10 @@
 			style="background:var(--color-neon);color:var(--color-on-neon);border:2px solid var(--color-surface);min-width:{chip}px;height:{chip}px;font-size:{Math.max(
 				10,
 				Math.round(chip * 0.52),
-			)}px;padding:0 3px">{level}</span
+			)}px;padding:0 3px"
 		>
+			{level}
+		</span>
 	{/if}
 	{#if status === 'riding' || status === 'away'}
 		<!-- Riding is motion, never a dot (ADR-0020); away is the Lounge button's

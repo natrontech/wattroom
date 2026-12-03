@@ -56,9 +56,9 @@
 			Get told when your crew starts riding — a session starting, a message or
 			someone walking in reaches you while WattRoom is behind another window.
 		</p>
-		<button class="btn btn-primary" onclick={() => void turnOn()}
-			>Turn on notifications</button
-		>
+		<button class="btn btn-primary" onclick={() => void turnOn()}>
+			Turn on notifications
+		</button>
 		<button class="btn-link text-xs" onclick={no}>No thanks</button>
 	</div>
 {/if}

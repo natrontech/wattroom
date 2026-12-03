@@ -115,8 +115,10 @@
 	<a
 		href="/crew/{crew.id}"
 		class="text-muted hover:text-ink -ml-2 rounded p-1 md:hidden"
-		aria-label="back to {crew.name}"><ChevronLeft size={18} /></a
+		aria-label="back to {crew.name}"
 	>
+		<ChevronLeft size={18} />
+	</a>
 	<span class="bg-surface grid h-7 w-7 shrink-0 place-items-center rounded">
 		<MessageCircle size={14} class="text-muted" />
 	</span>
@@ -132,8 +134,9 @@
 		<a
 			href="/crew/{crew.id}"
 			class="text-muted hover:text-ink block truncate text-[11px]"
-			>{crew.name}</a
 		>
+			{crew.name}
+		</a>
 	</span>
 </header>
 

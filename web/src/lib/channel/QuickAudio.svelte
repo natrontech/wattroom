@@ -54,8 +54,9 @@
 			: 'btn btn-secondary btn-xs'}
 		title="the mix, the gate and your devices"
 		aria-label="sound — the mix, the gate and your devices"
-		>{#if compact}<Sliders size={16} />{:else}<Sliders size={13} /> Sound{/if}</button
 	>
+		{#if compact}<Sliders size={16} />{:else}<Sliders size={13} /> Sound{/if}
+	</button>
 {/if}
 
 {#if open && av}
@@ -71,8 +72,10 @@
 			<a
 				href="/settings/equipment#gate"
 				onclick={close}
-				class="btn btn-ghost btn-xs ml-auto">Voice &amp; audio</a
+				class="btn btn-ghost btn-xs ml-auto"
 			>
+				Voice &amp; audio
+			</a>
 			<button onclick={close} class="btn btn-lg btn-secondary">Done</button>
 		</div>
 
@@ -89,8 +92,10 @@
 							aria-pressed={voice.mode === 'gate'}
 							class="btn flex-1 px-3 whitespace-nowrap {voice.mode === 'gate'
 								? 'btn-primary'
-								: 'btn-secondary'}">Voice activation</button
+								: 'btn-secondary'}"
 						>
+							Voice activation
+						</button>
 						<!-- Space is the key, and the button says so (#1879); where there
 						     is no key to hold, the mode is not offered. -->
 						{#if canHoldToTalk()}
@@ -100,9 +105,9 @@
 								class="btn flex-1 px-3 whitespace-nowrap {voice.mode === 'ptt'
 									? 'btn-primary'
 									: 'btn-secondary'}"
-								>Push to talk <span class="text-xs font-normal">Space</span
-								></button
 							>
+								Push to talk <span class="text-xs font-normal">Space</span>
+							</button>
 						{/if}
 					</div>
 					<div class="mt-4">
@@ -128,10 +133,11 @@
 							class="btn btn-secondary btn-xs mt-2 {voice.micTesting
 								? 'border-z4/60'
 								: ''}"
-							>{voice.micTesting
-								? 'testing — you hear yourself · stop'
-								: 'test my mic'}</button
 						>
+							{voice.micTesting
+								? 'testing — you hear yourself · stop'
+								: 'test my mic'}
+						</button>
 					{/if}
 				{/if}
 			</section>

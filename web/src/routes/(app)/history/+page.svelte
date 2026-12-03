@@ -343,8 +343,10 @@
 				{#snippet action()}
 					<button
 						onclick={() => void loadProgression()}
-						class="btn-link text-xs">Retry</button
+						class="btn-link text-xs"
 					>
+						Retry
+					</button>
 				{/snippet}
 			</Banner>
 		</div>
@@ -361,9 +363,9 @@
 		<div class="mt-6 flex flex-wrap items-baseline gap-x-4 gap-y-1">
 			<span class="text-muted text-xs">
 				Category
-				<span class="text-ink font-display text-sm font-bold"
-					>{progression.category}</span
-				>
+				<span class="text-ink font-display text-sm font-bold">
+					{progression.category}
+				</span>
 				{#if progression.wkg > 0}
 					· {progression.wkg.toFixed(1)} w/kg, 90-day best 20 min
 				{/if}
@@ -380,9 +382,9 @@
 			<div class="panel panel-xl">
 				<h2 class="text-ink text-sm font-semibold">Best power by duration</h2>
 				<!-- ADR-0016: every load-derived surface says what it is scoped to (#1692). -->
-				<span class="text-muted-dim ml-2 text-[11px]"
-					>based on your WattRoom rides</span
-				>
+				<span class="text-muted-dim ml-2 text-[11px]">
+					based on your WattRoom rides
+				</span>
 				<!-- Interpretation lives in the UI, not the rider's head: every
 				     panel says what its numbers mean in one line. -->
 				<p class="text-muted mt-0.5 mb-4 max-w-2xl text-xs">
@@ -399,9 +401,9 @@
 			<div class="panel panel-xl">
 				<h2 class="text-ink text-sm font-semibold">FTP over the last year</h2>
 				<!-- ADR-0016: every load-derived surface says what it is scoped to (#1692). -->
-				<span class="text-muted-dim ml-2 text-[11px]"
-					>based on your WattRoom rides</span
-				>
+				<span class="text-muted-dim ml-2 text-[11px]">
+					based on your WattRoom rides
+				</span>
 				<p class="text-muted mt-0.5 mb-4 max-w-2xl text-xs">
 					The line is the FTP your rides were scored against; each dot is a
 					ride's best 20 minutes, and each diamond the FTP a ramp test set. Dots
@@ -418,20 +420,20 @@
 					<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
 						<h2 class="text-ink text-sm font-semibold">Training load</h2>
 						<!-- ADR-0016: every load-derived surface says what it is scoped to (#1692). -->
-						<span class="text-muted-dim ml-2 text-[11px]"
-							>based on your WattRoom rides</span
-						>
+						<span class="text-muted-dim ml-2 text-[11px]">
+							based on your WattRoom rides
+						</span>
 						{#if load.building}
-							<span class="text-muted text-xs italic"
-								>building history — form shows after your first month</span
-							>
+							<span class="text-muted text-xs italic">
+								building history — form shows after your first month
+							</span>
 						{:else}
 							<span class="text-ink font-display text-sm font-semibold">
 								form {load.formPct > 0 ? '+' : ''}{Math.round(load.formPct)}%
 							</span>
-							<span class="text-muted text-xs"
-								>{FORM_SENTENCES[load.zone] ?? load.zone}</span
-							>
+							<span class="text-muted text-xs">
+								{FORM_SENTENCES[load.zone] ?? load.zone}
+							</span>
 						{/if}
 					</div>
 					<p class="text-muted mt-0.5 mb-4 max-w-2xl text-xs">
@@ -453,9 +455,9 @@
 			<Banner tone="error">
 				{error}
 				{#snippet action()}
-					<button onclick={() => void load()} class="btn-link text-xs"
-						>Retry</button
-					>
+					<button onclick={() => void load()} class="btn-link text-xs">
+						Retry
+					</button>
 				{/snippet}
 			</Banner>
 		</div>
@@ -511,9 +513,9 @@
 						<Banner tone="error">
 							{moreError}
 							{#snippet action()}
-								<button onclick={loadMore} class="btn-link text-xs"
-									>Retry</button
-								>
+								<button onclick={loadMore} class="btn-link text-xs">
+									Retry
+								</button>
 							{/snippet}
 						</Banner>
 					</div>
@@ -522,8 +524,9 @@
 					onclick={loadMore}
 					disabled={loadingMore}
 					class="btn btn-secondary"
-					>{loadingMore ? 'Loading…' : 'Load older rides'}</button
 				>
+					{loadingMore ? 'Loading…' : 'Load older rides'}
+				</button>
 			</div>
 		{/if}
 	{/if}
@@ -558,8 +561,8 @@
 		{/if}
 		<!-- The only copy there is: a confirm, as errors.md keeps for the
 		     genuinely destructive (audit 2026-09-09). -->
-		<button onclick={() => void clearDevice()} class="btn btn-danger mt-4"
-			>Clear device rides</button
-		>
+		<button onclick={() => void clearDevice()} class="btn btn-danger mt-4">
+			Clear device rides
+		</button>
 	{/if}
 </main>

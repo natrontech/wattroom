@@ -19,8 +19,10 @@
 	checked against the
 	<a
 		href="https://github.com/natrontech/wattroom"
-		class="hover:text-ink underline">code</a
-	>.
+		class="hover:text-ink underline"
+	>
+		code
+	</a>.
 </p>
 
 <section>
@@ -32,9 +34,11 @@
 	<p class="text-muted mt-2 text-sm leading-relaxed">
 		Natron Tech AG, Weissenbühlweg 40a, 3007 Bern, Switzerland (<a
 			href="mailto:info@natron.io"
-			class="hover:text-ink underline">info@natron.io</a
-		>) operates wattroom.ch and is the controller for the processing described
-		here.
+			class="hover:text-ink underline"
+		>
+			info@natron.io
+		</a>) operates wattroom.ch and is the controller for the processing
+		described here.
 	</p>
 </section>
 
@@ -302,10 +306,10 @@
 		not a soft delete). Beyond that you have the usual GDPR rights — access,
 		rectification, erasure, restriction, portability, objection, withdrawal of
 		consent — via
-		<a href="mailto:info@natron.io" class="hover:text-ink underline"
-			>info@natron.io</a
-		>, and the right to complain to the Swiss FDPIC or your local EU supervisory
-		authority.
+		<a href="mailto:info@natron.io" class="hover:text-ink underline">
+			info@natron.io
+		</a>, and the right to complain to the Swiss FDPIC or your local EU
+		supervisory authority.
 	</p>
 </section>
 

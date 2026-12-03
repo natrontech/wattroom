@@ -166,8 +166,10 @@
 				'/workouts/import?as=route',
 				page.url.pathname + page.url.search,
 			)}
-			class="btn btn-secondary btn-xs">Import a route</a
+			class="btn btn-secondary btn-xs"
 		>
+			Import a route
+		</a>
 	</p>
 {:else}
 	<div class="flex min-h-0 flex-1 flex-col">
@@ -225,8 +227,10 @@
 										<button
 											onclick={() => (pickedId = r.id)}
 											aria-pressed={picked?.id === r.id}
-											class="btn btn-secondary btn-xs">Pick</button
+											class="btn btn-secondary btn-xs"
 										>
+											Pick
+										</button>
 									{/if}
 								{/snippet}
 							</RouteRow>
@@ -265,15 +269,17 @@
 							onclick={() => (how = 'together')}
 							aria-pressed={!racingIt}
 							class="btn btn-lg {racingIt ? 'btn-ghost' : 'btn-secondary'}"
-							>One road, one bunch</button
 						>
+							One road, one bunch
+						</button>
 						<button
 							onclick={() => (how = 'race')}
 							aria-pressed={racingIt}
 							disabled={!racing}
 							class="btn btn-lg {racingIt ? 'btn-secondary' : 'btn-ghost'}"
-							>Race it</button
 						>
+							Race it
+						</button>
 					</div>
 					{#if racingIt}
 						<RaceChoice bind:race />
@@ -290,22 +296,27 @@
 								aria-pressed={stretch === 'whole'}
 								class="btn {stretch === 'whole'
 									? 'btn-secondary'
-									: 'btn-ghost'}">The whole road</button
+									: 'btn-ghost'}"
 							>
+								The whole road
+							</button>
 							<button
 								onclick={() => (stretch = 'climb')}
 								aria-pressed={stretch === 'climb'}
 								disabled={classed.length === 0}
 								class="btn {stretch === 'climb'
 									? 'btn-secondary'
-									: 'btn-ghost'}">One climb</button
+									: 'btn-ghost'}"
 							>
+								One climb
+							</button>
 							<button
 								onclick={() => (stretch = 'from')}
 								aria-pressed={stretch === 'from'}
 								class="btn {stretch === 'from' ? 'btn-secondary' : 'btn-ghost'}"
-								>From a km</button
 							>
+								From a km
+							</button>
 						</div>
 						{#if stretch === 'climb' && classed.length > 0}
 							<select
@@ -314,10 +325,10 @@
 								aria-label="which climb"
 							>
 								{#each classed as c, i (c.startM)}
-									<option value={i}
-										>{c.cls} · {((c.topM - c.startM) / 1000).toFixed(1)} km from km
-										{(c.startM / 1000).toFixed(1)}</option
-									>
+									<option value={i}>
+										{c.cls} · {((c.topM - c.startM) / 1000).toFixed(1)} km from km
+										{(c.startM / 1000).toFixed(1)}
+									</option>
 								{/each}
 							</select>
 						{:else if stretch === 'from'}
@@ -335,9 +346,9 @@
 
 						{#if choice && 'workout' in choice}
 							<p class="text-muted mt-3 text-xs">
-								<span class="num"
-									>{formatDuration(durationSeconds(choice.workout))}</span
-								>
+								<span class="num">
+									{formatDuration(durationSeconds(choice.workout))}
+								</span>
 								at the crew’s pace{choice.legs > 1
 									? ` — the first of ${choice.legs} legs of at most ${MaxLegSeconds / 3600} h`
 									: ''}.

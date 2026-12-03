@@ -187,9 +187,9 @@
 	/>
 	<div class="mt-4 flex flex-wrap items-center justify-between gap-3">
 		<h1 class="page-title">Routes</h1>
-		<a href="/workouts/import?as=route" class="btn btn-secondary"
-			>Import a route</a
-		>
+		<a href="/workouts/import?as=route" class="btn btn-secondary">
+			Import a route
+		</a>
 	</div>
 
 	{#if error}
@@ -198,9 +198,9 @@
 			<Banner tone="error">
 				{error}
 				{#snippet action()}
-					<button onclick={() => void load()} class="btn-link text-xs"
-						>Retry</button
-					>
+					<button onclick={() => void load()} class="btn-link text-xs">
+						Retry
+					</button>
 				{/snippet}
 			</Banner>
 		</div>
@@ -222,8 +222,10 @@
 						aria-pressed={source === s.key}
 						class="rounded px-3 py-1.5 text-xs {source === s.key
 							? 'bg-surface-raised text-ink'
-							: 'text-muted hover:text-ink'}">{s.label}</button
+							: 'text-muted hover:text-ink'}"
 					>
+						{s.label}
+					</button>
 				{/each}
 			</div>
 		{:else}
@@ -245,8 +247,10 @@
 						<button
 							onclick={() => toggle(g.key, v)}
 							aria-pressed={bounds[g.key] === v}
-							class={chip(bounds[g.key] === v)}>{g.say(v)}</button
+							class={chip(bounds[g.key] === v)}
 						>
+							{g.say(v)}
+						</button>
 					{/each}
 				</div>
 			{/each}
@@ -275,9 +279,9 @@
 							>
 								{#snippet action()}
 									{#if !desk.current}
-										<a href={rideHref(x)} class="btn btn-primary btn-xs"
-											>{x.carryOnM !== undefined ? 'Carry on' : 'Ride'}</a
-										>
+										<a href={rideHref(x)} class="btn btn-primary btn-xs">
+											{x.carryOnM !== undefined ? 'Carry on' : 'Ride'}
+										</a>
 									{/if}
 								{/snippet}
 							</RouteRow>
@@ -313,8 +317,10 @@
 									`${HERE}/${encodeURIComponent(selected.id)}`,
 									`${HERE}?r=${encodeURIComponent(selected.id)}`,
 								)}
-								class="hover:underline">{selected.name}</a
+								class="hover:underline"
 							>
+								{selected.name}
+							</a>
 						</h2>
 						<RouteStatRow parts={statRow(selected, loop)} />
 					</div>

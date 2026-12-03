@@ -126,8 +126,10 @@
 					if (trainer) void begin(trainer);
 				}}
 				disabled={!held.paired || held.fault === 'reconnecting'}
-				class="btn btn-primary btn-lg">Start ramp test</button
+				class="btn btn-primary btn-lg"
 			>
+				Start ramp test
+			</button>
 		</div>
 		{#if held.fault === 'reconnecting'}
 			<p class="text-muted mt-3 text-xs">

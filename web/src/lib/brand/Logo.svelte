@@ -42,8 +42,10 @@
 	{#if wordmark}
 		<span
 			class="font-display text-ink font-bold tracking-tight"
-			style="font-size: {size * 0.62}px">WattRoom</span
+			style="font-size: {size * 0.62}px"
 		>
+			WattRoom
+		</span>
 	{/if}
 </span>
 

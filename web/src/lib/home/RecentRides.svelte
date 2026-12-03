@@ -30,9 +30,9 @@
 	<section>
 		<div class="flex items-baseline gap-3">
 			<h2 class="eyebrow">Recent rides</h2>
-			<a href="/history" class="btn-link link-standalone ml-auto text-xs"
-				>All rides →</a
-			>
+			<a href="/history" class="btn-link link-standalone ml-auto text-xs">
+				All rides →
+			</a>
 		</div>
 		<ul class="panel panel-flush divide-ink/5 mt-3 divide-y">
 			<!-- The same ride carries Share and Delete on /history (#2171): the
@@ -47,17 +47,17 @@
 						href="/history/{ride.id}"
 						class="hover:bg-surface flex items-center gap-3 px-4 py-2.5 text-sm transition-colors"
 					>
-						<span class="text-muted w-24 shrink-0 text-xs"
-							>{formatWhen(ride.startedAt)}</span
-						>
-						<span class="font-display min-w-0 flex-1 truncate font-bold"
-							>{rideTitle(ride)}</span
-						>
-						<span class="text-muted shrink-0 text-xs tabular-nums"
-							>{Math.round(ride.seconds / 60)} min · {Math.round(
+						<span class="text-muted w-24 shrink-0 text-xs">
+							{formatWhen(ride.startedAt)}
+						</span>
+						<span class="font-display min-w-0 flex-1 truncate font-bold">
+							{rideTitle(ride)}
+						</span>
+						<span class="text-muted shrink-0 text-xs tabular-nums">
+							{Math.round(ride.seconds / 60)} min · {Math.round(
 								ride.kj,
-							).toLocaleString()} kJ</span
-						>
+							).toLocaleString()} kJ
+						</span>
 					</a>
 				</li>
 			{/each}

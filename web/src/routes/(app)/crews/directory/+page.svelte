@@ -75,9 +75,9 @@
 			<Banner tone="error">
 				{error}
 				{#snippet action()}
-					<button onclick={() => void load()} class="btn-link text-xs"
-						>Retry</button
-					>
+					<button onclick={() => void load()} class="btn-link text-xs">
+						Retry
+					</button>
 				{/snippet}
 			</Banner>
 		</div>
@@ -99,9 +99,9 @@
 					choose otherwise, which is the default and stays the default.
 				</p>
 				{#snippet cta()}
-					<a href="/home#crews" class="btn btn-secondary"
-						>Join a crew with a code</a
-					>
+					<a href="/home#crews" class="btn btn-secondary">
+						Join a crew with a code
+					</a>
 				{/snippet}
 			</EmptyState>
 		</div>
@@ -121,8 +121,9 @@
 							imageUrl={crew.imageUrl}
 							size={24}
 						/>
-						<span class="min-w-0 truncate text-sm font-medium">{crew.name}</span
-						>
+						<span class="min-w-0 truncate text-sm font-medium">
+							{crew.name}
+						</span>
 					</a>
 				</li>
 			{/each}
@@ -134,8 +135,10 @@
 					{#snippet action()}
 						<button
 							onclick={() => void load(crews?.length ?? 0)}
-							class="btn-link text-xs">Retry</button
+							class="btn-link text-xs"
 						>
+							Retry
+						</button>
 					{/snippet}
 				</Banner>
 			</div>
@@ -143,8 +146,10 @@
 		{#if more}
 			<button
 				onclick={() => void load(crews?.length ?? 0)}
-				class="btn btn-secondary btn-xs mt-3">Show more</button
+				class="btn btn-secondary btn-xs mt-3"
 			>
+				Show more
+			</button>
 		{/if}
 	{/if}
 </main>

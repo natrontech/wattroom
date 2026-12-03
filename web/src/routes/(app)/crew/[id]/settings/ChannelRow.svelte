@@ -155,9 +155,9 @@
 		<Icon size={15} class="text-muted shrink-0" />
 		<span class="min-w-0 flex-1 truncate">{channel.name}</span>
 		{#if channel.private}
-			<span class="text-muted-dim flex items-center gap-1 text-[11px]"
-				><Lock size={12} /> private</span
-			>
+			<span class="text-muted-dim flex items-center gap-1 text-[11px]">
+				<Lock size={12} /> private
+			</span>
 		{/if}
 	</summary>
 
@@ -184,12 +184,12 @@
 				/>
 				<span class="min-w-0">
 					<span class="block text-sm font-medium">Private</span>
-					<span class="text-muted block text-xs"
-						>Only the crew's owner, its admins and the members named here can
+					<span class="text-muted block text-xs">
+						Only the crew's owner, its admins and the members named here can
 						find it, {channel.kind === 'text'
 							? 'read it and write in it'
-							: 'hear it and ride in it'}.</span
-					>
+							: 'hear it and ride in it'}.
+					</span>
 				</span>
 			</label>
 			{#if channel.private}
@@ -208,8 +208,10 @@
 							<button
 								onclick={() => void takeOut(member)}
 								disabled={busy}
-								class="btn btn-ghost btn-xs">Take out</button
+								class="btn btn-ghost btn-xs"
 							>
+								Take out
+							</button>
 						</li>
 					{:else}
 						<li class="text-muted text-xs">Nobody named yet.</li>
@@ -255,7 +257,9 @@
 		<button
 			onclick={() => void remove()}
 			disabled={busy}
-			class="btn btn-danger btn-xs">{deleteLabel(channel.kind)}</button
+			class="btn btn-danger btn-xs"
 		>
+			{deleteLabel(channel.kind)}
+		</button>
 	</div>
 </details>

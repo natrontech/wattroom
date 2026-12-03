@@ -83,9 +83,9 @@
 			<Banner tone="error">
 				{error}
 				{#snippet action()}
-					<button onclick={() => void retry()} class="btn-link text-xs"
-						>Try again</button
-					>
+					<button onclick={() => void retry()} class="btn-link text-xs">
+						Try again
+					</button>
 				{/snippet}
 			</Banner>
 		{:else if picked}
@@ -94,22 +94,25 @@
 			</p>
 			<div class="mt-3 flex flex-wrap gap-2">
 				{#if picked.bestM !== null}
-					<a href={href(picked.id, picked.bestM)} class="btn btn-primary"
-						>From km {km(picked.bestM)} · best match</a
-					>
+					<a href={href(picked.id, picked.bestM)} class="btn btn-primary">
+						From km {km(picked.bestM)} · best match
+					</a>
 				{/if}
 				<a
 					href={href(picked.id, 0)}
 					class="btn {picked.bestM === null ? 'btn-primary' : 'btn-secondary'}"
-					>From km 0</a
 				>
+					From km 0
+				</a>
 				<button
 					onclick={() => {
 						picked = null;
 						if (routes === null) void load();
 					}}
-					class="btn btn-ghost">Another route</button
+					class="btn btn-ghost"
 				>
+					Another route
+				</button>
 			</div>
 		{:else if routes === null || (road && loading === road)}
 			<Skeleton class="h-16" rows={2} />
@@ -122,8 +125,9 @@
 						onclick={() => void pick(home.id)}
 						disabled={loading !== null}
 						class="btn btn-secondary btn-xs"
-						>{loading === home.id ? 'Loading…' : 'Pick'}</button
 					>
+						{loading === home.id ? 'Loading…' : 'Pick'}
+					</button>
 				{/snippet}
 			</WattRoomRoads>
 			<p class="eyebrow mt-4 mb-2">your routes</p>
@@ -132,9 +136,9 @@
 					class="text-muted flex flex-wrap items-center gap-x-3 gap-y-2 text-sm"
 				>
 					Your roads ride here — import a GPX, TCX or FIT.
-					<a href="/workouts/import?as=route" class="btn btn-secondary btn-xs"
-						>Import a route</a
-					>
+					<a href="/workouts/import?as=route" class="btn btn-secondary btn-xs">
+						Import a route
+					</a>
 				</p>
 			{:else}
 				<ul class="grid gap-2" aria-label="your routes">
@@ -146,8 +150,9 @@
 										onclick={() => void pick(route.id)}
 										disabled={loading !== null}
 										class="btn btn-secondary btn-xs"
-										>{loading === route.id ? 'Loading…' : 'Pick'}</button
 									>
+										{loading === route.id ? 'Loading…' : 'Pick'}
+									</button>
 								{/snippet}
 							</RouteRow>
 						</li>

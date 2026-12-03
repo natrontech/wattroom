@@ -46,8 +46,10 @@
 					<button
 						type="button"
 						class="btn btn-secondary btn-xs"
-						onclick={() => (open = false)}>Close</button
+						onclick={() => (open = false)}
 					>
+						Close
+					</button>
 				</div>
 				<RecentSounds />
 			</div>

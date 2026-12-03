@@ -22,9 +22,12 @@
 	<p class="text-muted mt-2 text-sm leading-relaxed">
 		Natron Tech AG, Weissenbühlweg 40a, 3007 Bern, Switzerland (<a
 			href="mailto:info@natron.io"
-			class="hover:text-ink underline">info@natron.io</a
-		>) operates wattroom.ch. Using the service means accepting these terms and
-		the <a href="/privacy" class="hover:text-ink underline">privacy policy</a>.
+			class="hover:text-ink underline"
+		>
+			info@natron.io
+		</a>) operates wattroom.ch. Using the service means accepting these terms
+		and the
+		<a href="/privacy" class="hover:text-ink underline">privacy policy</a>.
 	</p>
 </section>
 
@@ -81,9 +84,9 @@
 		<li>
 			Attack the service — scraping, load testing, or probing for weaknesses
 			without asking us first. Security reports are welcome; tell us at
-			<a href="mailto:info@natron.io" class="hover:text-ink underline"
-				>info@natron.io</a
-			> before publishing.
+			<a href="mailto:info@natron.io" class="hover:text-ink underline">
+				info@natron.io
+			</a> before publishing.
 		</li>
 		<li>
 			Work around the rules the embedded video player runs under, or use
@@ -126,9 +129,9 @@
 		service or other riders at risk. Where we reasonably can, we will say why
 		first and give you a chance to fix it — immediately and without notice only
 		when the harm is serious or ongoing. You can appeal to
-		<a href="mailto:info@natron.io" class="hover:text-ink underline"
-			>info@natron.io</a
-		>, and we will look at it properly.
+		<a href="mailto:info@natron.io" class="hover:text-ink underline">
+			info@natron.io
+		</a>, and we will look at it properly.
 	</p>
 </section>
 

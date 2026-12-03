@@ -139,8 +139,9 @@
 					x={plotW + 8}
 					y={y(watts) + 4}
 					class="fill-muted font-display text-[12px]"
-					>{Math.round(watts)} W</text
 				>
+					{Math.round(watts)} W
+				</text>
 			{/each}
 			<line
 				x1="0"
@@ -183,17 +184,18 @@
 					stroke-width="1.5"
 				/>
 			{/each}
-			<text x="0" y={H - 8} class="fill-muted font-display text-[12px]"
-				>{monthLabel(rides[0].date)}</text
-			>
+			<text x="0" y={H - 8} class="fill-muted font-display text-[12px]">
+				{monthLabel(rides[0].date)}
+			</text>
 			{#if rides.length > 1}
 				<text
 					x={plotW}
 					y={H - 8}
 					text-anchor="end"
 					class="fill-muted font-display text-[12px]"
-					>{monthLabel(rides[rides.length - 1].date)}</text
 				>
+					{monthLabel(rides[rides.length - 1].date)}
+				</text>
 			{/if}
 			{#if hovered}
 				<line

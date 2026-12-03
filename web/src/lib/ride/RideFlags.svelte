@@ -18,9 +18,9 @@
 		<span class="eyebrow">your flags</span>
 		{#each flags.unsent as flag (flag.clientMs)}
 			<div class="flex items-center gap-2">
-				<span class="text-muted font-mono text-xs"
-					>{new Date(flag.clientMs).toLocaleTimeString()}</span
-				>
+				<span class="text-muted font-mono text-xs">
+					{new Date(flag.clientMs).toLocaleTimeString()}
+				</span>
 				<input
 					bind:value={flag.note}
 					placeholder="what went wrong? (optional)"
@@ -33,8 +33,9 @@
 			onclick={() => void flags.send()}
 			disabled={flags.sending}
 			class="btn btn-secondary justify-self-start"
-			>{flags.sending ? 'Sending…' : 'Send to the developers'}</button
 		>
+			{flags.sending ? 'Sending…' : 'Send to the developers'}
+		</button>
 		<p class="text-muted text-xs">
 			They go when you leave this page anyway, with any note written here.
 		</p>

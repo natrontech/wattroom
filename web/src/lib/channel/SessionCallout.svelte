@@ -31,13 +31,15 @@
 			data-testid="session-callout"
 		>
 			<Radio size={16} class="text-neon shrink-0" />
-			<span class="min-w-0 flex-1 truncate"
-				>{session.coachName} started <strong>{session.workout}</strong></span
-			>
+			<span class="min-w-0 flex-1 truncate">
+				{session.coachName} started <strong>{session.workout}</strong>
+			</span>
 			<a
 				href={joinSessionPath(call.address.crew, session.id)}
-				class="btn btn-accent btn-sm">Join</a
+				class="btn btn-accent btn-sm"
 			>
+				Join
+			</a>
 		</div>
 	{/each}
 {/if}

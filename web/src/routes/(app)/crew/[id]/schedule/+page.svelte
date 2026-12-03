@@ -273,9 +273,10 @@
 {/snippet}
 
 {#snippet planButton(label: string)}
-	<button onclick={() => (picking = true)} class="btn btn-primary btn-xs"
-		><Plus size={13} /> {label}</button
-	>
+	<button onclick={() => (picking = true)} class="btn btn-primary btn-xs">
+		<Plus size={13} />
+		{label}
+	</button>
 {/snippet}
 
 <main class="page">
@@ -285,9 +286,9 @@
 				{error}
 				{#snippet action()}
 					{#if errorCode !== 'not_found'}
-						<button onclick={() => void retry()} class="btn-link text-xs"
-							>Retry</button
-						>
+						<button onclick={() => void retry()} class="btn-link text-xs">
+							Retry
+						</button>
 					{/if}
 				{/snippet}
 			</Banner>
@@ -297,9 +298,9 @@
 	{:else}
 		<div class="mb-1 flex flex-wrap items-center gap-3">
 			<h1 class="page-title">Schedule</h1>
-			<a href="/crew/{crew.id}/workouts" class="btn-link text-xs"
-				>Ridden together</a
-			>
+			<a href="/crew/{crew.id}/workouts" class="btn-link text-xs">
+				Ridden together
+			</a>
 			{#if plans.length > 0}
 				<span class="ml-auto">{@render planButton('Plan a session')}</span>
 			{/if}
@@ -347,25 +348,25 @@
 								     a phone plans, and does not start. -->
 								{#if planDue(entry.startsAt)}
 									{#if device.spectator}
-										<span class="text-ink text-xs font-medium"
-											>starting soon</span
-										>
+										<span class="text-ink text-xs font-medium">
+											starting soon
+										</span>
 									{:else}
 										<!-- A plan opens a session of the crew's own, in no voice
 										     channel (docs/SESSIONS.md): one Start for every plan. -->
 										{#if unpaired}<a
 												href="/settings/equipment"
 												class="text-muted text-xs underline"
-												>Pair your trainer first</a
-											>{/if}
+											>
+												Pair your trainer first
+											</a>{/if}
 										<button
 											onclick={() => void start(entry)}
 											disabled={busy}
 											class="btn {unpaired ? 'btn-secondary' : 'btn-primary'}"
-											>{unpaired
-												? 'Start without a trainer'
-												: 'Start now'}</button
 										>
+											{unpaired ? 'Start without a trainer' : 'Start now'}
+										</button>
 									{/if}
 								{/if}
 								{#if mayRearrange(entry, crew.role)}
@@ -375,13 +376,17 @@
 											moveAt = toLocalInput(new Date(entry.startsAt));
 										}}
 										disabled={busy}
-										class="btn btn-secondary btn-xs">Move…</button
+										class="btn btn-secondary btn-xs"
 									>
+										Move…
+									</button>
 									<button
 										onclick={() => void cancel(entry)}
 										disabled={busy}
-										class="btn btn-danger btn-xs">Cancel session</button
+										class="btn btn-danger btn-xs"
 									>
+										Cancel session
+									</button>
 								{/if}
 							</span>
 						</div>
@@ -398,8 +403,9 @@
 									onclick={() => void move(entry)}
 									disabled={busy || !moveAt}
 									class="btn btn-secondary btn-xs disabled:opacity-40"
-									>Move to this time</button
 								>
+									Move to this time
+								</button>
 							</div>
 							{#if moveRefused?.id === entry.id && moveRefused.at === moveAt}
 								<p class="text-danger mt-2 text-xs" role="alert">
@@ -432,8 +438,10 @@
 					This crew's schedule as a calendar link, for anyone — plans in private
 					channels stay out of it. Your own calendar, every crew at once, is in <a
 						href="/settings/data"
-						class="underline">Settings → Data</a
-					>.
+						class="underline"
+					>
+						Settings → Data
+					</a>.
 				</p>
 				<button
 					onclick={() =>
@@ -445,8 +453,9 @@
 							),
 						)}
 					class="btn btn-secondary btn-xs shrink-0 basis-full sm:basis-auto"
-					><Copy size={13} /> Copy calendar link</button
 				>
+					<Copy size={13} /> Copy calendar link
+				</button>
 			</div>
 			{#if administers}
 				<!-- For a leaked link, which 95% of crews never need (ux.md):
@@ -455,8 +464,9 @@
 					<!-- py-1.5: a fold is a control, and 24 px is the floor (#2886). -->
 					<summary
 						class="text-muted hover:text-ink cursor-pointer py-1.5 text-[11px]"
-						>Advanced</summary
 					>
+						Advanced
+					</summary>
 					<p class="text-muted mt-2 max-w-md text-xs">
 						The calendar link carries a private key for this crew. If it ever
 						leaks, reset it: every calendar that has the old link stops updating
@@ -464,8 +474,10 @@
 					</p>
 					<button
 						onclick={() => void resetCalendar()}
-						class="btn btn-secondary btn-xs mt-2">Reset calendar link</button
+						class="btn btn-secondary btn-xs mt-2"
 					>
+						Reset calendar link
+					</button>
 				</details>
 			{/if}
 		{/if}

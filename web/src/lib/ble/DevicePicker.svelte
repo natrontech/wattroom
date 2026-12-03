@@ -58,16 +58,17 @@
 						<button
 							onclick={() => onpick(device.id)}
 							class="btn btn-secondary btn-lg w-full justify-start truncate"
-							>{device.name}</button
 						>
+							{device.name}
+						</button>
 					</li>
 				{/each}
 			</ul>
 		{/if}
 		<div class="mt-5 flex justify-end">
-			<button onclick={() => onpick(null)} class="btn btn-ghost btn-lg"
-				>Cancel</button
-			>
+			<button onclick={() => onpick(null)} class="btn btn-ghost btn-lg">
+				Cancel
+			</button>
 		</div>
 	</Modal>
 {/if}

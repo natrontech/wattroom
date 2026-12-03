@@ -36,13 +36,14 @@
 		<span
 			aria-hidden="true"
 			class="font-display text-ink text-5xl leading-none font-bold tabular-nums"
-			>{remaining}</span
 		>
+			{remaining}
+		</span>
 		<span class="min-w-0">
 			<span class="eyebrow block">starting</span>
-			<span class="font-display block truncate text-base font-bold"
-				>{title}</span
-			>
+			<span class="font-display block truncate text-base font-bold">
+				{title}
+			</span>
 		</span>
 	</div>
 {:else}

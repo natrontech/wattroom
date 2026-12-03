@@ -57,16 +57,18 @@
 			{#each ROWS as row (row.does)}
 				{@const on = lit === row.does}
 				<tr class="border-ink/10 border-t {on ? 'text-ink font-semibold' : ''}">
-					<td class="py-1.5 pr-4 text-sm {on ? '' : 'text-muted'}"
-						>{row.does}</td
-					>
+					<td class="py-1.5 pr-4 text-sm {on ? '' : 'text-muted'}">
+						{row.does}
+					</td>
 					<td class="py-1.5 pr-4 whitespace-nowrap">
 						{#if row.key}
 							<kbd
 								class="num rounded border px-2 py-0.5 text-sm {on
 									? 'border-neon text-ink'
-									: 'border-ink/15 text-muted'}">{row.key}</kbd
+									: 'border-ink/15 text-muted'}"
 							>
+								{row.key}
+							</kbd>
 						{:else}<span class="text-muted">–</span>{/if}
 					</td>
 					<td class="py-1.5 whitespace-nowrap">
@@ -74,11 +76,13 @@
 							<kbd
 								class="num mr-1 inline-block min-w-7 rounded border px-1.5 text-center text-sm {on
 									? 'border-neon text-ink'
-									: 'border-ink/15 text-muted'}">{button}</kbd
+									: 'border-ink/15 text-muted'}"
 							>
-						{:else}<span class="text-muted text-sm"
-								>{row.sends.join(', ') || '–'}</span
-							>{/each}
+								{button}
+							</kbd>
+						{:else}<span class="text-muted text-sm">
+								{row.sends.join(', ') || '–'}
+							</span>{/each}
 					</td>
 				</tr>
 			{/each}
@@ -101,9 +105,9 @@
 			{#if obcNet.available}
 				Pair Network shifter beside your sensors.
 			{:else}
-				Pair Network shifter in the <a href="/download" class="underline"
-					>desktop app</a
-				>, beside your sensors.
+				Pair Network shifter in the <a href="/download" class="underline">
+					desktop app
+				</a>, beside your sensors.
 			{/if}
 		</li>
 	</ol>
@@ -113,8 +117,9 @@
 		app once a day.
 	</p>
 	<details class="mt-4">
-		<summary class="text-muted cursor-pointer text-sm">No network mode?</summary
-		>
+		<summary class="text-muted cursor-pointer text-sm">
+			No network mode?
+		</summary>
 		<p class="text-muted mt-2 text-sm leading-relaxed">
 			Use BikeControl's keystroke mode with the Rouvy or TrainingPeaks Virtual
 			preset, and give the Click V2's buttons these keys. They run what the

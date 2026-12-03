@@ -132,8 +132,10 @@
 					dm.show(id, name);
 					riderCard.close();
 				}}
-				class="btn btn-secondary btn-xs"><MessageSquare size={13} /> Message</a
+				class="btn btn-secondary btn-xs"
 			>
+				<MessageSquare size={13} /> Message
+			</a>
 		{/if}
 		{#if you}
 			<button
@@ -142,23 +144,27 @@
 					statusEditor.show();
 				}}
 				class="btn btn-secondary btn-xs"
-				><Smile size={13} />
-				{account.me?.statusLine ? 'Edit status' : 'Set a status'}</button
 			>
+				<Smile size={13} />
+				{account.me?.statusLine ? 'Edit status' : 'Set a status'}
+			</button>
 		{/if}
 		<a
 			href={withBack(`/u/${id}`, backTo)}
 			onclick={riderCard.close}
-			class="btn btn-secondary btn-xs"><User size={13} /> Rider page</a
+			class="btn btn-secondary btn-xs"
 		>
+			<User size={13} /> Rider page
+		</a>
 		{#if rider && !you}
 			<button
 				onclick={() => void toggleHidden()}
 				class="btn btn-secondary btn-xs"
-				>{#if rider.hidden}<Eye size={13} /> Show again{:else}<EyeOff
-						size={13}
-					/> Hide this rider{/if}</button
 			>
+				{#if rider.hidden}<Eye size={13} /> Show again{:else}<EyeOff
+						size={13}
+					/> Hide this rider{/if}
+			</button>
 		{/if}
 	</div>
 </div>

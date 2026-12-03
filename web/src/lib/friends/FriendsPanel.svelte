@@ -144,8 +144,10 @@
 					{#snippet action()}
 						<button
 							onclick={() => void friends.reload()}
-							class="btn-link text-xs">Retry</button
+							class="btn-link text-xs"
 						>
+							Retry
+						</button>
 					{/snippet}
 				</Banner>
 			</div>
@@ -173,9 +175,9 @@
 					title="copy your friend code"
 				>
 					your code
-					<span class="font-display text-ink text-sm font-bold tracking-widest"
-						>{friends.code}</span
-					>
+					<span class="font-display text-ink text-sm font-bold tracking-widest">
+						{friends.code}
+					</span>
 					<Copy size={13} />
 				</button>
 			{/if}
@@ -259,14 +261,16 @@
 				<a
 					href={withBack(`/u/${friend.id}`, backTo)}
 					class="truncate hover:underline"
-					{@attach hoverCard(() => friend.id)}>{friend.name}</a
+					{@attach hoverCard(() => friend.id)}
 				>
+					{friend.name}
+				</a>
 				<StatusMark line={friend.statusLine} size={13} />
 				<!-- Lifetime level is friend-visible identity (#253); watts are
 				     not (ADR-0012). -->
-				<span class="text-muted-dim text-[10px] font-normal"
-					>lv {levelFromXp(friend.totalXp ?? 0)}</span
-				>
+				<span class="text-muted-dim text-[10px] font-normal">
+					lv {levelFromXp(friend.totalXp ?? 0)}
+				</span>
 			</span>
 		</span>
 		<span class="text-muted min-w-0 shrink truncate text-xs">
@@ -288,19 +292,25 @@
 {#snippet incomingActions(friend: Friend)}
 	<button
 		onclick={() => void run(acceptRequest(friend))}
-		class="btn btn-primary btn-xs">Accept</button
+		class="btn btn-primary btn-xs"
 	>
+		Accept
+	</button>
 	<button
 		onclick={() => void run(dismissRequest(friend))}
-		class="btn btn-ghost btn-xs">Dismiss</button
+		class="btn btn-ghost btn-xs"
 	>
+		Dismiss
+	</button>
 {/snippet}
 
 {#snippet outgoingActions(friend: Friend)}
 	<button
 		onclick={() => void run(withdrawRequest(friend))}
-		class="btn btn-ghost btn-xs">Withdraw</button
+		class="btn btn-ghost btn-xs"
 	>
+		Withdraw
+	</button>
 {/snippet}
 
 {#snippet friendActions(friend: Friend)}
@@ -320,11 +330,14 @@
 	</a>
 	{#if friend.channel}
 		<!-- btn-accent is what walking in wears everywhere else. -->
-		<a href={placePath(friend.channel)} class="btn btn-accent btn-xs">Walk in</a
-		>
+		<a href={placePath(friend.channel)} class="btn btn-accent btn-xs">
+			Walk in
+		</a>
 	{/if}
 	<button
 		onclick={() => void run(removeFriend(friend))}
-		class="btn btn-ghost btn-xs text-danger">Remove</button
+		class="btn btn-ghost btn-xs text-danger"
 	>
+		Remove
+	</button>
 {/snippet}

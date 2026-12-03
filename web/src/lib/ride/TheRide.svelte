@@ -215,8 +215,10 @@
 				</p>
 				<button
 					onclick={theRide.endGame}
-					class="btn btn-secondary mt-3 min-h-11">Close the game</button
+					class="btn btn-secondary mt-3 min-h-11"
 				>
+					Close the game
+				</button>
 			</div>
 		{:else if game?.state}
 			<GamePanel
@@ -278,9 +280,9 @@
 				<!-- The end links forward (#1331): the ride's own page first, the
 				     export and the next workout after it, Done last. -->
 				{#if theRide.savedId}
-					<a href="/history/{theRide.savedId}" class="btn btn-secondary"
-						>See your ride</a
-					>
+					<a href="/history/{theRide.savedId}" class="btn btn-secondary">
+						See your ride
+					</a>
 				{:else if theRide.saving}
 					<!-- The row keeps its shape while the save is in flight: the
 					     button under the thumb never changes role (#1544). -->
@@ -291,8 +293,9 @@
 					disabled={downloading || !session?.recording.length}
 					data-testid="download-fit"
 					class="btn btn-secondary"
-					>{downloading ? 'Preparing…' : 'Export .fit'}</button
 				>
+					{downloading ? 'Preparing…' : 'Export .fit'}
+				</button>
 				<!-- The picture of the ride that just ended (#2112), offered where
 				     the rider is standing: Strava's API takes the activity and never
 				     a photo for it. Needs the saved ride, since the server draws it
@@ -301,8 +304,10 @@
 					<button
 						onclick={() => (choosingCard = true)}
 						data-testid="download-card"
-						class="btn btn-secondary">{cardLabel({})}</button
+						class="btn btn-secondary"
 					>
+						{cardLabel({})}
+					</button>
 					{#if choosingCard}
 						<RideCardChooser
 							rideId={theRide.savedId}
@@ -316,8 +321,10 @@
 					<a
 						href={theRide.next.href}
 						data-sveltekit-reload
-						class="btn btn-secondary">{theRide.next.label}</a
+						class="btn btn-secondary"
 					>
+						{theRide.next.label}
+					</a>
 				{/if}
 				<a href="/workouts" class="btn btn-secondary">Pick another workout</a>
 				<a href={doneHref} class="btn btn-primary">Done</a>
@@ -328,9 +335,9 @@
 						{theRide.saveStatus}
 						{#snippet action()}
 							{#if theRide.retrySave}
-								<button onclick={theRide.retrySave} class="btn btn-secondary"
-									>Try again</button
-								>
+								<button onclick={theRide.retrySave} class="btn btn-secondary">
+									Try again
+								</button>
 							{/if}
 						{/snippet}
 					</Banner>
