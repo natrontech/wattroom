@@ -74,6 +74,7 @@
 		owlHours,
 		pizzaNight,
 		seasonOf,
+		VISITOR_STAY_SEC,
 		VISITORS,
 		visitorAt,
 		type Day,
@@ -96,6 +97,7 @@
 	import Flame from '@lucide/svelte/icons/flame';
 	import { levelFromXp } from '#lib/level.ts';
 	import { play } from '#lib/sound/cues.ts';
+	import type { CueId } from '#lib/sound/cue-catalogue.ts';
 	import { enter, exit } from '#lib/motion/transitions.ts';
 	import {
 		CHEER_SEC,
@@ -148,6 +150,7 @@
 		type Crew,
 		type Doing,
 		drawScene,
+		GLINT_SEC,
 		hasFront,
 		middleOf,
 		spotAt,
@@ -166,11 +169,16 @@
 	} = $props();
 
 	/** The fewest rows a room at scale s draws: the stage, and under it the room's bar in page pixels. */
-	const rowsAt = (s: number) => SCENE_H + Math.ceil(bar / s);
+	const rowsAt = (s: number) => SCENE_H + Math.ceil(barRoom / s);
 	/** How fast the room may darken or brighten, per second: a lamp flipped on and off quickly fades instead of flashing (WCAG 2.3.1). */
 	const SHADE_RATE = 0.3;
 	/** How long the first frame waits for the channel's first tick at most. */
 	const FIRST_FRAME_WAIT_MS = 1500;
+	/** The narrowest box whose bar goes on the wall, clear of the view switcher. */
+	const BAR_TOP_W = 900;
+	/** How long a tap's hint stays, and half its widest. */
+	const TAP_HINT_MS = 2000;
+	const TAP_HALF_W = 112;
 	const KONAMI = [
 		'ArrowUp',
 		'ArrowUp',
@@ -214,11 +222,15 @@
 	// the whole place, which a picture above the room does not change.
 	const placeFit = $derived(fitOf(boxW, placeH, dpr, bar, false));
 	const cinema = $derived(!!screen && placeFit >= 3);
+	// A wide screen hangs the bar on the wall's top left, clear of the front
+	// row, so the room takes the height the bar took: 1440 × 900 draws at 3.
+	const barTop = $derived(!cinema && boxW >= BAR_TOP_W);
+	const barRoom = $derived(barTop ? 0 : bar);
 	// Otherwise the whole room shows, its front row above the bar (fit.ts).
 	const scale = $derived(
 		cinema
 			? Math.max(1, Math.round((placeFit - 1) * dpr)) / dpr
-			: fitOf(boxW, boxH, dpr, bar),
+			: fitOf(boxW, boxH, dpr, barRoom),
 	);
 	const roomW = $derived(Math.max(SCENE_W, Math.floor(boxW / scale)));
 	const roomH = $derived(
@@ -280,11 +292,25 @@
 		wall = LOUNGE.wall;
 	});
 
+	/** Which sides of a room wider than the screen have more of it to pan to. */
+	let pans = $state({ left: false, right: false });
+	function panned() {
+		if (!pan) return;
+		pans = {
+			left: pan.scrollLeft > 2,
+			right: pan.scrollLeft + pan.clientWidth < pan.scrollWidth - 2,
+		};
+	}
+
 	// A room wider than the screen opens on its middle, the sofa and the bike.
 	$effect(() => {
 		const over = roomW * scale - boxW;
 		const el = pan;
-		if (el && over > 0) void tick().then(() => (el.scrollLeft = over / 2));
+		if (!el) return;
+		void tick().then(() => {
+			if (over > 0) el.scrollLeft = over / 2;
+			panned();
+		});
 	});
 
 	function music(): Pick<SceneInput, 'playing' | 'beat' | 'pulsing' | 'disco'> {
@@ -480,11 +506,13 @@
 		});
 	});
 	/** A visitor on screen: the first time, it goes in the album. */
-	function noteVisitor(kind: Visitor) {
-		if (!albumLoaded || album.some((s) => s.kind === kind)) return;
+	function noteVisitor(kind: Visitor): boolean {
+		if (!albumLoaded || album.some((s) => s.kind === kind)) return false;
 		album = [...album, { kind, seenAt: new Date().toISOString() }];
 		void saveSighting(station, kind);
 		toasts.push(`New in the album: ${VISITOR_NOTES[kind].name}.`);
+		play('summit', { say: `New in the album: ${VISITOR_NOTES[kind].name}` });
+		return true;
 	}
 
 	/** Your logbook is open: you tapped the book on the desk. */
@@ -571,7 +599,7 @@
 			size.cinema,
 			kept,
 		);
-		watchHearts(riders);
+		watchEmotes(riders);
 		noteDoing(drawn, sec);
 		const visitor = visitorAt(seed, sec, {
 			sky,
@@ -582,7 +610,16 @@
 			pizza: pizzaNight(now),
 			christmasEve: now.getMonth() === 11 && now.getDate() === 24,
 		});
-		if (visitor && sighted(visitor, size.cinema)) noteVisitor(visitor.kind);
+		if (visitor && sighted(visitor, size.cinema) && !noteVisitor(visitor.kind))
+			ring(
+				`visitor ${visitor.kind}`,
+				visitor.kind === 'cow' ? 'cowbell' : 'join',
+				160,
+				VISITOR_NOTES[visitor.kind].name,
+				VISITOR_STAY_SEC,
+			);
+		if (cuckooing(here.getMinutes(), here.getSeconds()))
+			ring('hour', 'cuckoo', CLOCK_X, 'The cuckoo clock', 60);
 		const input: SceneInput = {
 			...size,
 			visitor,
@@ -637,9 +674,16 @@
 						: undefined,
 			},
 			unlit: !lit,
+			glint:
+				glintFrom !== undefined && clock - glintFrom < GLINT_SEC
+					? clock - glintFrom
+					: undefined,
 		};
 		drawScene(g, input);
-		if (!lastInput) bakeWhenIdle();
+		if (!lastInput) {
+			bakeWhenIdle();
+			glintFrom = firstVisit() ? clock + 1 : undefined;
+		}
 		lastInput = input;
 	}
 
@@ -662,10 +706,40 @@
 		};
 	});
 
+	// Every screen hears a flip of the room when the tick brings it; the
+	// first state it sees is the room as it was, and silent.
+	let flipsSeen: string[] | undefined;
+	$effect(() => {
+		const now = [String(!!lounge?.lampOff), weatherOf(lounge), String(fire)];
+		if (!ready) return;
+		untrack(() => {
+			const was = flipsSeen;
+			flipsSeen = now;
+			if (!was) return;
+			// A mood flips several at once: one sound for it.
+			if (was[0] !== now[0]) flipped('lamp');
+			else if (was[1] !== now[1]) flipped('window');
+			else if (was[2] !== now[2]) flipped('stove');
+		});
+	});
+
 	// The first frame draws the room unlit, and the light bakes when the page
 	// is idle after it: drawBack keeps the lit room for the next frame.
 	let lit = false;
 	let lastInput: SceneInput | undefined;
+
+	/** When this screen's first visit glints start, a second after the room shows. */
+	let glintFrom: number | undefined;
+	const GLINTED = 'wattroom.lounge.glinted.v1';
+	function firstVisit(): boolean {
+		try {
+			if (localStorage.getItem(GLINTED)) return false;
+			localStorage.setItem(GLINTED, '1');
+			return true;
+		} catch {
+			return false;
+		}
+	}
 	function bakeWhenIdle() {
 		const bake = () => {
 			if (lastInput) {
@@ -763,18 +837,62 @@
 		);
 	}
 
-	// A heart is the channel's: the roster carries each one once, by its count.
-	const heartsSeen = new Map<string, number>();
-	function watchHearts(riders: LiveRider[]) {
+	// An emote is the channel's: the roster carries each one once, by its
+	// count. A heart sounds for the two it is between; a wave and a cheers
+	// for everyone.
+	const emotesSeen = new Map<string, number>();
+	function watchEmotes(riders: LiveRider[]) {
+		const you = riders.find((r) => r.you)?.id;
+		const { ox } = middleOf(roomW, roomH, cinema);
 		for (const r of riders) {
 			const seq = r.emoteSeq ?? 0;
-			const was = heartsSeen.get(r.id);
-			heartsSeen.set(r.id, seq);
-			if (was === undefined || seq <= was || r.emote !== 'heart') continue;
-			const to = tags.find((t) => t.id === r.emoteTo);
-			if (to) heart(to.x - 2, to.head - 8);
+			const was = emotesSeen.get(r.id);
+			emotesSeen.set(r.id, seq);
+			if (was === undefined || seq <= was) continue;
+			const by = (tags.find((t) => t.id === r.id)?.x ?? ox + 160) - ox;
+			if (r.emote === 'heart') {
+				const to = tags.find((t) => t.id === r.emoteTo);
+				if (to) heart(to.x - 2, to.head - 8);
+				if (r.id === you || r.emoteTo === you)
+					ring('heart', 'reaction', by, `${r.name} sends a heart`, 0);
+			} else if (r.emote === 'wave')
+				ring(`wave ${r.id}`, 'reaction', by, `${r.name} waves`, 0, -3);
+			else if (r.emote === 'cheers')
+				ring(`cheers ${r.id}`, 'cheer', by, `${r.name} raises a mug`, 0);
 		}
 	}
+
+	/** Where the clock, the lamp, the window, the stove and the bowl sound from. */
+	const CLOCK_X = 227;
+	const FLIPS = {
+		lamp: { cue: 'equip', x: 89, say: 'The lamp' },
+		window: { cue: 'shutter', x: 160, say: 'The window' },
+		stove: { cue: 'whoosh', x: 226, say: 'The stove' },
+	} satisfies Record<string, { cue: CueId; x: number; say: string }>;
+
+	/**
+	 * A room sound from stage x, once: whoever clicked hears it at once, and
+	 * no screen hears the same thing again within `hold` seconds, as when the
+	 * tick brings that click back. On the page's clock: the scene's stops
+	 * while the tab is hidden, and its sounds do not.
+	 */
+	const rang = new Map<string, number>();
+	function ring(
+		what: string,
+		cue: CueId,
+		x: number,
+		say: string,
+		hold = 2,
+		semitones = 0,
+	) {
+		const now = performance.now() / 1000;
+		if (now - (rang.get(what) ?? -Infinity) < hold) return;
+		rang.set(what, now);
+		const { ox } = middleOf(roomW, roomH, cinema);
+		play(cue, { pan: ((ox + x) / roomW - 0.5) * 1.2, say, semitones });
+	}
+	const flipped = (what: keyof typeof FLIPS) =>
+		ring(what, FLIPS[what].cue, FLIPS[what].x, FLIPS[what].say);
 
 	/** Who is doing what, in words, refreshed every couple of seconds. */
 	let doingOf = $state<Record<string, Doing>>({});
@@ -805,6 +923,7 @@
 		const { ox, oy } = middleOf(roomW, roomH, cinema);
 		catAwakeUntil = clock + 4;
 		heart(ox + cat.x - 2, oy + cat.y - 24);
+		ring('cat', 'purr', cat.x, 'The cat purrs');
 	}
 
 	// A pet is the channel's (LoungeState.pets): every screen wakes its cat
@@ -876,8 +995,42 @@
 		};
 	}
 
+	/** What a pointer over the room is told: what a click there does. */
+	function hintFor(over: ReturnType<typeof overOf>): string {
+		if (over.who) return '';
+		if (over.seat) return 'Sit here';
+		if (over.cat) return 'Pet the cat';
+		if (over.spot === 'stone') return stoneSays;
+		return over.spot
+			? hintOf(over.spot, { ...hintState, breakfast: spread() })
+			: '';
+	}
+
+	/** A phone has no hover: a tap says what it did, for a moment. */
+	let tapped = $state<{ text: string; x: number; y: number }>();
+	let tapTimer = 0;
+	function showTap(e: MouseEvent, text: string) {
+		clearTimeout(tapTimer);
+		tapped = undefined;
+		if (!text || !canvas || !pan) return;
+		const box = canvas.getBoundingClientRect();
+		const half = Math.min(TAP_HALF_W, boxW / 2);
+		tapped = {
+			text,
+			x: Math.min(
+				Math.max(e.clientX - box.left, pan.scrollLeft + half),
+				pan.scrollLeft + boxW - half,
+			),
+			y: canvas.offsetTop + e.clientY - box.top,
+		};
+		tapTimer = window.setTimeout(() => (tapped = undefined), TAP_HINT_MS);
+	}
+
 	function click(e: MouseEvent) {
-		const { who, cat, spot, seat } = overOf(e);
+		const over = overOf(e);
+		const { who, cat, spot, seat } = over;
+		if ((e as PointerEvent).pointerType === 'touch' && spot !== 'stone')
+			showTap(e, hintFor(over));
 		if (who) touch(who, e as MouseEvent & { currentTarget: HTMLElement });
 		else if (seat) live?.room({ seat });
 		else if (cat) {
@@ -886,17 +1039,24 @@
 			flip({ pet: true });
 		}
 		// A flip by hand leaves the mood: the room is no longer its preset.
-		else if (spot === 'lamp') flip({ lampOff: !lounge?.lampOff, mood: '' });
-		else if (spot === 'window')
+		else if (spot === 'lamp') {
+			flip({ lampOff: !lounge?.lampOff, mood: '' });
+			flipped('lamp');
+		} else if (spot === 'window') {
 			flip({ weather: nextWeather(weatherOf(lounge)), mood: '' });
-		else if (spot === 'clock') cuckooUntil = clock + 3;
-		else if (spot === 'deck') (onAir ? next : playRadio)();
+			flipped('window');
+		} else if (spot === 'clock') {
+			cuckooUntil = clock + 3;
+			ring('cuckoo', 'cuckoo', CLOCK_X, 'The cuckoo clock', 3);
+		} else if (spot === 'deck') (onAir ? next : playRadio)();
 		// Lit, the generated styles start one of their slower tunes; records play on.
 		else if (spot === 'stove') {
 			if (pick === '') flip({ fire: !fire, mood: '' });
 			else retune({ fire: !fire });
+			flipped('stove');
 		} else if (spot === 'fish') {
 			fishUntil = clock + 1.2;
+			ring('fish', 'blub', 275, 'The goldfish jumps', 1);
 			fishTaps = feed(fishTaps, clock);
 			if (!gold && fishTaps.length >= GOLD_TAPS) {
 				gold = true;
@@ -1089,6 +1249,7 @@
 	>
 		<div
 			bind:this={pan}
+			onscroll={panned}
 			class="absolute inset-0 [scrollbar-width:none] overflow-x-auto overflow-y-hidden"
 		>
 			<div
@@ -1109,17 +1270,7 @@
 							over.who || over.cat || over.doing || over.seat
 								? 'pointer'
 								: 'default';
-						canvas!.title = over.who
-							? ''
-							: over.seat
-								? 'Sit here'
-								: over.cat
-									? 'Pet the cat'
-									: over.spot === 'stone'
-										? stoneSays
-										: over.spot
-											? hintOf(over.spot, { ...hintState, breakfast: spread() })
-											: '';
+						canvas!.title = hintFor(over);
 					}}
 					class="absolute bottom-0 left-0 block [image-rendering:pixelated]"
 					style:width="{roomW * scale}px"
@@ -1224,11 +1375,28 @@
 						{/if}
 					{/each}
 				</div>
+				{#if tapped}<p
+						role="status"
+						class="bg-surface-raised text-ink pointer-events-none absolute z-10 max-w-56 -translate-x-1/2 -translate-y-full rounded px-2 py-1 text-center text-xs shadow"
+						style:left="{tapped.x}px"
+						style:top="{tapped.y - 12}px"
+					>
+						{tapped.text}
+					</p>{/if}
 			</div>
 		</div>
+		<!-- A room wider than the screen pans; a shade marks the side there is more of. -->
+		{#if pans.left}<div
+				class="pointer-events-none absolute inset-y-0 left-0 w-6 bg-linear-to-r from-black/25 to-transparent"
+			></div>{/if}
+		{#if pans.right}<div
+				class="pointer-events-none absolute inset-y-0 right-0 w-6 bg-linear-to-l from-black/25 to-transparent"
+			></div>{/if}
 		<div
 			bind:clientHeight={barH}
-			class="font-display pixel-words text-muted bg-surface/85 absolute bottom-1 left-1 flex max-w-[calc(100%-0.5rem)] flex-wrap items-center gap-x-3 rounded px-2 py-0.5 text-xs"
+			class="font-display pixel-words text-muted bg-surface/85 absolute left-1 flex flex-wrap items-center gap-x-3 rounded px-2 py-0.5 text-xs {barTop
+				? 'top-1 max-w-[calc(100%-18rem)]'
+				: 'bottom-1 max-w-[calc(100%-0.5rem)]'}"
 		>
 			{#if onAir}<button
 					type="button"

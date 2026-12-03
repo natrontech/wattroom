@@ -23,6 +23,9 @@ The whole room shows, letterboxed by more wall and floor, never cut.
 | Across                       | **296** of the stage's **320** columns, everything clickable                                                             |
 | A phone                      | **2** where its height allows, panning sideways                                                                          |
 | Too short for the whole room | the stage alone, as under a picture on the wall                                                                          |
+| The room's bar               | on the wall's top left in a lounge **900** px wide or more, so it takes no height; along the bottom otherwise            |
+| A phone's tap                | shows what it did for **2 s**; a shade marks a side with more room to pan to                                             |
+| A first visit                | each clickable thing glints once, one after another over **4 s**, a second after the room shows                          |
 
 ## Riders in it
 
@@ -156,3 +159,21 @@ The calendar follows Zurich's clock on every screen.
 | The goldfish      | **5** taps within **3 s** turn it gold for the rest of the day, on that screen                                                                                                                                                              |
 | A procession      | one each **240 s** slot, **40 s** across the window                                                                                                                                                                                         |
 | A crew session    | while it runs, the peloton passes in every flyby slot, one rider per rider, up to **12**. The next time a screen opens the room after it, the new polaroid drops onto the corkboard (**1.2 s**), once                                       |
+
+## Its sounds
+
+Every change in the room makes one quiet cue, on the cue fader and ducked under a voice. Whoever clicked hears it at once; every other screen hears a shared change when the tick brings it, and no screen hears the same thing twice within **2 s**.
+
+| What                       | Cue                             | Heard by                    |
+| -------------------------- | ------------------------------- | --------------------------- |
+| The lamp                   | equip                           | everyone                    |
+| The window's weather       | shutter                         | everyone                    |
+| The stove                  | whoosh                          | everyone                    |
+| A mood                     | one of the three above, not all | everyone                    |
+| A pet of the cat           | purr                            | everyone                    |
+| The goldfish, the clock    | blub, cuckoo                    | whoever clicked             |
+| The cuckoo on the hour     | cuckoo                          | every screen, once a minute |
+| A heart                    | reaction                        | the two it is between       |
+| A wave, a cheers           | reaction a third lower, cheer   | everyone                    |
+| A visitor                  | join; the cow rings the cowbell | every screen, once a stay   |
+| A visitor new to the album | summit, instead                 | every screen                |

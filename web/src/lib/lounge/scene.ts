@@ -4,7 +4,8 @@
  * table, a trainer for everyone who rides. What the picture needs to know,
  * where its clickable things sit, and the order it is painted in.
  */
-import type { Ctx } from '#lib/lounge/pixel.ts';
+import { rect, type Ctx } from '#lib/lounge/pixel.ts';
+import { LOUNGE as C } from '#lib/lounge/palette.ts';
 import type { RadioPick, Weather } from '#lib/lounge/state.ts';
 import type { Sky } from '#lib/lounge/palette.ts';
 import {
@@ -369,6 +370,8 @@ export interface SceneInput {
 	today?: { bites: number; gold: boolean; slide?: number };
 	/** The room before its light is baked: the first frame, so it paints at once. */
 	unlit?: boolean;
+	/** Seconds into a first visit's glints (GLINT_SEC); absent once seen. */
+	glint?: number;
 }
 
 /** How hard things move on this beat: a kick's fall-off, or a slow idle. */
@@ -444,6 +447,29 @@ export function drawScene(g: Ctx, input: SceneInput) {
 	drawCheers(g, input);
 	drawShade(g, input, ox, oy);
 	drawDisco(g, input);
+	drawGlints(g, input, ox, oy);
+}
+
+/** How long a first visit's glints take, one thing after another. */
+export const GLINT_SEC = 4;
+const GLINT_EACH = 0.6;
+
+/**
+ * A first visit's sparkle on each thing a click answers, in turn, so a
+ * rider who has never been here sees what the room does.
+ */
+function drawGlints(g: Ctx, s: SceneInput, ox: number, oy: number) {
+	if (s.glint === undefined || s.glint >= GLINT_SEC) return;
+	const all = [...SPOTS, ...(hasFront(s.w, s.h, s.cinema) ? [ARCADE] : [])];
+	all.forEach((p, i) => {
+		const age = s.glint! - (i * (GLINT_SEC - GLINT_EACH)) / all.length;
+		if (age < 0 || age >= GLINT_EACH) return;
+		const r = Math.ceil(Math.min(age, GLINT_EACH - age) / 0.1);
+		const x = ox + p.x + p.w - 2;
+		const y = oy + p.y + 2;
+		rect(g, x - r, y, 2 * r + 1, 1, C.star);
+		rect(g, x, y - r, 1, 2 * r + 1, C.star);
+	});
 }
 
 /** Where a name hangs under someone, and where their head is, in room pixels. */

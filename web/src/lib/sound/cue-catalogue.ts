@@ -73,7 +73,10 @@ export type CueId =
 	| 'horn'
 	| 'wheel-in'
 	| 'wheel-out'
-	| 'whoosh';
+	| 'whoosh'
+	| 'cuckoo'
+	| 'purr'
+	| 'blub';
 
 /** A minor triad reads as tension, a major one as reward — the whole emotional vocabulary. */
 const A4 = 440;
@@ -693,6 +696,51 @@ export const CUES: Record<CueId, Cue> = {
 				dur: 0.45,
 				gain: 0.18,
 				filter: { from: 400, to: 2400, q: 1.5, type: 'bandpass' },
+			},
+		],
+	},
+
+	// The lounge's own (docs/spec/lounge.md): quiet, as a room is, and each
+	// over in well under a second so a busy room clatters rather than drones.
+	cuckoo: {
+		id: 'cuckoo',
+		label: 'Cuckoo',
+		hint: 'The lounge clock calls: two notes down a major third, the bird every child knows.',
+		voices: [
+			{ type: 'sine', freq: note(7), at: 0, dur: 0.16, gain: 0.16 },
+			{ type: 'sine', freq: note(3), at: 0.2, dur: 0.24, gain: 0.14 },
+		],
+	},
+
+	purr: {
+		id: 'purr',
+		label: 'Purr',
+		hint: 'The lounge cat, petted: a low rumble that wobbles, felt more than heard.',
+		voices: [
+			{
+				type: 'sawtooth',
+				freq: 55,
+				at: 0,
+				dur: 0.6,
+				gain: 0.12,
+				wobble: { rate: 22, depth: 6 },
+				filter: { from: 260, to: 180 },
+			},
+		],
+	},
+
+	blub: {
+		id: 'blub',
+		label: 'Blub',
+		hint: 'The goldfish jumped: one bubble, a quick upward sweep.',
+		voices: [
+			{
+				type: 'sine',
+				freq: note(-2),
+				to: note(10),
+				at: 0,
+				dur: 0.09,
+				gain: 0.16,
 			},
 		],
 	},
