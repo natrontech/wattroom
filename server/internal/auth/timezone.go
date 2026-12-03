@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/natrontech/wattroom/server/internal/httpx"
+	"github.com/natrontech/wattroom/server/internal/stats"
 	"github.com/natrontech/wattroom/server/internal/store/db"
 )
 
@@ -55,8 +56,11 @@ func (s *Service) handleUpdateTimezone(w http.ResponseWriter, r *http.Request) {
 			"That is not a timezone name.", "timezone")
 		return
 	}
+	// Stored as Postgres knows it: Chrome still reports ICU's old names
+	// (Asia/Calcutta), which the SQL that buckets a rider's days refuses.
+	zone := stats.CanonicalZone(req.Timezone)
 	if err := s.store.Queries.UpdateUserTimezone(r.Context(), db.UpdateUserTimezoneParams{
-		ID: user.ID, Timezone: &req.Timezone,
+		ID: user.ID, Timezone: &zone,
 	}); err != nil {
 		httpx.Fail(w, s.log, "timezone update failed", err, "Your timezone could not be saved. Try again.")
 		return
