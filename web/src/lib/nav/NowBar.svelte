@@ -81,7 +81,7 @@
 				(!!voiceError && !(voiceStatus === 'failed' && onPlace))),
 	);
 
-	// Ride opens the ride sheet (#4616): with whom, then what, the one way
+	// Ride opens the ride sheet (#4616): with whom, the one way
 	// into a ride from a call, joining included. A phone has no trainer, so
 	// none (#412).
 
