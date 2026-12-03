@@ -52,27 +52,55 @@ import {
 /** The sign's five bars trace the equalizer W (ADR-0005). */
 const SIGN_BARS = [20, 9, 14, 9, 20];
 
-let back: { key: string; canvas: HTMLCanvasElement } | undefined;
+let back:
+	| {
+			key: string;
+			size: string;
+			ox: number;
+			oy: number;
+			canvas: HTMLCanvasElement;
+	  }
+	| undefined;
 
 /** The theme changed: the room is drawn again in its colours. */
 export function forgetWalls() {
 	back = undefined;
 }
 
+/** How long a new size must hold before the room is drawn and lit again at it. */
+const SETTLE_MS = 150;
+let sized = { size: '', at: 0 };
+
 /**
  * Everything that holds still: drawn again only when the room's size, the
- * lamp or the season changes, so a frame is one image and what moves.
+ * lamp or the season changes, so a frame is one image and what moves. While
+ * the size keeps changing (a window dragged, the sidebar sliding), the last
+ * picture stands in, its stage where the new one goes, and the room is drawn
+ * once the size has held.
  */
 export function drawBack(g: Ctx, s: SceneInput, ox: number, oy: number) {
 	const worn = wearStage(s.club.togetherSec);
 	const plates = Math.floor(s.club.boardMetres / 1e6);
 	const trainers = s.crew.bikes.map((b) => `${b.x},${b.y}`).join(' ');
-	const key = `${s.w}x${s.h}:${!!s.cinema}:${s.lampOn}:${s.season}:${s.sky}:${s.fire}:${s.moment}:${plantStage(s.club.sessions)}:${JSON.stringify(s.club.picks)}:${worn}:${plates}:${trainers}`;
+	const size = `${s.w}x${s.h}:${!!s.cinema}`;
+	const key = `${size}:${s.lampOn}:${s.season}:${s.sky}:${s.fire}:${s.moment}:${plantStage(s.club.sessions)}:${JSON.stringify(s.club.picks)}:${worn}:${plates}:${trainers}`;
+	const now = performance.now();
+	if (size !== sized.size) sized = { size, at: now };
+	if (
+		back &&
+		back.key !== key &&
+		back.size !== size &&
+		now - sized.at < SETTLE_MS
+	) {
+		g.drawImage(back.canvas, 0, 0, s.w, s.h);
+		g.drawImage(back.canvas, ox - back.ox, oy - back.oy);
+		return;
+	}
 	if (back?.key !== key) {
 		const canvas = document.createElement('canvas');
 		canvas.width = s.w;
 		canvas.height = s.h;
-		const b = canvas.getContext('2d')!;
+		const b = canvas.getContext('2d', { willReadFrequently: true })!;
 		walls(b, s.w, s.h, oy, s.club.picks.wall);
 		if (oy >= 24 && !s.cinema) upperWall(b, s.w, ox, oy, s.moment === 'tour');
 		const lamps = paintSides(b, s, ox, oy);
@@ -105,7 +133,7 @@ export function drawBack(g: Ctx, s: SceneInput, ox: number, oy: number) {
 			{ w: s.w, h: s.h, floorRow: oy + FLOOR_Y },
 			{ warm: C.glow, cool: C.moon, shade: C.shade },
 		);
-		back = { key, canvas };
+		back = { key, size, ox, oy, canvas };
 	}
 	g.drawImage(back.canvas, 0, 0);
 }
