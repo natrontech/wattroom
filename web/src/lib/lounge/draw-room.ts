@@ -87,7 +87,7 @@ export function drawBack(g: Ctx, s: SceneInput, ox: number, oy: number) {
 	const plates = Math.floor(s.club.boardMetres / 1e6);
 	const trainers = s.crew.bikes.map((b) => `${b.x},${b.y}`).join(' ');
 	const size = `${s.w}x${s.h}:${!!s.cinema}`;
-	const key = `${size}:${s.lampOn}:${s.season}:${s.sky}:${s.fire}:${s.moment}:${plantStage(s.club.sessions)}:${JSON.stringify(s.club.picks)}:${worn}:${plates}:${trainers}:${s.day?.jersey}:${s.day?.aprilFool}`;
+	const key = `${size}:${s.lampOn}:${s.season}:${s.sky}:${s.fire}:${s.moment}:${plantStage(s.club.sessions)}:${JSON.stringify(s.club.picks)}:${worn}:${plates}:${trainers}:${s.day?.jersey}:${s.day?.aprilFool}:${!!s.unlit}`;
 	const now = performance.now();
 	if (size !== sized.size) sized = { size, at: now };
 	if (
@@ -131,13 +131,14 @@ export function drawBack(g: Ctx, s: SceneInput, ox: number, oy: number) {
 		momentDressing(b, s.moment);
 		b.setTransform(1, 0, 0, 1, 0, 0);
 		foreground(b, s.w, s.h, oy);
-		bakeLight(
-			b,
-			lightsOf(s, ox, oy, lamps),
-			s.sky,
-			{ w: s.w, h: s.h, floorRow: oy + FLOOR_Y },
-			{ warm: C.glow, cool: C.moon, shade: C.shade },
-		);
+		if (!s.unlit)
+			bakeLight(
+				b,
+				lightsOf(s, ox, oy, lamps),
+				s.sky,
+				{ w: s.w, h: s.h, floorRow: oy + FLOOR_Y },
+				{ warm: C.glow, cool: C.moon, shade: C.shade },
+			);
 		back = { key, size, ox, oy, canvas };
 	}
 	g.drawImage(back.canvas, 0, 0);

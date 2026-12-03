@@ -673,6 +673,68 @@ function leftBehind(g: Ctx, f: Figure, x: number, base: number) {
 /** The trainer drawn at the rug's right, facing left; the others are moved and turned from it. */
 export const AT_X = 263;
 
+/** A bike sprite's size, and where AT_X and BIKE_GROUND fall in it: room to spare round the cyclist. */
+const BIKE_W = 80;
+const BIKE_H = 72;
+const BIKE_OX = 40;
+const BIKE_OY = 62;
+/** Sprites kept before the oldest go: two bikes at every stroke, talking or not, for a few riders. */
+const BIKES_KEPT = 96;
+const bikes = new Map<string, HTMLCanvasElement>();
+
+/** The theme changed: every bike is drawn again in its colours. */
+export function forgetBikes() {
+	bikes.clear();
+}
+
+/**
+ * The cyclist at AT_X on BIKE_GROUND as a sprite, drawn once for each look,
+ * stroke and mouth: projecting the bike pixel by pixel was most of a frame.
+ * Everything it reads of the figure is in the key.
+ */
+function bikeSprite(
+	rider: Figure | null,
+	stroke: number,
+	talking: boolean,
+): HTMLCanvasElement {
+	const look = rider
+		? [
+				rider.skin,
+				rider.skinShade,
+				rider.hair,
+				rider.hairStyle,
+				rider.shirt,
+				rider.shirtShade,
+				rider.stripes,
+				rider.pants,
+				rider.pantsShade,
+				rider.shoes,
+				rider.glasses,
+				rider.cap,
+				rider.beard,
+				rider.pet,
+			].join()
+		: '';
+	const key = `${look}:${stroke}:${talking}`;
+	let made = bikes.get(key);
+	if (made) {
+		// Kept as the newest, so the bikes in use outlive the rest.
+		bikes.delete(key);
+		bikes.set(key, made);
+		return made;
+	}
+	made = Object.assign(document.createElement('canvas'), {
+		width: BIKE_W,
+		height: BIKE_H,
+	});
+	const g = made.getContext('2d')!;
+	g.translate(BIKE_OX - AT_X, BIKE_OY - BIKE_GROUND);
+	drawCyclist(g, rider, 'side', stroke, AT_X, BIKE_GROUND, { talking });
+	if (bikes.size >= BIKES_KEPT) bikes.delete(bikes.keys().next().value!);
+	bikes.set(key, made);
+	return made;
+}
+
 /**
  * A bike on its trainer, facing the rug, and its rider: the road's own cyclist
  * (draw-rider.ts). Unridden, a towel hangs over the bars.
@@ -698,10 +760,15 @@ function bike(g: Ctx, s: SceneInput, b: Bike) {
 		C.ink,
 	);
 	const stroke = ((rider?.crank ?? 0.9) / (Math.PI * 2)) * PEDAL_FRAMES;
+	// A crank is in whole eighths of a turn, so a stroke is one of eight.
+	const eighth = stroke % PEDAL_FRAMES;
+	const pic = bikeSprite(
+		rider ?? null,
+		Number.isInteger(eighth) ? eighth : stroke,
+		!!rider?.speaking && !s.still && Math.floor(s.t * 6) % 2 === 0,
+	);
 	const draw = (f: Ctx) =>
-		drawCyclist(f, rider ?? null, 'side', stroke, AT_X, BIKE_GROUND, {
-			talking: !!rider?.speaking && !s.still && Math.floor(s.t * 6) % 2 === 0,
-		});
+		f.drawImage(pic, AT_X - BIKE_OX, BIKE_GROUND - BIKE_OY);
 	if (rider?.faded)
 		faded(g, AT_X, BIKE_GROUND - 18, (f, x, base) => {
 			f.save();

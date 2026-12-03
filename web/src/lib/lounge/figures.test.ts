@@ -4,9 +4,11 @@ import {
 	COOLING_SEC,
 	cooled,
 	crewOf,
+	dress,
 	floorSpots,
 	idleOf,
 } from '#lib/lounge/figures.ts';
+import { LOUNGE } from '#lib/lounge/palette.ts';
 import {
 	PLACES,
 	SCENE_H,
@@ -105,6 +107,21 @@ describe('who sits where in the lounge', () => {
 		expect(crewOf([rider('a')], 0, 320, 260).bikes).toHaveLength(2);
 		// Each faces the rug.
 		for (const b of crew.bikes) expect(Math.sign(160 - b.x)).toBe(b.face);
+	});
+
+	it('dresses a rider once a theme, and again when the theme turns', () => {
+		const was = { frame: LOUNGE.frame, pantsDark: LOUNGE.pantsDark };
+		const first = dress({ id: 'kim', name: 'Kim' });
+		expect(dress({ id: 'kim', name: 'Kim', speaking: true })).toEqual({
+			...first,
+			speaking: true,
+		});
+		LOUNGE.frame = '#010203';
+		LOUNGE.pantsDark = '#0a0b0c';
+		const turned = dress({ id: 'kim', name: 'Kim' });
+		Object.assign(LOUNGE, was);
+		expect(turned.pantsShade).toBe('#0a0b0c');
+		expect(first.pantsShade).toBe(was.pantsDark);
 	});
 
 	it('wears headphones while the mic is off', () => {

@@ -45,16 +45,53 @@ import { fnv, hexOf, seededLoadout } from '#lib/world/loadout.ts';
 export function dress(
 	r: Pick<LiveRider, 'id' | 'name' | 'loungeLook'> & Partial<LiveRider>,
 ): Figure {
-	const seed = fnv(r.id);
-	const look = lookOf(r.id, r.loungeLook);
-	const skin = SKINS[look.skin];
-	const jersey =
-		hexOf.get(String(seededLoadout(r.id).colours?.jerseyA)) ?? LOUNGE.shirt;
-	const shirt = dyed(look.topColour, jersey);
-	const pants = dyed(look.trousers, LOUNGE.pants);
 	return {
 		id: r.id,
 		name: r.name,
+		...outfitOf(r.id, r.loungeLook),
+		speaking: !!r.speaking,
+		muted: !!r.muted,
+		away: r.away ? (r.awayReason ?? '') : undefined,
+		sounding: !!r.sounding,
+		faded: !!r.linkLost,
+		seat: r.seat,
+		emote: r.emote,
+	};
+}
+
+type Outfit = Omit<
+	Figure,
+	| 'id'
+	| 'name'
+	| 'speaking'
+	| 'muted'
+	| 'away'
+	| 'sounding'
+	| 'faded'
+	| 'seat'
+	| 'emote'
+	| 'cooling'
+	| 'doing'
+>;
+
+/** Outfits worked out, by rider, look and theme: the colour maths is too much for every frame. */
+const outfits = new Map<string, Outfit>();
+const OUTFITS_KEPT = 256;
+
+/** What a rider wears in the lounge's theme now (palette.ts's LOUNGE). */
+function outfitOf(id: string, text: string | undefined): Outfit {
+	// The theme's neon turns every colour, and its family sets the ink.
+	const key = `${id}:${text ?? ''}:${LOUNGE.frame}:${LOUNGE.ink}`;
+	const kept = outfits.get(key);
+	if (kept) return kept;
+	const seed = fnv(id);
+	const look = lookOf(id, text);
+	const skin = SKINS[look.skin];
+	const jersey =
+		hexOf.get(String(seededLoadout(id).colours?.jerseyA)) ?? LOUNGE.shirt;
+	const shirt = dyed(look.topColour, jersey);
+	const pants = dyed(look.trousers, LOUNGE.pants);
+	const made: Outfit = {
 		skin,
 		skinShade: shadeOf(skin),
 		hair: HAIRS[look.hairColour],
@@ -74,14 +111,10 @@ export function dress(
 		badge: look.badge,
 		pet: look.pet,
 		cushion: LOUNGE[CUSHIONS[(seed >>> 16) % CUSHIONS.length]],
-		speaking: !!r.speaking,
-		muted: !!r.muted,
-		away: r.away ? (r.awayReason ?? '') : undefined,
-		sounding: !!r.sounding,
-		faded: !!r.linkLost,
-		seat: r.seat,
-		emote: r.emote,
 	};
+	if (outfits.size >= OUTFITS_KEPT) outfits.clear();
+	outfits.set(key, made);
+	return made;
 }
 
 /** In the call: the voice roster, or everyone while it has not arrived. */

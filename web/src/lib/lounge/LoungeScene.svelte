@@ -131,7 +131,8 @@
 	import Sofa from '@lucide/svelte/icons/sofa';
 	import { palette } from '#lib/palette.svelte.ts';
 	import { LOUNGE, applyLoungeTheme, skyAt } from '#lib/lounge/palette.ts';
-	import { forgetWalls, shadeFor } from '#lib/lounge/draw-room.ts';
+	import { drawBack, forgetWalls, shadeFor } from '#lib/lounge/draw-room.ts';
+	import { forgetBikes } from '#lib/lounge/draw-people.ts';
 	import { forgetBackdrops } from '#lib/lounge/draw-window.ts';
 	import { fitOf } from '#lib/lounge/fit.ts';
 	import {
@@ -168,6 +169,8 @@
 	const rowsAt = (s: number) => SCENE_H + Math.ceil(bar / s);
 	/** How fast the room may darken or brighten, per second: a lamp flipped on and off quickly fades instead of flashing (WCAG 2.3.1). */
 	const SHADE_RATE = 0.3;
+	/** How long the first frame waits for the channel's first tick at most. */
+	const FIRST_FRAME_WAIT_MS = 1500;
 	const KONAMI = [
 		'ArrowUp',
 		'ArrowUp',
@@ -270,6 +273,7 @@
 		if (applyLoungeTheme(palette.active)) {
 			forgetWalls();
 			forgetBackdrops();
+			forgetBikes();
 		}
 		wall = LOUNGE.wall;
 	});
@@ -564,7 +568,7 @@
 			christmasEve: now.getMonth() === 11 && now.getDate() === 24,
 		});
 		if (visitor && sighted(visitor, size.cinema)) noteVisitor(visitor.kind);
-		drawScene(g, {
+		const input: SceneInput = {
 			...size,
 			visitor,
 			t: clock,
@@ -617,13 +621,54 @@
 						? (clock - slideAt) / SLIDE_SEC
 						: undefined,
 			},
-		});
+			unlit: !lit,
+		};
+		drawScene(g, input);
+		if (!lastInput) bakeWhenIdle();
+		lastInput = input;
+	}
+
+	// The room's first frame waits for the channel's first tick and a paint
+	// after it, so the roster shows before the room is drawn. A channel that
+	// never ticks still gets its room.
+	let ready = $state(false);
+	$effect(() => {
+		if (ready) return;
+		const late = window.setTimeout(() => (ready = true), FIRST_FRAME_WAIT_MS);
+		if (!live?.tick) return () => clearTimeout(late);
+		let timer = 0;
+		const raf = requestAnimationFrame(
+			() => (timer = window.setTimeout(() => (ready = true))),
+		);
+		return () => {
+			clearTimeout(late);
+			cancelAnimationFrame(raf);
+			clearTimeout(timer);
+		};
+	});
+
+	// The first frame draws the room unlit, and the light bakes when the page
+	// is idle after it: drawBack keeps the lit room for the next frame.
+	let lit = false;
+	let lastInput: SceneInput | undefined;
+	function bakeWhenIdle() {
+		const bake = () => {
+			if (lastInput) {
+				const { ox, oy } = middleOf(lastInput.w, lastInput.h, lastInput.cinema);
+				const scratch = document.createElement('canvas').getContext('2d');
+				if (scratch) drawBack(scratch, { ...lastInput, unlit: false }, ox, oy);
+			}
+			lit = true;
+		};
+		if ('requestIdleCallback' in window)
+			requestIdleCallback(bake, { timeout: 500 });
+		else setTimeout(bake, 50);
 	}
 
 	// Reduced motion holds a frame a second, so who sits where and the lamp
 	// still follow the channel.
 	$effect(() => {
-		if (!canvas) return;
+		if (!canvas || !ready) return;
 		const target = canvas;
 		const still = prefersReducedMotion.current;
 		return untrack(() =>
