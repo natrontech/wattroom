@@ -751,6 +751,7 @@
 		running: !!running,
 		riding: rideRoom.on,
 		spectator: device.spectator,
+		season: seasonOf(new Date()),
 	});
 
 	/**

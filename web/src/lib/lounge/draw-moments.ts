@@ -10,6 +10,7 @@ import {
 	ellipse,
 	line,
 	outlined,
+	pool,
 	rect,
 	type Ctx,
 } from '#lib/lounge/pixel.ts';
@@ -87,6 +88,30 @@ export function momentDressing(g: Ctx, moment: Moment) {
 	if (moment === 'easter') eggs(g);
 	else if (moment === 'samichlaus') samichlaus(g);
 	else if (moment === 'august') august(g);
+}
+
+/**
+ * Halloween week: a lit pumpkin on the floor in front of the cabinet, clear
+ * of the sofa, the trainer and its rider's numbers, its glow on the boards.
+ */
+export const PUMPKIN = { x: 271, y: 91 } as const;
+
+export function drawPumpkin(g: Ctx, s: SceneInput) {
+	const { x, y } = PUMPKIN;
+	const lit = s.still || Math.sin(s.t * 3) > -0.7;
+	if (lit) pool(g, x, y + 4, 10, 3, C.litFloor, 0.8);
+	ellipse(g, x, y + 4, 7, 1, C.floorDark);
+	ellipse(g, x, y, 6, 4, C.ink);
+	ellipse(g, x, y, 5, 3, C.amberDark);
+	rect(g, x - 4, y - 2, 3, 1, C.amber);
+	dot(g, x - 5, y - 1, C.amber);
+	rect(g, x, y - 6, 2, 2, C.leafDark);
+	dot(g, x + 2, y - 6, C.leaf);
+	const eye = lit ? C.bulb : C.ink;
+	rect(g, x - 3, y - 1, 2, 1, eye);
+	rect(g, x + 2, y - 1, 2, 1, eye);
+	rect(g, x - 2, y + 1, 5, 1, eye);
+	dot(g, x, y + 2, eye);
 }
 
 /** Fasnacht and New Year: confetti, falling the whole height of the room. */

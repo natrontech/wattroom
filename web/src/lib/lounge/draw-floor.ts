@@ -18,7 +18,7 @@ import {
 	ring,
 	type Ctx,
 } from '#lib/lounge/pixel.ts';
-import { BIKE_GROUND, BIKE_XS, FLOOR_Y, FRONT_Y } from '#lib/lounge/scene.ts';
+import { BIKE_GROUND, FLOOR_Y, FRONT_Y, type Spot } from '#lib/lounge/scene.ts';
 
 /** The nook's lamp stands here. */
 const NOOK_X = 124;
@@ -33,20 +33,22 @@ export const FRONT_LAMPS = [
 const FOREGROUND_ROWS = 22;
 
 /**
- * A rubber mat under the two trainers that always stand there, and the
- * dynamo beside each with its cable to the wall: riding lights the bulbs
+ * A rubber mat under every trainer, and beside the two that always stand
+ * there the dynamo with its cable to the wall: riding lights the bulbs
  * (drawLights).
  */
-export function mats(g: Ctx) {
-	for (const x of BIKE_XS) {
+export function mats(g: Ctx, bikes: readonly Spot[]) {
+	for (const { x, y } of bikes) {
 		const out = x < 160 ? -1 : 1;
 		const box = x + out * 21;
-		line(g, box, BIKE_GROUND - 8, box + out * 6, FLOOR_Y + 2, C.cable);
-		rect(g, x - 25, BIKE_GROUND - 9, 50, 13, C.ink);
-		rect(g, x - 24, BIKE_GROUND - 8, 48, 11, C.laptop);
-		rect(g, x - 24, BIKE_GROUND - 8, 48, 1, C.laptopLight);
-		outlined(g, [[box - 2, BIKE_GROUND - 11, 5, 5, C.amberDark]], C.ink);
-		dot(g, box, BIKE_GROUND - 9, C.bulb);
+		const wired = y === BIKE_GROUND;
+		if (wired) line(g, box, y - 8, box + out * 6, FLOOR_Y + 2, C.cable);
+		rect(g, x - 25, y - 9, 50, 13, C.ink);
+		rect(g, x - 24, y - 8, 48, 11, C.laptop);
+		rect(g, x - 24, y - 8, 48, 1, C.laptopLight);
+		if (!wired) continue;
+		outlined(g, [[box - 2, y - 11, 5, 5, C.amberDark]], C.ink);
+		dot(g, box, y - 9, C.bulb);
 	}
 }
 
@@ -110,10 +112,10 @@ function dropped(g: Ctx) {
 	rect(g, 267, 136, 2, 2, C.heart);
 	outlined(g, [[262, 150, 13, 4, C.towel]], C.ink);
 	rect(g, 262, 150, 13, 1, C.tealLight);
-	// A stack of magazines at the rug's edge.
-	outlined(g, [[212, 160, 12, 2, C.amber]], C.ink);
-	rect(g, 213, 159, 11, 1, C.paper);
-	rect(g, 212, 158, 12, 1, C.bookB);
+	// A stack of magazines at the rug's edge, clear of the trainers' riders.
+	outlined(g, [[172, 139, 12, 2, C.amber]], C.ink);
+	rect(g, 173, 138, 11, 1, C.paper);
+	rect(g, 172, 137, 12, 1, C.bookB);
 	// The cat's ball of wool, its thread wandering off.
 	disc(g, 122, 172, 3, C.ink);
 	disc(g, 122, 172, 2, C.heart);

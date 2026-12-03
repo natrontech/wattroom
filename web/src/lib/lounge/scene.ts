@@ -549,6 +549,8 @@ export interface HintState {
 	riding: boolean;
 	/** A spectator's screen cannot ride. */
 	spectator: boolean;
+	/** In December the tree stands where the plant does. */
+	season?: Season;
 }
 
 const WEATHER_NEXT: Record<Weather, string> = {
@@ -582,7 +584,9 @@ export function hintOf(spot: Hotspot, s: HintState): string {
 		case 'fish':
 			return 'The goldfish';
 		case 'plant':
-			return 'The plant grows with every session you ride together';
+			return s.season === 'winter'
+				? 'Light the star on the tree'
+				: 'The plant grows with every session you ride together';
 		case 'arcade':
 			return 'The arcade: three games, Töggeli and your crew’s high scores';
 		case 'board':
