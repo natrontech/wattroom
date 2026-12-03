@@ -35,7 +35,6 @@ export function drawWindow(g: Ctx, s: SceneInput) {
 	drawWindowVisitor(g, s);
 	g.restore();
 	drawSillVisitor(g, s);
-	if (s.season === 'halloween') pumpkin(g, s);
 }
 
 /** What the calendar sends past the glass: blossom, leaves, or fireworks. */
@@ -135,19 +134,6 @@ function flyby(g: Ctx, s: SceneInput, { kind, f, dir }: Flyby) {
 			g.globalAlpha = 1;
 		}
 	}
-}
-
-/** Halloween week: a lit pumpkin at the sill's left end. */
-function pumpkin(g: Ctx, s: SceneInput) {
-	const y = Y + H + 2;
-	disc(g, 131, y - 4, 4, C.ink);
-	disc(g, 131, y - 4, 3, C.amber);
-	rect(g, 131, y - 9, 1, 2, C.leaf);
-	const lit = s.still || Math.sin(s.t * 3) > -0.7;
-	const eye = lit ? C.bulb : C.ink;
-	dot(g, 129, y - 5, eye);
-	dot(g, 133, y - 5, eye);
-	rect(g, 130, y - 3, 3, 1, eye);
 }
 
 /**

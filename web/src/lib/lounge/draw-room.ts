@@ -37,7 +37,11 @@ import { WINDOW } from '#lib/lounge/draw-window.ts';
 import { bakeLight, type Light } from '#lib/lounge/light.ts';
 import { plantStage, wearStage } from '#lib/lounge/memory.ts';
 import { RUGS, SOFAS } from '#lib/lounge/furnish.ts';
-import { drawFondue, momentDressing } from '#lib/lounge/draw-moments.ts';
+import {
+	drawFondue,
+	drawPumpkin,
+	momentDressing,
+} from '#lib/lounge/draw-moments.ts';
 import {
 	FRONT_LAMPS,
 	foreground,
@@ -62,7 +66,8 @@ export function forgetWalls() {
 export function drawBack(g: Ctx, s: SceneInput, ox: number, oy: number) {
 	const worn = wearStage(s.club.togetherSec);
 	const plates = Math.floor(s.club.boardMetres / 1e6);
-	const key = `${s.w}x${s.h}:${!!s.cinema}:${s.lampOn}:${s.season}:${s.sky}:${s.fire}:${s.moment}:${plantStage(s.club.sessions)}:${JSON.stringify(s.club.picks)}:${worn}:${plates}`;
+	const trainers = s.crew.bikes.map((b) => `${b.x},${b.y}`).join(' ');
+	const key = `${s.w}x${s.h}:${!!s.cinema}:${s.lampOn}:${s.season}:${s.sky}:${s.fire}:${s.moment}:${plantStage(s.club.sessions)}:${JSON.stringify(s.club.picks)}:${worn}:${plates}:${trainers}`;
 	if (back?.key !== key) {
 		const canvas = document.createElement('canvas');
 		canvas.width = s.w;
@@ -85,7 +90,7 @@ export function drawBack(g: Ctx, s: SceneInput, ox: number, oy: number) {
 		if (worn >= 3) wornFloor(b);
 		sofa(b, s.club.picks.sofa, worn >= 2);
 		stove(b);
-		mats(b);
+		mats(b, s.crew.bikes);
 		rug(b, s.club.picks.rug);
 		table(b, worn >= 1);
 		kmStone(b, plates);
@@ -282,15 +287,18 @@ function corkboard(g: Ctx) {
 		);
 }
 
-/** A shelf over the speaker: records, a book and a small plant. */
+/** A shelf over the speaker: records, a book lying flat for the owl, and a small plant. */
 function wallShelf(g: Ctx) {
 	outlined(g, [[274, 28, 32, 2, C.woodLight]], C.ink);
 	const sleeves = [C.bookC, C.teal, C.amber, C.violet];
 	sleeves.forEach((c, i) => rect(g, 276 + i * 3, 18, 3, 10, c));
-	rect(g, 290, 21, 2, 7, C.bookB);
-	rect(g, 297, 23, 6, 5, C.woodLight);
-	line(g, 300, 23, 298, 17, C.leafLight);
-	line(g, 300, 23, 303, 18, C.leaf);
+	rect(g, 290, 25, 8, 3, C.bookB);
+	rect(g, 290, 25, 8, 1, C.tealLight);
+	rect(g, 291, 26, 7, 1, C.paper);
+	rect(g, 299, 23, 6, 5, C.woodLight);
+	rect(g, 299, 23, 6, 1, C.woodTop);
+	line(g, 302, 23, 300, 17, C.leafLight);
+	line(g, 302, 23, 305, 18, C.leaf);
 }
 
 function desk(g: Ctx, lampOn: boolean) {
@@ -396,14 +404,18 @@ function plant(g: Ctx, stage: number) {
 	rect(g, 21, 74, 3, 10, C.wood);
 }
 
-/** December: a small tree where the plant stands; its lights twinkle in drawLive. */
+/**
+ * December: a small tree where the plant stands, its star unlit until
+ * someone touches it; its lights twinkle in drawLive.
+ */
 function tree(g: Ctx) {
 	rect(g, 9, 84, 18, 1, C.floorDark);
 	for (let i = 0; i < 30; i++) {
 		const w = 3 + Math.floor((i % 10) * 1.2) + Math.floor(i / 10) * 3;
 		rect(g, 18 - Math.floor(w / 2), 48 + i, w, 1, i % 2 ? C.leaf : C.leafLight);
 	}
-	rect(g, 17, 45, 3, 3, C.amber);
+	rect(g, 18, 44, 1, 4, C.amberDark);
+	rect(g, 17, 45, 3, 2, C.amberDark);
 	outlined(g, [[14, 78, 9, 6, C.woodLight]], C.ink);
 }
 
@@ -609,10 +621,11 @@ export function drawLive(g: Ctx, s: SceneInput) {
 	fire(g, s);
 	lantern(g, s);
 	if (s.season === 'winter') treeLights(g, s);
-	if (s.bloom) bloom(g);
+	else if (s.bloom) bloom(g);
 	if (s.fondue) drawFondue(g, s);
 	else if (s.pizza) pizza(g);
-	if (s.owl && s.season !== 'halloween') owl(g, s);
+	if (s.season === 'halloween') drawPumpkin(g, s);
+	if (s.owl) owl(g, s);
 	if (hasFront(s.w, s.h, s.cinema)) arcade(g, s);
 }
 
@@ -694,10 +707,12 @@ function pizza(g: Ctx) {
 		rect(g, x, 112 - (x % 3 ? 1 : 0), 1, 1, C.heart);
 }
 
-/** Past midnight an owl keeps the sill, blinking now and then. */
+/** The owl's left edge and the row under its feet: on the shelf's book. */
+export const OWL = { x: 290, y: 25 } as const;
+
+/** Past midnight an owl keeps the shelf, on the book, blinking now and then. */
 function owl(g: Ctx, s: SceneInput) {
-	const x = 124;
-	const y = WINDOW.Y + WINDOW.H + 2;
+	const { x, y } = OWL;
 	outlined(
 		g,
 		[
@@ -921,13 +936,28 @@ function deck(g: Ctx, s: SceneInput) {
 	disc(g, 293, 45, 2, C.ink);
 }
 
+/** The tree's lights; touched, its star shines and every light comes on. */
 function treeLights(g: Ctx, s: SceneInput) {
 	const hues = [C.heart, C.bulb, C.tealLight];
 	for (let i = 0; i < 8; i++) {
-		const on = s.still || Math.floor(s.t + i * 0.7) % 3 !== 0;
+		const on = s.still || s.bloom || Math.floor(s.t + i * 0.7) % 3 !== 0;
 		if (on)
 			dot(g, 13 + Math.floor(hash3(i, 4, 4) * 11), 52 + i * 3, hues[i % 3]);
 	}
+	if (!s.bloom) return;
+	pool(g, 18, 46, 8, 6, C.bulb, 0.35);
+	rect(g, 18, 43, 1, 7, C.bulb);
+	rect(g, 15, 46, 7, 1, C.bulb);
+	rect(g, 17, 45, 3, 3, C.bulb);
+	dot(g, 18, 46, C.star);
+	const glint = s.still || Math.floor(s.t * 3) % 2 === 0;
+	for (const [dx, dy] of [
+		[-2, -2],
+		[2, -2],
+		[-2, 2],
+		[2, 2],
+	])
+		if (glint) dot(g, 18 + dx, 46 + dy, C.paper);
 }
 
 /** How dark the room is with the lamp on or off under a sky; a lit stove lifts a third of it. */
