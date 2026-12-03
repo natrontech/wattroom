@@ -24,18 +24,23 @@ type sessionEnd struct {
 	recaps    RecapKeeper
 }
 
-// abandonedSessionAfter is how long a paused session may sit with nobody in
-// the channel before the hub ends it (docs/SPEC.md, #2813).
+// abandonedSessionAfter is how long a paused session, or one riding
+// together, may sit with nobody in the channel before the hub ends it
+// (docs/spec/voice.md, #2813).
 const abandonedSessionAfter = 10 * time.Minute
 
-// endAbandonedSessionLocked ends a paused session nobody is left to resume
-// (#2813). A paused timeline has no clock to run out, so without this its
-// rides waited for the coach or an admin, and a deploy discarded them first.
-// Ended here, the same tick's closeLocked saves them. Countdown and running
-// are left alone: their own clocks close them. Called from the empty room's
+// endAbandonedSessionLocked ends a session nobody is left to ride (#2813):
+// a paused one, and one riding together. Neither has a clock to run out, so
+// a paused one's rides waited for the coach or an admin, and a deploy
+// discarded them first; ended here, the same tick's closeLocked saves them.
+// Riding together runs until its coach ends it, so a coach who closed the
+// tab left it running for good, listed in the crew's sessions, where Join
+// the ride could pick it over the live one. A countdown and a timed run are
+// left alone: their own clocks close them. Called from the empty room's
 // tick. Caller holds rm.mu.
 func (rm *channelState) endAbandonedSessionLocked(now time.Time) {
-	if rm.session.phase != "paused" || len(rm.voiceNow) > 0 {
+	together := rm.session.together && rm.session.phase == "running"
+	if (rm.session.phase != "paused" && !together) || len(rm.voiceNow) > 0 {
 		rm.abandonedSince = time.Time{}
 		return
 	}

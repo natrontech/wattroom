@@ -45,7 +45,7 @@ Open rides already work the way this plan wants. Each one is a hub object of its
 - **A voice channel is a call.** Its room holds the call, the jukebox, the lounge, cheers, the board and away. It carries no metrics. It knows which of its people ride, and on which session, and shows that.
 - **A ride is the rider's** (as ADR-0093 decided). It joins at most one session at a time. Joining hands the trainer's targets to the session's timeline. Leaving the session, or its end, hands them back and the ride runs on as a free ride.
 - **A free ride is private.** Nobody sees its numbers. The rider's call shows a badge: riding.
-- **Each on their own** (called Ride together until #4616) is a session with no workout. Everyone rides their own free ride (watts, grade or a road) and sees each other's numbers, so on a road they spread out by W/kg. It has a coach, an End and a recap like any session.
+- **Each on their own** (called Ride together until #4616) is a session with no workout. Everyone rides their own free ride (watts, grade or a road) and sees each other's numbers, so on a road they spread out by W/kg. It has a coach, an End and a recap like any session. With nobody in it for 10 min it ends on its own (docs/spec/voice.md).
 - **One road, one bunch** is a session on a road that keeps its riders together at the pedalling riders' mean % FTP (docs/spec/races.md, "Riding a road together"; the road picker's "Ride it together" until #4616). Where both are offered, the bunch comes first, and choosing Each on their own says once that a road spreads the channel out.
 
 ## Presence in a voice channel
