@@ -151,30 +151,37 @@
 				disabled={!state.worldOffered}
 				{@attach tooltip(why?.line)}
 				class={seg(state.pressed === '3d')}
-				>3D{#if why?.short}<span class="text-muted ml-1 font-normal"
-						>{state.worldOffered ? '⟳ ' : ''}{why.short}</span
-					>{/if}</button
 			>
+				3D{#if why?.short}<span class="text-muted ml-1 font-normal">
+						{state.worldOffered ? '⟳ ' : ''}{why.short}
+					</span>{/if}
+			</button>
 		{/if}
 		<button
 			onclick={() => to('flat')}
 			aria-pressed={state.pressed === 'flat'}
-			class={seg(state.pressed === 'flat')}>Flat</button
+			class={seg(state.pressed === 'flat')}
 		>
+			Flat
+		</button>
 		{#if computerShown.maps}
 			<button
 				onclick={() => to('map')}
 				aria-pressed={state.pressed === 'map'}
-				class={seg(state.pressed === 'map')}>Map</button
+				class={seg(state.pressed === 'map')}
 			>
+				Map
+			</button>
 		{/if}
 		{#if roomy}
 			<button
 				onclick={() => to('room')}
 				aria-pressed={state.pressed === 'room'}
 				title="The lounge view"
-				class={seg(state.pressed === 'room')}>Lounge</button
+				class={seg(state.pressed === 'room')}
 			>
+				Lounge
+			</button>
 		{/if}
 		<!-- The whole sentence for a screen reader, and for the e2e specs that
 	     read why a world went flat (`world.ts`): present only while it is. -->

@@ -129,22 +129,28 @@
 				<button
 					onclick={() => (stretch = 'whole')}
 					aria-pressed={stretch === 'whole'}
-					class={chip(stretch === 'whole')}>Whole road</button
+					class={chip(stretch === 'whole')}
 				>
+					Whole road
+				</button>
 				{#if carry !== null}
 					<button
 						onclick={() => (stretch = 'carry')}
 						aria-pressed={stretch === 'carry'}
-						class={chip(stretch === 'carry')}>From km {formatKm(carry)}</button
+						class={chip(stretch === 'carry')}
 					>
+						From km {formatKm(carry)}
+					</button>
 				{/if}
 				<!-- A climb from km 0 is the whole road, as /ride says (#4235). -->
 				{#if classed.some((c) => c.startM > 0)}
 					<button
 						onclick={() => (stretch = 'climb')}
 						aria-pressed={stretch === 'climb'}
-						class={chip(stretch === 'climb')}>One climb</button
+						class={chip(stretch === 'climb')}
 					>
+						One climb
+					</button>
 				{/if}
 			</div>
 			{#if stretch === 'climb' && classed.length > 1}
@@ -157,8 +163,10 @@
 						<button
 							onclick={() => (climbAt = i)}
 							aria-pressed={climb === c}
-							class={chip(climb === c)}>Climb {i + 1} · {c.cls}</button
+							class={chip(climb === c)}
 						>
+							Climb {i + 1} · {c.cls}
+						</button>
 					{/each}
 				</div>
 			{/if}
@@ -167,14 +175,14 @@
 
 	<div class="order-first lg:order-none">
 		{#if spectator}
-			<button type="button" disabled class="btn btn-primary btn-lg w-full"
-				>{chosen.primary ?? chosen.label}</button
-			>
+			<button type="button" disabled class="btn btn-primary btn-lg w-full">
+				{chosen.primary ?? chosen.label}
+			</button>
 			<p class="text-muted mt-2 text-xs">{spectatorRideLine}</p>
 		{:else}
-			<a href={chosen.href(fromM)} class="btn btn-primary btn-lg w-full"
-				>{chosen.primary ?? chosen.label}</a
-			>
+			<a href={chosen.href(fromM)} class="btn btn-primary btn-lg w-full">
+				{chosen.primary ?? chosen.label}
+			</a>
 		{/if}
 	</div>
 </div>

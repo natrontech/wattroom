@@ -87,9 +87,9 @@
 			     its count: everyone there, you included. -->
 			<span class="shrink-0">in the channel</span>
 			<span class="text-ink min-w-0 truncate normal-case">{placeName}</span>
-			<span class="num ml-auto shrink-0 tracking-normal"
-				>{others.length + 1}</span
-			>
+			<span class="num ml-auto shrink-0 tracking-normal">
+				{others.length + 1}
+			</span>
 		</div>
 		<!-- One tile a row on a ride: a name at 24 px needs the column's width. -->
 		<div class="grid grid-cols-2 gap-1.5">

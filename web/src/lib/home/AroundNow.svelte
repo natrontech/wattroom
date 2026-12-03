@@ -65,9 +65,9 @@
 	     way to try again. -->
 	<p class="text-muted mt-3 text-sm">
 		{crewLive.error}
-		<button onclick={() => void crewLive.reload()} class="btn-link"
-			>Retry</button
-		>
+		<button onclick={() => void crewLive.reload()} class="btn-link">
+			Retry
+		</button>
 	</p>
 {:else if around.length > 0}
 	<div class="mt-3 grid gap-3">
@@ -103,8 +103,9 @@
 					</div>
 					<span
 						class="bg-ink text-paper ml-auto inline-flex shrink-0 items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold"
-						>Walk in <ArrowRight size={13} /></span
 					>
+						Walk in <ArrowRight size={13} />
+					</span>
 				</a>
 				<div class="mt-3 flex flex-wrap gap-2">
 					{#each others as o (o.id)}
@@ -128,17 +129,17 @@
 {:else if door}
 	<p class="text-muted mt-3 text-sm">
 		Whoever walks into a voice channel shows up here —
-		<a href={voiceChannelPath(door.crew.id, door.channel.id)} class="btn-link"
-			>walk into {door.crew.name} · {door.channel.name}</a
-		>.
+		<a href={voiceChannelPath(door.crew.id, door.channel.id)} class="btn-link">
+			walk into {door.crew.name} · {door.channel.name}
+		</a>.
 	</p>
 {:else if presence.crews.length}
 	<p class="text-muted mt-3 text-sm">
 		Nobody's around yet — no crew of yours has a voice channel.
 		{#if admined}
-			<a href="/crew/{admined.id}" class="btn-link"
-				>Make one in {admined.name}</a
-			>, under voice in its sidebar.
+			<a href="/crew/{admined.id}" class="btn-link">
+				Make one in {admined.name}
+			</a>, under voice in its sidebar.
 		{:else}
 			A crew's owner or an admin makes the first.
 		{/if}

@@ -306,8 +306,10 @@
 		{#if view.button}
 			<button
 				onclick={view.button.variant === 'forget' ? args.onForget : args.onPair}
-				class={BUTTON[view.button.variant]}>{view.button.label}</button
+				class={BUTTON[view.button.variant]}
 			>
+				{view.button.label}
+			</button>
 		{:else if view.instead}
 			<!-- Nothing to press, and the reason why (ux.md: never a button that
 			     will fail). -->
@@ -347,8 +349,9 @@
 				<button
 					onclick={trainer.onForget}
 					class="btn btn-ghost btn-lg ride-stage:ride-word ride-stage:py-2"
-					>Unpair trainer</button
 				>
+					Unpair trainer
+				</button>
 			{:else if trainerView.button}
 				<!-- "Pair trainer", not "Pair": the strip has no card around it to
 				     say what is being paired. -->
@@ -368,16 +371,18 @@
 					<button
 						onclick={trainer.onForget}
 						class="btn btn-ghost btn-xs ride-stage:min-h-11 ride-stage:ride-word"
-						>{trainerView.button.label} trainer</button
 					>
+						{trainerView.button.label} trainer
+					</button>
 				{:else}
 					<button
 						onclick={trainer.onPair}
 						class="btn btn-secondary btn-lg ride-stage:ride-word ride-stage:py-2"
-						>{trainerView.button.variant === 'primary'
-							? 'Pair trainer'
-							: trainerView.button.label}</button
 					>
+						{trainerView.button.variant === 'primary'
+							? 'Pair trainer'
+							: trainerView.button.label}
+					</button>
 				{/if}
 			{:else}
 				<p class="text-muted ride-stage:ride-word text-xs">
@@ -392,8 +397,9 @@
 				<button
 					onclick={trainer.onSimulate}
 					class="btn btn-ghost btn-xs ride-stage:min-h-11 ride-stage:ride-word"
-					>Ride simulated</button
 				>
+					Ride simulated
+				</button>
 			{/if}
 			{#if trainer.error && trainer.state !== 'connecting'}
 				<p class="text-danger ride-stage:ride-word text-xs">{trainer.error}</p>
@@ -435,8 +441,10 @@
 						     between the trainer and Start. -->
 						<button
 							onclick={trainer.onSimulate}
-							class="btn btn-secondary btn-lg">Ride simulated</button
+							class="btn btn-secondary btn-lg"
 						>
+							Ride simulated
+						</button>
 					{/if}
 				</div>
 			{/if}
@@ -477,8 +485,10 @@
 			<p class="text-muted mt-2 text-xs">
 				A Zwift Click, Play or Ride pairs through BikeControl: <a
 					href="/settings/equipment#controllers"
-					class="underline">Controllers</a
-				>.
+					class="underline"
+				>
+					Controllers
+				</a>.
 			</p>
 		{/if}
 		{#if simulates && !chips.length}
@@ -489,8 +499,9 @@
 			<button
 				onclick={trainer.onSimulate}
 				class="btn mt-2 {large ? 'btn-secondary btn-lg' : 'btn-ghost btn-xs'}"
-				>Ride simulated</button
 			>
+				Ride simulated
+			</button>
 		{/if}
 	{/if}
 {/if}

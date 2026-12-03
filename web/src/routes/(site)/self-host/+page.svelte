@@ -62,9 +62,9 @@ docker compose -f docker-compose.prod.yml up -d`;
 	lede="WattRoom is free software. The whole stack — server, web app, voice — runs from one Docker Compose file on one small VM, and your riders’ data never leaves it."
 >
 	<a href={REPO} class="btn btn-primary btn-lg">Source on GitHub</a>
-	<a href="{REPO}/blob/main/deploy/README.md" class="btn btn-secondary btn-lg"
-		>Deploy guide</a
-	>
+	<a href="{REPO}/blob/main/deploy/README.md" class="btn btn-secondary btn-lg">
+		Deploy guide
+	</a>
 </PageHero>
 
 <section class="mx-auto w-full max-w-6xl px-4 sm:px-6">
@@ -95,9 +95,12 @@ docker compose -f docker-compose.prod.yml up -d`;
 		Then <code>curl https://your.host/api/healthz</code> answers
 		<code>ok</code>. The full guide, including how LiveKit reaches the server
 		and what to back up, is in
-		<a href="{REPO}/blob/main/deploy/README.md" class="hover:text-ink underline"
-			>deploy/README.md</a
-		>.
+		<a
+			href="{REPO}/blob/main/deploy/README.md"
+			class="hover:text-ink underline"
+		>
+			deploy/README.md
+		</a>.
 	</p>
 </section>
 

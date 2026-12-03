@@ -500,16 +500,20 @@
 					<a
 						href="/history/{summary.rideId}"
 						onclick={() => summary.dismiss()}
-						class="btn btn-secondary">See your ride</a
+						class="btn btn-secondary"
 					>
+						See your ride
+					</a>
 				{:else if summary.rideLate}
 					<!-- A save slower than the looks, or a look refused (#2631):
 					     the ride lands on Rides, and the rider is told so. -->
 					<a
 						href="/history"
 						onclick={() => summary.dismiss()}
-						class="btn btn-secondary">Your ride lands on Rides</a
+						class="btn btn-secondary"
 					>
+						Your ride lands on Rides
+					</a>
 				{/if}
 				<!-- The next leg (#3103): the road this coach's session rode,
 				     from where the bunch stopped, a week on. -->
@@ -519,17 +523,18 @@
 						onclick={() => void planNextLeg(ended)}
 						disabled={planning}
 						class="btn btn-secondary"
-						>Plan next {nextLegAt(ended).toLocaleDateString(undefined, {
-							weekday: 'long',
-						})} from km {resumeKm(ended)}</button
 					>
+						Plan next {nextLegAt(ended).toLocaleDateString(undefined, {
+							weekday: 'long',
+						})} from km {resumeKm(ended)}
+					</button>
 				{/if}
 				<RidePictures rideId={summary.rideId ?? undefined} />
 				<!-- The page is already the channel's under it (#2600): the
 				     session's address lets go when it ends. -->
-				<button onclick={() => summary.dismiss()} class="btn btn-primary"
-					>Done</button
-				>
+				<button onclick={() => summary.dismiss()} class="btn btn-primary">
+					Done
+				</button>
 			{/snippet}
 		</SessionSummary>
 	</div>

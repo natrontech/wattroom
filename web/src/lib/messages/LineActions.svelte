@@ -39,29 +39,37 @@
 		<button
 			onclick={onEdit}
 			class="{button} pointer-coarse:hidden"
-			aria-label="edit message"><Pencil size={13} /></button
+			aria-label="edit message"
 		>
+			<Pencil size={13} />
+		</button>
 	{/if}
 	{#if text}
 		<button
 			onclick={() => void copyText(text, 'Message copied.')}
 			class="{button} pointer-coarse:hidden"
-			aria-label="copy message"><Copy size={13} /></button
+			aria-label="copy message"
 		>
+			<Copy size={13} />
+		</button>
 	{/if}
 	{#if onReact}
 		<button
 			onclick={(e) => onReact(e.currentTarget)}
 			class="{button} pointer-coarse:hidden"
-			aria-label="react"><SmilePlus size={14} /></button
+			aria-label="react"
 		>
+			<SmilePlus size={14} />
+		</button>
 	{/if}
 	{#if onDelete}
 		<button
 			onclick={onDelete}
 			class="icon-btn text-muted-dim hover:text-danger h-6 w-6 pointer-coarse:hidden"
-			aria-label="delete message"><Trash2 size={13} /></button
+			aria-label="delete message"
 		>
+			<Trash2 size={13} />
+		</button>
 	{/if}
 	<button
 		onclick={(e) => {
@@ -70,6 +78,8 @@
 		}}
 		class={button}
 		aria-label="more actions"
-		aria-haspopup="menu"><Ellipsis size={14} /></button
+		aria-haspopup="menu"
 	>
+		<Ellipsis size={14} />
+	</button>
 </span>

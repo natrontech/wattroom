@@ -19,8 +19,10 @@
 	<button
 		onclick={() => (choosing = true)}
 		data-testid="download-card"
-		class="btn btn-secondary">{cardLabel({})}</button
+		class="btn btn-secondary"
 	>
+		{cardLabel({})}
+	</button>
 	{#if choosing}
 		<RideCardChooser
 			{rideId}

@@ -262,8 +262,9 @@
 		aria-hidden="true"
 		data-testid="count-in"
 		class="font-display text-ink text-[9rem] leading-none font-bold tabular-nums"
-		>{countIn?.remaining}</span
 	>
+		{countIn?.remaining}
+	</span>
 {/snippet}
 
 {#snippet rideStatus()}
@@ -329,9 +330,9 @@
 			: undefined}
 	>
 		{#snippet controls()}
-			<button onclick={countIn.cancel} class="btn btn-secondary btn-ride"
-				>Cancel</button
-			>
+			<button onclick={countIn.cancel} class="btn btn-secondary btn-ride">
+				Cancel
+			</button>
 		{/snippet}
 	</CountdownScreen>
 {:else}

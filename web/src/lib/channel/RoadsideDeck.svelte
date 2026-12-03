@@ -72,8 +72,9 @@
 		<button
 			onclick={() => live.bottle(to.id)}
 			class="btn btn-secondary btn-lg ride-word ride-stage:py-2 w-full"
-			><GlassWater size={16} /> Hand {to.name} a bottle</button
 		>
+			<GlassWater size={16} /> Hand {to.name} a bottle
+		</button>
 	{/if}
 	{#if live && road}
 		<!-- Words at the riding floor (TARGETS G4): a rider a game put out

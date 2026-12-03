@@ -145,15 +145,17 @@
 			{#if position}
 				<span
 					class="bg-paper/70 text-ink num absolute bottom-0 left-0 rounded-tr px-1 text-[9px]"
-					>{position}</span
 				>
+					{position}
+				</span>
 			{/if}
 			{#if tracks.length}
 				<!-- The stack says "more than one" before any words do. -->
 				<span
 					class="border-neon/50 bg-paper/80 text-muted num absolute right-0 bottom-0 rounded-tl border-t border-l px-1 text-[9px]"
-					>{tracks.length}</span
 				>
+					{tracks.length}
+				</span>
 			{/if}
 		</div>
 
@@ -214,15 +216,18 @@
 				onclick={onRequeue}
 				aria-label="queue this again"
 				class="text-muted hover:text-ink icon-btn"
-				><RotateCcw size={15} /></button
 			>
+				<RotateCcw size={15} />
+			</button>
 		{/if}
 		{#if onRemove}
 			<button
 				onclick={onRemove}
 				aria-label="remove from the queue"
-				class="text-muted hover:text-danger icon-btn"><X size={15} /></button
+				class="text-muted hover:text-danger icon-btn"
 			>
+				<X size={15} />
+			</button>
 		{/if}
 	</div>
 

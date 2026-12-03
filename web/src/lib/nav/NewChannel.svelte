@@ -36,9 +36,9 @@
 </script>
 
 <h3 class="font-display font-bold">
-	{newLabel(kind)}<span class="text-muted font-normal"
-		>&nbsp;in {crew.name}</span
-	>
+	{newLabel(kind)}<span class="text-muted font-normal">
+		&nbsp;in {crew.name}
+	</span>
 </h3>
 <p class="text-muted mt-1 text-xs">
 	{kind === 'text'
@@ -63,7 +63,7 @@
 		aria-label="channel name"
 		autofocus
 	/>
-	<button disabled={busy || !name.trim()} class="btn btn-primary mt-3 w-full"
-		>Create the channel</button
-	>
+	<button disabled={busy || !name.trim()} class="btn btn-primary mt-3 w-full">
+		Create the channel
+	</button>
 </form>

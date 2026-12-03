@@ -317,9 +317,9 @@
 						<span>{kj} kJ ridden</span><span class="ml-auto">+{kj}</span>
 					</li>
 					<li class="flex">
-						<span>execution bonus</span><span class="ml-auto"
-							>+{Math.round((execution ?? 0) * 50)}</span
-						>
+						<span>execution bonus</span><span class="ml-auto">
+							+{Math.round((execution ?? 0) * 50)}
+						</span>
 					</li>
 					{#if xp.extra > 0}
 						<li class="flex">
@@ -327,9 +327,9 @@
 						</li>
 					{:else if xp.extra < 0}
 						<li class="flex">
-							<span>over the day's XP ceiling</span><span class="ml-auto"
-								>{xp.extra}</span
-							>
+							<span>over the day's XP ceiling</span><span class="ml-auto">
+								{xp.extra}
+							</span>
 						</li>
 					{/if}
 				</ul>
@@ -341,9 +341,9 @@
 						data-testid="recap-batzen"
 					>
 						<span class="eyebrow">batzen</span>
-						<span class="text-muted num ml-auto text-[11px]"
-							>+{batzen.earned} Batzen</span
-						>
+						<span class="text-muted num ml-auto text-[11px]">
+							+{batzen.earned} Batzen
+						</span>
 					</div>
 					{#if batzen.held}
 						<p class="text-muted mt-1 text-[11px]">
@@ -372,13 +372,13 @@
 					<ul class="mt-3 grid gap-2">
 						{#each together as rider (rider.id)}
 							<li class="flex items-baseline gap-2 text-sm">
-								<span class="truncate {rider.you ? 'font-medium' : ''}"
-									>{rider.you ? 'You' : rider.name}</span
-								>
+								<span class="truncate {rider.you ? 'font-medium' : ''}">
+									{rider.you ? 'You' : rider.name}
+								</span>
 								{#if rider.execution !== undefined}
-									<span class="text-muted num ml-auto text-xs"
-										>{Math.round(rider.execution * 100)}%</span
-									>
+									<span class="text-muted num ml-auto text-xs">
+										{Math.round(rider.execution * 100)}%
+									</span>
 								{/if}
 							</li>
 						{/each}

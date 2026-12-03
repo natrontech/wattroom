@@ -68,29 +68,35 @@
 		{#if href === null}
 			<span
 				class="font-display line-clamp-2 min-w-0 flex-1 text-base font-bold break-words"
-				>{route.name}</span
 			>
+				{route.name}
+			</span>
 		{:else}
 			<a
 				href={href ?? withBack(`/workouts/routes/${route.id}`, back)}
 				class="font-display line-clamp-2 min-w-0 flex-1 text-base font-bold break-words hover:underline {card
 					? 'after:absolute after:inset-0'
-					: ''}">{route.name}</a
+					: ''}"
 			>
+				{route.name}
+			</a>
 		{/if}
 		{#if route.ownerOnly}
 			<span
 				class="border-frame text-muted inline-flex shrink-0 items-center gap-1 rounded border px-2 text-xs"
-				><Lock size={11} /> Only you</span
 			>
+				<Lock size={11} /> Only you
+			</span>
 		{/if}
 		{#each chips as cls, i (cls)}
 			<span
 				class="font-display shrink-0 rounded px-2 text-xs leading-5 font-bold {i ===
 				0
 					? 'bg-neon text-on-neon'
-					: 'border-neon/60 border'}">{cls}</span
+					: 'border-neon/60 border'}"
 			>
+				{cls}
+			</span>
 		{/each}
 	</div>
 	<p class="text-muted num text-xs">

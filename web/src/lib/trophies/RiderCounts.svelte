@@ -66,23 +66,25 @@
 					: undefined}
 				<li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5">
 					<span class="text-muted min-w-28 text-xs">{row.label}</span>
-					<span class="font-display font-semibold tabular-nums"
-						>{show(row)}</span
-					>
+					<span class="font-display font-semibold tabular-nums">
+						{show(row)}
+					</span>
 					{#if badge?.earnedAt && meta}
-						<span class="text-muted ml-auto flex items-center gap-1 text-[11px]"
-							><Check size={12} class="text-neon" />{meta.name}</span
+						<span
+							class="text-muted ml-auto flex items-center gap-1 text-[11px]"
 						>
+							<Check size={12} class="text-neon" />{meta.name}
+						</span>
 					{:else if badge?.progress && meta}
 						<span class="ml-auto flex items-center gap-2">
-							<span class="w-24"
-								><ProgressBar
+							<span class="w-24">
+								<ProgressBar
 									pct={(badge.progress.have / badge.progress.need) * 100}
-								/></span
-							>
-							<span class="text-muted-dim text-[10px] tabular-nums"
-								>{meta.name} · {badge.progress.need.toLocaleString()}</span
-							>
+								/>
+							</span>
+							<span class="text-muted-dim text-[10px] tabular-nums">
+								{meta.name} · {badge.progress.need.toLocaleString()}
+							</span>
 						</span>
 					{/if}
 				</li>

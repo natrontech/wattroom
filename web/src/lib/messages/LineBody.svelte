@@ -49,17 +49,17 @@
 		{#if message.poke}
 			<!-- A poke (#2721) says who and when by being a line at all; this
 			     says it was a poke, and whatever they added reads beneath. -->
-			<span class="text-neon flex items-center gap-1.5 font-medium"
-				><BellRing size={14} />{message.poke}</span
-			>
+			<span class="text-neon flex items-center gap-1.5 font-medium">
+				<BellRing size={14} />{message.poke}
+			</span>
 		{/if}
 		{#if message.text}
 			<!-- Pre-wrap (#2642): a line break the rider typed is theirs to keep.
 		     Their words only (#2686) — on the whole line it also kept this
 		     template's own spaces, a blank row above every picture. -->
-			<span class="whitespace-pre-wrap"
-				><MessageText text={message.text} {menu} {linkCard} /></span
-			>
+			<span class="whitespace-pre-wrap">
+				<MessageText text={message.text} {menu} {linkCard} />
+			</span>
 		{/if}
 	{/if}
 	{#if message.editedAt}
@@ -68,8 +68,10 @@
 		     business, THAT it was is everybody's. -->
 		<span
 			class="text-muted-dim ml-1 align-baseline text-[10px]"
-			title="edited {formatTime(message.editedAt)}">edited</span
+			title="edited {formatTime(message.editedAt)}"
 		>
+			edited
+		</span>
 	{/if}
 	{#if message.expiresAt}
 		<!-- What a temporary line has left (#2644), on every line,
@@ -77,12 +79,13 @@
 		<span
 			class="text-muted-dim ml-1 inline-flex items-center gap-0.5 align-baseline text-[10px]"
 			title="disappears {formatStamp(message.expiresAt)}"
-			><Timer size={10} class="self-center" />{formatLeft(
+		>
+			<Timer size={10} class="self-center" />{formatLeft(
 				// The clock ticks at most once a minute; a line sent since has
 				// had no time go by, whatever the clock last read.
 				message.expiresAt - Math.max(now, message.at),
-			)}</span
-		>
+			)}
+		</span>
 	{/if}
 	{#if message.imageId}
 		<!-- The picture's own menu swallows the row's right-click

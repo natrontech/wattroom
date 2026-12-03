@@ -41,9 +41,9 @@
 <section class="mt-5">
 	<p class="eyebrow flex items-center justify-between">
 		<span>playlists</span>
-		{#if store.loaded && store.all.length}<span class="num"
-				>{store.all.length}</span
-			>{/if}
+		{#if store.loaded && store.all.length}<span class="num">
+				{store.all.length}
+			</span>{/if}
 	</p>
 	<div class="mt-1.5 min-w-0">
 		{#if !store.loaded}
@@ -51,9 +51,9 @@
 		{:else if store.error}
 			<p class="text-danger text-xs leading-relaxed">
 				{store.error}
-				<button onclick={() => store.refresh()} class="ml-1 underline"
-					>Retry</button
-				>
+				<button onclick={() => store.refresh()} class="ml-1 underline">
+					Retry
+				</button>
 			</p>
 		{:else if store.all.length === 0}
 			<p class="text-muted text-xs leading-relaxed">
@@ -84,8 +84,10 @@
 			<button
 				disabled={!newName.trim() || creating}
 				class="btn btn-secondary btn-xs shrink-0 disabled:opacity-40"
-				aria-label="create playlist"><Plus size={14} /></button
+				aria-label="create playlist"
 			>
+				<Plus size={14} />
+			</button>
 		</form>
 		{#if createError}<p class="text-danger mt-1 text-xs">{createError}</p>{/if}
 	</div>

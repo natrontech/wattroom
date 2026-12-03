@@ -35,13 +35,14 @@
 				{#if row.category}
 					<span
 						class="border-muted/30 text-muted shrink-0 rounded border px-1.5 text-[10px]"
-						title="category — who you are comparable with">{row.category}</span
+						title="category — who you are comparable with"
 					>
+						{row.category}
+					</span>
 				{/if}
-				<span class="num shrink-0 text-xs"
-					>{row.kj.toLocaleString()}<span class="text-muted ml-0.5">kJ</span
-					></span
-				>
+				<span class="num shrink-0 text-xs">
+					{row.kj.toLocaleString()}<span class="text-muted ml-0.5">kJ</span>
+				</span>
 			</li>
 		{/each}
 	</ol>

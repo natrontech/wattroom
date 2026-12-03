@@ -71,8 +71,10 @@
 				onclick={() => setDay(day.date)}
 				class="rounded border px-2.5 py-1.5 text-xs {picked === day.date
 					? 'border-neon/60 text-ink'
-					: 'border-muted/25 text-muted hover:text-ink'}">{day.label}</button
+					: 'border-muted/25 text-muted hover:text-ink'}"
 			>
+				{day.label}
+			</button>
 		{/each}
 	</div>
 	{#if dateOpen}
@@ -91,8 +93,10 @@
 		<button
 			type="button"
 			onclick={() => (showDate = true)}
-			class="btn btn-secondary btn-xs">Later…</button
+			class="btn btn-secondary btn-xs"
 		>
+			Later…
+		</button>
 	{/if}
 	<input
 		value={time}

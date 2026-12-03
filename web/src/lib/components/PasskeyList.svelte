@@ -123,9 +123,9 @@
 				<Banner tone="error">
 					{loadError}
 					{#snippet action()}
-						<button onclick={() => void refresh()} class="btn-link text-xs"
-							>Retry</button
-						>
+						<button onclick={() => void refresh()} class="btn-link text-xs">
+							Retry
+						</button>
 					{/snippet}
 				</Banner>
 			</div>
@@ -153,12 +153,16 @@
 							/>
 							<button
 								onclick={() => void commitRename(key)}
-								class="btn btn-secondary btn-xs">Save</button
+								class="btn btn-secondary btn-xs"
 							>
+								Save
+							</button>
 							<button
 								onclick={() => (renaming = null)}
-								class="btn btn-ghost btn-xs">Keep it</button
+								class="btn btn-ghost btn-xs"
 							>
+								Keep it
+							</button>
 						{:else}
 							<span class="min-w-0 flex-1 truncate">
 								{key.name}
@@ -170,14 +174,18 @@
 							</span>
 							<button
 								onclick={() => startRename(key)}
-								class="btn btn-ghost btn-xs">Rename</button
+								class="btn btn-ghost btn-xs"
 							>
+								Rename
+							</button>
 							<button
 								onclick={() => remove(key)}
 								disabled={lastWayIn}
 								title={lastWayIn ? LAST_WAY_IN : undefined}
-								class="btn btn-danger btn-xs disabled:opacity-40">Remove</button
+								class="btn btn-danger btn-xs disabled:opacity-40"
 							>
+								Remove
+							</button>
 						{/if}
 					</li>
 				{/each}
@@ -190,8 +198,10 @@
 				<button
 					onclick={() =>
 						window.open(`${location.origin}/settings/profile`, '_blank')}
-					class="btn-link text-[11px]">Open this page in your browser</button
+					class="btn-link text-[11px]"
 				>
+					Open this page in your browser
+				</button>
 			</p>
 		{:else}
 			<div class="mt-3 flex flex-wrap items-center gap-2">

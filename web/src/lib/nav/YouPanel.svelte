@@ -98,8 +98,10 @@
 				? 'text-ink'
 				: 'text-muted hover:bg-ink/5 hover:text-ink'}"
 			title="Your settings"
-			aria-label="Your settings"><Settings size={16} /></a
+			aria-label="Your settings"
 		>
+			<Settings size={16} />
+		</a>
 	</div>
 </div>
 {#if docked}

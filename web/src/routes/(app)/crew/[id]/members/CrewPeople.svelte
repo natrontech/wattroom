@@ -162,8 +162,9 @@
 						href={withBack(`/u/${person.id}`, backTo)}
 						{@attach hoverCard(() => person.id)}
 						class="hover:text-ink truncate text-sm font-medium hover:underline"
-						>{person.displayName}</a
 					>
+						{person.displayName}
+					</a>
 					<StatusMark line={person.statusLine} size={13} />
 					{#if person.role === 'owner'}
 						<Crown size={12} class="text-muted" aria-label="owner" />
@@ -184,16 +185,19 @@
 				>
 					<Award size={13} class="text-neon" />
 					{person.medals}
-					<span class="sr-only">{person.medals === 1 ? 'medal' : 'medals'}</span
-					>
+					<span class="sr-only">
+						{person.medals === 1 ? 'medal' : 'medals'}
+					</span>
 				</span>
 			{/if}
 			{#if canAct(person)}
 				<button
 					onclick={() => toggleRole(person)}
 					disabled={busy}
-					class="btn btn-ghost btn-xs shrink-0">{roleLabel(person)}</button
+					class="btn btn-ghost btn-xs shrink-0"
 				>
+					{roleLabel(person)}
+				</button>
 				<!-- The rest of the owner's paperwork — hand over, ban — has a
 				     visible way in, the way the Members place has had one since
 				     #1372: nothing lives only in a menu (ux.md). It was
@@ -216,8 +220,9 @@
 					class="btn btn-ghost btn-xs shrink-0"
 					aria-label="more actions for {person.displayName}"
 					title={owner ? 'hand the crew over · ban' : 'ban from the crew'}
-					><Ellipsis size={14} /></button
 				>
+					<Ellipsis size={14} />
+				</button>
 			{/if}
 		</li>
 	{/each}
@@ -256,11 +261,12 @@
 					<a
 						href={withBack(`/u/${person.id}`, backTo)}
 						class="hover:text-ink block truncate text-sm font-medium hover:underline"
-						>{person.displayName}</a
 					>
-					<span class="text-muted block text-[11px]"
-						>banned from the crew · {formatMonth(person.since)}</span
-					>
+						{person.displayName}
+					</a>
+					<span class="text-muted block text-[11px]">
+						banned from the crew · {formatMonth(person.since)}
+					</span>
 				</span>
 				<!-- This lifts the ban and names what it does not reach
 				     (#1150). -->
@@ -276,11 +282,13 @@
 								`${person.displayName} is back in the crew.`,
 							)}
 						disabled={busy}
-						class="btn btn-ghost btn-xs">Unban from the crew</button
+						class="btn btn-ghost btn-xs"
 					>
-					<span class="text-muted-dim text-[11px]"
-						>private channels stay shut</span
-					>
+						Unban from the crew
+					</button>
+					<span class="text-muted-dim text-[11px]">
+						private channels stay shut
+					</span>
 				</span>
 			</li>
 		{/each}

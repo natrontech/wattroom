@@ -57,8 +57,9 @@
 				onclick={() => (clock = m)}
 				aria-pressed={clock === m}
 				class="btn num {clock === m ? 'btn-secondary' : 'btn-ghost'}"
-				>{m} min</button
 			>
+				{m} min
+			</button>
 		{/each}
 	</div>
 {:else if mode === 'wheelrace'}

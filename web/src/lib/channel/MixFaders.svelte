@@ -112,9 +112,9 @@
      default is right for almost everyone (ux.md's 95% rule) — folded, the way
      sprint grade is (#1860, #2181). -->
 <details>
-	<summary class="text-muted hover:text-ink cursor-pointer py-1 text-xs"
-		>Advanced</summary
-	>
+	<summary class="text-muted hover:text-ink cursor-pointer py-1 text-xs">
+		Advanced
+	</summary>
 	<label class="mt-1 flex min-h-6 items-center gap-2 text-sm">
 		<input
 			type="checkbox"

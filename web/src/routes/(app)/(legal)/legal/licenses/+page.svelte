@@ -61,8 +61,10 @@
 	WattRoom itself is
 	<a
 		href="https://www.gnu.org/licenses/agpl-3.0.html"
-		class="hover:text-ink underline">AGPL-3.0</a
+		class="hover:text-ink underline"
 	>
+		AGPL-3.0
+	</a>
 	— see the <a href="/legal" class="hover:text-ink underline">legal notice</a>.
 	It is built on the work below, each under its own licence, reproduced here
 	because that is what those licences ask for.
@@ -100,9 +102,9 @@
 				class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
 			>
 				{group.title}
-				<span class="text-muted font-normal normal-case"
-					>· {group.entries.length}</span
-				>
+				<span class="text-muted font-normal normal-case">
+					· {group.entries.length}
+				</span>
 			</h2>
 			{#if group.entries.length === 0}
 				<p class="text-muted mt-2 text-sm">Nothing is bundled here.</p>
@@ -116,9 +118,9 @@
 								>
 									<span class="text-ink">{entry.name}</span>
 									<span class="text-[11px]">{entry.version}</span>
-									{#if entry.license}<span class="text-[11px]"
-											>· {entry.license}</span
-										>{/if}
+									{#if entry.license}<span class="text-[11px]">
+											· {entry.license}
+										</span>{/if}
 								</summary>
 								{#if entry.textMissing}
 									<p class="text-muted mt-1 mb-2 text-[11px] leading-relaxed">
@@ -134,8 +136,9 @@
 										href={entry.homepage}
 										rel="noreferrer"
 										class="hover:text-ink text-muted mb-2 inline-block text-[11px] underline"
-										>project home</a
 									>
+										project home
+									</a>
 								{/if}
 							</details>
 						</li>

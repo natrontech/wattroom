@@ -169,8 +169,10 @@
 						held.fault === 'reconnecting' ||
 						pending ||
 						roadless}
-					class="btn btn-primary btn-lg">{startLabel}</button
+					class="btn btn-primary btn-lg"
 				>
+					{startLabel}
+				</button>
 				{#if kind === 'workout' && pick && !game}
 					<SessionDoor {pick} road={pickRoad} />
 				{/if}
@@ -204,16 +206,19 @@
 						<button
 							class="btn-link"
 							onclick={() => document.getElementById('ride-ftp')?.focus()}
-							>Set your FTP</button
 						>
+							Set your FTP
+						</button>
 					</p>
 				{/if}
 				{#if replayName}
 					<button
 						onclick={onReplay}
 						data-testid="ride-replay"
-						class="btn btn-accent btn-lg">Replay {replayName}</button
+						class="btn btn-accent btn-lg"
 					>
+						Replay {replayName}
+					</button>
 				{/if}
 			</div>
 
@@ -242,15 +247,16 @@
 			{#if guessed}
 				<!-- Profile's words (#1484): an unchosen number never reads as a
 			     measured one. -->
-				<span class="text-muted mt-1 block text-xs"
-					>This {ftp} W is where we start everyone, not a measurement.</span
-				>
+				<span class="text-muted mt-1 block text-xs">
+					This {ftp} W is where we start everyone, not a measurement.
+				</span>
 			{/if}
 		</label>
 		<a
 			href={withBack('/ramp', page.url.pathname + page.url.search)}
 			class="text-muted hover:text-ink mt-1 inline-flex min-h-6 items-center text-xs underline"
-			>Measure it with a ramp test</a
 		>
+			Measure it with a ramp test
+		</a>
 	</div>
 {/snippet}

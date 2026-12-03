@@ -104,8 +104,9 @@
 				onclick={() => set(part, 0)}
 				aria-pressed={look[part] === 0}
 				class="btn btn-xs {look[part] === 0 ? 'btn-primary' : 'btn-secondary'}"
-				>{none}</button
 			>
+				{none}
+			</button>
 		{/if}
 		{#each colours as c, i (c.name)}
 			{@const n = none ? i + 1 : i}
@@ -132,8 +133,9 @@
 				onclick={() => set(part, n)}
 				aria-pressed={look[part] === n}
 				class="btn btn-xs {look[part] === n ? 'btn-primary' : 'btn-secondary'}"
-				>{name}</button
 			>
+				{name}
+			</button>
 		{/each}
 	</div>
 {/snippet}
@@ -160,28 +162,33 @@
 				<button
 					type="button"
 					onclick={() => (look = shuffledLook())}
-					class="btn btn-secondary btn-xs"><Dices size={14} /> Shuffle</button
+					class="btn btn-secondary btn-xs"
 				>
+					<Dices size={14} /> Shuffle
+				</button>
 				<button
 					type="button"
 					onclick={() => (look = seededLook(id))}
 					class="btn btn-ghost btn-xs"
-					><RotateCcw size={14} /> Start over</button
 				>
+					<RotateCcw size={14} /> Start over
+				</button>
 			</div>
 			{#if error}
 				<div class="w-full max-w-56"><Banner tone="error">{error}</Banner></div>
 			{/if}
 			<div class="flex gap-2">
-				<button type="button" onclick={onclose} class="btn btn-ghost"
-					>Cancel</button
-				>
+				<button type="button" onclick={onclose} class="btn btn-ghost">
+					Cancel
+				</button>
 				<button
 					type="button"
 					onclick={() => void save()}
 					disabled={saving || !id}
-					class="btn btn-primary">{saving ? 'Saving…' : 'Save'}</button
+					class="btn btn-primary"
 				>
+					{saving ? 'Saving…' : 'Save'}
+				</button>
 			</div>
 		</div>
 		<div class="grid min-w-0 flex-1 gap-3 text-sm">
@@ -214,8 +221,9 @@
 						onclick={() => set('stripes', look.stripes ? 0 : 1)}
 						aria-pressed={look.stripes === 1}
 						class="btn btn-xs {look.stripes ? 'btn-primary' : 'btn-secondary'}"
-						>Stripes</button
 					>
+						Stripes
+					</button>
 				</div>
 				<div class="mt-1.5">
 					{@render swatches('topColour', CLOTHES, 'Road jersey')}

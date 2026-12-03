@@ -60,16 +60,16 @@
 					class={ROW}
 				>
 					<span class="min-w-0 truncate">{entry.workout.name}</span>
-					<span class="text-muted num shrink-0 text-xs"
-						>{entry.workout.name === current
+					<span class="text-muted num shrink-0 text-xs">
+						{entry.workout.name === current
 							? 'Riding now'
-							: formatClock(durationSeconds(entry.workout))}</span
-					>
+							: formatClock(durationSeconds(entry.workout))}
+					</span>
 				</button>
 			</li>
 		{/each}
 	</ul>
-	<button onclick={onclose} class="btn btn-ghost btn-ride mt-4"
-		>Keep riding</button
-	>
+	<button onclick={onclose} class="btn btn-ghost btn-ride mt-4">
+		Keep riding
+	</button>
 </Modal>

@@ -120,8 +120,10 @@
 							y={t.at[1]}
 							text-anchor="middle"
 							dominant-baseline="central"
-							class="fill-ink font-display text-[9px] font-bold">{t.km}</text
+							class="fill-ink font-display text-[9px] font-bold"
 						>
+							{t.km}
+						</text>
 					{/each}
 					{#if !loop}
 						<!-- The finish, a ring; a loop's ends are one place, one marker. -->

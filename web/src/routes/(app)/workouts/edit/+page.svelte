@@ -225,10 +225,9 @@
 		!!a && !!b && a.length === b.length && a.every((n, i) => n === b[i]);
 </script>
 
-<svelte:head
-	><title>{workout.name || 'New workout'} · Workouts · WattRoom</title
-	></svelte:head
->
+<svelte:head>
+	<title>{workout.name || 'New workout'} · Workouts · WattRoom</title>
+</svelte:head>
 
 <svelte:window onkeydown={keys} />
 
@@ -251,20 +250,26 @@
 				onclick={() => apply(history.undo())}
 				disabled={!history.canUndo}
 				class="btn btn-secondary btn-xs"
-				title="Undo (⌘Z)">Undo</button
+				title="Undo (⌘Z)"
 			>
+				Undo
+			</button>
 			<button
 				onclick={() => apply(history.redo())}
 				disabled={!history.canRedo}
 				class="btn btn-secondary btn-xs"
-				title="Redo (⇧⌘Z)">Redo</button
+				title="Redo (⇧⌘Z)"
 			>
+				Redo
+			</button>
 			<a href={back ?? '/workouts'} class="btn btn-ghost">Discard</a>
 			<button
 				onclick={save}
 				disabled={!check.ok || !hydrated || shelfFull}
-				class="btn btn-primary">Save</button
+				class="btn btn-primary"
 			>
+				Save
+			</button>
 		</div>
 	</header>
 
@@ -289,8 +294,10 @@
 						<button
 							onclick={() =>
 								(selected = check.ok ? null : (check.path ?? null))}
-							class="btn-link text-xs">Show the step</button
+							class="btn-link text-xs"
 						>
+							Show the step
+						</button>
 					{/if}
 				{/snippet}
 			</Banner>
@@ -310,9 +317,9 @@
 			<Banner tone="error">
 				{custom.error} Saving waits until it loads.
 				{#snippet action()}
-					<button onclick={() => custom.retry()} class="btn-link text-xs"
-						>Retry</button
-					>
+					<button onclick={() => custom.retry()} class="btn-link text-xs">
+						Retry
+					</button>
 				{/snippet}
 			</Banner>
 		</div>
@@ -365,9 +372,9 @@
 								: 'text-muted hover:text-ink'}"
 						>
 							{entry.workout.name}
-							<span class="text-muted-dim num block text-[10px]"
-								>{formatClock(durationSeconds(entry.workout))} · yours</span
-							>
+							<span class="text-muted-dim num block text-[10px]">
+								{formatClock(durationSeconds(entry.workout))} · yours
+							</span>
 						</button>
 					</li>
 				{/each}
@@ -381,9 +388,9 @@
 								: 'text-muted hover:text-ink'}"
 						>
 							{entry.workout.name}
-							<span class="text-muted-dim num block text-[10px]"
-								>{formatClock(durationSeconds(entry.workout))}</span
-							>
+							<span class="text-muted-dim num block text-[10px]">
+								{formatClock(durationSeconds(entry.workout))}
+							</span>
 						</button>
 					</li>
 				{/each}
@@ -407,9 +414,9 @@
 						}}
 						class="input num mt-1 w-full"
 					/>
-					<span class="text-muted mt-1 block text-[10px]"
-						>m:ss — a bare number is minutes</span
-					>
+					<span class="text-muted mt-1 block text-[10px]">
+						m:ss — a bare number is minutes
+					</span>
 				</label>
 			{/if}
 
@@ -437,8 +444,9 @@
 							type="button"
 							class="btn-link"
 							onclick={() => useFraction(current as SteadyStep)}
-							>use % FTP</button
 						>
+							use % FTP
+						</button>
 					</span>
 				</label>
 			{:else if current.type === 'steady'}
@@ -460,8 +468,10 @@
 						<button
 							type="button"
 							class="btn-link"
-							onclick={() => useWatts(current as SteadyStep)}>use watts</button
+							onclick={() => useWatts(current as SteadyStep)}
 						>
+							use watts
+						</button>
 					</span>
 				</label>
 				<!-- Cadence and HR bands (#66, #67): display-only, optional,
@@ -476,9 +486,9 @@
 				>
 					<!-- A 24 px target (G5, #3906) whose padding sits in the gaps
 					     around it, so the panel keeps its rhythm. -->
-					<summary class="eyebrow -my-2 cursor-pointer py-2"
-						>cadence and heart-rate bands</summary
-					>
+					<summary class="eyebrow -my-2 cursor-pointer py-2">
+						cadence and heart-rate bands
+					</summary>
 					<p class="text-muted mt-1 mb-2 text-[11px]">
 						Shown on the dashboard, never scored. The rpm floor stays above 50:
 						that is where the spiral guard trips.
@@ -566,11 +576,11 @@
 							/>
 							<span>
 								Hold my heart rate in this band
-								<span class="text-muted block text-[11px]"
-									>The trainer moves your watts, at most 10 % of FTP either way.
+								<span class="text-muted block text-[11px]">
+									The trainer moves your watts, at most 10 % of FTP either way.
 									A ceiling alone only ever lowers them. Rides alone, never
-									scored.</span
-								>
+									scored.
+								</span>
 							</span>
 						</label>
 					{/if}
@@ -633,23 +643,29 @@
 				<button
 					onclick={() => (selected = move(workout, selected!, -1) ?? selected)}
 					class="btn btn-secondary btn-xs"
-					><ChevronUp size={13} /> Move up</button
 				>
+					<ChevronUp size={13} /> Move up
+				</button>
 				<button
 					onclick={() => (selected = move(workout, selected!, 1) ?? selected)}
 					class="btn btn-secondary btn-xs"
-					><ChevronDown size={13} /> Move down</button
 				>
+					<ChevronDown size={13} /> Move down
+				</button>
 				<button
 					onclick={() => (selected = duplicate(workout, selected!) ?? selected)}
-					class="btn btn-secondary btn-xs">Duplicate</button
+					class="btn btn-secondary btn-xs"
 				>
+					Duplicate
+				</button>
 				{#if current.type !== 'repeat'}
 					<button
 						onclick={() =>
 							(selected = wrapInRepeat(workout, selected!) ?? selected)}
-						class="btn btn-secondary btn-xs">Wrap in a repeat</button
+						class="btn btn-secondary btn-xs"
 					>
+						Wrap in a repeat
+					</button>
 				{/if}
 				<!-- Last, after a separator, the two wrapping together (G8). -->
 				<span class="ml-auto flex items-center gap-2">
@@ -660,8 +676,10 @@
 					></span>
 					<button
 						onclick={() => (selected = removeAndSelect(workout, selected!))}
-						class="btn btn-danger btn-xs">Delete</button
+						class="btn btn-danger btn-xs"
 					>
+						Delete
+					</button>
 				</span>
 			</div>
 		</div>

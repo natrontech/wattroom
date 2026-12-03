@@ -60,8 +60,10 @@
 					onclick={() => toasts.dismiss(toast.id)}
 					class="min-w-0 flex-1 hover:underline {toast.tone === 'error'
 						? ''
-						: 'truncate'}">{toast.text}</a
+						: 'truncate'}"
 				>
+					{toast.text}
+				</a>
 			{:else}
 				<span class="flex-1">{toast.text}</span>
 			{/if}
@@ -71,8 +73,10 @@
 					onclick={() => {
 						toast.action?.run();
 						toasts.dismiss(toast.id);
-					}}>{toast.action.label}</button
+					}}
 				>
+					{toast.action.label}
+				</button>
 			{/if}
 			{#if toast.undo}
 				<button
@@ -80,14 +84,18 @@
 					onclick={() => {
 						toast.undo?.();
 						toasts.dismiss(toast.id);
-					}}>Undo</button
+					}}
 				>
+					Undo
+				</button>
 			{/if}
 			<button
 				class="icon-btn text-muted hover:text-ink -my-2 -mr-2 h-8 w-8"
 				aria-label="Dismiss"
-				onclick={() => toasts.dismiss(toast.id)}><X size={14} /></button
+				onclick={() => toasts.dismiss(toast.id)}
 			>
+				<X size={14} />
+			</button>
 		</div>
 	{/each}
 </div>

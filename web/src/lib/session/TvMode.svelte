@@ -126,10 +126,11 @@
 				cadence={you.cadence}
 				hr={you.hr}
 				{elapsed}
-				>{#if idle}<span class="text-muted"
-						>No trainer — pair one to see your watts</span
-					>{/if}</RideRail
 			>
+				{#if idle}<span class="text-muted">
+						No trainer — pair one to see your watts
+					</span>{/if}
+			</RideRail>
 		</div>
 		<div class="mt-[2vh] flex min-h-0 flex-1 gap-[2vw]">
 			<div class="relative min-h-0 min-w-0 flex-1">
@@ -170,8 +171,9 @@
 							/>
 							<span
 								class="font-display w-[7vw] text-right text-[5vh] font-bold tabular-nums"
-								>{rider.watts}</span
 							>
+								{rider.watts}
+							</span>
 						</div>
 					{/each}
 				</section>

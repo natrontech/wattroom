@@ -161,8 +161,10 @@
 				onclick={() => (creating = kind)}
 				class="hover:text-ink ride:hidden -my-2 ml-auto grid h-11 w-11 place-items-center md:h-6 md:w-6"
 				title={newLabel(kind).toLowerCase()}
-				aria-label={newLabel(kind).toLowerCase()}><Plus size={16} /></button
+				aria-label={newLabel(kind).toLowerCase()}
 			>
+				<Plus size={16} />
+			</button>
 		{/if}
 	</div>
 {/snippet}
@@ -245,9 +247,9 @@
 					>
 						<Radio size={15} class="shrink-0" />
 						<span class="min-w-0 flex-1 truncate">{session.workout}</span>
-						<span class="text-muted-dim shrink-0 text-xs"
-							>{session.coachName} · {session.riders.length}</span
-						>
+						<span class="text-muted-dim shrink-0 text-xs">
+							{session.coachName} · {session.riders.length}
+						</span>
 					</a>
 				</li>
 			{/each}
@@ -294,13 +296,14 @@
 							aria-label="{open ? 'Hide' : 'Show'} who is in {c.name}"
 							title="{open ? 'Hide' : 'Show'} who is in {c.name}"
 							class="text-muted hover:text-ink grid h-11 w-11 shrink-0 place-items-center rounded md:h-6 md:w-6"
-							><ChevronRight
+						>
+							<ChevronRight
 								size={14}
 								class="transition-transform motion-reduce:transition-none {open
 									? 'rotate-90'
 									: ''}"
-							/></button
-						>
+							/>
+						</button>
 					{/if}
 				</div>
 				{#if c.session}

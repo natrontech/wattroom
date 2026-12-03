@@ -36,7 +36,8 @@
 			onclick={() => onmode(each.id)}
 			aria-pressed={mode === each.id}
 			class="btn btn-ride {mode === each.id ? 'btn-secondary' : 'btn-ghost'}"
-			>{each.label}</button
 		>
+			{each.label}
+		</button>
 	{/each}
 </div>

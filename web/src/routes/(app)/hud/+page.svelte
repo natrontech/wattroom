@@ -141,8 +141,10 @@
 			onclick={() => shell.hud?.(false)}
 			class="text-muted hover:text-ink absolute top-2 right-2 grid h-6 w-6 place-items-center rounded"
 			style="-webkit-app-region: no-drag"
-			aria-label="Close the HUD"><X size={14} /></button
+			aria-label="Close the HUD"
 		>
+			<X size={14} />
+		</button>
 	{/if}
 	<div class="hud flex flex-col justify-center">
 		{#if account.loaded && !account.me}
@@ -178,8 +180,10 @@
 				<p class="flex items-baseline gap-[0.25em]">
 					<span
 						class="font-display text-watt glow-text text-[3em] leading-none font-bold tabular-nums"
-						data-testid="hud-watts">{Math.round(snapshot.watts)}</span
+						data-testid="hud-watts"
 					>
+						{Math.round(snapshot.watts)}
+					</span>
 					<span class="text-muted text-[0.875em]">w</span>
 				</p>
 				{@render secondary()}

@@ -80,9 +80,9 @@
 					{option.label}
 				</button>
 			{/each}
-			<span class={HINT}
-				>auto follows your OS — TV mode and the HUD stay dark</span
-			>
+			<span class={HINT}>
+				auto follows your OS — TV mode and the HUD stay dark
+			</span>
 		</div>
 	</div>
 	<div class={ROW}>
@@ -133,11 +133,11 @@
 						{option.label}
 					</button>
 				{/each}
-				<span class="{HINT} col-span-2 sm:col-span-1"
-					>{diorama
+				<span class="{HINT} col-span-2 sm:col-span-1">
+					{diorama
 						? 'a model railway, with the lounge’s people'
-						: 'plain 3D, for a slower machine'} — from the next ride</span
-				>
+						: 'plain 3D, for a slower machine'} — from the next ride
+				</span>
 			</div>
 		</div>
 	{/if}

@@ -240,7 +240,8 @@
 		{#if ctx.climb}<span
 				data-testid={shown === 'climb' ? 'climb-class' : 'climb-chip'}
 				class="border-neon bg-surface text-ink relative rounded border px-1 leading-none font-bold tracking-normal"
-				>{#if shown !== 'climb'}<span class="sr-only">{'climb '}</span>{/if}{ctx
+			>
+				{#if shown !== 'climb'}<span class="sr-only">{'climb '}</span>{/if}{ctx
 					.climb.card
 					.cls}{#if shown === 'climb' && ctx.climb.card.flammeRouge}<!-- The pennant hangs off the chip's corner, so it takes no width from the page dots. --><span
 						data-testid="flamme-rouge"
@@ -249,8 +250,8 @@
 						class="bg-danger absolute -top-3 right-3 h-3 w-3 [clip-path:polygon(0_0,100%_50%,0_100%)] {climbStage.flammeStamp
 							? 'flamme-stamp'
 							: ''}"
-					></span>{/if}</span
-			>{/if}
+					></span>{/if}
+			</span>{/if}
 	{/snippet}
 	{#snippet name()}
 		<!-- CLIMB's name counts the climbs. -->
@@ -259,11 +260,11 @@
 				? 'mb-2'
 				: ''}"
 		>
-			<span class="tracking-[0.2em]"
-				>{shown === 'climb' && ctx.climb
+			<span class="tracking-[0.2em]">
+				{shown === 'climb' && ctx.climb
 					? climbHeader(ctx.climb)
-					: PAGE_NAMES[shown]}</span
-			>{@render badge()}
+					: PAGE_NAMES[shown]}
+			</span>{@render badge()}
 		</p>
 	{/snippet}
 	{#snippet dots()}
@@ -338,8 +339,9 @@
 						`Previous page: ${PAGE_NAMES[turned(pages, shown, -1)]}`,
 					)}
 					class="icon-btn-lg -ml-2 shrink-0"
-					><ChevronLeft size={24} class={tv ? 'size-[3.4vh]' : ''} /></button
 				>
+					<ChevronLeft size={24} class={tv ? 'size-[3.4vh]' : ''} />
+				</button>
 			{/if}
 			<p class="{label} text-ink flex items-center gap-2 whitespace-nowrap">
 				{shown === 'climb' && ctx.climb
@@ -353,8 +355,9 @@
 					aria-label="next page, {PAGE_NAMES[turned(pages, shown, 1)]}"
 					{@attach tooltip(`Next page: ${PAGE_NAMES[turned(pages, shown, 1)]}`)}
 					class="icon-btn-lg shrink-0"
-					><ChevronRight size={24} class={tv ? 'size-[3.4vh]' : ''} /></button
 				>
+					<ChevronRight size={24} class={tv ? 'size-[3.4vh]' : ''} />
+				</button>
 				<!-- In the world's column the dots take the right edge; in a wide
 				     flat panel they stay beside the name (#3669). -->
 				<div
@@ -424,19 +427,21 @@
 						class="{docked
 							? label
 							: `${size.word} text-muted`} flex items-center gap-2 leading-none"
-						>{field.label}{#if field.zone}<ZoneDot
+					>
+						{field.label}{#if field.zone}<ZoneDot
 								zone={field.zone}
 								class={tv ? 'size-[1.4vh]' : 'size-2'}
-							/>{/if}</span
-					>
+							/>{/if}
+					</span>
 					{#if field.key === 'gear'}
 						<span
 							bind:this={gearField}
 							aria-live="polite"
 							class="num text-neon mt-1 block {size.value} leading-none font-bold"
 							style:font-size={docked && tv ? tvValue(field) : undefined}
-							>{field.value}</span
 						>
+							{field.value}
+						</span>
 					{:else}
 						<!-- A space, not a margin, between number and unit: "78 rpm"
 					     is what a screen reader and a search both read. Neon is a
@@ -452,11 +457,13 @@
 										? 'text-ink/60'
 										: 'text-ink'}"
 							style:font-size={docked && tv ? tvValue(field) : undefined}
-							>{field.value}{#if field.unit}{' '}<span
-									class="text-muted {size.unit} leading-none font-normal"
-									>{field.unit}</span
-								>{/if}</span
 						>
+							{field.value}{#if field.unit}{' '}<span
+									class="text-muted {size.unit} leading-none font-normal"
+								>
+									{field.unit}
+								</span>{/if}
+						</span>
 					{/if}
 				</div>
 			{/each}

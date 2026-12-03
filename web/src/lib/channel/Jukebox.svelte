@@ -168,7 +168,8 @@
 			title={cozy
 				? 'Take house radio off the deck'
 				: 'Lofi made for your crew, for everyone here'}
-			><Sofa size={15} />
+		>
+			<Sofa size={15} />
 			{cozyOn
 				? 'House radio is on'
 				: cozy
@@ -220,10 +221,9 @@
 					<button
 						onclick={() => (showAllQueue = !showAllQueue)}
 						class="btn-link"
-						>{showAllQueue
-							? 'fewer'
-							: `+${queue.length - QUEUE_PEEK} more`}</button
 					>
+						{showAllQueue ? 'fewer' : `+${queue.length - QUEUE_PEEK} more`}
+					</button>
 				{/if}
 				<!-- The round trip ADR-0045 makes cheap: what everyone is hearing
 				     tonight, kept as a crew playlist to come back to. -->
@@ -232,8 +232,9 @@
 					disabled={savingQueue}
 					class="btn-link ml-auto"
 					title="the deck and everything behind it, as a new crew playlist"
-					>Save as a playlist</button
 				>
+					Save as a playlist
+				</button>
 			</div>
 			{#if !riding}
 				<p class="text-muted-dim mt-1.5 text-[10px]">
@@ -249,9 +250,9 @@
 
 	{#if history.length}
 		<details class="min-w-0">
-			<summary class="eyebrow cursor-pointer py-2 select-none"
-				>just played · {history.length}</summary
-			>
+			<summary class="eyebrow cursor-pointer py-2 select-none">
+				just played · {history.length}
+			</summary>
 			<ul class="mt-1.5 flex flex-col gap-1.5">
 				{#each history as entry (entry.id)}
 					<!-- A pool track's row carries a trackId and no videoId (#267); the

@@ -321,8 +321,9 @@
 						font-size={l.kind === 'pass' ? T.pass : T.village}
 						letter-spacing={(l.kind === 'pass' ? T.pass : T.village) * 0.12}
 						stroke-width={(l.kind === 'pass' ? T.pass : T.village) * 0.2}
-						>{l.name.toUpperCase()}</text
 					>
+						{l.name.toUpperCase()}
+					</text>
 				{/each}
 			</g>
 			<!-- Start and finish: a chequered flag on its pole, beside the
@@ -368,8 +369,10 @@
 						stroke-opacity="0.8"
 						stroke-width={(MAP.type.pass / s) * 0.25 * r}
 						paint-order="stroke"
-						stroke-linejoin="round">{toGo.toFixed(1)} km to go</text
+						stroke-linejoin="round"
 					>
+						{toGo.toFixed(1)} km to go
+					</text>
 				{/if}
 			</g>
 			<!-- The kilometres along the loop, as the road's outline marks them. -->
@@ -391,8 +394,10 @@
 						text-anchor="middle"
 						dominant-baseline="central"
 						font-size={9 * pxm}
-						fill="var(--world-px-ridge)">{t.km}</text
+						fill="var(--world-px-ridge)"
 					>
+						{t.km}
+					</text>
 				{/each}
 			</g>
 			<!-- The riders around you: ink, smaller than you, never watt. -->
@@ -418,8 +423,10 @@
 						stroke="var(--color-surface)"
 						stroke-width={T.village * 0.25}
 						paint-order="stroke"
-						stroke-linejoin="round">{mate.label}</text
+						stroke-linejoin="round"
 					>
+						{mate.label}
+					</text>
 				{/each}
 			</g>
 			<!-- Where you are: in watt, the one thing on the map that glows. -->
@@ -488,8 +495,10 @@
 					font-size={480 * u}
 					font-weight="800"
 					letter-spacing={20 * u}
-					stroke-width={70 * u}>{MAP.name.toUpperCase()}</text
+					stroke-width={70 * u}
 				>
+					{MAP.name.toUpperCase()}
+				</text>
 				<g
 					transform="translate({v.x + v.w - 380 * u} {v.z +
 						480 * u}) scale({u})"
@@ -500,8 +509,10 @@
 						text-anchor="middle"
 						font-size="170"
 						font-weight="700"
-						stroke-width="45">N</text
+						stroke-width="45"
 					>
+						N
+					</text>
 				</g>
 				<!-- The scale bar: `bar` metres of the map, drawn in a mark's metres. -->
 				<g
@@ -525,8 +536,10 @@
 							text-anchor="middle"
 							font-size="150"
 							font-weight="700"
-							stroke-width="40">{tick((i * bar) / 2, i === 2)}</text
+							stroke-width="40"
 						>
+							{tick((i * bar) / 2, i === 2)}
+						</text>
 					{/each}
 				</g>
 			</g>

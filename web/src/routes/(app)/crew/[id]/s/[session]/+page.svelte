@@ -83,8 +83,10 @@
 				{#if !channel.you.inSession && !device.spectator}
 					<button
 						onclick={() => channel.control('join')}
-						class="btn btn-accent btn-lg">Join the ride</button
+						class="btn btn-accent btn-lg"
 					>
+						Join the ride
+					</button>
 				{/if}
 				{#if !rideFrame.riding}<SessionControls />{/if}
 			</div>

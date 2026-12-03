@@ -20,10 +20,11 @@
 
 <span
 	class="absolute size-px overflow-hidden whitespace-nowrap [clip-path:inset(50%)]"
-	>{text}</span
-><span aria-hidden="true" class="inline-block"
-	>{#each [...text] as char, i (i)}{#if char >= '0' && char <= '9'}<span
+>
+	{text}
+</span><span aria-hidden="true" class="inline-block">
+	{#each [...text] as char, i (i)}{#if char >= '0' && char <= '9'}<span
 				data-figure={char}
 				class="inline-flex w-[0.62em] justify-center before:content-[attr(data-figure)]"
-			></span>{:else}{char}{/if}{/each}</span
->
+			></span>{:else}{char}{/if}{/each}
+</span>

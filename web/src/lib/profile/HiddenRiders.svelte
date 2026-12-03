@@ -23,8 +23,10 @@
 				{#snippet action()}
 					<button
 						onclick={() => void hiddenRiders.load()}
-						class="btn-link text-xs">Retry</button
+						class="btn-link text-xs"
 					>
+						Retry
+					</button>
 				{/snippet}
 			</Banner>
 		</div>
@@ -46,8 +48,10 @@
 					</span>
 					<button
 						onclick={() => void hiddenRiders.show(rider.id, rider.name)}
-						class="btn btn-secondary btn-xs ml-auto">Show again</button
+						class="btn btn-secondary btn-xs ml-auto"
 					>
+						Show again
+					</button>
 				</li>
 			{/each}
 		</ul>

@@ -25,7 +25,9 @@
 			aria-current={current === s.href ? 'page' : undefined}
 			class="rounded px-3 py-1.5 text-sm {current === s.href
 				? 'bg-ink/10 text-ink font-medium'
-				: 'text-muted hover:bg-ink/5 hover:text-ink'}">{s.label}</a
+				: 'text-muted hover:bg-ink/5 hover:text-ink'}"
 		>
+			{s.label}
+		</a>
 	{/each}
 </nav>

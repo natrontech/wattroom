@@ -136,18 +136,18 @@
 {#snippet cell(label: string, value: string, unit = '', testid?: string)}
 	<div class={CELL} data-cell={label}>
 		<span class={LABEL}>{label}</span>
-		<span data-testid={testid} class="{NUM} {SEC} text-ink min-w-[2.6ch]"
-			>{value}{#if unit}<span class={UNIT}>{unit}</span>{/if}</span
-		>
+		<span data-testid={testid} class="{NUM} {SEC} text-ink min-w-[2.6ch]">
+			{value}{#if unit}<span class={UNIT}>{unit}</span>{/if}
+		</span>
 	</div>
 {/snippet}
 
 {#snippet gradeCell(size: string)}
 	<div class={CELL} data-cell="Grade">
 		<span class={LABEL}>Grade</span>
-		<span data-testid="rail-grade" class="{NUM} {size} text-ink"
-			>{(road?.grade ?? grade ?? 0).toFixed(1)}<span class={UNIT}>%</span></span
-		>
+		<span data-testid="rail-grade" class="{NUM} {size} text-ink">
+			{(road?.grade ?? grade ?? 0).toFixed(1)}<span class={UNIT}>%</span>
+		</span>
 	</div>
 {/snippet}
 
@@ -161,17 +161,19 @@
 		<!-- The pair: the watts and the one number a rider reads beside them. -->
 		<div class="flex items-end justify-between gap-x-[max(1.5rem,2.6vw)]">
 			<div class={CELL} data-cell="Watts">
-				<span class={LABEL}
-					>Watts{#if target > 0}{' '}·
+				<span class={LABEL}>
+					Watts{#if target > 0}{' '}·
 						<span class="text-neon">{target}</span>{:else if zone}{' '}· Z{zone}
-						{ZONE_NAMES[zone]}{/if}</span
-				>
+						{ZONE_NAMES[zone]}{/if}
+				</span>
 				<span
 					data-testid="rail-watts"
 					class="{NUM} {HERO} min-w-[2.6ch] {stale
 						? 'text-muted'
-						: 'text-watt glow-text'}">{dash(`${Math.round(watts)}`)}</span
+						: 'text-watt glow-text'}"
 				>
+					{dash(`${Math.round(watts)}`)}
+				</span>
 				{#if target > 0}
 					<PowerTrack
 						watts={stale ? 0 : watts}
@@ -202,15 +204,17 @@
 			</div>
 			{#if block}
 				<div class={CELL} data-cell="Time left">
-					<span class={LABEL}
-						>{block.label || 'Block'} · {block.index}/{block.count}</span
-					>
+					<span class={LABEL}>
+						{block.label || 'Block'} · {block.index}/{block.count}
+					</span>
 					<span
 						data-testid="rail-left"
 						class="{NUM} {TWO} min-w-[4.4ch] {counting
 							? 'text-neon'
-							: 'text-ink'}">{formatClock(block.secondsLeft)}</span
+							: 'text-ink'}"
 					>
+						{formatClock(block.secondsLeft)}
+					</span>
 				</div>
 			{:else if hasGrade}
 				{@render gradeCell(TWO)}
@@ -220,16 +224,16 @@
 			{#if block?.next}
 				<div class="{CELL} col-span-3 md:max-w-[24ch]" data-cell="Next">
 					<span class={LABEL}>Next</span>
-					<span data-testid="rail-next" class="{WORDS} text-ink font-semibold"
-						>{nextText(block.next)}</span
-					>
+					<span data-testid="rail-next" class="{WORDS} text-ink font-semibold">
+						{nextText(block.next)}
+					</span>
 				</div>
 			{:else if ahead && !block}
 				<div class="{CELL} col-span-3 md:max-w-[12ch]" data-cell="Ahead">
 					<span class={LABEL}>Ahead</span>
-					<span data-testid="rail-ahead" class="{WORDS} text-ink font-semibold"
-						>{ahead}</span
-					>
+					<span data-testid="rail-ahead" class="{WORDS} text-ink font-semibold">
+						{ahead}
+					</span>
 				</div>
 			{/if}
 			<!-- In a workout the grade shows only where the trainer rides it
@@ -253,8 +257,10 @@
 					<span
 						bind:this={gearNode}
 						aria-live="polite"
-						class="{NUM} {SEC} text-neon">{gear.replace(/^Gear /, '')}</span
+						class="{NUM} {SEC} text-neon"
 					>
+						{gear.replace(/^Gear /, '')}
+					</span>
 				</div>
 			{/if}
 		</div>

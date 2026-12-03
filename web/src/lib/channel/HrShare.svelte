@@ -78,14 +78,15 @@
 			title={view.shared
 				? 'Nobody in the call sees your bpm while it is off. A session ride saved meanwhile has none either; a free ride keeps it.'
 				: 'Everyone in the call sees your bpm again.'}
-			>{#if ride}{#if view.shared}<HeartPulse
+		>
+			{#if ride}{#if view.shared}<HeartPulse
 						size={20}
 						aria-hidden="true"
 					/>{:else}<HeartOff
 						size={20}
 						aria-hidden="true"
-					/>{/if}{/if}{#if !icon}{view.action}{/if}</button
-		>
+					/>{/if}{/if}{#if !icon}{view.action}{/if}
+		</button>
 		{#if error}
 			<!-- Where the tap was (errors.md): a storage-blocked browser cannot
 			     keep the choice, and the rider has to know it did not stick. -->

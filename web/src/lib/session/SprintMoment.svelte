@@ -110,13 +110,16 @@
 					>
 						<span
 							class="font-display text-muted w-8 shrink-0 text-xl font-bold tabular-nums"
-							>{i + 1}</span
 						>
+							{i + 1}
+						</span>
 						<span class="flex min-w-0 flex-1 items-center gap-1.5">
 							<span
 								class="truncate text-lg {rider.you ? 'font-semibold' : ''}"
-								data-testid="sprint-name">{rider.name}</span
+								data-testid="sprint-name"
 							>
+								{rider.name}
+							</span>
 						</span>
 						<span
 							class="bg-surface hidden h-3 w-48 shrink-0 overflow-hidden rounded-full sm:block"
@@ -133,12 +136,15 @@
 							0
 								? 'text-watt glow-text'
 								: ''}"
-							data-testid="sprint-wkg">{wkg(rider.watts, rider.kg)}</span
+							data-testid="sprint-wkg"
 						>
+							{wkg(rider.watts, rider.kg)}
+						</span>
 						<span
 							class="text-muted w-16 shrink-0 text-right text-sm tabular-nums"
-							>{rider.watts} W</span
 						>
+							{rider.watts} W
+						</span>
 					</li>
 				{/each}
 			</ol>
@@ -167,8 +173,10 @@
 						<span
 							class="font-display text-2xl font-bold tabular-nums {i === 0
 								? 'text-watt glow-text-strong'
-								: ''}">{score.wkg.toFixed(1)}</span
+								: ''}"
 						>
+							{score.wkg.toFixed(1)}
+						</span>
 						<span class="text-muted text-xs">w/kg</span>
 					</li>
 				{/each}

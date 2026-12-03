@@ -30,14 +30,16 @@
 			aria-label={cheer}
 			title={cheer}
 			class="border-muted/20 hover:border-muted/50 flex min-h-11 min-w-11 flex-1 items-center justify-center rounded border"
-			><CheerIcon {cheer} size={18} /></button
 		>
+			<CheerIcon {cheer} size={18} />
+		</button>
 	{/each}
 	<button
 		onclick={() => send(BELL)}
 		aria-label="Ring the cowbell"
 		title="Ring the cowbell"
 		class="border-muted/20 hover:border-muted/50 flex min-h-11 min-w-11 flex-1 items-center justify-center rounded border"
-		><CheerIcon cheer={BELL} size={18} /></button
 	>
+		<CheerIcon cheer={BELL} size={18} />
+	</button>
 </div>

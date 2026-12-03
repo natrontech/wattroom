@@ -103,8 +103,9 @@
 	<div class="mt-2 flex items-baseline gap-2">
 		<span
 			class="text-watt glow-text-strong font-display text-7xl leading-none font-bold tabular-nums"
-			>{result.ftp}</span
 		>
+			{result.ftp}
+		</span>
 		<span class="text-muted text-xl">W</span>
 	</div>
 	<p class="text-muted mt-4 text-xs leading-relaxed">
@@ -143,15 +144,18 @@
 			<button
 				onclick={saveFtp}
 				disabled={result.ftp === 0}
-				class="btn btn-primary">Save {result.ftp} W</button
+				class="btn btn-primary"
 			>
+				Save {result.ftp} W
+			</button>
 			<button onclick={onRestart} class="btn btn-secondary">Test again</button>
 			<!-- Never silently change FTP: it moves every workout's difficulty. -->
 			<button
 				onclick={() => (kept = true)}
 				class="text-muted hover:text-ink self-center py-2 text-xs underline"
-				>Keep my current {profile.current.ftp} W</button
 			>
+				Keep my current {profile.current.ftp} W
+			</button>
 		</div>
 	{/if}
 
@@ -173,9 +177,9 @@
 					To measure it properly, ride 30 minutes solo all out — WattRoom reads
 					the last 20 minutes' average off the ride and offers it.
 				</p>
-				<button onclick={saveLthr} class="btn btn-secondary btn-xs mt-2"
-					>Set LTHR to {suggestedLthr}</button
-				>
+				<button onclick={saveLthr} class="btn btn-secondary btn-xs mt-2">
+					Set LTHR to {suggestedLthr}
+				</button>
 			{/if}
 		</div>
 	{/if}

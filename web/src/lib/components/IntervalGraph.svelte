@@ -448,8 +448,10 @@
 		     label below: the stretched viewBox would distort <text>. -->
 		<span
 			class="bg-surface-raised text-ink border-muted/30 num pointer-events-none absolute top-1 rounded border px-1.5 py-0.5 text-[10px]"
-			style="left: {Math.min(78, (drag.at / W) * 100)}%">{drag.readout}</span
+			style="left: {Math.min(78, (drag.at / W) * 100)}%"
 		>
+			{drag.readout}
+		</span>
 	{/if}
 	{#if !compact}
 		<!-- HTML, not <text>: preserveAspectRatio="none" would stretch glyphs. -->
@@ -459,8 +461,10 @@
 				: ride
 					? 'text-2xl leading-none'
 					: 'text-[9px]'}"
-			style="top: {(y(1) / H) * 100}%">FTP</span
+			style="top: {(y(1) / H) * 100}%"
 		>
+			FTP
+		</span>
 	{/if}
 	{#if heartHead}
 		<!-- What the second line is, at its head: the unit, in its colour. -->
@@ -473,8 +477,10 @@
 			style="left: {Math.min(
 				94,
 				(heartHead.x / W) * 100,
-			)}%; top: {(heartHead.y / H) * 100}%">BPM</span
+			)}%; top: {(heartHead.y / H) * 100}%"
 		>
+			BPM
+		</span>
 	{/if}
 	{#if words}
 		<!-- What each block is, inside it halfway up its lower end (#4159), off
@@ -501,11 +507,13 @@
 			>
 				<!-- The current block gives its length only: slot 1 owns its target
 				     (D17, #4189). -->
-				<span class="h-full"></span>{#if !now}<span class="shrink-0"
-						>{target}</span
-					><span class="ml-2 shrink-0">· {length}</span>{:else}<span
-						class="shrink-0">{length}</span
-					>{/if}
+				<span class="h-full"></span>{#if !now}<span class="shrink-0">
+						{target}
+					</span><span class="ml-2 shrink-0">· {length}</span>{:else}<span
+						class="shrink-0"
+					>
+						{length}
+					</span>{/if}
 			</p>
 		{/each}
 		{#if elapsed > 0}
@@ -515,8 +523,9 @@
 				preserveAspectRatio="none"
 				aria-hidden="true"
 				class="pointer-events-none absolute inset-0 h-full w-full"
-				><line {...cursor} /></svg
 			>
+				<line {...cursor} />
+			</svg>
 		{/if}
 	{/if}
 </div>

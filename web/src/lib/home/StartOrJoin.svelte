@@ -117,8 +117,10 @@
 					/>
 					<button
 						disabled={busy || !crewName.trim() || foundedOut}
-						class="btn btn-primary mt-3 w-full">Start a crew</button
+						class="btn btn-primary mt-3 w-full"
 					>
+						Start a crew
+					</button>
 					{#if foundedOut}
 						<p class="text-muted mt-2 text-xs">
 							You own the {founded} crews you founded — the most a rider starts. Hand
@@ -168,14 +170,18 @@
 						<p class="text-danger mt-1.5 text-xs">
 							That looks like a friend code — friends are added on <a
 								href="/friends"
-								class="underline">Friends</a
-							>. A crew's code is six characters.
+								class="underline"
+							>
+								Friends
+							</a>. A crew's code is six characters.
 						</p>
 					{/if}
 					<button
 						disabled={busy || joinCode.length !== CrewCodeLen || invalidCode}
-						class="btn btn-secondary mt-3 w-full">Join crew</button
+						class="btn btn-secondary mt-3 w-full"
 					>
+						Join crew
+					</button>
 				</form>
 				<!-- The directory is the other half of "join a crew" (#1118), not a
 			     place of its own — nav/pages.ts retires anything that is the

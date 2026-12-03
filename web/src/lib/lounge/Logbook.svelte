@@ -54,9 +54,9 @@
 			<div>
 				<dt class="eyebrow">Rider streak</dt>
 				<dd class="font-display text-xl font-bold tabular-nums">
-					{book.streakWeeks}<span class="text-muted ml-1 text-sm"
-						>wk{book.streakWeeks === 1 ? '' : 's'}</span
-					>
+					{book.streakWeeks}<span class="text-muted ml-1 text-sm">
+						wk{book.streakWeeks === 1 ? '' : 's'}
+					</span>
 				</dd>
 			</div>
 			<div>

@@ -89,8 +89,9 @@
 				onclick={() => void queueSelected()}
 				disabled={bulkBusy}
 				class="btn btn-secondary btn-xs"
-				><ListPlus size={13} /> Queue in {channelName}</button
 			>
+				<ListPlus size={13} /> Queue in {channelName}
+			</button>
 		{/if}
 		{#if (crewLists?.all.length ?? 0) + mine.all.length}
 			<div class="w-56">

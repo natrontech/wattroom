@@ -53,8 +53,10 @@
 			onclick={() => void save(blob, shot.file)}
 			disabled={saving === shot.file}
 			data-testid={shot.id}
-			class="btn btn-secondary">{shot.label}</button
+			class="btn btn-secondary"
 		>
+			{shot.label}
+		</button>
 	{/if}
 {/each}
 {#if worldPicture.drawing && !worldPicture.rider && !worldPicture.above}
@@ -65,8 +67,10 @@
 		<button
 			onclick={() => void worldPicture.retry()}
 			data-testid="ride-photos-retry"
-			class="btn btn-secondary">Save photos again</button
+			class="btn btn-secondary"
 		>
+			Save photos again
+		</button>
 	{:else if keeping.kept < photos}
 		<button disabled class="btn btn-secondary">Saving photos…</button>
 	{:else}
@@ -74,7 +78,8 @@
 			href="/history/{rideId}#photos"
 			data-testid="ride-photos-link"
 			class="btn btn-secondary"
-			>{photos === 1 ? 'Your photo' : `Your ${photos} photos`}</a
 		>
+			{photos === 1 ? 'Your photo' : `Your ${photos} photos`}
+		</a>
 	{/if}
 {/if}

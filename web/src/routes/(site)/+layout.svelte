@@ -82,9 +82,9 @@
 
 		<nav aria-label="Site" class="hidden items-center gap-5 text-sm lg:flex">
 			{#each nav as item (item.href)}
-				<a href={item.href} class="text-muted hover:text-ink link-standalone"
-					>{item.label}</a
-				>
+				<a href={item.href} class="text-muted hover:text-ink link-standalone">
+					{item.label}
+				</a>
 			{/each}
 		</nav>
 
@@ -94,9 +94,13 @@
 				class="border-muted/25 hover:border-neon/60 flex h-9 items-center gap-2 rounded-lg border px-2.5 text-xs font-medium"
 				aria-label="Star WattRoom on GitHub"
 			>
-				<svg viewBox="0 0 24 24" class="h-4 w-4 fill-current" aria-hidden="true"
-					><path d={GITHUB_MARK}></path></svg
+				<svg
+					viewBox="0 0 24 24"
+					class="h-4 w-4 fill-current"
+					aria-hidden="true"
 				>
+					<path d={GITHUB_MARK}></path>
+				</svg>
 
 				<span class="hidden sm:inline">Star</span>
 				{#if live.stars > 0}
@@ -124,8 +128,10 @@
 					{#each nav as item (item.href)}
 						<a
 							href={item.href}
-							class="hover:bg-ink/5 rounded px-3 py-2.5 text-sm">{item.label}</a
+							class="hover:bg-ink/5 rounded px-3 py-2.5 text-sm"
 						>
+							{item.label}
+						</a>
 					{/each}
 				</nav>
 			</details>
@@ -146,9 +152,9 @@
 					<ul class="flex flex-col gap-2 text-sm">
 						{#each column.links as link (link.href)}
 							<li>
-								<a href={link.href} class="text-muted hover:text-ink"
-									>{link.label}</a
-								>
+								<a href={link.href} class="text-muted hover:text-ink">
+									{link.label}
+								</a>
 							</li>
 						{/each}
 					</ul>

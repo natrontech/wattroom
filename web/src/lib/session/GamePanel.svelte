@@ -103,14 +103,14 @@
 			<span class="text-muted text-xs">round {game.round}</span>
 		{/if}
 		{#if game.roundEndsAtMs && game.phase === 'running' && game.mode !== 'sprint-roulette'}
-			<span class="text-muted num text-xs"
-				>{formatClock(Math.round(roundLeft))}</span
-			>
+			<span class="text-muted num text-xs">
+				{formatClock(Math.round(roundLeft))}
+			</span>
 		{/if}
 		{#if canControl}
-			<button onclick={end} class="btn btn-secondary ml-auto min-h-11"
-				>End game</button
-			>
+			<button onclick={end} class="btn btn-secondary ml-auto min-h-11">
+				End game
+			</button>
 		{/if}
 	</div>
 
@@ -122,11 +122,12 @@
 		     toast (errors.md). -->
 		<div class="border-z5/40 bg-z5/10 mt-4 rounded-lg border px-4 py-3">
 			<p role="status" class="text-sm">
-				<span class="font-medium">You're out — you're at the roadside now.</span
-				>
-				<span class="text-muted"
-					>Spin easy, you're still riding. Cheer the ones still in.</span
-				>
+				<span class="font-medium">
+					You're out — you're at the roadside now.
+				</span>
+				<span class="text-muted">
+					Spin easy, you're still riding. Cheer the ones still in.
+				</span>
 			</p>
 			{#if roadside}<div class="mt-3">{@render roadside()}</div>{/if}
 		</div>
@@ -150,30 +151,29 @@
 					</span>
 					<span class="font-medium">{score.name}</span>
 					{#if game.mode === 'sprint-roulette'}
-						<span class="font-display ml-auto font-bold tabular-nums"
-							>{score.wkg.toFixed(1)} w/kg</span
-						>
+						<span class="font-display ml-auto font-bold tabular-nums">
+							{score.wkg.toFixed(1)} w/kg
+						</span>
 					{:else if game.mode === 'watt-golf'}
-						<span class="font-display ml-auto font-bold tabular-nums"
-							>{Math.round(score.wkg)} strokes</span
-						>
+						<span class="font-display ml-auto font-bold tabular-nums">
+							{Math.round(score.wkg)} strokes
+						</span>
 					{:else if game.mode === 'points-race'}
-						<span class="font-display ml-auto font-bold tabular-nums"
-							>{Math.round(score.wkg)} pts</span
-						>
+						<span class="font-display ml-auto font-bold tabular-nums">
+							{Math.round(score.wkg)} pts
+						</span>
 					{:else if game.mode === 'backyard-ramp' || game.mode === 'collective-ramp'}
 						<!-- The ramp's score is rounds survived (SPEC); the placing
 						     score in wkg said nothing a rider could read (#1593). -->
-						<span class="font-display ml-auto font-bold tabular-nums"
-							>{score.rounds ?? 0} round{(score.rounds ?? 0) === 1
-								? ''
-								: 's'}</span
-						>
+						<span class="font-display ml-auto font-bold tabular-nums">
+							{score.rounds ?? 0} round{(score.rounds ?? 0) === 1 ? '' : 's'}
+						</span>
 					{:else if game.mode === 'floor-is-lava'}
 						{@const lives = game.riders?.[score.riderId]?.lives ?? 0}
-						<span class="font-display ml-auto font-bold tabular-nums"
-							>{lives} {lives === 1 ? 'life' : 'lives'}</span
-						>
+						<span class="font-display ml-auto font-bold tabular-nums">
+							{lives}
+							{lives === 1 ? 'life' : 'lives'}
+						</span>
 					{/if}
 				</li>
 			{/each}
@@ -209,18 +209,16 @@
 		<div class="mt-4 flex flex-wrap items-baseline gap-4">
 			<span
 				class="font-display text-ink flex items-center gap-2 text-2xl font-bold"
-				><ZoneDot
-					zone={game.calledZone ?? 2}
-					class="size-3"
-				/>Z{game.calledZone}
-				{ZONE_NAMES[game.calledZone ?? 2]}</span
 			>
-			<span class="text-muted text-xs"
-				>{zoneBounds[game.calledZone ?? 2]} FTP</span
-			>
-			<span class="text-muted ml-auto text-xs"
-				>zone changes when the clock runs out</span
-			>
+				<ZoneDot zone={game.calledZone ?? 2} class="size-3" />Z{game.calledZone}
+				{ZONE_NAMES[game.calledZone ?? 2]}
+			</span>
+			<span class="text-muted text-xs">
+				{zoneBounds[game.calledZone ?? 2]} FTP
+			</span>
+			<span class="text-muted ml-auto text-xs">
+				zone changes when the clock runs out
+			</span>
 		</div>
 		<div class="mt-3 flex flex-wrap gap-2">
 			{#each riderRows as [id, rider] (id)}
@@ -314,9 +312,9 @@
 						fill={ZONE_BG[4]}
 						class="flex-1"
 					/>
-					<span class="font-display w-8 text-right font-bold tabular-nums"
-						>{Math.round(rider.score ?? 0)}</span
-					>
+					<span class="font-display w-8 text-right font-bold tabular-nums">
+						{Math.round(rider.score ?? 0)}
+					</span>
 				</li>
 			{/each}
 		</ul>

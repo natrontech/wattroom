@@ -79,8 +79,9 @@
 			x="0"
 			y={H - PAD.bottom - plotH * 0.5 - 6}
 			class="fill-muted font-display text-[12px]"
-			>{Math.round(max * 0.5)} W</text
 		>
+			{Math.round(max * 0.5)} W
+		</text>
 		{#each WINDOWS as win, wi (win.key)}
 			{@const cx = geo.groupCentre(wi)}
 			{#each RANGES as range, ri (range.label)}
@@ -109,15 +110,18 @@
 					y={H - PAD.bottom - barH(d30[win.key]) - 8}
 					text-anchor="middle"
 					class="fill-ink font-display text-[15px] font-semibold"
-					>{d30[win.key]}</text
 				>
+					{d30[win.key]}
+				</text>
 			{/if}
 			<text
 				x={labelX(cx)}
 				y={H - 8}
 				text-anchor="middle"
-				class="fill-muted font-display text-[13px]">{win.label}</text
+				class="fill-muted font-display text-[13px]"
 			>
+				{win.label}
+			</text>
 		{/each}
 		<line
 			x1="0"

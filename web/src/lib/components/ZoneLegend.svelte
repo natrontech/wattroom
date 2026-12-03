@@ -23,9 +23,9 @@
 		{#if zsec > 0}
 			<li class="flex items-center gap-1.5 text-xs" title={ZONE_NAMES[zone]}>
 				<ZoneDot {zone} />
-				<span class="text-muted"
-					>Z{zone}{names ? ` ${ZONE_NAMES[zone]}` : ''}</span
-				>
+				<span class="text-muted">
+					Z{zone}{names ? ` ${ZONE_NAMES[zone]}` : ''}
+				</span>
 				<span class="num">{formatClock(zsec)}</span>
 			</li>
 		{/if}

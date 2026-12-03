@@ -110,8 +110,9 @@
 			<div class="mt-8 flex items-baseline gap-2">
 				<span
 					class="text-ink font-display text-7xl leading-none font-bold tabular-nums"
-					>{medal.value}</span
 				>
+					{medal.value}
+				</span>
 				<span class="text-muted text-lg">{medal.unit}</span>
 			</div>
 		{/if}

@@ -82,9 +82,9 @@
 			disabled={saving}
 		/>
 		<span class="min-w-0">
-			<span class="block text-sm font-medium"
-				>{autoplay.enabled ? 'On' : 'Off'}</span
-			>
+			<span class="block text-sm font-medium">
+				{autoplay.enabled ? 'On' : 'Off'}
+			</span>
 			<span class="text-muted block text-xs">
 				{autoplay.enabled
 					? 'An idle deck starts itself.'

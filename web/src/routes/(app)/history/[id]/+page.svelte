@@ -195,9 +195,9 @@
 			<Banner tone="error">
 				{error}
 				{#snippet action()}
-					<button onclick={() => void load(id)} class="btn-link text-xs"
-						>Retry</button
-					>
+					<button onclick={() => void load(id)} class="btn-link text-xs">
+						Retry
+					</button>
 				{/snippet}
 			</Banner>
 		</div>
@@ -248,8 +248,9 @@
 						· <a
 							href="/crew/{shown.crew.id}"
 							class="hover:text-ink underline underline-offset-2"
-							>{shown.crew.name}</a
-						>{#if shown.channel}&nbsp;in {shown.channel.name}{/if}
+						>
+							{shown.crew.name}
+						</a>{#if shown.channel}&nbsp;in {shown.channel.name}{/if}
 					{/if}
 				{/snippet}
 				{#snippet actions()}
@@ -308,8 +309,10 @@
 					{downloadError.message}
 					{#snippet action()}<button
 							class="btn-link text-xs"
-							onclick={() => downloadError?.retry()}>Retry</button
-						>{/snippet}
+							onclick={() => downloadError?.retry()}
+						>
+							Retry
+						</button>{/snippet}
 				</Banner>
 			</div>
 		{:else if ride.samples.length === 0}
@@ -363,8 +366,9 @@
 						<div class="mt-1 flex items-baseline gap-1">
 							<span
 								class="font-display text-2xl leading-none font-bold tabular-nums"
-								>{watts > 0 ? watts : '–'}</span
 							>
+								{watts > 0 ? watts : '–'}
+							</span>
 							{#if watts > 0}<span class="text-muted text-xs">W</span>{/if}
 						</div>
 					</div>
@@ -408,9 +412,9 @@
 						<li class="panel flex items-center gap-2.5">
 							<Award size={18} class="text-neon shrink-0" />
 							<span class="min-w-0">
-								<span class="block truncate text-xs font-medium"
-									>{medalName(medal.kind)}</span
-								>
+								<span class="block truncate text-xs font-medium">
+									{medalName(medal.kind)}
+								</span>
 								<span class="text-muted block text-[10px]">
 									{MEDAL_META[medal.kind]?.criterion ?? medal.crewName}
 								</span>

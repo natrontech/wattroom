@@ -84,12 +84,12 @@
 					checked={gateAuto}
 					onchange={(e) => onGateAuto(e.currentTarget.checked)}
 				/>
-				<span
-					>Automatic gate
-					<span class="text-muted block"
-						>follows the noise in your room; dragging the mark sets it by hand</span
-					></span
-				>
+				<span>
+					Automatic gate
+					<span class="text-muted block">
+						follows the noise in your room; dragging the mark sets it by hand
+					</span>
+				</span>
 			</label>
 		{/if}
 		<label class="mt-2 flex items-start gap-2">
@@ -98,14 +98,14 @@
 				checked={noiseSuppression}
 				onchange={(e) => onNoiseSuppression(e.currentTarget.checked)}
 			/>
-			<span
-				>Noise cancellation
-				<span class="text-muted block"
-					>{noiseFault
+			<span>
+				Noise cancellation
+				<span class="text-muted block">
+					{noiseFault
 						? 'not running on this machine, so the gate works alone'
-						: 'takes fan, drivetrain and breathing out from under your voice'}</span
-				></span
-			>
+						: 'takes fan, drivetrain and breathing out from under your voice'}
+				</span>
+			</span>
 		</label>
 	</details>
 {/if}

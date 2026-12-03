@@ -181,8 +181,10 @@
 						}}
 						class="text-muted hover:text-ink grid h-10 w-10 shrink-0 place-items-center rounded"
 						aria-label="Empty the status"
-						title="Empty the status"><X size={16} /></button
+						title="Empty the status"
 					>
+						<X size={16} />
+					</button>
 				{/if}
 			</div>
 			{@render fieldError('emoji')}
@@ -200,9 +202,9 @@
 						>
 							<span class="text-base leading-none">{p.emoji}</span>
 							<span>{p.text}</span>
-							<span class="text-muted ml-auto text-xs"
-								>{CLEAR_AFTER.find((c) => c.key === p.clear)?.label}</span
-							>
+							<span class="text-muted ml-auto text-xs">
+								{CLEAR_AFTER.find((c) => c.key === p.clear)?.label}
+							</span>
 						</button>
 					</li>
 				{/each}
@@ -223,21 +225,25 @@
 		{/if}
 
 		<div class="flex flex-wrap items-center gap-2">
-			<button type="submit" disabled={saving} class="btn btn-primary"
-				>{blank && current ? 'Clear status' : 'Save'}</button
-			>
+			<button type="submit" disabled={saving} class="btn btn-primary">
+				{blank && current ? 'Clear status' : 'Save'}
+			</button>
 			<button
 				type="button"
 				onclick={statusEditor.close}
-				class="btn btn-secondary">Cancel</button
+				class="btn btn-secondary"
 			>
+				Cancel
+			</button>
 			{#if current && !blank}
 				<button
 					type="button"
 					onclick={clearIt}
 					disabled={saving}
-					class="btn btn-link ml-auto text-xs">Clear status</button
+					class="btn btn-link ml-auto text-xs"
 				>
+					Clear status
+				</button>
 			{/if}
 		</div>
 	</form>

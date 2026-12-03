@@ -129,15 +129,16 @@
 			class="btn btn-secondary ride-stage:ride-word {compact
 				? 'h-11 w-11 p-0'
 				: 'btn-lg'}"
-			><Gamepad2 size={compact ? 18 : 15} />{#if !compact}End game{/if}</button
 		>
+			<Gamepad2 size={compact ? 18 : 15} />{#if !compact}End game{/if}
+		</button>
 	{/if}
 	{#if idle && !channel.address.channel}
 		<!-- A crew's own session holds one session (docs/SESSIONS.md): the
 		     next one starts from the crew page, which leaving lands on. -->
-		<button onclick={leaveChannel} class="btn btn-secondary btn-lg"
-			>Back to the crew</button
-		>
+		<button onclick={leaveChannel} class="btn btn-secondary btn-lg">
+			Back to the crew
+		</button>
 	{:else if waiting}
 		<button
 			onclick={cancel}
@@ -145,8 +146,9 @@
 			class="btn btn-danger {compact
 				? 'btn-ride'
 				: 'btn-lg ride-stage:ride-word'}"
-			><Square size={13} /> Cancel session</button
 		>
+			<Square size={13} /> Cancel session
+		</button>
 	{:else if idle}
 		<!-- Riding size in the compact header too (#2886): a free rider turns
 		     the ride into a session from here while pedalling. -->
@@ -158,12 +160,12 @@
 			class="btn btn-accent {compact
 				? 'btn-ride'
 				: 'btn-lg ride-stage:ride-word'}"
-			><Radio size={compact ? 18 : 15} />
+		>
+			<Radio size={compact ? 18 : 15} />
 			<!-- The ride's one row has no room for the word under 2xl: at
 			     1280 px it pushed the last control off the bar (#4472). -->
-			<span class={compact ? 'max-2xl:hidden' : ''}>Start a session</span
-			></button
-		>
+			<span class={compact ? 'max-2xl:hidden' : ''}>Start a session</span>
+		</button>
 	{:else if phase === 'countdown'}
 		<button
 			onclick={cancel}
@@ -171,8 +173,9 @@
 			class="btn btn-danger {compact
 				? 'btn-ride'
 				: 'btn-lg ride-stage:ride-word'}"
-			><Square size={13} /> Cancel session</button
 		>
+			<Square size={13} /> Cancel session
+		</button>
 	{:else}
 		<!-- Two boxes (#4567): the bar keeps End on screen at every width, and
 		     the coach's other controls go under its More when the row is short.
@@ -198,11 +201,12 @@
 					class="text-ink hover:bg-neon/10 ride-stage:ride-word flex items-center justify-center gap-1.5 rounded text-sm disabled:opacity-40 {compact
 						? 'h-11 w-11'
 						: 'min-h-11 px-4'}"
-					><Zap
+				>
+					<Zap
 						size={compact ? 18 : 14}
 						class="text-neon"
-					/>{#if !compact}Sprint{/if}</button
-				>
+					/>{#if !compact}Sprint{/if}
+				</button>
 				<button
 					onclick={() => channel.control('pause')}
 					{@attach tooltip(compact ? 'Pause' : null)}
@@ -210,8 +214,9 @@
 					class="text-muted hover:text-ink ride-stage:ride-word flex items-center justify-center gap-1.5 rounded text-sm {compact
 						? 'h-11 w-11'
 						: 'min-h-11 px-4'}"
-					><Pause size={compact ? 18 : 14} />{#if !compact}Pause{/if}</button
 				>
+					<Pause size={compact ? 18 : 14} />{#if !compact}Pause{/if}
+				</button>
 			{:else if paused}
 				<button
 					onclick={() => channel.control('resume')}
@@ -220,8 +225,9 @@
 					class="hover:bg-surface-raised ride-stage:ride-word flex items-center justify-center gap-1.5 rounded text-sm {compact
 						? 'h-11 w-11'
 						: 'min-h-11 px-4'}"
-					><Play size={compact ? 18 : 14} />{#if !compact}Resume{/if}</button
 				>
+					<Play size={compact ? 18 : 14} />{#if !compact}Resume{/if}
+				</button>
 			{/if}
 			{#if takers.length > 0}
 				<button
@@ -231,8 +237,9 @@
 					class="text-muted hover:text-ink ride-stage:ride-word flex items-center justify-center gap-1.5 rounded text-sm {compact
 						? 'h-11 w-11'
 						: 'min-h-11 px-4'}"
-					><Crown size={compact ? 18 : 14} />{#if !compact}Hand off{/if}</button
 				>
+					<Crown size={compact ? 18 : 14} />{#if !compact}Hand off{/if}
+				</button>
 			{/if}
 		</div>
 		<div
@@ -246,8 +253,9 @@
 				class="text-danger hover:bg-danger/10 ride-stage:ride-word flex items-center justify-center gap-1.5 rounded text-sm {compact
 					? 'h-11 w-11'
 					: 'min-h-11 px-4'}"
-				><Square size={compact ? 16 : 13} />{#if !compact}End{/if}</button
 			>
+				<Square size={compact ? 16 : 13} />{#if !compact}End{/if}
+			</button>
 		</div>
 	{/if}
 {:else if view === 'end' || view === 'clear'}
@@ -259,11 +267,10 @@
 		class="btn btn-danger {compact
 			? 'btn-ride'
 			: 'btn-lg ride-stage:ride-word'}"
-		><Square size={13} />
-		{view === 'clear'
-			? `Cancel ${whose} session`
-			: `End ${whose} session`}</button
 	>
+		<Square size={13} />
+		{view === 'clear' ? `Cancel ${whose} session` : `End ${whose} session`}
+	</button>
 {:else if view === 'held' && !compact && !onLine}
 	<!-- In place of the Start a member no longer has: who holds the channel. -->
 	<p class="text-muted ride-stage:ride-word text-sm">
@@ -286,12 +293,13 @@
 							handingOff = false;
 						}}
 						class="btn btn-secondary btn-lg w-full justify-between"
-						><span class="flex min-w-0 items-center gap-1.5"
-							><span class="truncate">{taker.name}</span></span
-						><span class="text-muted text-xs"
-							>{taker.riding ? 'riding' : 'not riding'}</span
-						></button
 					>
+						<span class="flex min-w-0 items-center gap-1.5">
+							<span class="truncate">{taker.name}</span>
+						</span><span class="text-muted text-xs">
+							{taker.riding ? 'riding' : 'not riding'}
+						</span>
+					</button>
 				</li>
 			{/each}
 		</ul>

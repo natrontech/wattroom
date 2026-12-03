@@ -427,15 +427,16 @@
 						{height}
 						class="pointer-events-none absolute top-0 left-0 overflow-visible"
 						aria-hidden="true"
-						>{#each trailRuns as run, i (i)}<polyline
+					>
+						{#each trailRuns as run, i (i)}<polyline
 								points={run.points}
 								fill="none"
 								stroke={run.stroke}
 								stroke-width={tv ? 5 : 4}
 								stroke-linejoin="round"
 								stroke-linecap="round"
-							/>{/each}</svg
-					>
+							/>{/each}
+					</svg>
 				{/if}
 				{#each blocks as block, i (i)}
 					<span
@@ -452,8 +453,10 @@
 						style:left="{chip.x}px"
 						style:transform="translate({-100 *
 							chipShift(chip.x - shift, width, chipEdge)}%, -100%)"
-						style:top="{chip.y}px">{chip.cls}</span
+						style:top="{chip.y}px"
 					>
+						{chip.cls}
+					</span>
 				{/each}
 				{#if finishM !== undefined && frame && !strip}
 					<!-- The finish, on a road drawn on past it: a chequered flag on a stake over the road. -->
@@ -467,8 +470,9 @@
 					>
 						<span
 							class="num bg-ink text-surface px-1.5 py-0.5 text-[max(12px,1.6vh)] leading-none font-bold whitespace-nowrap"
-							>FINISH</span
 						>
+							FINISH
+						</span>
 						<span class="bg-ink block h-8 w-0.5"></span>
 					</span>
 				{/if}
@@ -484,8 +488,10 @@
 						<span
 							class="num text-ink mt-0.5 leading-none font-bold whitespace-nowrap {tv
 								? 'text-[2.6vh]'
-								: 'text-[max(14px,1.8vh)]'}">{post.km} km</span
+								: 'text-[max(14px,1.8vh)]'}"
 						>
+							{post.km} km
+						</span>
 					</span>
 				{/each}
 				{#each around as mate, i (i)}
@@ -507,8 +513,9 @@
 							class="text-ink bg-surface/85 absolute bottom-full mb-1.5 rounded px-1 leading-tight font-semibold whitespace-nowrap forced-colors:text-[CanvasText] {mate.early
 								? 'left-1/2'
 								: 'right-1/2'} {tv ? 'text-[3vh]' : 'text-[max(14px,1.8vh)]'}"
-							>{mate.label}</span
 						>
+							{mate.label}
+						</span>
 					</span>
 				{/each}
 				{#each haunts as haunt, i (i)}
@@ -530,8 +537,9 @@
 							class="text-muted in-[.flat-ground]:bg-surface/85 absolute bottom-full mb-1 leading-none whitespace-nowrap in-[.flat-ground]:rounded in-[.flat-ground]:px-1 in-[.flat-ground]:py-0.5 forced-colors:text-[CanvasText] {haunt.early
 								? 'left-1/2'
 								: 'right-1/2'} {tv ? 'text-[3vh]' : 'text-sm'}"
-							>{haunt.label}</span
 						>
+							{haunt.label}
+						</span>
 					</span>
 				{/each}
 			</div>

@@ -87,8 +87,9 @@
 						<span class="w-14 shrink-0">
 							<span
 								class="font-display block text-[15px] leading-5 whitespace-nowrap tabular-nums"
-								>{entry.time}</span
 							>
+								{entry.time}
+							</span>
 							{#if entry.period}
 								<span class="eyebrow block">{entry.period}</span>
 							{/if}
@@ -111,8 +112,9 @@
 							{#if entry.count}
 								<span
 									class="text-muted mt-1 block text-xs tabular-nums sm:mt-0 sm:shrink-0"
-									>{entry.count}</span
 								>
+									{entry.count}
+								</span>
 							{/if}
 						</div>
 					</a>

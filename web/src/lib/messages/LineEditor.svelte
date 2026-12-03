@@ -73,9 +73,9 @@
 	{/if}
 	<span class="mt-1 flex flex-wrap items-center gap-2">
 		<button disabled={saving} class="btn btn-primary btn-xs">Save</button>
-		<button type="button" onclick={onDone} class="btn btn-ghost btn-xs"
-			>Cancel</button
-		>
+		<button type="button" onclick={onDone} class="btn btn-ghost btn-xs">
+			Cancel
+		</button>
 		<span class="text-muted-dim text-[10px]">{hint}</span>
 	</span>
 </form>

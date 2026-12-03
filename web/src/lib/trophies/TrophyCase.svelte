@@ -53,23 +53,26 @@
 							<td class="text-muted px-4 py-2 text-xs">{row.rule}</td>
 							<td
 								class="font-display px-4 py-2 text-right font-semibold tabular-nums"
-								>{(trophies.xp[row.key] ?? 0).toLocaleString()} XP</td
 							>
+								{(trophies.xp[row.key] ?? 0).toLocaleString()} XP
+							</td>
 						</tr>
 					{/each}
 				</tbody>
 				<tfoot>
 					<tr class="border-ink/10 border-t">
 						<td class="px-4 py-2 font-medium">Lifetime</td>
-						<td class="text-muted px-4 py-2 text-xs"
-							>{Math.round(
+						<td class="text-muted px-4 py-2 text-xs">
+							{Math.round(
 								((trophies.xp.rides ?? 0) / Math.max(1, trophies.xp.total)) *
 									100,
-							)}% from riding</td
+							)}% from riding
+						</td>
+						<td
+							class="font-display px-4 py-2 text-right font-bold tabular-nums"
 						>
-						<td class="font-display px-4 py-2 text-right font-bold tabular-nums"
-							>{trophies.xp.total.toLocaleString()} XP</td
-						>
+							{trophies.xp.total.toLocaleString()} XP
+						</td>
 					</tr>
 				</tfoot>
 			</table>

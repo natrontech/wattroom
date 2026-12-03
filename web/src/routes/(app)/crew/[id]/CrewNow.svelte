@@ -171,8 +171,10 @@
 				{:else}
 					<button
 						onclick={() => (void crewLive.reload(), void load(crew.id))}
-						class="btn-link text-xs">Retry</button
+						class="btn-link text-xs"
 					>
+						Retry
+					</button>
 				{/if}
 			{/snippet}
 		</Banner>
@@ -187,8 +189,10 @@
 			{#snippet cta()}
 				<a
 					href={voiceChannelPath(crew.id, firstVoice.id)}
-					class="btn btn-primary btn-lg">Go to {firstVoice.name}</a
+					class="btn btn-primary btn-lg"
 				>
+					Go to {firstVoice.name}
+				</a>
 			{/snippet}
 		</EmptyState>
 	</div>
@@ -200,8 +204,9 @@
 		<button
 			onclick={() => (picking = true)}
 			class="btn btn-secondary btn-xs ml-auto"
-			><Radio size={13} /> Start a session</button
 		>
+			<Radio size={13} /> Start a session
+		</button>
 	{/if}
 </div>
 {#if sessions.length > 0}
@@ -218,8 +223,10 @@
 				</div>
 				<a
 					href={joinSessionPath(crew.id, session.id)}
-					class="btn btn-accent btn-lg">Join the ride</a
+					class="btn btn-accent btn-lg"
 				>
+					Join the ride
+				</a>
 			</li>
 		{/each}
 	</ul>
@@ -268,8 +275,10 @@
 					     go (#1332, #2635): one door, one place it leads. -->
 					<a
 						href={joinSessionPath(crew.id, session.id)}
-						class="btn btn-accent btn-lg">Join the ride</a
+						class="btn btn-accent btn-lg"
 					>
+						Join the ride
+					</a>
 				</li>
 			{/if}
 		{/each}
@@ -290,14 +299,11 @@
 				>
 					<span class="font-medium">{channel.name}</span>
 					<!-- Who is in there now, each with their status (ADR-0060). -->
-					<span class="text-muted min-w-0 flex-1 truncate text-xs"
-						>{#each channel.occupants ?? [] as o, i (o.id)}{i > 0
+					<span class="text-muted min-w-0 flex-1 truncate text-xs">
+						{#each channel.occupants ?? [] as o, i (o.id)}{i > 0
 								? ', '
-								: ''}{o.name}<StatusMark
-								line={o.statusLine}
-								size={11}
-							/>{/each}</span
-					>
+								: ''}{o.name}<StatusMark line={o.statusLine} size={11} />{/each}
+					</span>
 				</a>
 			</li>
 		{/each}
@@ -320,8 +326,9 @@
 	<a
 		href="/crew/{crew.id}/schedule?plan"
 		class="btn btn-secondary btn-xs ml-auto"
-		><CalendarClock size={13} /> Plan a session</a
 	>
+		<CalendarClock size={13} /> Plan a session
+	</a>
 </div>
 {#if !next}
 	<p class="text-muted mt-2 text-xs">
@@ -334,8 +341,10 @@
 		     answered alongside the rest of the calendar. -->
 		<a
 			href={planPath(crew.id, next.id)}
-			class="text-sm font-medium hover:underline">{next.workoutName}</a
+			class="text-sm font-medium hover:underline"
 		>
+			{next.workoutName}
+		</a>
 		<p class="text-muted mt-0.5 text-xs">
 			{formatWhen(next.startsAt, true)}{next.channelName
 				? ` · in ${next.channelName}`
@@ -351,12 +360,14 @@
 					aria-pressed={next.yourAnswer === key}
 					class="btn btn-xs disabled:opacity-40 {next.yourAnswer === key
 						? 'btn-primary'
-						: 'btn-secondary'}">{label}</button
+						: 'btn-secondary'}"
 				>
+					{label}
+				</button>
 			{/each}
-			<span class="text-muted text-xs"
-				>{rsvpSummary(tallyOf(next), whoIsInOf(next))}</span
-			>
+			<span class="text-muted text-xs">
+				{rsvpSummary(tallyOf(next), whoIsInOf(next))}
+			</span>
 		</div>
 	</div>
 	<!-- The crew is where WattRoom opens (#2576), so the first plan a rider

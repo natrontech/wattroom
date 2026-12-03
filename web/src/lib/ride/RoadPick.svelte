@@ -95,27 +95,29 @@
 		{#if !free.recording}
 			<button
 				onclick={() => free.leaveRoad()}
-				class="btn btn-ghost btn-xs ml-auto">Leave the road</button
+				class="btn btn-ghost btn-xs ml-auto"
 			>
+				Leave the road
+			</button>
 		{:else if carriesOn(free.road)}
-			<span class="text-muted ml-auto text-xs"
-				>Save it, and carry on from here next time.</span
-			>
+			<span class="text-muted ml-auto text-xs">
+				Save it, and carry on from here next time.
+			</span>
 		{/if}
 	</div>
 {:else if !free?.recording}
 	{#if choosing}
 		{@const { route, carry } = choosing}
 		<div class="flex flex-wrap items-center gap-3">
-			<span class="min-w-0 flex-1 truncate text-sm font-semibold"
-				>{route.name}</span
-			>
-			<button onclick={() => onto(route, carry)} class="btn btn-primary"
-				>Carry on from km {km(carry)}</button
-			>
-			<button onclick={() => onto(route, 0)} class="btn btn-secondary"
-				>From the start</button
-			>
+			<span class="min-w-0 flex-1 truncate text-sm font-semibold">
+				{route.name}
+			</span>
+			<button onclick={() => onto(route, carry)} class="btn btn-primary">
+				Carry on from km {km(carry)}
+			</button>
+			<button onclick={() => onto(route, 0)} class="btn btn-secondary">
+				From the start
+			</button>
 		</div>
 	{:else if !open}
 		<div class="flex flex-wrap items-center gap-3">
@@ -138,24 +140,26 @@
 					onclick={() => void pick(road.id)}
 					disabled={loading !== null}
 					class="btn btn-secondary {onpick ? 'btn-lg' : 'btn-xs'}"
-					>{loading === road.id ? 'Loading…' : 'Ride it'}</button
 				>
+					{loading === road.id ? 'Loading…' : 'Ride it'}
+				</button>
 			{/snippet}
 		</WattRoomRoads>
 		<p class="eyebrow mt-4 mb-2">your routes</p>
 		{#if routes.length === 0}
 			<p class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-				<span class="text-muted"
-					>Your routes ride here — import a GPX, TCX or FIT.</span
-				>
+				<span class="text-muted">
+					Your routes ride here — import a GPX, TCX or FIT.
+				</span>
 				<a
 					href={withBack(
 						'/workouts/import?as=route',
 						page.url.pathname + page.url.search,
 					)}
 					class="btn btn-secondary {onpick ? 'btn-lg' : 'btn-xs'}"
-					>Import a route</a
 				>
+					Import a route
+				</a>
 			</p>
 		{:else}
 			<ul class="grid gap-2" aria-label="your routes">
@@ -169,8 +173,9 @@
 									onclick={() => void pick(route.id)}
 									disabled={loading !== null}
 									class="btn btn-secondary {onpick ? 'btn-lg' : 'btn-xs'}"
-									>{loading === route.id ? 'Loading…' : 'Ride it'}</button
 								>
+									{loading === route.id ? 'Loading…' : 'Ride it'}
+								</button>
 							{/snippet}
 						</RouteRow>
 					</li>
@@ -183,8 +188,9 @@
 					page.url.pathname + page.url.search,
 				)}
 				class="btn btn-secondary mt-3 {onpick ? 'btn-lg' : 'btn-xs'}"
-				>Import a route</a
 			>
+				Import a route
+			</a>
 		{/if}
 	{/if}
 {/if}

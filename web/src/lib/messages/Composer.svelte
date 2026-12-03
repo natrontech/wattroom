@@ -225,14 +225,17 @@
 	{#if timerLabel}
 		<span
 			class="bg-surface-raised text-muted mb-2 inline-flex items-center gap-1.5 rounded-full py-0.5 pr-1 pl-2.5 text-xs"
-			><Timer size={12} class="text-neon" />Your lines disappear after {timerLabel}
+		>
+			<Timer size={12} class="text-neon" />Your lines disappear after {timerLabel}
 			<button
 				type="button"
 				onclick={() => (expiresIn = 0)}
 				class="icon-btn text-muted-dim hover:text-ink h-6 w-6"
-				aria-label="turn the timer off"><X size={12} /></button
-			></span
-		>
+				aria-label="turn the timer off"
+			>
+				<X size={12} />
+			</button>
+		</span>
 	{/if}
 	{#if mention}
 		<ul
@@ -256,8 +259,10 @@
 						onclick={() => complete(name)}
 						class="block w-full rounded px-3 py-2 text-left text-sm {i === pick
 							? 'bg-surface-raised text-ink'
-							: 'text-muted hover:text-ink'}">@{name}</button
+							: 'text-muted hover:text-ink'}"
 					>
+						@{name}
+					</button>
 				</li>
 			{/each}
 		</ul>
@@ -301,8 +306,10 @@
 				disabled={!!lock}
 				class="icon-btn text-muted hover:text-ink"
 				aria-label="attach an image"
-				title="attach an image (or paste one)"><ImageIcon size={16} /></button
+				title="attach an image (or paste one)"
 			>
+				<ImageIcon size={16} />
+			</button>
 			<!-- Gated on the server having a Tenor key (ux.md): no button that
 		     opens a picker with nothing behind it. -->
 			{#if account.me?.gifsEnabled}
@@ -314,8 +321,10 @@
 					class="icon-btn {gifOpen ? 'text-ink' : 'text-muted hover:text-ink'}"
 					aria-label="send a GIF"
 					aria-expanded={gifOpen}
-					title="send a GIF"><ImagePlay size={16} /></button
+					title="send a GIF"
 				>
+					<ImagePlay size={16} />
+				</button>
 			{/if}
 			<button
 				type="button"
@@ -325,8 +334,10 @@
 				class="icon-btn {emojiOpen ? 'text-ink' : 'text-muted hover:text-ink'}"
 				aria-label="add an emoji"
 				aria-expanded={emojiOpen}
-				title="add an emoji"><Smile size={16} /></button
+				title="add an emoji"
 			>
+				<Smile size={16} />
+			</button>
 			{#if poke}
 				<button
 					type="button"
@@ -336,8 +347,9 @@
 					aria-label="send as a poke"
 					aria-pressed={poke.on}
 					title={poke.on ? 'sends as a poke' : 'send as a poke'}
-					><BellRing size={16} /></button
 				>
+					<BellRing size={16} />
+				</button>
 			{/if}
 			<button
 				type="button"
@@ -349,8 +361,10 @@
 				aria-pressed={!!expiresIn}
 				title={timerLabel
 					? `disappears after ${timerLabel}`
-					: 'make it temporary'}><Timer size={16} /></button
+					: 'make it temporary'}
 			>
+				<Timer size={16} />
+			</button>
 		</div>
 		<!-- A textarea (#2642): a line break is something a rider writes, and a
 		     long line wraps in view instead of sliding off the box's left edge. -->
@@ -373,8 +387,10 @@
 			class="input max-h-40 min-w-0 flex-1 resize-none"></textarea>
 		<button
 			disabled={!!lock || sending || (!draft.trim() && !pending.current)}
-			class="btn btn-primary">Send</button
+			class="btn btn-primary"
 		>
+			Send
+		</button>
 	</form>
 	<DraftEmoji text={draft} />
 	{#if lock}

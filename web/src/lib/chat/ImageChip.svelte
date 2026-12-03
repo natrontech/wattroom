@@ -22,7 +22,9 @@
 		<button
 			onclick={onClear}
 			class="icon-btn bg-surface-raised ring-ink/10 text-muted hover:text-ink absolute -top-2 -right-2 h-6 w-6 ring-1"
-			aria-label="Remove image"><X size={12} /></button
+			aria-label="Remove image"
 		>
+			<X size={12} />
+		</button>
 	</div>
 {/if}

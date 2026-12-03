@@ -39,8 +39,10 @@
 		<button
 			onclick={() => listed.forEach((rider) => setRider(rider.id, 1))}
 			disabled={allAtUnity}
-			class="btn btn-ghost btn-xs -my-2 -mr-3 ml-auto">Reset all</button
+			class="btn btn-ghost btn-xs -my-2 -mr-3 ml-auto"
 		>
+			Reset all
+		</button>
 	{/if}
 </div>
 {#if listed.length > 0}
@@ -68,8 +70,9 @@
 			onclick={() => (everyone = !everyone)}
 			aria-expanded={everyone}
 			class="btn btn-ghost btn-xs -ml-3"
-			>{everyone ? 'Fewer' : `${listed.length - FIRST} more`}</button
 		>
+			{everyone ? 'Fewer' : `${listed.length - FIRST} more`}
+		</button>
 	{/if}
 {:else}
 	<p class="text-muted-dim mt-1 text-xs">

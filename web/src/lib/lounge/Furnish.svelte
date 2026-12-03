@@ -76,9 +76,9 @@
 		You pay from your own Batzen, and it goes up for your whole crew.
 		{#if balance !== null}You have {balance}.{/if}
 		Some things come free with time together in voice: your crew has
-		<span class="font-display tabular-nums"
-			>{Math.floor(togetherSec / 3600)} h</span
-		> so far.
+		<span class="font-display tabular-nums">
+			{Math.floor(togetherSec / 3600)} h
+		</span> so far.
 	</p>
 	<div class="mt-4 grid gap-4">
 		{#each SLOTS as { slot, name } (slot)}
@@ -91,8 +91,9 @@
 						onclick={() => void pick(slot, '')}
 						aria-pressed={!picks[slot]}
 						class="btn btn-xs {picks[slot] ? 'btn-secondary' : 'btn-primary'}"
-						>As it came</button
 					>
+						As it came
+					</button>
 					{#each items(slot) as id (id)}
 						{#if owned.includes(id)}
 							<button
@@ -102,22 +103,26 @@
 								aria-pressed={picks[slot] === id}
 								class="btn btn-xs {picks[slot] === id
 									? 'btn-primary'
-									: 'btn-secondary'}">{ITEM_NAMES[id]}</button
+									: 'btn-secondary'}"
 							>
+								{ITEM_NAMES[id]}
+							</button>
 						{:else if shop[id].hours}
 							<span
 								class="btn btn-xs btn-ghost pointer-events-none opacity-70"
 								title="Unlocks with time together in voice, for free"
-								>{ITEM_NAMES[id]} · {shop[id].hours} h together</span
 							>
+								{ITEM_NAMES[id]} · {shop[id].hours} h together
+							</span>
 						{:else}
 							<button
 								type="button"
 								disabled={busy}
 								onclick={() => void buy(id)}
 								class="btn btn-xs btn-ghost"
-								>{ITEM_NAMES[id]} · {shop[id].price} Batzen</button
 							>
+								{ITEM_NAMES[id]} · {shop[id].price} Batzen
+							</button>
 						{/if}
 					{/each}
 				</div>

@@ -65,8 +65,9 @@
 			{#if status?.alert}
 				<span class="bg-danger size-2 shrink-0 rounded-full"></span>
 			{/if}
-			<span class="num text-muted text-sm">{formatClock(rideDock.seconds)}</span
-			>
+			<span class="num text-muted text-sm">
+				{formatClock(rideDock.seconds)}
+			</span>
 			<!-- The unit beside the numeral, never inside its glow (G2). -->
 			<span class="flex items-baseline gap-1">
 				<span class="num font-bold {watts}">{rideDock.watts}</span>
@@ -83,26 +84,28 @@
 		<!-- Where the ride rides: alone, or the call or session it moved to
 		     (#4259). Its numbers are the rider's either way. -->
 		<div class="flex min-w-0 items-center gap-2">
-			<span class="eyebrow min-w-0 truncate"
-				>{rideDock.place ? `Riding · ${rideDock.place}` : 'Riding alone'}</span
-			>
+			<span class="eyebrow min-w-0 truncate">
+				{rideDock.place ? `Riding · ${rideDock.place}` : 'Riding alone'}
+			</span>
 			<span
 				data-testid="ride-dock-time"
 				class="num text-ink ml-auto shrink-0 text-xs"
-				>{formatClock(rideDock.seconds)}</span
 			>
+				{formatClock(rideDock.seconds)}
+			</span>
 		</div>
 		<div class="flex min-w-0 items-baseline gap-1 pt-1">
 			<span
 				data-testid="ride-dock-watts"
 				class="num text-2xl leading-none font-bold {watts}"
-				>{rideDock.watts}</span
 			>
+				{rideDock.watts}
+			</span>
 			<span class="text-muted text-xs">W</span>
 			{#if block}
-				<span class="text-muted ml-auto min-w-0 truncate pl-2 text-xs"
-					>{block}</span
-				>
+				<span class="text-muted ml-auto min-w-0 truncate pl-2 text-xs">
+					{block}
+				</span>
 			{/if}
 		</div>
 		{#if status}
@@ -127,19 +130,24 @@
 					aria-label={status.name}
 					title={status.name}
 					class="btn btn-secondary btn-xs mt-2 w-full max-md:min-h-11"
-					>{pair.busy ? 'Pairing…' : status.action}</button
 				>
+					{pair.busy ? 'Pairing…' : status.action}
+				</button>
 			{/if}
 		{/if}
 		<div class="flex gap-2 pt-2">
 			<a
 				href={rideDock.screen}
-				class="btn btn-secondary btn-xs flex-1 max-md:min-h-11">Open</a
+				class="btn btn-secondary btn-xs flex-1 max-md:min-h-11"
 			>
+				Open
+			</a>
 			<button
 				onclick={() => void rideDock.end()}
-				class="btn btn-secondary btn-xs flex-1 max-md:min-h-11">End ride</button
+				class="btn btn-secondary btn-xs flex-1 max-md:min-h-11"
 			>
+				End ride
+			</button>
 		</div>
 	</section>
 {/if}

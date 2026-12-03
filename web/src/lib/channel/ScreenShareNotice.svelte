@@ -95,9 +95,9 @@
 			<!-- The space belongs INSIDE the branch: Svelte trims the whitespace
 			     at a block boundary, and the notice has been reading "your
 			     screenand its sound" since #1124 put the sound in it. -->
-			<span class="font-medium"
-				>You're sharing your screen{sharingAudio ? ' and its sound' : ''}</span
-			>
+			<span class="font-medium">
+				You're sharing your screen{sharingAudio ? ' and its sound' : ''}
+			</span>
 			<span class="text-muted">
 				{#if notice.href}
 					with <a href={notice.href} class="underline">{notice.name}</a>

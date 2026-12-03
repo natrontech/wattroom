@@ -22,8 +22,10 @@
 		<span aria-hidden="true">·</span>
 		<a
 			href="https://github.com/natrontech/wattroom"
-			class="hover:text-ink underline">source on GitHub</a
+			class="hover:text-ink underline"
 		>
+			source on GitHub
+		</a>
 	</footer>
 {/snippet}
 

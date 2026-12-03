@@ -27,8 +27,10 @@
 				<a
 					href="/ride?w={ride.workoutId}"
 					onclick={(e) => rideClick(e, { pick: ride.workoutId })}
-					class="btn btn-primary btn-lg"><Play size={15} /> Ride it</a
+					class="btn btn-primary btn-lg"
 				>
+					<Play size={15} /> Ride it
+				</a>
 			</div>
 		{/each}
 	</section>

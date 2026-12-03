@@ -440,8 +440,10 @@
 		onclick={(e) => {
 			e.preventDefault();
 			document.getElementById('page-body')?.focus();
-		}}>Skip to the page</a
+		}}
 	>
+		Skip to the page
+	</a>
 	<!-- Right after the skip link, so Undo is two tabs from the top (#1961).
 	     Outside the frame, so it marks the ride itself (#3788). -->
 	<div class="contents" data-ride={riding ? '' : undefined}>
@@ -522,8 +524,10 @@
 							device.narrow ? (navDrawer.open = true) : hideSidebar(false)}
 						class="text-muted hover:text-ink -m-1 grid h-11 w-11 place-items-center rounded"
 						aria-label={device.narrow ? 'open navigation' : 'show the sidebar'}
-						aria-expanded={navDrawer.open}><Menu size={20} /></button
+						aria-expanded={navDrawer.open}
 					>
+						<Menu size={20} />
+					</button>
 					<Logo
 						size={18}
 						live={channelConnection.current?.live.tick?.state.phase ===
@@ -533,11 +537,11 @@
 					     for screen readers there, and the brand word said nothing
 					     about which channel this is (#2882 L6-16). -->
 
-					<span class="font-display min-w-0 truncate text-sm font-bold"
-						>{(channelConnection.onPlacePath(page.url.pathname) &&
+					<span class="font-display min-w-0 truncate text-sm font-bold">
+						{(channelConnection.onPlacePath(page.url.pathname) &&
 							channelConnection.current?.address.name) ||
-							'WattRoom'}</span
-					>
+							'WattRoom'}
+					</span>
 
 					<!-- The ride dock's short form (ADR-0093 point 5): the drawer
 					     holds the dock, this one tap opens the ride. -->

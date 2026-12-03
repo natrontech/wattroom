@@ -49,9 +49,9 @@
 					: ''}"
 			>
 				<!-- Away is the glyph's to say; the name stays readable (#2888). -->
-				<span class="min-w-0 shrink truncate {o.away ? 'text-muted-dim' : ''}"
-					>{o.name}</span
-				>
+				<span class="min-w-0 shrink truncate {o.away ? 'text-muted-dim' : ''}">
+					{o.name}
+				</span>
 				<span class="text-muted-dim min-w-0 flex-1 truncate">
 					<StatusMark line={o.statusLine} size={11} text />
 				</span>
@@ -97,16 +97,22 @@
 					<span
 						{...mover.grab(channel, o)}
 						{@attach contextMenu(() => mover.menu(channel, o))}
-						class="truncate">{o.name}</span
+						class="truncate"
 					>
+						{o.name}
+					</span>
 					<StatusMark line={o.statusLine} size={9} />
 					<!-- The comma trails its own name, so a wrapped line never opens with one. -->
-					{#if i < people.shown.length - 1}<span class="shrink-0">,&nbsp;</span
-						>{:else if people.more > 0}<span class="shrink-0">,</span>{/if}
+					{#if i < people.shown.length - 1}<span class="shrink-0">
+							,&nbsp;
+						</span>{:else if people.more > 0}<span class="shrink-0">
+							,
+						</span>{/if}
 				</span>
 			{/each}
-			{#if people.more > 0}<span class="shrink-0">&nbsp;+{people.more}</span
-				>{/if}
+			{#if people.more > 0}<span class="shrink-0">
+					&nbsp;+{people.more}
+				</span>{/if}
 		</span>
 	</p>
 {/if}

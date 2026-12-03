@@ -103,8 +103,9 @@
 	<button
 		onclick={onExit}
 		class="btn btn-secondary min-h-11 px-[1.5vw] text-[3vh] leading-none"
-		>Exit TV mode (esc)</button
 	>
+		Exit TV mode (esc)
+	</button>
 {/snippet}
 
 <!-- TV mode is the cave whatever the theme says — it exists for the ride. -->
@@ -162,8 +163,9 @@
 		<button
 			onclick={onJoin}
 			class="btn btn-accent btn-lg absolute bottom-[4vh] left-1/2 z-10 -translate-x-1/2"
-			>Join the ride</button
 		>
+			Join the ride
+		</button>
 	{/if}
 	{#if countdown}
 		<!-- TvMode carries the way out in its top row; the count-in has none. -->

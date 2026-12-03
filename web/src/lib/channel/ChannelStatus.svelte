@@ -97,16 +97,17 @@
 				{#if rideCtl.guard === 'resuming'}
 					<span
 						class="text-watt glow-text-strong font-display text-3xl font-bold tabular-nums"
-						>{rideCtl.guardResumeIn}</span
 					>
+						{rideCtl.guardResumeIn}
+					</span>
 					<p class="text-sm">Picking back up — ease in.</p>
 				{:else}
 					<p class="text-sm">
 						<span class="font-medium">Paused — you stopped pedalling.</span>
-						<span class="text-muted"
-							>Your targets are released; the session rides on. Start pedalling
-							to pick them back up.</span
-						>
+						<span class="text-muted">
+							Your targets are released; the session rides on. Start pedalling
+							to pick them back up.
+						</span>
 					</p>
 				{/if}
 			</div>
@@ -121,13 +122,13 @@
 				class="border-neon/40 bg-surface-raised flex items-center gap-4 rounded-lg border px-5 py-3"
 			>
 				<p class="text-sm">
-					<span class="font-medium"
-						>Cadence collapsed — targets are off for a moment.</span
-					>
-					<span class="text-muted"
-						>Spin back up; the resistance returns by itself. This is deliberate,
-						not a dropout.</span
-					>
+					<span class="font-medium">
+						Cadence collapsed — targets are off for a moment.
+					</span>
+					<span class="text-muted">
+						Spin back up; the resistance returns by itself. This is deliberate,
+						not a dropout.
+					</span>
 				</p>
 			</div>
 		</div>
@@ -191,14 +192,14 @@
 		<div class="shrink-0 px-5 pt-4">
 			<Banner tone="error">
 				<p>
-					<span class="font-medium"
-						>The channel came back without the session — the server restarted.</span
-					>
-					<span class="text-muted"
-						>{live.lostSession.minutes} min of {live.lostSession.workoutName}
+					<span class="font-medium">
+						The channel came back without the session — the server restarted.
+					</span>
+					<span class="text-muted">
+						{live.lostSession.minutes} min of {live.lostSession.workoutName}
 						never reached your account. This browser still has the ride: Rides offers
-						it back, to save or download.</span
-					>
+						it back, to save or download.
+					</span>
 				</p>
 				{#snippet action()}
 					<a href="/history" class="btn btn-primary btn-lg">Recover the ride</a>
@@ -215,23 +216,24 @@
 		<div class="shrink-0 px-5 pt-4">
 			<Banner tone="warn">
 				<p>
-					<span class="font-medium"
-						>The server restarted, and the session on the road went with it.</span
-					>
-					<span class="text-muted"
-						>The bunch was at km {resumeKm(road)}: start
+					<span class="font-medium">
+						The server restarted, and the session on the road went with it.
+					</span>
+					<span class="text-muted">
+						The bunch was at km {resumeKm(road)}: start
 						{road.workoutName} again from there{device.spectator
 							? ', from the screen you ride at'
-							: ''}.</span
-					>
+							: ''}.
+					</span>
 				</p>
 				{#snippet action()}
 					{#if !device.spectator}
 						<button
 							class="btn btn-primary btn-lg"
 							onclick={() => live.resumeRoad()}
-							>Resume the bunch at km {resumeKm(road)}</button
 						>
+							Resume the bunch at km {resumeKm(road)}
+						</button>
 					{/if}
 				{/snippet}
 			</Banner>
@@ -248,15 +250,15 @@
 		<div class="shrink-0 px-5 pt-4">
 			<Banner tone="warn">
 				<p>
-					<span class="font-medium"
-						>This browser is not keeping its own copy of this ride.</span
-					>
-					<span class="text-muted"
-						>Storage would not open — a private window, or site data switched
+					<span class="font-medium">
+						This browser is not keeping its own copy of this ride.
+					</span>
+					<span class="text-muted">
+						Storage would not open — a private window, or site data switched
 						off. The session records and saves your ride as usual, but if the
 						server restarts or this tab dies there will be nothing here to
-						recover.</span
-					>
+						recover.
+					</span>
 				</p>
 			</Banner>
 		</div>
@@ -281,10 +283,10 @@
 					></span>
 					<span>
 						<span class="font-medium">The session is paused.</span>
-						<span class="text-muted"
-							>Targets are released — spin easy until {shared.coachName ||
-								'the coach'} resumes.</span
-						>
+						<span class="text-muted">
+							Targets are released — spin easy until {shared.coachName ||
+								'the coach'} resumes.
+						</span>
 					</span>
 				</p>
 			</Banner>
@@ -302,8 +304,10 @@
 				{#snippet action()}
 					<button
 						onclick={() => void av.startPlayback()}
-						class="btn btn-primary btn-lg">Let me hear</button
+						class="btn btn-primary btn-lg"
 					>
+						Let me hear
+					</button>
 				{/snippet}
 			</Banner>
 		</div>

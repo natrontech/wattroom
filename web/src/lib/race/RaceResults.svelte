@@ -46,8 +46,9 @@
 						{/if}
 						<span
 							class="truncate {finisher.riderId === you ? 'font-medium' : ''}"
-							>{finisher.riderId === you ? 'You' : finisher.name}</span
 						>
+							{finisher.riderId === you ? 'You' : finisher.name}
+						</span>
 						<span class="num ml-auto">{finishMark(finisher)}</span>
 					</li>
 				{/each}
@@ -62,8 +63,9 @@
 									class="truncate {finisher.riderId === you
 										? 'font-medium'
 										: ''}"
-									>{finisher.riderId === you ? 'You' : finisher.name}</span
 								>
+									{finisher.riderId === you ? 'You' : finisher.name}
+								</span>
 								<span class="text-muted text-xs">unranked</span>
 								<span class="num ml-auto">{finishMark(finisher)}</span>
 							</div>
@@ -81,8 +83,9 @@
 												onclick={confirmWeight}
 												disabled={confirm === 'busy'}
 												class="btn btn-secondary btn-lg"
-												>Still {account.me.weightKg} kg? That's right</button
 											>
+												Still {account.me.weightKg} kg? That's right
+											</button>
 										{/if}
 										{#if error}
 											<p class="text-danger text-xs" role="alert">{error}</p>
@@ -92,8 +95,9 @@
 									<a
 										href={told.way.href}
 										class="btn btn-secondary btn-lg mt-2 ml-9"
-										>{told.way.label}</a
 									>
+										{told.way.label}
+									</a>
 								{/if}
 							{/if}
 						</li>

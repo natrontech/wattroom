@@ -78,18 +78,18 @@
 					<Download size={18} />
 					Download for {NAMES[os]}
 					{#if installer.bytes}
-						<span class="text-xs font-normal"
-							>{formatBytes(installer.bytes)}</span
-						>
+						<span class="text-xs font-normal">
+							{formatBytes(installer.bytes)}
+						</span>
 					{/if}
 				</a>
 				<div class="flex items-center gap-4 text-xs">
-					<a href="/download" class="btn-link link-standalone"
-						>Other systems and first launch</a
-					>
-					<button class="btn-link link-standalone" onclick={decline}
-						>Not now</button
-					>
+					<a href="/download" class="btn-link link-standalone">
+						Other systems and first launch
+					</a>
+					<button class="btn-link link-standalone" onclick={decline}>
+						Not now
+					</button>
 				</div>
 			</div>
 		</div>

@@ -108,9 +108,9 @@
 		<Banner tone="error">
 			{error}
 			{#snippet action()}
-				<button onclick={() => void load(id)} class="btn-link text-xs"
-					>Retry</button
-				>
+				<button onclick={() => void load(id)} class="btn-link text-xs">
+					Retry
+				</button>
 			{/snippet}
 		</Banner>
 	{:else if !crew || !members || !roster}
@@ -155,8 +155,10 @@
 			<p class="text-muted mt-2 text-xs">
 				The board is off until you or another admin turns it on in <a
 					href="/crew/{crew.id}/settings"
-					class="underline">Settings</a
-				>. The crew's invite link says so before anyone joins.
+					class="underline"
+				>
+					Settings
+				</a>. The crew's invite link says so before anyone joins.
 			</p>
 		{/if}
 
@@ -165,9 +167,9 @@
 			<Banner tone="error">
 				The crew's sessions could not be loaded.
 				{#snippet action()}
-					<button onclick={() => void load(id)} class="btn-link text-xs"
-						>Retry</button
-					>
+					<button onclick={() => void load(id)} class="btn-link text-xs">
+						Retry
+					</button>
 				{/snippet}
 			</Banner>
 		{:else if newestFirst.length === 0}

@@ -86,9 +86,9 @@
 				<Banner>
 					{error}
 					{#snippet action()}
-						<button onclick={() => attempt++} class="btn btn-secondary"
-							>Try again</button
-						>
+						<button onclick={() => attempt++} class="btn btn-secondary">
+							Try again
+						</button>
 					{/snippet}
 				</Banner>
 			</div>

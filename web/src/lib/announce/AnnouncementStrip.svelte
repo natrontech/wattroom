@@ -60,8 +60,10 @@
 				onclick={() => onclear?.()}
 				class="text-muted hover:text-ink icon-btn shrink-0"
 				aria-label="Take the announcement down"
-				title="Take the announcement down"><X size={16} /></button
+				title="Take the announcement down"
 			>
+				<X size={16} />
+			</button>
 		{/if}
 	</div>
 {/if}

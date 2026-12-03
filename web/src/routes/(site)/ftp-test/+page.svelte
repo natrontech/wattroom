@@ -51,9 +51,9 @@
 		100} % of your best minute. Free, {RAMP_TAKES}, and every workout after it is scaled to the number it finds."
 >
 	<a href="/ramp" class="btn btn-primary btn-lg">Take the ramp test</a>
-	<a href="#calculator" class="btn btn-secondary btn-lg"
-		>Calculate from a number</a
-	>
+	<a href="#calculator" class="btn btn-secondary btn-lg">
+		Calculate from a number
+	</a>
 </PageHero>
 
 <section class="mx-auto w-full max-w-5xl px-4 sm:px-6">
@@ -87,8 +87,9 @@
 			class="text-muted mt-3 flex flex-wrap justify-between gap-2 text-sm"
 		>
 			<span>{RAMP.warmupSeconds / 60} min warm-up</span>
-			<span class="num">{RAMP.startWatts} W, +{RAMP.stepWatts} W a minute…</span
-			>
+			<span class="num">
+				{RAMP.startWatts} W, +{RAMP.stepWatts} W a minute…
+			</span>
 			<span>…until you cannot hold it</span>
 		</figcaption>
 	</figure>
@@ -142,9 +143,9 @@
 		set, you can ride the same workout as friends who are much faster or much
 		slower than you — each trainer holds its own rider’s share — in a voice
 		channel, talking the whole way. That is
-		<a href="/group-workouts" class="hover:text-ink underline"
-			>what WattRoom is for</a
-		>.
+		<a href="/group-workouts" class="hover:text-ink underline">
+			what WattRoom is for
+		</a>.
 	</p>
 </section>
 

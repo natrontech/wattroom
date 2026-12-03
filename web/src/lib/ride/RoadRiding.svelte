@@ -179,13 +179,14 @@
 				<a
 					href="/ride?road={route.id}&from={Math.round(free.road.m)}"
 					class="btn btn-secondary"
-					>Carry on from km {formatKm(free.road.m)} next time</a
 				>
+					Carry on from km {formatKm(free.road.m)} next time
+				</a>
 			{/if}
 			{#if 'saved' in outcome}
-				<a href="/history/{outcome.saved.id}" class="btn btn-secondary"
-					>See your ride</a
-				>
+				<a href="/history/{outcome.saved.id}" class="btn btn-secondary">
+					See your ride
+				</a>
 			{/if}
 			<RidePictures
 				rideId={'saved' in outcome ? outcome.saved.id : undefined}
@@ -218,15 +219,17 @@
 								onclick={() => void free.retry()}
 								disabled={free.saving}
 								class="btn btn-primary"
-								>{free.saving ? 'Saving…' : 'Try again'}</button
 							>
+								{free.saving ? 'Saving…' : 'Try again'}
+							</button>
 						{/if}
 						<button
 							onclick={() => void downloadFit()}
 							disabled={exporting}
 							class="btn btn-secondary"
-							>{exporting ? 'Preparing…' : 'Download .fit'}</button
 						>
+							{exporting ? 'Preparing…' : 'Download .fit'}
+						</button>
 					</div>
 				</Banner>
 			{/if}
@@ -278,15 +281,17 @@
 				{#if ride?.ended && !route.borrowed}
 					<a
 						href="/workouts/routes/{route.id}"
-						class="underline decoration-1 underline-offset-4">{route.name}</a
+						class="underline decoration-1 underline-offset-4"
 					>
+						{route.name}
+					</a>
 				{:else}
 					{route.name}
 				{/if}
 			</h1>
-			<span class="font-display ml-auto text-2xl font-bold tabular-nums"
-				>{formatClock(ride?.free.seconds ?? 0)}</span
-			>
+			<span class="font-display ml-auto text-2xl font-bold tabular-nums">
+				{formatClock(ride?.free.seconds ?? 0)}
+			</span>
 		</header>
 
 		{#if !ride?.ended}
@@ -312,8 +317,10 @@
 			<button
 				onclick={start}
 				disabled={!held.paired || held.fault === 'reconnecting'}
-				class="btn btn-primary btn-lg">Start riding</button
+				class="btn btn-primary btn-lg"
 			>
+				Start riding
+			</button>
 			{#if !held.paired}
 				<p class="text-muted text-sm">
 					Pair your trainer above to start — the road needs something to set its

@@ -76,10 +76,10 @@
 	<h2 class="font-display font-bold">Coach access</h2>
 	<p class="text-muted mt-1 text-xs">
 		Tokens for your own tools — a personal coach AI can read your progression
-		and rides over the API or MCP (<code class="font-mono text-[11px]"
-			>{location.origin}/mcp</code
-		>). A token reads your own rides and no other rider's. Whatever you connect
-		it to receives them under that provider's terms, not ours.
+		and rides over the API or MCP (<code class="font-mono text-[11px]">
+			{location.origin}/mcp
+		</code>). A token reads your own rides and no other rider's. Whatever you
+		connect it to receives them under that provider's terms, not ours.
 	</p>
 	{#if fresh}
 		<div class="border-muted/30 mt-4 rounded-lg border border-dashed p-4">
@@ -87,29 +87,33 @@
 				Copy it now — it is never shown again.
 			</p>
 			<div class="mt-2 flex items-start gap-2">
-				<code class="min-w-0 flex-1 font-mono text-xs break-all select-all"
-					>{fresh}</code
-				>
+				<code class="min-w-0 flex-1 font-mono text-xs break-all select-all">
+					{fresh}
+				</code>
 				<button
 					onclick={() => void copy(fresh ?? '')}
 					class="btn btn-secondary btn-xs shrink-0"
-					aria-label="copy the token"><Copy size={12} /> Copy</button
+					aria-label="copy the token"
 				>
+					<Copy size={12} /> Copy
+				</button>
 			</div>
 			<p class="text-muted mt-3 text-[11px]">Hook it up to Claude Code:</p>
 			<div class="mt-1 flex items-start gap-2">
-				<code class="min-w-0 flex-1 font-mono text-[11px] break-all select-all"
-					>{mcpAdd}</code
-				>
+				<code class="min-w-0 flex-1 font-mono text-[11px] break-all select-all">
+					{mcpAdd}
+				</code>
 				<button
 					onclick={() => void copy(mcpAdd)}
 					class="btn btn-secondary btn-xs shrink-0"
-					aria-label="copy the command"><Copy size={12} /> Copy</button
+					aria-label="copy the command"
 				>
+					<Copy size={12} /> Copy
+				</button>
 			</div>
-			<button onclick={() => (fresh = null)} class="btn-link mt-3 text-xs"
-				>Done, hide it</button
-			>
+			<button onclick={() => (fresh = null)} class="btn-link mt-3 text-xs">
+				Done, hide it
+			</button>
 		</div>
 	{/if}
 	{#if loadError}
@@ -117,9 +121,9 @@
 			<Banner tone="error">
 				{loadError}
 				{#snippet action()}
-					<button onclick={() => void load()} class="btn-link text-xs"
-						>Retry</button
-					>
+					<button onclick={() => void load()} class="btn-link text-xs">
+						Retry
+					</button>
 				{/snippet}
 			</Banner>
 		</div>
@@ -153,8 +157,8 @@
 				crews' schedules too.
 			</span>
 		</label>
-		<button class="btn btn-secondary" disabled={!name.trim()}
-			>Create token</button
-		>
+		<button class="btn btn-secondary" disabled={!name.trim()}>
+			Create token
+		</button>
 	</form>
 </section>

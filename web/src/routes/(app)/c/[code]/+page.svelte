@@ -79,9 +79,9 @@
 						? ` with ${data.crew.members - 1} ${data.crew.members === 2 ? 'other' : 'others'}`
 						: ''}.
 				</p>
-				<a href="/crew/{data.crew.id}" class="btn btn-primary btn-lg mt-6"
-					>Open {data.crew.name}</a
-				>
+				<a href="/crew/{data.crew.id}" class="btn btn-primary btn-lg mt-6">
+					Open {data.crew.name}
+				</a>
 			{:else if data.crew.banned}
 				<!-- Said at the door, not on the click (audit 2026-09-09): the
 				     Join this used to offer was refused every time. -->
@@ -107,8 +107,10 @@
 				<button
 					onclick={join}
 					disabled={busy}
-					class="btn btn-primary btn-lg mt-6">Join {data.crew.name}</button
+					class="btn btn-primary btn-lg mt-6"
 				>
+					Join {data.crew.name}
+				</button>
 				{#if error}
 					<!-- The same shape the join sheet uses for the same refusal
 					     (#2183, errors.md: a submit failure is a banner). -->
@@ -125,9 +127,9 @@
 				<Banner tone="error">
 					{data.error}
 					{#snippet action()}
-						<button onclick={() => void refreshAll()} class="btn-link text-xs"
-							>Retry</button
-						>
+						<button onclick={() => void refreshAll()} class="btn-link text-xs">
+							Retry
+						</button>
 					{/snippet}
 				</Banner>
 			</div>
@@ -136,8 +138,9 @@
 			<a
 				href="/home"
 				class="text-muted hover:text-ink mt-3 inline-block text-xs underline"
-				>Back to Home</a
 			>
+				Back to Home
+			</a>
 		{/if}
 	</div>
 </main>

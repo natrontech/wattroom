@@ -54,19 +54,19 @@
 				/>
 			{/if}
 			<span class="min-w-0">
-				<span class="text-ink/85 block truncate text-[11px] leading-tight"
-					>{card.title}</span
-				>
+				<span class="text-ink/85 block truncate text-[11px] leading-tight">
+					{card.title}
+				</span>
 				{#if card.description}
 					<!-- One line: the card is a hint about where the link goes, not
 					     the article. -->
-					<span class="text-muted-dim block truncate text-[10px] leading-tight"
-						>{card.description}</span
-					>
+					<span class="text-muted-dim block truncate text-[10px] leading-tight">
+						{card.description}
+					</span>
 				{/if}
-				<span class="text-muted-dim block truncate font-mono text-[10px]"
-					>{card.siteName || card.host}</span
-				>
+				<span class="text-muted-dim block truncate font-mono text-[10px]">
+					{card.siteName || card.host}
+				</span>
 			</span>
 		</a>
 	</span>

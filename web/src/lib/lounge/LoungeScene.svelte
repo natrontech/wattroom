@@ -979,8 +979,9 @@
 								{#if r.away}<Away size={12} class="text-muted shrink-0" />{/if}
 								{#if r.totalXp !== undefined}<span
 										class="bg-neon text-on-neon shrink-0 rounded-sm px-1 py-px tabular-nums"
-										>{levelFromXp(r.totalXp)}</span
-									>{/if}
+									>
+										{levelFromXp(r.totalXp)}
+									</span>{/if}
 								<span class="min-w-0 truncate">{r.name}</span>
 								{#if r.muted}<MicOff
 										size={12}
@@ -1048,64 +1049,70 @@
 					class="btn btn-ghost btn-xs px-0 max-sm:min-h-11 max-sm:px-2 {radioHeard.current
 						? 'text-ink'
 						: ''}"
-					><Disc3 size={13} />
+				>
+					<Disc3 size={13} />
 					{radioHeard.current
 						? 'Hearing house radio'
-						: 'House radio muted here'}</button
-				>
+						: 'House radio muted here'}
+				</button>
 				<button
 					type="button"
 					onclick={crate}
 					title="Pick house radio's style for everyone"
 					aria-haspopup="menu"
 					class="btn btn-ghost btn-xs text-ink px-0 max-sm:hidden max-sm:min-h-11 max-sm:min-w-11 max-sm:px-2"
-					>{pick === 'mix'
-						? `Mix · ${STYLE_NAMES[styleNow]}`
-						: PICK_NAMES[pick]}</button
 				>
+					{pick === 'mix' ? `Mix · ${STYLE_NAMES[styleNow]}` : PICK_NAMES[pick]}
+				</button>
 				<button
 					type="button"
 					onclick={next}
 					title="Next track, for everyone"
 					class="btn btn-ghost btn-xs text-ink px-0 max-sm:hidden max-sm:min-h-11 max-sm:min-w-11 max-sm:px-2"
-					><SkipForward size={13} /> Next</button
-				>{:else}<button
+				>
+					<SkipForward size={13} /> Next
+				</button>{:else}<button
 					type="button"
 					onclick={playRadio}
 					title="Lofi made for your crew, for everyone here"
 					class="btn btn-ghost btn-xs text-ink px-0 max-sm:min-h-11 max-sm:min-w-11 max-sm:px-2"
-					><Disc3 size={13} /> Play house radio</button
-				>{/if}
+				>
+					<Disc3 size={13} /> Play house radio
+				</button>{/if}
 			<button
 				type="button"
 				onclick={moods}
 				title="Set the lounge's mood for everyone"
 				aria-haspopup="menu"
 				class="btn btn-ghost btn-xs text-ink px-0 max-sm:min-h-11 max-sm:min-w-11 max-sm:px-2"
-				><Sparkles size={13} />
-				{mood ? MOODS[mood].name : 'Mood'}</button
 			>
+				<Sparkles size={13} />
+				{mood ? MOODS[mood].name : 'Mood'}
+			</button>
 			<button
 				type="button"
 				onclick={() => (furnishing = true)}
 				title="Furnish the lounge with your Batzen"
 				class="btn btn-ghost btn-xs text-ink px-0 max-sm:hidden max-sm:min-h-11 max-sm:min-w-11 max-sm:px-2"
-				><Armchair size={13} /> Furnish</button
 			>
+				<Armchair size={13} /> Furnish
+			</button>
 			<button
 				type="button"
 				onclick={() => (browsing = true)}
 				title="Who has come by"
 				class="btn btn-ghost btn-xs text-ink px-0 max-sm:hidden max-sm:min-h-11 max-sm:min-w-11 max-sm:px-2"
-				><BookOpen size={13} /> Album {album.length}/{VISITORS.length}</button
 			>
+				<BookOpen size={13} /> Album {album.length}/{VISITORS.length}
+			</button>
 			<button
 				type="button"
 				onclick={playGame}
 				title="The arcade: three games, Töggeli and your crew's high scores"
 				class="btn btn-ghost btn-xs text-ink px-0 max-sm:hidden max-sm:min-h-11 max-sm:min-w-11 max-sm:px-2"
-				><Gamepad2 size={13} /> Arcade</button
 			>
+				<Gamepad2 size={13} /> Arcade
+			</button>
 			<!-- A phone keeps the tools on one row of full-size buttons: the
 			     radio's style and Next, and the three opened least, go under
 			     More (#4569). -->
@@ -1115,23 +1122,25 @@
 				aria-label="More in the lounge"
 				aria-haspopup="menu"
 				class="btn btn-ghost text-ink min-h-11 min-w-11 px-2 sm:hidden"
-				><Ellipsis size={16} /></button
 			>
+				<Ellipsis size={16} />
+			</button>
 			{#if table}<button
 					type="button"
 					onclick={openToeggeli}
 					title="Watch the match at the table"
 					class="btn btn-ghost btn-xs text-ink px-0 tabular-nums max-sm:min-h-11 max-sm:min-w-11 max-sm:px-2"
-					><Goal size={13} /> Töggeli · {initialsOf(table.leftName)}
+				>
+					<Goal size={13} /> Töggeli · {initialsOf(table.leftName)}
 					{table.leftGoals}:{table.rightGoals}
-					{initialsOf(table.rightName)}</button
-				>{/if}
-			{#if onAir && nowPlaying}<span class="tabular-nums max-sm:hidden"
-					>{nowPlaying}</span
-				>{/if}
-			{#if onAir && radioHeard.current && mixer.music === 0}<span
-					>Music is at 0 in your mix.</span
-				>{/if}
+					{initialsOf(table.rightName)}
+				</button>{/if}
+			{#if onAir && nowPlaying}<span class="tabular-nums max-sm:hidden">
+					{nowPlaying}
+				</span>{/if}
+			{#if onAir && radioHeard.current && mixer.music === 0}<span>
+					Music is at 0 in your mix.
+				</span>{/if}
 		</div>
 		{#if furnishing}<Furnish
 				crew={station}
@@ -1148,24 +1157,27 @@
 				role="status"
 			>
 				<Goal size={16} />
-				<span
-					><span class="font-semibold">{challenged.fromName}</span> challenges you
-					to Töggeli</span
-				>
+				<span>
+					<span class="font-semibold">{challenged.fromName}</span> challenges you
+					to Töggeli
+				</span>
 				<button
 					type="button"
 					class="btn btn-primary btn-xs"
 					onclick={() => {
 						live?.toeggeli({ op: 'accept', to: challenged.from });
 						openToeggeli();
-					}}>Play</button
+					}}
 				>
+					Play
+				</button>
 				<button
 					type="button"
 					class="btn btn-ghost btn-xs"
 					onclick={() => live?.toeggeli({ op: 'decline', to: challenged.from })}
-					>Not now</button
 				>
+					Not now
+				</button>
 			</div>
 		{/if}
 		{#if gaming}<ArcadeGame
@@ -1187,11 +1199,11 @@
 						{#each GAMES_LISTED as [id, name] (id)}
 							<li class="flex justify-between gap-3">
 								<span>{name}</span>
-								<span class="font-display tabular-nums"
-									>{memory.bests[id]
+								<span class="font-display tabular-nums">
+									{memory.bests[id]
 										? `${memory.bests[id]}${id === 'toeggeli' ? ' wins' : ''}`
-										: 'not yet'}</span
-								>
+										: 'not yet'}
+								</span>
 							</li>
 						{/each}
 					</ul>

@@ -26,13 +26,13 @@
 	<div class="flex items-baseline gap-3">
 		<h2 class="eyebrow">Achievements</h2>
 		{#if mine}
-			<span class="text-muted-dim text-[11px]"
-				>{earned} of {ACHIEVEMENTS.length}</span
-			>
+			<span class="text-muted-dim text-[11px]">
+				{earned} of {ACHIEVEMENTS.length}
+			</span>
 		{:else if earned > 0}
-			<span class="text-muted-dim text-[11px]"
-				>{earned === 1 ? '1 earned' : `${earned} earned`}</span
-			>
+			<span class="text-muted-dim text-[11px]">
+				{earned === 1 ? '1 earned' : `${earned} earned`}
+			</span>
 		{/if}
 	</div>
 	<ul class="mt-3 grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
@@ -52,9 +52,9 @@
 				<span class="min-w-0 flex-1">
 					<span class="flex items-baseline justify-between gap-2">
 						<span class="text-sm font-medium">{meta.name}</span>
-						<span class="text-muted-dim text-[10px] tabular-nums"
-							>{meta.xp} XP</span
-						>
+						<span class="text-muted-dim text-[10px] tabular-nums">
+							{meta.xp} XP
+						</span>
 					</span>
 					<span class="text-muted block text-[11px]">{meta.how}</span>
 					{#if done && state?.earnedAt}
@@ -79,9 +79,9 @@
 								: ''}
 						</span>
 					{:else if mine}
-						<span class="text-muted-dim mt-1 block text-[10px]"
-							>one ride does it</span
-						>
+						<span class="text-muted-dim mt-1 block text-[10px]">
+							one ride does it
+						</span>
 					{/if}
 				</span>
 			</li>

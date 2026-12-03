@@ -43,9 +43,9 @@
 			<Banner tone="error">
 				{plan.error}
 				{#snippet action()}
-					<button onclick={() => void plan.retry()} class="btn-link text-xs"
-						>Retry</button
-					>
+					<button onclick={() => void plan.retry()} class="btn-link text-xs">
+						Retry
+					</button>
 				{/snippet}
 			</Banner>
 		</div>
@@ -65,14 +65,17 @@
 						<a
 							href="/ride?w={ride.workoutId}"
 							onclick={(e) => rideClick(e, { pick: ride.workoutId })}
-							class="btn btn-primary btn-xs">Ride</a
+							class="btn btn-primary btn-xs"
 						>
+							Ride
+						</a>
 						<button
 							onclick={() => unplan(ride)}
 							class="btn btn-ghost btn-xs"
 							aria-label="Unplan {ride.workoutName} on {dayLabel(day, now)}"
-							><X size={14} /></button
 						>
+							<X size={14} />
+						</button>
 					</li>
 				{/each}
 			{/each}

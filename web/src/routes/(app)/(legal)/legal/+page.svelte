@@ -30,9 +30,9 @@
 		Contact
 	</h2>
 	<p class="text-muted mt-2 text-sm leading-relaxed">
-		<a href="mailto:info@natron.io" class="hover:text-ink underline"
-			>info@natron.io</a
-		>
+		<a href="mailto:info@natron.io" class="hover:text-ink underline">
+			info@natron.io
+		</a>
 		· +41 31 512 13 50
 	</p>
 </section>
@@ -47,18 +47,22 @@
 		WattRoom is free and open-source software, licensed under the
 		<a
 			href="https://www.gnu.org/licenses/agpl-3.0.html"
-			class="hover:text-ink underline">GNU AGPL-3.0</a
-		>. The complete source code of this service is available at
+			class="hover:text-ink underline"
+		>
+			GNU AGPL-3.0
+		</a>. The complete source code of this service is available at
 		<a
 			href="https://github.com/natrontech/wattroom"
-			class="hover:text-ink underline">github.com/natrontech/wattroom</a
-		>.
+			class="hover:text-ink underline"
+		>
+			github.com/natrontech/wattroom
+		</a>.
 	</p>
 	<p class="text-muted mt-3 text-sm leading-relaxed">
 		WattRoom is built on open-source work of its own; the
-		<a href="/legal/licenses" class="hover:text-ink underline"
-			>third-party notices</a
-		> reproduce each licence.
+		<a href="/legal/licenses" class="hover:text-ink underline">
+			third-party notices
+		</a> reproduce each licence.
 	</p>
 	<p class="text-muted mt-3 text-sm leading-relaxed">
 		How we handle your data is described in the

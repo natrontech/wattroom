@@ -395,18 +395,19 @@
 					<span class="min-w-0 truncate">{jukebox?.current?.title}</span>
 				</p>
 				<div class="flex min-w-0 items-center justify-between gap-2">
-					<span class="min-w-0 truncate"
-						>{listening.mode === 'skip' && backInSec !== null
+					<span class="min-w-0 truncate">
+						{listening.mode === 'skip' && backInSec !== null
 							? `back in ${formatClockLong(backInSec)}`
 							: listening.mode === 'skip'
 								? 'back on the next track'
-								: 'everyone else is listening'}</span
-					>
+								: 'everyone else is listening'}
+					</span>
 					<button
 						onclick={() => listening.rejoin()}
 						class="btn btn-secondary btn-xs shrink-0"
-						>{listening.mode === 'skip' ? 'Rejoin now' : 'Rejoin'}</button
 					>
+						{listening.mode === 'skip' ? 'Rejoin now' : 'Rejoin'}
+					</button>
 				</div>
 			</div>
 		{/if}
@@ -421,12 +422,15 @@
 				class="border-ink/10 text-muted flex shrink-0 items-center gap-2 border-t px-2 py-1.5 text-[11px]"
 			>
 				<VolumeX size={13} class="shrink-0" />
-				<span class="min-w-0 flex-1 truncate">Your browser muted this tab.</span
-				>
+				<span class="min-w-0 flex-1 truncate">
+					Your browser muted this tab.
+				</span>
 				<button
 					onclick={startPlayback}
-					class="btn btn-secondary btn-xs shrink-0">Play</button
+					class="btn btn-secondary btn-xs shrink-0"
 				>
+					Play
+				</button>
 			</div>
 		{/if}
 	</div>

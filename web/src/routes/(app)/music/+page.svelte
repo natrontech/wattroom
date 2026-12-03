@@ -342,9 +342,9 @@
 			<Banner tone="error">
 				{error}
 				{#snippet action()}
-					<button onclick={() => void load(query)} class="btn-link text-xs"
-						>Retry</button
-					>
+					<button onclick={() => void load(query)} class="btn-link text-xs">
+						Retry
+					</button>
 				{/snippet}
 			</Banner>
 		</div>
@@ -381,9 +381,9 @@
 					Nothing tagged “{tag}”{query ? ` matches “${query}”` : ''}.
 				</p>
 				{#snippet cta()}
-					<button onclick={() => pick(tag)} class="btn btn-secondary"
-						>Show the whole library</button
-					>
+					<button onclick={() => pick(tag)} class="btn btn-secondary">
+						Show the whole library
+					</button>
 				{/snippet}
 			</EmptyState>
 		{:else if tracks.length === 0 && query}

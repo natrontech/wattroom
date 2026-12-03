@@ -41,8 +41,10 @@
 			<button
 				disabled={busy}
 				onclick={() => void pick(day)}
-				class="btn btn-secondary">{dayLabel(day, now)}</button
+				class="btn btn-secondary"
 			>
+				{dayLabel(day, now)}
+			</button>
 		{/each}
 	</div>
 </Modal>

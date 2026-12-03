@@ -82,8 +82,9 @@
 					onclick={() => void save()}
 					disabled={saving}
 					class="btn btn-primary"
-					>{saving ? 'Saving…' : 'Save to your account'}</button
 				>
+					{saving ? 'Saving…' : 'Save to your account'}
+				</button>
 				<button onclick={onclose} class="btn btn-secondary">Close</button>
 			</div>
 		{:else if seconds && !seconds.endedAt}

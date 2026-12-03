@@ -34,9 +34,9 @@
 			<Banner tone="error">
 				{data.error}
 				{#snippet action()}
-					<button onclick={() => location.reload()} class="btn-link text-xs"
-						>Retry</button
-					>
+					<button onclick={() => location.reload()} class="btn-link text-xs">
+						Retry
+					</button>
 				{/snippet}
 			</Banner>
 		{:else}
@@ -47,14 +47,16 @@
 			<p class="text-muted mt-2 text-sm">
 				Its recap is on the crew’s <a
 					href="/crew/{crewId}/members"
-					class="underline">Members</a
+					class="underline"
 				>
+					Members
+				</a>
 				page, and if you rode it, your ride is in
 				<a href="/history" class="underline">Rides</a>.
 			</p>
-			<a href="/crew/{crewId}" class="btn btn-secondary mt-4"
-				>Back to the crew</a
-			>
+			<a href="/crew/{crewId}" class="btn btn-secondary mt-4">
+				Back to the crew
+			</a>
 		{/if}
 	</main>
 {/if}

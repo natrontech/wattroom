@@ -18,8 +18,9 @@
 				>
 					<span
 						class="text-neon mr-2 inline-block transition-transform group-open:rotate-45"
-						>+</span
-					>{item.q}
+					>
+						+
+					</span>{item.q}
 				</summary>
 				<p class="text-muted mt-2 pb-1 text-sm leading-relaxed">{item.a}</p>
 			</details>

@@ -124,9 +124,9 @@
 			<Banner tone="error">
 				{loadError}
 				{#snippet action()}
-					<button onclick={() => void load()} class="btn btn-secondary btn-xs"
-						><RotateCw size={12} /> Retry</button
-					>
+					<button onclick={() => void load()} class="btn btn-secondary btn-xs">
+						<RotateCw size={12} /> Retry
+					</button>
 				{/snippet}
 			</Banner>
 		</div>
@@ -149,16 +149,18 @@
 						height="24"
 						class="shrink-0 object-contain"
 					/>
-					<span class="min-w-0 flex-1 truncate font-mono text-xs"
-						>:{emoji.name}:</span
-					>
+					<span class="min-w-0 flex-1 truncate font-mono text-xs">
+						:{emoji.name}:
+					</span>
 					{#if administers || emoji.userId === account.me?.id}
 						<button
 							onclick={() => void remove(emoji)}
 							class="icon-btn text-muted-dim hover:text-danger h-6 w-6"
 							aria-label="delete :{emoji.name}:"
-							title="delete :{emoji.name}:"><Trash2 size={13} /></button
+							title="delete :{emoji.name}:"
 						>
+							<Trash2 size={13} />
+						</button>
 					{/if}
 				</li>
 			{/each}
@@ -191,9 +193,9 @@
 				type="button"
 				onclick={() => picker?.click()}
 				class="btn btn-secondary max-w-full"
-				><span class="truncate">{file ? file.name : 'Pick a picture'}</span
-				></button
 			>
+				<span class="truncate">{file ? file.name : 'Pick a picture'}</span>
+			</button>
 			<label class="flex min-w-0 flex-1 basis-40 items-center gap-1">
 				<span class="text-muted font-mono text-sm">:</span>
 				<input

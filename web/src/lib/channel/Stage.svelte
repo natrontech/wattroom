@@ -244,9 +244,12 @@
 		>
 			<GripHorizontal size={14} class="shrink-0 opacity-60" />
 			<span class="truncate">{active?.label ?? 'stage'}</span>
-			<button onclick={() => (popped = false)} class="btn-link ml-auto shrink-0"
-				>dock</button
+			<button
+				onclick={() => (popped = false)}
+				class="btn-link ml-auto shrink-0"
 			>
+				dock
+			</button>
 		</div>
 	{/if}
 	<div
@@ -330,39 +333,45 @@
 					onclick={() => rezoom(view.zoom / 1.5)}
 					disabled={view.zoom === 1}
 					class="text-muted hover:text-ink grid h-11 w-11 place-items-center disabled:opacity-30"
-					aria-label="zoom out"><ZoomOut size={14} /></button
+					aria-label="zoom out"
 				>
-				<span class="font-display text-muted w-9 text-center text-[10px]"
-					>{view.zoom.toFixed(1)}×</span
-				>
+					<ZoomOut size={14} />
+				</button>
+				<span class="font-display text-muted w-9 text-center text-[10px]">
+					{view.zoom.toFixed(1)}×
+				</span>
 				<button
 					onclick={() => rezoom(view.zoom * 1.5)}
 					disabled={view.zoom === MAX_ZOOM}
 					class="text-muted hover:text-ink grid h-11 w-11 place-items-center disabled:opacity-30"
-					aria-label="zoom in"><ZoomIn size={14} /></button
+					aria-label="zoom in"
 				>
+					<ZoomIn size={14} />
+				</button>
 				<button
 					onclick={() => (view = FIT)}
 					disabled={view.zoom === 1}
 					class="text-muted hover:text-ink grid h-11 w-11 place-items-center disabled:opacity-30"
-					aria-label="fit to frame"><RotateCcw size={13} /></button
+					aria-label="fit to frame"
 				>
+					<RotateCcw size={13} />
+				</button>
 				{#if !full}
 					<button
 						onclick={() => (popped = !popped)}
 						class="text-muted hover:text-ink grid h-11 w-11 place-items-center"
 						aria-label={popped ? 'dock the stage' : 'pop the stage out'}
-						><PictureInPicture2 size={13} /></button
 					>
+						<PictureInPicture2 size={13} />
+					</button>
 				{/if}
 				<button
 					onclick={toggleFullscreen}
 					class="text-muted hover:text-ink grid h-11 w-11 place-items-center"
 					aria-label={full ? 'exit full screen' : 'fullscreen'}
-					>{#if full}<Minimize size={13} />{:else}<Maximize
-							size={13}
-						/>{/if}</button
 				>
+					{#if full}<Minimize size={13} />{:else}<Maximize size={13} />{/if}
+				</button>
 			</div>
 		{/if}
 	</div>
@@ -391,12 +400,12 @@
 				{source.label}
 			</button>
 		{/each}
-		<span class="text-muted-dim ml-auto text-[10px] {inRoom ? 'hidden' : ''}"
-			>{seated
+		<span class="text-muted-dim ml-auto text-[10px] {inRoom ? 'hidden' : ''}">
+			{seated
 				? 'everyone is watching together'
 				: 'scroll to zoom · drag to pan'}{popped
 				? ' · drag the bar to move'
-				: ''}</span
-		>
+				: ''}
+		</span>
 	</div>
 </div>

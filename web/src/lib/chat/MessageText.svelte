@@ -60,19 +60,22 @@
      on the release that shipped `wattroom_identities_plaintext_refresh_tokens`. -->
 {#if gif}<ChatImage src={gif} alt="GIF" {menu} />{:else}<span
 		class="wrap-anywhere"
-		>{#each parts as part, i (i)}{#if part.href}<a
+	>
+		{#each parts as part, i (i)}{#if part.href}<a
 					href={part.href}
 					target={part.external ? '_blank' : null}
 					rel={part.external ? 'noopener noreferrer' : null}
 					class="text-neon decoration-neon/40 hover:decoration-neon break-all underline"
-					>{part.text}</a
-				>{:else if part.code}<code
+				>
+					{part.text}
+				</a>{:else if part.code}<code
 					class="bg-surface-raised text-ink/90 rounded px-1 py-0.5 font-mono text-[0.95em]"
-					>{part.text}</code
-				>{:else if part.emoji && emojiSrc(part.emoji)}<img
+				>
+					{part.text}
+				</code>{:else if part.emoji && emojiSrc(part.emoji)}<img
 					src={emojiSrc(part.emoji)}
 					alt={part.text}
 					title={part.text}
 					class="inline-block h-[1.4em] w-auto align-[-0.35em]"
-				/>{:else}<span class={marks(part)}>{part.text}</span>{/if}{/each}</span
-	>{#if preview && linkCard}<LinkPreview {parts} />{/if}{/if}
+				/>{:else}<span class={marks(part)}>{part.text}</span>{/if}{/each}
+	</span>{#if preview && linkCard}<LinkPreview {parts} />{/if}{/if}

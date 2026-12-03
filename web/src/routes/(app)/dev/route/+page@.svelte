@@ -653,12 +653,12 @@
 								: ''}{c.rise.toFixed(1)} m ·
 							{Math.round(c.angle)}°
 						</span>
-						<button class="btn btn-sm" onclick={() => seek(c.a - 80)}
-							>1st</button
-						>
-						<button class="btn btn-sm" onclick={() => seek(c.b - 80)}
-							>2nd</button
-						>
+						<button class="btn btn-sm" onclick={() => seek(c.a - 80)}>
+							1st
+						</button>
+						<button class="btn btn-sm" onclick={() => seek(c.b - 80)}>
+							2nd
+						</button>
 					</li>
 				{:else}
 					<li class="text-muted">None.</li>
@@ -672,9 +672,9 @@
 				bind:value={note}></textarea>
 			<pre
 				class="bg-surface-raised text-muted rounded p-2 text-xs whitespace-pre-wrap">{report}</pre>
-			<button class="btn btn-sm" onclick={copy}
-				>{copied ? 'Copied' : 'Copy the note'}</button
-			>
+			<button class="btn btn-sm" onclick={copy}>
+				{copied ? 'Copied' : 'Copy the note'}
+			</button>
 		{/if}
 	</aside>
 </div>

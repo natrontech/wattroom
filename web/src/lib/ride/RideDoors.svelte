@@ -88,8 +88,10 @@
 	<button
 		onclick={alone}
 		class="btn {skin(first)} btn-lg w-full justify-center"
-		data-testid="ride-alone"><User size={18} /> Ride alone</button
+		data-testid="ride-alone"
 	>
+		<User size={18} /> Ride alone
+	</button>
 {/snippet}
 
 <section class={cls} data-testid="ride-doors">
@@ -106,9 +108,9 @@
 		{@render aloneDoor(true)}
 		<p class="text-muted mt-2 text-xs">
 			{crewLive.error}
-			<button onclick={() => void crewLive.reload()} class="btn-link"
-				>Retry</button
-			>
+			<button onclick={() => void crewLive.reload()} class="btn-link">
+				Retry
+			</button>
 		</p>
 	{:else}
 		<div class="flex flex-wrap items-stretch gap-2">
@@ -116,9 +118,10 @@
 				onclick={go}
 				class="btn {skin(true)} btn-lg min-w-0 flex-1 justify-center"
 				data-testid="ride-start"
-				><Bike size={18} />
-				{where === 'alone' ? 'Ride alone' : `Ride in ${room.name}`}</button
 			>
+				<Bike size={18} />
+				{where === 'alone' ? 'Ride alone' : `Ride in ${room.name}`}
+			</button>
 			<label class="flex items-center gap-2">
 				<span class="eyebrow">where</span>
 				<select

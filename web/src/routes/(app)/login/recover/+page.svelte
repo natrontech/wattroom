@@ -71,8 +71,10 @@
 						{#snippet action()}
 							<button
 								onclick={() => void account.load()}
-								class="btn-link text-xs">Retry</button
+								class="btn-link text-xs"
 							>
+								Retry
+							</button>
 						{/snippet}
 					</Banner>
 				</div>
@@ -101,8 +103,10 @@
 					onclick={() => {
 						sent = false;
 					}}
-					class="btn-link mt-5 text-xs">Use a different address</button
+					class="btn-link mt-5 text-xs"
 				>
+					Use a different address
+				</button>
 			{:else}
 				<h1 class="page-title mt-6">Get back into your account</h1>
 				<p class="text-muted mt-2 text-sm leading-relaxed">
@@ -148,9 +152,9 @@
 			{/if}
 
 			<p class="mt-6 text-xs">
-				<a href="/login" class="text-muted hover:text-ink underline"
-					>Back to sign in</a
-				>
+				<a href="/login" class="text-muted hover:text-ink underline">
+					Back to sign in
+				</a>
 			</p>
 		</div>
 	</div>

@@ -130,9 +130,9 @@
 						<Download size={18} />
 						{i === 0 ? `Download ${release.version}` : installer.name}
 						{#if installer.bytes}
-							<span class="text-xs font-normal"
-								>{formatBytes(installer.bytes)}</span
-							>
+							<span class="text-xs font-normal">
+								{formatBytes(installer.bytes)}
+							</span>
 						{/if}
 					</a>
 				{/each}
@@ -149,9 +149,9 @@
 						<a href={installer.url} class="btn btn-secondary">
 							{NAMES[installer.os]} · {installer.name.replace(/^.*\./, '')}
 							{#if installer.bytes}
-								<span class="text-xs font-normal"
-									>{formatBytes(installer.bytes)}</span
-								>
+								<span class="text-xs font-normal">
+									{formatBytes(installer.bytes)}
+								</span>
 							{/if}
 						</a>
 					</li>
@@ -177,8 +177,8 @@
 	</section>
 
 	<p class="text-muted mt-10 text-xs">
-		<a href={release.page} class="hover:text-ink underline"
-			>Release notes, and every version</a
-		>
+		<a href={release.page} class="hover:text-ink underline">
+			Release notes, and every version
+		</a>
 	</p>
 {/if}

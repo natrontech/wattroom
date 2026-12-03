@@ -174,9 +174,9 @@
 					<span class="block text-sm font-medium capitalize">{step.type}</span>
 					<span class="text-muted block text-xs">{describe(step)}</span>
 				</span>
-				<span class="text-muted num shrink-0 text-xs"
-					>{formatClock(stepSeconds(step))}</span
-				>
+				<span class="text-muted num shrink-0 text-xs">
+					{formatClock(stepSeconds(step))}
+				</span>
 			</button>
 			{#if step.type === 'repeat'}
 				<!-- The repeat's own steps, indented and just as editable (#255) —
@@ -190,8 +190,10 @@
 							<button
 								onclick={() =>
 									(selected = addInto(workout, path, type) ?? selected)}
-								class="btn btn-secondary btn-xs capitalize">+ {type}</button
+								class="btn btn-secondary btn-xs capitalize"
 							>
+								+ {type}
+							</button>
 						{/each}
 					</li>
 				</ul>
@@ -207,7 +209,9 @@
 	{#each STEP_TYPES as type (type)}
 		<button
 			onclick={() => (selected = append(workout, type))}
-			class="btn btn-secondary btn-xs capitalize">+ {type}</button
+			class="btn btn-secondary btn-xs capitalize"
 		>
+			+ {type}
+		</button>
 	{/each}
 </div>

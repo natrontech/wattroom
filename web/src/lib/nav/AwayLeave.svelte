@@ -46,9 +46,10 @@
 			class="btn min-h-11 {docked ? 'grow' : ''} {away
 				? 'btn-primary'
 				: 'btn-secondary'} {away ? '' : 'rounded-r-none'}"
-			><awayFace.icon size={14} />
-			<span class={label}>{away ? "I'm back" : 'Away'}</span></button
 		>
+			<awayFace.icon size={14} />
+			<span class={label}>{away ? "I'm back" : 'Away'}</span>
+		</button>
 		{#if !away}
 			<button
 				onclick={(event) => {
@@ -59,8 +60,10 @@
 				aria-haspopup="menu"
 				class="btn btn-secondary min-h-11 min-w-11 rounded-l-none px-2 {docked
 					? ''
-					: 'max-sm:hidden'}"><ChevronDown size={14} /></button
+					: 'max-sm:hidden'}"
 			>
+				<ChevronDown size={14} />
+			</button>
 		{/if}
 	</div>{/if}
 <!-- The way out of the channel (#2447). Quiet: leaving is re-doable. -->
@@ -68,6 +71,7 @@
 		onclick={leaveChannel}
 		class="btn btn-secondary min-h-11 min-w-11 px-2"
 		title="leave {place.address.name}"
-		><LogOut size={14} />
-		<span class={label}>Leave</span></button
-	>{/if}
+	>
+		<LogOut size={14} />
+		<span class={label}>Leave</span>
+	</button>{/if}

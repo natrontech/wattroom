@@ -177,9 +177,9 @@
 					{#if kind === 'workout'}
 						<!-- A workout rides any road (#3594): ERG holds the targets,
 						     the road only places you on it. Said, or nobody finds it. -->
-						<span class="text-muted text-sm"
-							>Pick one and the workout rides along it.</span
-						>
+						<span class="text-muted text-sm">
+							Pick one and the workout rides along it.
+						</span>
 					{/if}
 				{/if}
 			</div>
@@ -188,16 +188,19 @@
 					onclick={() => (picking = !picking)}
 					aria-expanded={picking}
 					class="btn btn-secondary btn-lg"
-					>{picking ? 'Close' : 'Change'}</button
 				>
+					{picking ? 'Close' : 'Change'}
+				</button>
 				{#if road}
 					<button
 						onclick={() => {
 							road = null;
 							from = 0;
 						}}
-						class="btn btn-secondary btn-lg">No road</button
+						class="btn btn-secondary btn-lg"
 					>
+						No road
+					</button>
 				{/if}
 			</div>
 			{#if roadError}
@@ -220,8 +223,10 @@
 								aria-pressed={from === m}
 								class="btn btn-lg rounded-full border {from === m
 									? 'border-neon text-ink'
-									: 'border-muted/30 hover:border-muted/60'}">{name}</button
+									: 'border-muted/30 hover:border-muted/60'}"
 							>
+								{name}
+							</button>
 						{/each}
 					</div>
 				{/if}
@@ -251,9 +256,9 @@
 					trace={[]}
 				/>
 			</div>
-			<a href="/workouts" class="btn btn-secondary btn-lg mt-3"
-				>Choose a different workout</a
-			>
+			<a href="/workouts" class="btn btn-secondary btn-lg mt-3">
+				Choose a different workout
+			</a>
 		</div>
 	{/if}
 

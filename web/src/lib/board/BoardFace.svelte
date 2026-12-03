@@ -223,8 +223,10 @@
 								<span
 									class="font-display rounded-[3px] border px-1.5 py-0.5 text-[10px] leading-none {playing
 										? 'border-watt/40 text-watt'
-										: 'border-muted/25 text-muted'} uppercase">{clip.key}</span
+										: 'border-muted/25 text-muted'} uppercase"
 								>
+									{clip.key}
+								</span>
 							{/if}
 						</span>
 						<span class="flex flex-1 items-center">
@@ -252,8 +254,10 @@
 						<span
 							class="truncate text-[11px] leading-tight {playing
 								? 'font-medium'
-								: 'text-ink/85'}">{clip.name}</span
+								: 'text-ink/85'}"
 						>
+							{clip.name}
+						</span>
 					{:else}
 						<span
 							class="text-muted-dim absolute inset-0 flex flex-col items-center justify-center gap-1"

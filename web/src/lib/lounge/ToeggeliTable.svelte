@@ -146,8 +146,10 @@
 		<button
 			type="button"
 			class="btn btn-ghost"
-			onclick={() => send({ op: 'leave' })}>Walk away</button
+			onclick={() => send({ op: 'leave' })}
 		>
+			Walk away
+		</button>
 	{:else if !table}
 		{#each askedMe as invite (invite.from)}
 			<p class="text-sm">
@@ -156,13 +158,17 @@
 			<button
 				type="button"
 				class="btn btn-primary"
-				onclick={() => send({ op: 'accept', to: invite.from })}>Play</button
+				onclick={() => send({ op: 'accept', to: invite.from })}
 			>
+				Play
+			</button>
 			<button
 				type="button"
 				class="btn btn-ghost"
-				onclick={() => send({ op: 'decline', to: invite.from })}>Not now</button
+				onclick={() => send({ op: 'decline', to: invite.from })}
 			>
+				Not now
+			</button>
 		{/each}
 		{#if !askedMe.length}
 			{#each riders as rider (rider.id)}
@@ -172,15 +178,17 @@
 						type="button"
 						class="btn btn-ghost btn-xs"
 						onclick={() => send({ op: 'decline', to: rider.id })}
-						>Take it back</button
 					>
+						Take it back
+					</button>
 				{:else}
 					<button
 						type="button"
 						class="btn btn-secondary"
 						onclick={() => send({ op: 'challenge', to: rider.id })}
-						>Challenge {rider.name}</button
 					>
+						Challenge {rider.name}
+					</button>
 				{/if}
 			{:else}
 				<p class="text-muted text-sm">

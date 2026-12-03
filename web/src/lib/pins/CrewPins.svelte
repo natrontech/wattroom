@@ -81,9 +81,12 @@
 	<Banner tone="error">
 		{error}
 		{#snippet action()}
-			<button onclick={() => void load(crewId)} class="btn btn-secondary btn-xs"
-				>Retry</button
+			<button
+				onclick={() => void load(crewId)}
+				class="btn btn-secondary btn-xs"
 			>
+				Retry
+			</button>
 		{/snippet}
 	</Banner>
 {:else if loadedCrew === null}

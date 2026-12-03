@@ -91,21 +91,20 @@
 				checked={voiceMode === 'ptt'}
 				onchange={() => onVoiceMode?.('ptt')}
 			/>
-			<span
-				>Push to talk
-				<span class="text-muted block text-xs"
-					>hold Space — for spectating from a desk</span
-				></span
-			>
+			<span>
+				Push to talk
+				<span class="text-muted block text-xs">
+					hold Space — for spectating from a desk
+				</span>
+			</span>
 		</label>
 		{#if onMicTest && !micOn}
 			<button
 				onclick={onMicTest}
 				class="btn btn-secondary btn-xs mt-3 {micTesting ? 'border-z4/60' : ''}"
-				>{micTesting
-					? 'testing — you hear yourself · stop'
-					: 'test my mic'}</button
 			>
+				{micTesting ? 'testing — you hear yourself · stop' : 'test my mic'}
+			</button>
 		{/if}
 
 		<div class="mt-3">

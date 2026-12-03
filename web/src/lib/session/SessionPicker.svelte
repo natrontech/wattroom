@@ -260,8 +260,10 @@
 			</div>
 			<button
 				onclick={() => onRide(workout)}
-				class="btn btn-accent btn-lg shrink-0">Ride {workout.name}</button
+				class="btn btn-accent btn-lg shrink-0"
 			>
+				Ride {workout.name}
+			</button>
 		</div>
 	{:else if alone}
 		<p class="text-muted text-sm">
@@ -288,12 +290,13 @@
 				onclick={() => onStart(workout, route)}
 				disabled={busy}
 				class="btn {trainer ? 'btn-secondary' : 'btn-accent'} btn-lg shrink-0"
-				>{trainer ? 'Start without a trainer' : `Start ${workout.name}`}</button
 			>
+				{trainer ? 'Start without a trainer' : `Start ${workout.name}`}
+			</button>
 		</div>
-		<button onclick={() => (mode = 'plan')} class="btn-link mt-3 text-xs"
-			>Plan it for later instead</button
-		>
+		<button onclick={() => (mode = 'plan')} class="btn-link mt-3 text-xs">
+			Plan it for later instead
+		</button>
 	{:else}
 		<div class="flex flex-wrap items-end gap-3">
 			<div>
@@ -305,8 +308,9 @@
 				onclick={() => void planIt(workout)}
 				disabled={busy || !planAt}
 				class="btn btn-primary btn-lg ml-auto shrink-0 disabled:opacity-40"
-				>Plan it</button
 			>
+				Plan it
+			</button>
 		</div>
 		{#if refused && refused.at === planAt}
 			<p class="text-danger mt-2 text-xs" role="alert">
@@ -319,9 +323,9 @@
 			Everyone who can join it hears about it, and it lands in their calendars.
 		</p>
 		{#if onStart}
-			<button onclick={() => (mode = 'start')} class="btn-link mt-3 text-xs"
-				>Start it now instead</button
-			>
+			<button onclick={() => (mode = 'start')} class="btn-link mt-3 text-xs">
+				Start it now instead
+			</button>
 		{/if}
 	{/if}
 {/snippet}
@@ -363,14 +367,16 @@
 						aria-pressed={tab === t.id}
 						class="rounded px-3 py-1 text-xs {tab === t.id
 							? 'bg-surface-raised text-ink'
-							: 'text-muted hover:text-ink'}">{t.label}</button
+							: 'text-muted hover:text-ink'}"
 					>
+						{t.label}
+					</button>
 				{/each}
 			</div>
 		{/if}
-		<button onclick={onClose} class="btn btn-secondary btn-xs ml-auto"
-			>Close</button
-		>
+		<button onclick={onClose} class="btn btn-secondary btn-xs ml-auto">
+			Close
+		</button>
 	</header>
 
 	{#if mode === 'start' && onTogether}
@@ -381,13 +387,13 @@
 		>
 			<Bike size={28} class="text-neon shrink-0" />
 			<span class="min-w-0 flex-1">
-				<span class="font-display block text-lg font-bold"
-					>Each on their own</span
-				>
-				<span class="text-muted block text-sm"
-					>Everyone rides their own watts and weight, and you see each other. On
-					a road you spread out: for one bunch, pick a road below.</span
-				>
+				<span class="font-display block text-lg font-bold">
+					Each on their own
+				</span>
+				<span class="text-muted block text-sm">
+					Everyone rides their own watts and weight, and you see each other. On
+					a road you spread out: for one bunch, pick a road below.
+				</span>
 			</span>
 			<span class="btn btn-primary btn-lg shrink-0">Start</span>
 		</button>
@@ -440,9 +446,9 @@
 						class="input input-xs min-w-0 flex-1"
 						aria-label="find a workout"
 					/>
-					<a href={buildHref} class="btn btn-secondary btn-xs shrink-0"
-						>Build a workout</a
-					>
+					<a href={buildHref} class="btn btn-secondary btn-xs shrink-0">
+						Build a workout
+					</a>
 				</div>
 				{#if shelfError}
 					<!-- The curated list still draws; the rider is told theirs are
@@ -450,8 +456,9 @@
 					<p class="text-danger px-3 py-2 text-xs">
 						Your own workouts could not be loaded.
 						{#if onRetryShelf}
-							<button onclick={onRetryShelf} class="btn-link ml-1">Retry</button
-							>
+							<button onclick={onRetryShelf} class="btn-link ml-1">
+								Retry
+							</button>
 						{/if}
 					</p>
 				{/if}
@@ -467,15 +474,15 @@
 										? 'bg-surface-raised text-ink'
 										: 'text-muted hover:text-ink'}"
 								>
-									<span class="block truncate text-sm font-medium"
-										>{entry.workout.name}</span
-									>
-									<span class="num block text-[11px]"
-										>{formatClock(durationSeconds(entry.workout))}
-										<span class="text-muted-dim font-sans"
-											>· {entry.focus ?? (entry.yours ? 'yours' : '')}</span
-										></span
-									>
+									<span class="block truncate text-sm font-medium">
+										{entry.workout.name}
+									</span>
+									<span class="num block text-[11px]">
+										{formatClock(durationSeconds(entry.workout))}
+										<span class="text-muted-dim font-sans">
+											· {entry.focus ?? (entry.yours ? 'yours' : '')}
+										</span>
+									</span>
 								</button>
 							</li>
 						{/each}
@@ -518,9 +525,9 @@
 							</span>
 						{/each}
 						{#each bands as chip (chip)}
-							<span class="border-muted/25 num rounded-full border px-2 py-0.5"
-								>{chip}</span
-							>
+							<span class="border-muted/25 num rounded-full border px-2 py-0.5">
+								{chip}
+							</span>
 						{/each}
 					</div>
 

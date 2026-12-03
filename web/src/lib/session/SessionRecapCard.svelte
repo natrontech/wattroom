@@ -34,12 +34,12 @@
 		class="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs"
 	>
 		<Clock size={13} class="text-neon shrink-0" />
-		<span class="min-w-0 truncate font-medium"
-			>{recap.workout || 'Session'} ended</span
-		>
-		<span class="text-muted ml-auto shrink-0 tabular-nums"
-			>{recapSummary(recap)}</span
-		>
+		<span class="min-w-0 truncate font-medium">
+			{recap.workout || 'Session'} ended
+		</span>
+		<span class="text-muted ml-auto shrink-0 tabular-nums">
+			{recapSummary(recap)}
+		</span>
 		<ChevronDown
 			size={13}
 			class="text-muted shrink-0 transition-transform group-open:rotate-180"
@@ -73,9 +73,9 @@
 							style="left: {bar.left}%; width: {bar.width}%"
 						></span>
 					</span>
-					<span class="text-muted w-14 shrink-0 text-right tabular-nums"
-						>{bar.stayed}</span
-					>
+					<span class="text-muted w-14 shrink-0 text-right tabular-nums">
+						{bar.stayed}
+					</span>
 				</li>
 			{/each}
 		</ul>

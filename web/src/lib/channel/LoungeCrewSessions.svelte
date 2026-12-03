@@ -79,16 +79,18 @@
 						? `${sessionPath(crew, s.id)}/watch`
 						: joinSessionPath(crew, s.id)}
 					class="btn btn-secondary btn-sm"
-					>{device.spectator ? 'Watch' : 'Join'}</a
 				>
+					{device.spectator ? 'Watch' : 'Join'}
+				</a>
 				{#if channel.canManage}
 					<button
 						onclick={() => void end(s)}
 						disabled={ending === s.id}
 						class="btn btn-danger btn-sm"
-						><Square size={13} />
-						{waiting(s) ? 'Cancel session' : 'End session'}</button
 					>
+						<Square size={13} />
+						{waiting(s) ? 'Cancel session' : 'End session'}
+					</button>
 				{/if}
 			</li>
 		{/each}

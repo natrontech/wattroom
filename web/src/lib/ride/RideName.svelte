@@ -64,11 +64,12 @@
 			class="input min-w-0 flex-1"
 			{@attach (input) => input.focus()}
 		/>
-		<button disabled={!changed || over > 0 || saving} class="btn btn-secondary"
-			>{saving ? 'Renaming…' : 'Rename'}</button
-		>
-		<button type="button" onclick={onclose} class="btn btn-ghost">Cancel</button
-		>
+		<button disabled={!changed || over > 0 || saving} class="btn btn-secondary">
+			{saving ? 'Renaming…' : 'Rename'}
+		</button>
+		<button type="button" onclick={onclose} class="btn btn-ghost">
+			Cancel
+		</button>
 	</div>
 	{#if over > 0}
 		<p class="text-danger mt-1 text-xs" role="alert">

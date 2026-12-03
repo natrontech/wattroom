@@ -33,8 +33,9 @@
 				]
 					? 'ring-neon bg-neon/15'
 					: 'ring-ink/10 bg-surface-raised'}"
-				><CheerIcon {cheer} size={14} />{count}</button
 			>
+				<CheerIcon {cheer} size={14} />{count}
+			</button>
 		{/each}
 	</span>
 {/if}

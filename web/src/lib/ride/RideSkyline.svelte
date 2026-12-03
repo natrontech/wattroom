@@ -72,8 +72,10 @@
 				<span
 					class="border-neon bg-surface text-ink absolute -mt-1 -translate-x-1/2 -translate-y-full rounded border px-1 text-sm leading-none font-bold"
 					style:left="{(chip.x / W) * 100}%"
-					style:top="{(chip.y / H) * 100}%">{chip.cls}</span
+					style:top="{(chip.y / H) * 100}%"
 				>
+					{chip.cls}
+				</span>
 			{/each}
 		</div>
 	</section>

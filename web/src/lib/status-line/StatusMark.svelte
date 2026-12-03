@@ -44,13 +44,13 @@
 				class="shrink-0 object-contain"
 			/>
 		{:else if shown.emoji?.startsWith(':')}
-			<span class="text-muted max-w-[8em] shrink-0 truncate text-[0.85em]"
-				>{shown.emoji}</span
-			>
+			<span class="text-muted max-w-[8em] shrink-0 truncate text-[0.85em]">
+				{shown.emoji}
+			</span>
 		{:else if shown.emoji}
-			<span class="shrink-0 leading-none" style:font-size="{size}px"
-				>{shown.emoji}</span
-			>
+			<span class="shrink-0 leading-none" style:font-size="{size}px">
+				{shown.emoji}
+			</span>
 		{:else}
 			<MessageCircle {size} class="text-muted shrink-0" aria-hidden="true" />
 		{/if}

@@ -488,8 +488,9 @@
 					aria-expanded={!!pickerAt}
 					title="More reactions"
 					class="border-muted/20 hover:border-muted/50 text-muted hover:text-ink flex min-h-11 w-11 shrink-0 items-center justify-center rounded border"
-					><SmilePlus size={18} /></button
 				>
+					<SmilePlus size={18} />
+				</button>
 			</div>
 		</div>
 	</NowBarPopover>

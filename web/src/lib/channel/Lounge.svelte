@@ -299,8 +299,9 @@
 		<a
 			href={channel.address.training}
 			class="btn btn-secondary btn-lg ride-stage:ride-word ride-stage:py-2"
-			><Bike size={15} /> Free ride</a
 		>
+			<Bike size={15} /> Free ride
+		</a>
 	{/if}
 {/snippet}
 
@@ -355,8 +356,10 @@
 					option.tiles
 						? 'bg-surface-raised text-ink'
 						: 'text-muted hover:text-ink'}"
-					><option.icon size={13} /> {option.label}</button
 				>
+					<option.icon size={13} />
+					{option.label}
+				</button>
 			{/each}
 		</div>
 	{/if}
@@ -380,8 +383,10 @@
 					class="icon-btn icon-btn-sm ride-stage:icon-btn-lg max-sm:icon-btn-lg {layout ===
 					option.id
 						? 'bg-surface-raised text-ink'
-						: 'text-muted hover:text-ink'}"><option.icon size={13} /></button
+						: 'text-muted hover:text-ink'}"
 				>
+					<option.icon size={13} />
+				</button>
 			{/each}
 		</div>
 	{/if}
@@ -390,8 +395,10 @@
 		class="btn btn-ghost btn-xs ride-stage:min-h-11 ride-stage:ride-word max-sm:min-h-11 max-sm:min-w-11 {roomOffered ||
 		channel.stageSources.length
 			? ''
-			: 'ml-auto'}"><MonitorUp size={13} /> TV</button
+			: 'ml-auto'}"
 	>
+		<MonitorUp size={13} /> TV
+	</button>
 {/snippet}
 
 {#snippet tile(rider: (typeof channel.riders)[number])}
@@ -511,8 +518,10 @@
 							<button
 								onclick={() => channel.setFocus(null)}
 								class="block w-full text-left"
-								title="tap to unfocus">{@render tile(focused)}</button
+								title="tap to unfocus"
 							>
+								{@render tile(focused)}
+							</button>
 							<p class="text-muted ride-stage:ride-word mt-2 text-xs">
 								<span class="text-ink font-medium">{focused.name}</span> is focused
 								— tap again to let go.
@@ -523,8 +532,10 @@
 								<button
 									onclick={() => channel.setFocus(rider.id)}
 									class="block text-left"
-									title="focus {rider.name}">{@render tile(rider)}</button
+									title="focus {rider.name}"
 								>
+									{@render tile(rider)}
+								</button>
 							{/each}
 						</div>
 					</div>
@@ -539,8 +550,10 @@
 								<button
 									onclick={() => channel.setFocus(rider.id)}
 									class="block text-left"
-									title="focus {rider.name}">{@render tile(rider)}</button
+									title="focus {rider.name}"
 								>
+									{@render tile(rider)}
+								</button>
 							{:else}
 								<div>{@render tile(rider)}</div>
 							{/if}

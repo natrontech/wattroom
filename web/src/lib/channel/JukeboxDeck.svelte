@@ -280,14 +280,18 @@
 			class="text-muted hover:text-ink icon-btn"
 			aria-label={setTracks
 				? 'start this track over, or step back through the playlist'
-				: 'start this track over'}><SkipBack size={17} /></button
+				: 'start this track over'}
 		>
+			<SkipBack size={17} />
+		</button>
 		{#if !streaming}
 			<button
 				onclick={() => seekTo(elapsed - 30)}
 				class="text-muted hover:text-ink icon-btn"
-				aria-label="back 30 seconds"><Rewind size={17} /></button
+				aria-label="back 30 seconds"
 			>
+				<Rewind size={17} />
+			</button>
 		{/if}
 		<button
 			onclick={() => send({ action: jukebox.playing ? 'pause' : 'play' })}
@@ -304,16 +308,20 @@
 			<button
 				onclick={() => seekTo(elapsed + 30)}
 				class="text-muted hover:text-ink icon-btn"
-				aria-label="forward 30 seconds"><FastForward size={17} /></button
+				aria-label="forward 30 seconds"
 			>
+				<FastForward size={17} />
+			</button>
 		{/if}
 		<button
 			onclick={() => send({ action: 'skip' })}
 			class="text-muted hover:text-ink icon-btn"
 			aria-label={setTracks
 				? 'skip to the next track in the playlist'
-				: 'skip to the next track'}><SkipForward size={17} /></button
+				: 'skip to the next track'}
 		>
+			<SkipForward size={17} />
+		</button>
 		{#if setTracks}
 			<!-- The escape hatch that makes a long playlist safe to queue:
 			     drop the rest of it and move the deck on. Only rendered
@@ -321,8 +329,10 @@
 			<button
 				onclick={skipPlaylist}
 				class="text-muted hover:text-ink icon-btn"
-				aria-label="skip the whole playlist"><ListX size={17} /></button
+				aria-label="skip the whole playlist"
 			>
+				<ListX size={17} />
+			</button>
 		{/if}
 	</div>
 
@@ -342,8 +352,9 @@
 		/>
 		<span
 			class="text-muted font-display w-8 shrink-0 text-right text-[10px] tabular-nums"
-			>{mixer.music}%</span
 		>
+			{mixer.music}%
+		</span>
 	</label>
 
 	<!-- Still your ears, one line down: sitting out is a local decision
@@ -355,18 +366,19 @@
 	     never the only way (ux.md). -->
 	<div class="flex min-w-0 items-center justify-end gap-1 text-[11px]">
 		{#if listening.out}
-			<span class="text-muted min-w-0 flex-1 truncate"
-				>{listening.mode === 'skip'
+			<span class="text-muted min-w-0 flex-1 truncate">
+				{listening.mode === 'skip'
 					? 'back on the next track'
-					: 'everyone else is listening'}</span
-			>
+					: 'everyone else is listening'}
+			</span>
 			<button
 				onclick={() => listening.rejoin()}
 				class="text-ink icon-btn"
 				aria-label="rejoin the music"
 				title="Rejoin — back in with everyone, from wherever it has got to"
-				><Headphones size={17} /></button
 			>
+				<Headphones size={17} />
+			</button>
 		{:else}
 			<span class="text-muted-dim min-w-0 flex-1 truncate">yours only</span>
 			<button
@@ -374,15 +386,17 @@
 				class="text-muted hover:text-ink icon-btn"
 				aria-label="skip this one for me"
 				title="Skip for me — back automatically on the next track"
-				><Hourglass size={17} /></button
 			>
+				<Hourglass size={17} />
+			</button>
 			<button
 				onclick={() => stepOut('stop')}
 				class="text-muted hover:text-ink icon-btn"
 				aria-label="stop the music for me"
 				title="Stop for me — it keeps playing for everyone else"
-				><HeadphoneOff size={17} /></button
 			>
+				<HeadphoneOff size={17} />
+			</button>
 		{/if}
 	</div>
 {/snippet}

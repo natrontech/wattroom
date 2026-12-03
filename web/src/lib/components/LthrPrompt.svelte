@@ -35,11 +35,11 @@
 		someone, keep what you have — this can't tell the difference.
 	</p>
 	<div class="mt-4 flex gap-2">
-		<button onclick={onApply} class="btn btn-primary"
-			>Set LTHR to {suggested} bpm</button
-		>
-		<button onclick={onKeep} class="btn btn-secondary"
-			>Keep {current} bpm</button
-		>
+		<button onclick={onApply} class="btn btn-primary">
+			Set LTHR to {suggested} bpm
+		</button>
+		<button onclick={onKeep} class="btn btn-secondary">
+			Keep {current} bpm
+		</button>
 	</div>
 </div>

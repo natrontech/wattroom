@@ -144,15 +144,17 @@
 		<ul class="mt-5 flex flex-col gap-3">
 			{#each others as o (o.url)}
 				<li class="text-sm leading-relaxed">
-					<a href={o.url} class="font-semibold hover:underline" rel="nofollow"
-						>{o.name}</a
-					>
+					<a href={o.url} class="font-semibold hover:underline" rel="nofollow">
+						{o.name}
+					</a>
 					<span class="text-muted">— {o.line}</span>
 					{#if o.source}
 						<a
 							href={o.source}
-							class="text-muted hover:text-ink text-xs underline">source</a
+							class="text-muted hover:text-ink text-xs underline"
 						>
+							source
+						</a>
 					{/if}
 				</li>
 			{/each}
@@ -162,9 +164,9 @@
 
 <section class="mx-auto mt-20 w-full max-w-6xl px-4 sm:px-6">
 	<details class="panel">
-		<summary class="cursor-pointer text-sm font-semibold"
-			>Sources for the table</summary
-		>
+		<summary class="cursor-pointer text-sm font-semibold">
+			Sources for the table
+		</summary>
 		<ul class="text-muted mt-3 flex flex-col gap-1.5 text-sm">
 			{#each RIVALS.flatMap((r) => r.sources) as s (s.url)}
 				<li><a href={s.url} class="hover:text-ink underline">{s.label}</a></li>

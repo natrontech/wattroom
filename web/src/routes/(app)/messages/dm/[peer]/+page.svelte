@@ -200,8 +200,10 @@
 	<a
 		href="/messages"
 		class="text-muted hover:text-ink -ml-2 rounded p-1 md:hidden"
-		aria-label="all messages"><ChevronLeft size={18} /></a
+		aria-label="all messages"
 	>
+		<ChevronLeft size={18} />
+	</a>
 	<Avatar
 		name={peerName}
 		avatarUrl={head?.peerAvatarUrl}
@@ -219,8 +221,10 @@
 			<a
 				href={withBack(`/u/${peerId}`, backTo)}
 				class="shrink-0 truncate font-medium hover:underline"
-				title="{peerName}'s page">{peerName}</a
+				title="{peerName}'s page"
 			>
+				{peerName}
+			</a>
 			<span class="text-muted flex min-w-0 overflow-hidden text-xs">
 				<StatusMark line={people.face(peerId)?.statusLine} size={13} text />
 			</span>
@@ -235,13 +239,15 @@
 				type="button"
 				class="btn btn-secondary btn-xs"
 				title="Poke {peerName} — they hear it wherever they are"
-				onclick={() => void poke()}><BellRing size={13} /> Poke</button
+				onclick={() => void poke()}
 			>
+				<BellRing size={13} /> Poke
+			</button>
 		{/if}
 		{#if peer?.channel}
-			<a href={placePath(peer.channel)} class="btn btn-accent btn-xs"
-				><Radio size={13} /> Walk in</a
-			>
+			<a href={placePath(peer.channel)} class="btn btn-accent btn-xs">
+				<Radio size={13} /> Walk in
+			</a>
 		{/if}
 	</span>
 </header>

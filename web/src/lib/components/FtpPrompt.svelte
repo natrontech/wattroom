@@ -51,12 +51,12 @@
 			you have set. Raising it makes every workout harder, so it's your call.
 		</p>
 		<div class="mt-4 flex gap-2">
-			<button onclick={onApply} class="btn btn-primary"
-				>Set FTP to {suggested} W</button
-			>
-			<button onclick={onKeep} class="btn btn-secondary"
-				>Keep {current} W</button
-			>
+			<button onclick={onApply} class="btn btn-primary">
+				Set FTP to {suggested} W
+			</button>
+			<button onclick={onKeep} class="btn btn-secondary">
+				Keep {current} W
+			</button>
 		</div>
 	{/if}
 	{#if weightKg}
@@ -67,9 +67,9 @@
 				days. If yours has changed, save the new one instead.
 			</p>
 			<div class="mt-4 flex flex-wrap items-center gap-3">
-				<button onclick={confirm} disabled={busy} class="btn btn-secondary"
-					>Still {weightKg} kg? That's right</button
-				>
+				<button onclick={confirm} disabled={busy} class="btn btn-secondary">
+					Still {weightKg} kg? That's right
+				</button>
 				{#if error}
 					<p class="text-danger text-xs" role="alert">{error}</p>
 				{/if}

@@ -156,8 +156,9 @@
 		<CrewMark name={c.name} icon={c.icon} imageUrl={c.imageUrl} size={24} />
 		<span
 			class="font-display min-w-0 flex-1 truncate text-[15px] leading-5 font-bold"
-			>{c.name}</span
 		>
+			{c.name}
+		</span>
 		{#if c.role === 'owner'}
 			<Shield size={12} class="text-muted-dim shrink-0" aria-label="yours" />
 		{/if}
@@ -170,9 +171,10 @@
 		/>
 		<span
 			class="font-display flex min-w-0 flex-1 items-center gap-1.5 text-[15px] leading-5 font-bold"
-			><span class="truncate">You</span>
-			<StatusMark line={account.me?.statusLine} size={14} /></span
 		>
+			<span class="truncate">You</span>
+			<StatusMark line={account.me?.statusLine} size={14} />
+		</span>
 	{/snippet}
 	<!-- Always a switch while there is a crew to switch to: You is an entry
 	     too (#2447), so a rider in one crew still has two places to be. -->
@@ -231,14 +233,14 @@
 						avatarUrl={account.me?.avatarUrl}
 						size={20}
 					/>
-					<span class="flex min-w-0 flex-1 items-center gap-1.5"
-						><span class="truncate">You</span>
-						<StatusMark line={account.me?.statusLine} size={12} /></span
-					>
+					<span class="flex min-w-0 flex-1 items-center gap-1.5">
+						<span class="truncate">You</span>
+						<StatusMark line={account.me?.statusLine} size={12} />
+					</span>
 					<!-- What You is, for the desk; the ride keeps the label (G4). -->
-					<span class="text-muted ride:hidden shrink-0 text-[11px]"
-						>your own pages</span
-					>
+					<span class="text-muted ride:hidden shrink-0 text-[11px]">
+						your own pages
+					</span>
 					{#if !crew}<Check size={13} class="text-muted shrink-0" />{/if}
 				</button>
 			</li>
@@ -297,14 +299,14 @@
 						<span class="truncate font-medium">{c.name}</span>
 						<span class="ml-auto flex shrink-0 items-center gap-2">
 							{#if pulse.riding}
-								<span class="text-ink flex items-center gap-1"
-									><RidingBars size={8} />{pulse.riding} riding</span
-								>
+								<span class="text-ink flex items-center gap-1">
+									<RidingBars size={8} />{pulse.riding} riding
+								</span>
 							{/if}
 							{#if pulse.voice}
-								<span class="flex items-center gap-1"
-									><Headphones size={9} />{pulse.voice}</span
-								>
+								<span class="flex items-center gap-1">
+									<Headphones size={9} />{pulse.voice}
+								</span>
 							{/if}
 							{#if pulse.unread}
 								<span class={UNREAD_COUNT}>{unreadCount(pulse.unread)}</span>

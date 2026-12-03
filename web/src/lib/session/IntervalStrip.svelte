@@ -87,8 +87,9 @@
 		<p class="mt-[2vh]">
 			<span
 				class="border-neon/40 inline-block rounded border px-[1vw] py-[0.6vh] text-[3.4vh] leading-none"
-				>{trainerChip(block)}</span
 			>
+				{trainerChip(block)}
+			</span>
 		</p>
 		{#each bands as b (b.text)}
 			<p
@@ -104,9 +105,9 @@
 				class="border-ink/10 mt-[2vh] flex flex-wrap items-baseline gap-x-[1vw] gap-y-[1.5vh] border-t pt-[2vh] text-[6vh] leading-none"
 			>
 				<span class={TV_LABEL}>next</span>
-				<span class="font-display min-w-0 truncate font-semibold"
-					>{nextText(block.next)}</span
-				>
+				<span class="font-display min-w-0 truncate font-semibold">
+					{nextText(block.next)}
+				</span>
 				<CountChips
 					secondsLeft={block.secondsLeft}
 					size="size-[6vh] self-center text-[3.4vh]"
@@ -159,8 +160,10 @@
 				<button
 					onclick={() => onBias(-0.01)}
 					class="border-muted/25 hover:border-muted/60 h-9 w-9 rounded border text-sm"
-					aria-label="Lower intensity">−</button
+					aria-label="Lower intensity"
 				>
+					−
+				</button>
 				<div class="w-14 text-center">
 					<div class="font-display text-sm leading-none font-bold tabular-nums">
 						{Math.round(bias * 100)}%
@@ -170,8 +173,10 @@
 				<button
 					onclick={() => onBias(0.01)}
 					class="border-muted/25 hover:border-muted/60 h-9 w-9 rounded border text-sm"
-					aria-label="Raise intensity">+</button
+					aria-label="Raise intensity"
 				>
+					+
+				</button>
 			</div>
 		{/if}
 	</div>

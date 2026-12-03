@@ -100,9 +100,9 @@
 		<h2 class="eyebrow">your routes</h2>
 		{#if routes && routes.length > 0}
 			<span class="-mr-3 flex flex-wrap gap-1">
-				<a href="/workouts/import?as=route" class="btn btn-ghost btn-xs"
-					>Import a route</a
-				>
+				<a href="/workouts/import?as=route" class="btn btn-ghost btn-xs">
+					Import a route
+				</a>
 				<a href="/workouts/routes" class="btn btn-ghost btn-xs">All routes →</a>
 			</span>
 		{/if}
@@ -113,9 +113,9 @@
 			<Banner tone="error">
 				{error}
 				{#snippet action()}
-					<button onclick={() => void load()} class="btn-link text-xs"
-						>Retry</button
-					>
+					<button onclick={() => void load()} class="btn-link text-xs">
+						Retry
+					</button>
 				{/snippet}
 			</Banner>
 		</div>
@@ -129,9 +129,9 @@
 				{#snippet icon()}<RouteIcon size={20} class="text-muted" />{/snippet}
 				Your routes ride here — import a GPX, TCX or FIT.
 				{#snippet cta()}
-					<a href="/workouts/import?as=route" class="btn btn-primary btn-xs"
-						>Import a route</a
-					>
+					<a href="/workouts/import?as=route" class="btn btn-primary btn-xs">
+						Import a route
+					</a>
 				{/snippet}
 			</EmptyState>
 		</div>
@@ -146,9 +146,9 @@
 				<li class="min-w-0">
 					<RouteRow {route} card menu={menu(route)}>
 						{#snippet action()}
-							<a href={rideHref(route)} class="btn btn-primary btn-xs"
-								>{route.carryOnM !== undefined ? 'Carry on' : 'Ride'}</a
-							>
+							<a href={rideHref(route)} class="btn btn-primary btn-xs">
+								{route.carryOnM !== undefined ? 'Carry on' : 'Ride'}
+							</a>
 						{/snippet}
 					</RouteRow>
 				</li>

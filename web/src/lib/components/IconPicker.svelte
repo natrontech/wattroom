@@ -66,8 +66,10 @@
 		{disabled}
 		class="btn btn-secondary btn-xs {value === ''
 			? 'ring-neon bg-neon/15 ring-1'
-			: ''}">None</button
+			: ''}"
 	>
+		None
+	</button>
 	{#each Object.entries(MARK_ICONS) as [key, Icon] (key)}
 		<button
 			type="button"
@@ -80,7 +82,9 @@
 			{disabled}
 			class="btn btn-secondary btn-xs {value === key
 				? 'ring-neon bg-neon/15 ring-1'
-				: ''}"><Icon size={16} /></button
+				: ''}"
 		>
+			<Icon size={16} />
+		</button>
 	{/each}
 </div>

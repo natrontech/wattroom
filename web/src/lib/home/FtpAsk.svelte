@@ -48,8 +48,9 @@
 	<p class="text-muted mt-0.5 text-xs">
 		Every workout's targets scale from your FTP, so the 200 W we start everyone
 		on makes every session a guess.
-		<a href="/ramp" class="hover:text-ink underline">A ramp test measures it</a
-		>, or put in what you know.
+		<a href="/ramp" class="hover:text-ink underline">
+			A ramp test measures it
+		</a>, or put in what you know.
 	</p>
 	<div class="mt-3 flex flex-wrap items-end gap-3">
 		<label class="block">
@@ -74,9 +75,9 @@
 				class="input num mt-1 w-24"
 			/>
 		</label>
-		<button onclick={save} disabled={saving} class="btn btn-primary mb-0.5"
-			>Save</button
-		>
+		<button onclick={save} disabled={saving} class="btn btn-primary mb-0.5">
+			Save
+		</button>
 	</div>
 	{#if error}
 		<p class="text-danger mt-2 text-xs" role="alert">{error.message}</p>

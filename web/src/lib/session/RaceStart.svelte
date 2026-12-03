@@ -54,6 +54,7 @@
 		onclick={() => onStart(race)}
 		disabled={busy || !!held}
 		class="btn {trainer ? 'btn-secondary' : 'btn-accent'} btn-lg shrink-0"
-		>{trainer ? 'Start without a trainer' : `Start ${name}`}</button
 	>
+		{trainer ? 'Start without a trainer' : `Start ${name}`}
+	</button>
 </div>

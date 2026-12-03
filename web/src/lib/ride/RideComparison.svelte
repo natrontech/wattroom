@@ -90,14 +90,15 @@
 							<td class="text-muted px-4 py-2 text-xs">{row.label}</td>
 							<td
 								class="font-display px-4 py-2 text-right font-semibold tabular-nums"
-								>{row.today}</td
 							>
-							<td class="text-muted px-4 py-2 text-right tabular-nums"
-								>{row.best}</td
-							>
-							<td class="text-muted px-4 py-2 text-right text-xs tabular-nums"
-								>{row.delta}</td
-							>
+								{row.today}
+							</td>
+							<td class="text-muted px-4 py-2 text-right tabular-nums">
+								{row.best}
+							</td>
+							<td class="text-muted px-4 py-2 text-right text-xs tabular-nums">
+								{row.delta}
+							</td>
 						</tr>
 					{/each}
 				</tbody>

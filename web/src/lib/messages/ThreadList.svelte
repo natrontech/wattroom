@@ -56,9 +56,9 @@
 			<Banner tone="error">
 				{dmHeads.error}
 				{#snippet action()}
-					<button onclick={() => dmHeads.retry()} class="btn-link text-xs"
-						>Retry</button
-					>
+					<button onclick={() => dmHeads.retry()} class="btn-link text-xs">
+						Retry
+					</button>
 				{/snippet}
 			</Banner>
 		</li>
@@ -111,20 +111,22 @@
 					/>
 					<span class="min-w-0 flex-1">
 						<span class="flex items-baseline gap-2">
-							<span class="truncate text-sm {t.unread ? 'font-semibold' : ''}"
-								>{t.name}</span
-							>
+							<span class="truncate text-sm {t.unread ? 'font-semibold' : ''}">
+								{t.name}
+							</span>
 							<StatusMark line={t.head.peerStatusLine} size={12} />
-							<span class="text-muted-dim num ml-auto shrink-0 text-[10px]"
-								>{formatThreadWhen(t.at)}</span
-							>
+							<span class="text-muted-dim num ml-auto shrink-0 text-[10px]">
+								{formatThreadWhen(t.at)}
+							</span>
 						</span>
 						<span class="flex items-center gap-1.5">
 							<span
 								class="min-w-0 flex-1 truncate text-xs {t.unread
 									? 'text-ink/80'
-									: 'text-muted'}">{t.preview}</span
+									: 'text-muted'}"
 							>
+								{t.preview}
+							</span>
 							{#if t.unread}
 								<!-- A DM knows only that something is new, not how much. -->
 								<span class={UNREAD_DOT} title="new since you last read it"

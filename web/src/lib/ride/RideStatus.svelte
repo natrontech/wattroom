@@ -90,8 +90,10 @@
 			{#if 'resume' in held}
 				<button
 					onclick={() => session.resume()}
-					class="btn btn-primary btn-ride shrink-0">Resume</button
+					class="btn btn-primary btn-ride shrink-0"
 				>
+					Resume
+				</button>
 			{/if}
 			{#if 'recover' in held}
 				<button
@@ -100,8 +102,9 @@
 					aria-label={held.recoverName}
 					title={held.recoverName}
 					class="btn btn-primary btn-ride shrink-0"
-					>{pair.busy ? 'Pairing…' : held.recover}</button
 				>
+					{pair.busy ? 'Pairing…' : held.recover}
+				</button>
 			{/if}
 		</div>
 	{/if}
@@ -112,9 +115,9 @@
 			role="status"
 		>
 			<p class="min-w-0 flex-1 text-sm font-medium">Paused</p>
-			<button class="btn btn-primary btn-ride" onclick={() => session.resume()}
-				>Resume</button
-			>
+			<button class="btn btn-primary btn-ride" onclick={() => session.resume()}>
+				Resume
+			</button>
 		</div>
 	{:else if session.state === 'autopaused'}
 		<div class="border-z5/40 bg-z5/10 mt-4 rounded-lg border px-5 py-3">
@@ -130,8 +133,9 @@
 		>
 			<span
 				class="text-watt glow-text-strong font-display text-3xl font-bold tabular-nums"
-				>{session.resumeIn}</span
 			>
+				{session.resumeIn}
+			</span>
 			<p class="text-sm">Picking back up — ease in.</p>
 		</div>
 	{:else if session.hrHoldLost}
@@ -183,14 +187,14 @@
 		<div class="mt-4">
 			<Banner tone="warn">
 				<p>
-					<span class="font-medium"
-						>This browser is not keeping its own copy of this ride.</span
-					>
-					<span class="text-muted"
-						>Storage would not open — a private window, or site data switched
+					<span class="font-medium">
+						This browser is not keeping its own copy of this ride.
+					</span>
+					<span class="text-muted">
+						Storage would not open — a private window, or site data switched
 						off. The ride records and saves when it finishes, but if the browser
-						closes before then there will be nothing to recover.</span
-					>
+						closes before then there will be nothing to recover.
+					</span>
 				</p>
 			</Banner>
 		</div>

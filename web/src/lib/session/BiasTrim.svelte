@@ -40,13 +40,16 @@
 		disabled={!onBias}
 		{@attach tooltip('Ease the target by one percent', onBias ? null : off)}
 		class="border-muted/25 hover:border-muted/60 h-11 w-11 rounded-full border text-lg disabled:opacity-40"
-		aria-label="ease the target by one percent">−</button
+		aria-label="ease the target by one percent"
 	>
+		−
+	</button>
 	<span class="text-center">
 		<span
 			class="num block leading-none font-bold {ride ? 'text-4xl' : 'text-lg'}"
-			>{Math.round(bias * 100)}%</span
 		>
+			{Math.round(bias * 100)}%
+		</span>
 		<span class={ride ? 'ride-label' : 'eyebrow'}>bias</span>
 	</span>
 	<button
@@ -54,6 +57,8 @@
 		disabled={!onBias}
 		{@attach tooltip('Raise the target by one percent', onBias ? null : off)}
 		class="border-muted/25 hover:border-muted/60 h-11 w-11 rounded-full border text-lg disabled:opacity-40"
-		aria-label="raise the target by one percent">+</button
+		aria-label="raise the target by one percent"
 	>
+		+
+	</button>
 </div>

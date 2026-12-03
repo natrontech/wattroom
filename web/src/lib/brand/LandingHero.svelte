@@ -96,9 +96,10 @@
 		<span class="eyebrow font-display">Tuesday crew · sweet spot</span>
 		<span
 			class="text-ink font-display flex items-center gap-1.5 text-[10px] font-bold tracking-widest uppercase"
-			><span class="live-dot bg-watt glow-stroke h-1.5 w-1.5 rounded-full"
-			></span>live</span
 		>
+			<span class="live-dot bg-watt glow-stroke h-1.5 w-1.5 rounded-full"
+			></span>live
+		</span>
 	</div>
 
 	<div class="grid grid-cols-3 gap-2">
@@ -130,9 +131,9 @@
 				{/if}
 
 				<div class="absolute top-1.5 left-2 flex items-center gap-1.5">
-					<span class="text-ink text-[9px] font-medium drop-shadow sm:text-xs"
-						>{r.name}</span
-					>
+					<span class="text-ink text-[9px] font-medium drop-shadow sm:text-xs">
+						{r.name}
+					</span>
 					{#if r.speaking}
 						<span class="bg-z4 h-1.5 w-1.5 rounded-full" title="in voice"
 						></span>
@@ -143,8 +144,10 @@
 					<span
 						class="font-display text-xs font-bold sm:text-base {r.you
 							? 'text-watt glow-text-strong'
-							: 'text-ink'}">{watts[i]}</span
-					><span class="text-ink/60 ml-0.5 text-[9px]">w</span>
+							: 'text-ink'}"
+					>
+						{watts[i]}
+					</span><span class="text-ink/60 ml-0.5 text-[9px]">w</span>
 				</div>
 
 				<div class="absolute inset-x-0 bottom-0 h-1 bg-black/30">

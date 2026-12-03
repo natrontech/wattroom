@@ -31,10 +31,9 @@
 	);
 </script>
 
-<svelte:head
-	><title>{current ? `${current.label} · ` : ''}Settings · WattRoom</title
-	></svelte:head
->
+<svelte:head>
+	<title>{current ? `${current.label} · ` : ''}Settings · WattRoom</title>
+</svelte:head>
 
 <main class="page">
 	<h1 class="page-title">Settings</h1>
@@ -54,8 +53,10 @@
 			{#if data.release}
 				<a
 					href={withBack('/whats-new', page.url.pathname)}
-					class="hover:text-ink underline">{data.release}</a
+					class="hover:text-ink underline"
 				>
+					{data.release}
+				</a>
 			{/if}
 			{#if data.version && data.version !== 'dev'}
 				<!-- +dirty is display-only; the commit link needs the bare sha. -->
@@ -64,8 +65,10 @@
 						'+dirty',
 						'',
 					)}"
-					class="hover:text-ink underline">{data.version}</a
+					class="hover:text-ink underline"
 				>
+					{data.version}
+				</a>
 			{:else if data.version}
 				{data.version}
 			{/if}
@@ -74,13 +77,15 @@
 			free &amp; open source (AGPL) —
 			<a
 				href="https://github.com/natrontech/wattroom"
-				class="hover:text-ink underline">GitHub</a
+				class="hover:text-ink underline"
 			>
+				GitHub
+			</a>
 			· <a href="/download" class="hover:text-ink underline">desktop app</a>
 			· by
-			<a href="https://natron.io" class="hover:text-ink underline"
-				>Natron Tech</a
-			>
+			<a href="https://natron.io" class="hover:text-ink underline">
+				Natron Tech
+			</a>
 		</p>
 	</footer>
 </main>

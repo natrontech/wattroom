@@ -18,6 +18,8 @@
 		class="num grid {size} shrink-0 place-items-center rounded border {counting ===
 		n
 			? 'border-neon text-ink'
-			: 'border-neon/40 text-muted'}">{n}</span
+			: 'border-neon/40 text-muted'}"
 	>
+		{n}
+	</span>
 {/each}
