@@ -23,6 +23,7 @@
 		type MenuItem,
 	} from '#lib/context-menu.svelte.ts';
 	import { fitControls, KEPT } from '#lib/ride/bar-fit.ts';
+	import { barRow } from '#lib/nav/bar-row.ts';
 	import { CONTROLS, type RideControl } from '#lib/ride/ride-controls.ts';
 	import { channelConnection } from '#lib/channel/connection.svelte.ts';
 	import { navDrawer } from '#lib/nav/drawer.svelte.ts';
@@ -187,8 +188,11 @@
 	}
 
 	// The kept controls alone do not fit beside the call's: the ride's row
-	// takes a line of its own above them.
+	// takes a line of its own above them. Beside the navigation button alone
+	// it folds that button under its More instead (barRow).
 	let stacked = $state(false);
+	let folded = $state(false);
+	let navButton = $state<HTMLElement | null>(null);
 
 	function fitRow(row: HTMLElement) {
 		const bar = row.parentElement as HTMLElement;
@@ -201,14 +205,22 @@
 				parseFloat(style.paddingLeft) -
 				parseFloat(style.paddingRight);
 			// What the bar's other things leave on one line. They keep their
-			// width whatever the row holds, so this never chases itself.
+			// width whatever the row holds, so this never chases itself: the
+			// navigation button counts at its 44 px even while folded away.
+			const barGap = parseFloat(style.columnGap || '0');
 			const others = [...bar.children].filter(
-				(el): el is HTMLElement => el instanceof HTMLElement && el !== row,
+				(el): el is HTMLElement =>
+					el instanceof HTMLElement &&
+					el !== row &&
+					(el === navButton || el.offsetWidth > 0),
 			);
 			const beside =
 				inner -
-				others.reduce((sum, el) => sum + el.offsetWidth, 0) -
-				others.length * parseFloat(style.columnGap || '0');
+				others.reduce(
+					(sum, el) => sum + (el === navButton ? 44 : el.offsetWidth),
+					0,
+				) -
+				others.length * barGap;
 			const gap = parseFloat(getComputedStyle(row).columnGap || '0');
 			// A hidden control keeps its box (out of the flow), so it measures.
 			const controls = controlsIn(row).map((el, at) => ({
@@ -218,13 +230,25 @@
 				width: el.offsetWidth,
 			}));
 			const kept = controls.filter((c) => KEPT.has(c.id));
-			const needs =
-				kept.reduce((sum, c) => sum + c.width + gap, -gap) +
-				(controls.length > kept.length ? 44 + gap : 0);
-			const stack = others.length > 0 && needs > beside;
-			const { more } = fitControls(stack ? inner : beside, controls, { gap });
+			const layout = barRow({
+				inner,
+				beside,
+				kept: kept.reduce((sum, c) => sum + c.width + gap, -gap),
+				extra: controls.length > kept.length,
+				more: 44 + gap,
+				others: others.length,
+				nav: !!navButton && others.includes(navButton),
+			});
+			// Folded, More always shows: it holds the navigation.
+			const { more } =
+				layout === 'fold'
+					? fitControls(inner - 44 - gap, controls, { gap, more: 0 })
+					: fitControls(layout === 'stack' ? inner : beside, controls, {
+							gap,
+						});
 			const gone = more.map((key) => controls[Number(key)].el);
-			if (stack !== stacked) stacked = stack;
+			if ((layout === 'stack') !== stacked) stacked = layout === 'stack';
+			if ((layout === 'fold') !== folded) folded = layout === 'fold';
 			if (
 				gone.length === tucked.length &&
 				gone.every((el, i) => el === tucked[i])
@@ -255,6 +279,7 @@
 				for (const el of tucked) el.removeAttribute(TUCKED);
 				tucked = [];
 				stacked = false;
+				folded = false;
 			});
 		};
 	}
@@ -297,6 +322,13 @@
 			});
 		});
 	}
+
+	/** Folded, the navigation button is More's first row (barRow). */
+	const OPEN_NAV: MenuItem = {
+		label: 'Open navigation',
+		icon: Menu,
+		onSelect: () => (navDrawer.open = true),
+	};
 
 	const ICON =
 		'grid h-11 w-11 shrink-0 place-items-center rounded hover:bg-ink/5';
@@ -361,10 +393,11 @@
 		>
 			{#if riding}
 				<!-- The ride hides the sidebar at every width; this is the way back
-				     to it. -->
+				     to it. Folded, it is the first row under the ride's More. -->
 				<button
+					bind:this={navButton}
 					onclick={() => (navDrawer.open = true)}
-					class="{ICON} text-muted hover:text-ink"
+					class="{ICON} text-muted hover:text-ink {folded ? 'hidden' : ''}"
 					aria-label="open navigation"
 					aria-expanded={navDrawer.open}
 				>
@@ -439,12 +472,17 @@
 						? 'order-first basis-full'
 						: 'flex-[1_1_0]'}"
 				>
-					{#if tucked.length}
+					{#if tucked.length || folded}
 						<button
 							bind:this={moreButton}
 							onclick={(event) => {
 								const box = event.currentTarget.getBoundingClientRect();
-								openMenu(moreItems(), box.right, box.top, event.currentTarget);
+								openMenu(
+									folded ? [OPEN_NAV, ...moreItems()] : moreItems(),
+									box.right,
+									box.top,
+									event.currentTarget,
+								);
 							}}
 							aria-label="More ride controls"
 							aria-haspopup="menu"

@@ -153,7 +153,7 @@
 				<div
 					role="group"
 					aria-label={item.label}
-					class="block rounded px-3 py-2 text-sm"
+					class="block rounded px-3 py-2 text-sm pointer-coarse:text-base"
 				>
 					<span class="flex items-center gap-2.5">
 						{#if item.icon}<item.icon
@@ -184,6 +184,8 @@
 					/>
 				</div>
 			{:else}
+				<!-- Under a finger, a row is 44 px of 16 px words (ux.md): the ride
+				     bar's More is a phone's way to half the ride's controls. -->
 				<button
 					role="menuitem"
 					disabled={item.disabled}
@@ -198,7 +200,7 @@
 						navDrawer.open = false;
 						run();
 					}}
-					class="flex w-full items-center gap-2.5 rounded px-3 py-2 text-left text-sm disabled:opacity-40 {item.danger
+					class="flex w-full items-center gap-2.5 rounded px-3 py-2 text-left text-sm disabled:opacity-40 pointer-coarse:min-h-11 pointer-coarse:text-base {item.danger
 						? 'text-danger hover:bg-danger/10'
 						: 'hover:bg-surface'}"
 				>

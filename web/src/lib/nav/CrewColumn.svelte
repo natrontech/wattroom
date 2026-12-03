@@ -169,7 +169,9 @@
 	</div>
 {/snippet}
 
-{#snippet row(c: LiveChannel)}
+<!-- `room`: a chevron sits over the row's right end, so the lit slab runs
+     the full width under it. -->
+{#snippet row(c: LiveChannel, room = false)}
 	{@const on = lit(pathOf(c))}
 	{@const Mark = c.kind === 'text' ? MessageCircle : Volume2}
 	<a
@@ -178,7 +180,9 @@
 		title={MENU_HINT}
 		aria-current={on ? 'page' : undefined}
 		{@attach contextMenu(() => menu(c))}
-		class="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded px-2 py-1.5 text-sm md:min-h-0 {on
+		class="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded px-2 py-1.5 text-sm md:min-h-0 {room
+			? 'pr-12 md:pr-8'
+			: ''} {on
 			? 'bg-ink/10 text-ink'
 			: c.unread
 				? 'text-ink/85 hover:bg-ink/5 font-medium'
@@ -287,15 +291,15 @@
 						? 'outline-neon/35 outline outline-dashed'
 						: 'outline-transparent'}"
 			>
-				<div class="flex items-center">
-					{@render row(c)}
+				<div class="relative flex">
+					{@render row(c, count > 0)}
 					{#if count}
 						<button
 							onclick={() => (unfolded = open ? null : c.id)}
 							aria-expanded={open}
 							aria-label="{open ? 'Hide' : 'Show'} who is in {c.name}"
 							title="{open ? 'Hide' : 'Show'} who is in {c.name}"
-							class="text-muted hover:text-ink grid h-11 w-11 shrink-0 place-items-center rounded md:h-6 md:w-6"
+							class="text-muted hover:text-ink absolute inset-y-0 right-0 my-auto grid h-11 w-11 place-items-center rounded md:h-6 md:w-6"
 						>
 							<ChevronRight
 								size={14}

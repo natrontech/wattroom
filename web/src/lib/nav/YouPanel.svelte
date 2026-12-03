@@ -47,9 +47,10 @@
 </script>
 
 <!-- 4rem, the now bar's height, so the two top borders meet: this row alone,
-     or Away and Leave under your voice. -->
+     or Away and Leave under your voice. Its edges are the rows' above: the
+     left on their 16 px line, the right where their lit slab ends. -->
 <div
-	class="border-ink/10 flex shrink-0 items-center border-t px-3 {docked
+	class="border-ink/10 flex shrink-0 items-center border-t pr-2 pl-4 {docked
 		? 'h-12'
 		: 'h-16'}"
 	{@attach contextMenu(() => youMenu(goto))}
@@ -106,10 +107,10 @@
 </div>
 {#if docked}
 	{#if showAv}
-		<div class="shrink-0 px-3 pb-1"><VoiceControls docked /></div>
+		<div class="shrink-0 pr-2 pb-1 pl-4"><VoiceControls docked /></div>
 	{/if}
 	<div
-		class="border-ink/10 @container flex h-16 shrink-0 items-center gap-1 border-t px-3"
+		class="border-ink/10 @container flex h-16 shrink-0 items-center gap-1 border-t pr-2 pl-4"
 	>
 		<AwayLeave docked />
 	</div>
