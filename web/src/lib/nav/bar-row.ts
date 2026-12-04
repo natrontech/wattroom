@@ -1,8 +1,10 @@
 /**
  * How the now bar lays out the ride's row (#4569). `line`: the row fits
- * beside the bar's other things. `stack`: it takes a line of its own above
- * them. `fold`: the only other thing is the navigation button, so it goes
- * under the row's More rather than sit alone on a second line.
+ * beside the bar's other things. `fold`: it does not, so those go under the
+ * row's More as its first rows and the row takes the whole bar, one line:
+ * the navigation button on a ride alone, the call's voice, Away and Leave
+ * too in a voice channel. `stack`: even the kept controls and More outgrow
+ * the bar, so the row takes a line of its own above the rest.
  */
 export type BarRow = 'line' | 'stack' | 'fold';
 
@@ -13,7 +15,6 @@ export function barRow({
 	extra,
 	more,
 	others,
-	nav,
 }: {
 	/** The bar's width inside its padding. */
 	inner: number;
@@ -27,10 +28,8 @@ export function barRow({
 	more: number;
 	/** How many other things the bar shows, the navigation button included. */
 	others: number;
-	/** Whether one of them is the navigation button. */
-	nav: boolean;
 }): BarRow {
 	if (others === 0 || kept + (extra ? more : 0) <= beside) return 'line';
-	// Folded, More holds the navigation, so it shows even with nothing tucked.
-	return others === 1 && nav && kept + more <= inner ? 'fold' : 'stack';
+	// Folded, More holds what went, so it shows even with nothing tucked.
+	return kept + more <= inner ? 'fold' : 'stack';
 }

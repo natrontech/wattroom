@@ -187,12 +187,24 @@
 		return found;
 	}
 
-	// The kept controls alone do not fit beside the call's: the ride's row
-	// takes a line of its own above them. Beside the navigation button alone
-	// it folds that button under its More instead (barRow).
+	// The kept controls do not fit beside the bar's other things: those go
+	// under the row's More, and the bar stays one line (barRow). The
+	// navigation button is More's first row; the call's voice, Away and Leave
+	// (`aside`) follow it, hidden where they stand like a tucked control.
+	// Only a bar too narrow for the row alone stacks it above them.
 	let stacked = $state(false);
 	let folded = $state(false);
+	let aside = $state.raw<HTMLElement[]>([]);
 	let navButton = $state<HTMLElement | null>(null);
+
+	/** Hides `next` where it stands and shows what `now` hid; false when nothing moved. */
+	function tuck(now: HTMLElement[], next: HTMLElement[]): boolean {
+		if (next.length === now.length && next.every((el, i) => el === now[i]))
+			return false;
+		for (const el of now) el.removeAttribute(TUCKED);
+		for (const el of next) el.setAttribute(TUCKED, '');
+		return true;
+	}
 
 	function fitRow(row: HTMLElement) {
 		const bar = row.parentElement as HTMLElement;
@@ -237,9 +249,8 @@
 				extra: controls.length > kept.length,
 				more: 44 + gap,
 				others: others.length,
-				nav: !!navButton && others.includes(navButton),
 			});
-			// Folded, More always shows: it holds the navigation.
+			// Folded, More always shows: it holds what went.
 			const { more } =
 				layout === 'fold'
 					? fitControls(inner - 44 - gap, controls, { gap, more: 0 })
@@ -249,14 +260,11 @@
 			const gone = more.map((key) => controls[Number(key)].el);
 			if ((layout === 'stack') !== stacked) stacked = layout === 'stack';
 			if ((layout === 'fold') !== folded) folded = layout === 'fold';
-			if (
-				gone.length === tucked.length &&
-				gone.every((el, i) => el === tucked[i])
-			)
-				return;
-			for (const el of tucked) el.removeAttribute(TUCKED);
-			for (const el of gone) el.setAttribute(TUCKED, '');
-			tucked = gone;
+			// Out of the flow they keep their width, so the next fit measures them.
+			const away =
+				layout === 'fold' ? others.filter((el) => el !== navButton) : [];
+			if (tuck(aside, away)) aside = away;
+			if (tuck(tucked, gone)) tucked = gone;
 		};
 		const ask = () => (frame ||= requestAnimationFrame(fit));
 		const resized = new ResizeObserver(ask);
@@ -276,8 +284,10 @@
 			resized.disconnect();
 			changed.disconnect();
 			untrack(() => {
-				for (const el of tucked) el.removeAttribute(TUCKED);
+				tuck(tucked, []);
+				tuck(aside, []);
 				tucked = [];
+				aside = [];
 				stacked = false;
 				folded = false;
 			});
@@ -285,16 +295,20 @@
 	}
 
 	/** One row per hidden control; a switch's segments are a row each. */
-	function moreItems(): MenuItem[] {
+	function moreItems(boxes: HTMLElement[]): MenuItem[] {
 		const name = (el: HTMLElement) =>
 			el.getAttribute('aria-label') ||
 			el.title ||
 			el.textContent?.replace(/\s+/g, ' ').trim() ||
 			'';
-		return tucked.flatMap((box) => {
+		return boxes.flatMap((box) => {
+			// What the bar would not draw at this width (a phone's camera) is
+			// not offered either.
 			const buttons = box.matches('button, a')
 				? [box]
-				: [...box.querySelectorAll<HTMLElement>('button')];
+				: [...box.querySelectorAll<HTMLElement>('button')].filter(
+						(button) => button.getClientRects().length > 0,
+					);
 			return buttons.map((button) => {
 				const label = name(button);
 				const off = (button as HTMLButtonElement).disabled === true;
@@ -329,6 +343,18 @@
 		icon: Menu,
 		onSelect: () => (navDrawer.open = true),
 	};
+
+	/** The row's More: folded, the bar's own things first, then the ride's. */
+	function moreMenu(): MenuEntry[] {
+		const ride = moreItems(tucked);
+		if (!folded) return ride;
+		// The navigation is there only while riding (a ride before its start
+		// has none).
+		const bar = [...(navButton ? [OPEN_NAV] : []), ...moreItems(aside)];
+		return aside.length && ride.length
+			? [...bar, 'separator', ...ride]
+			: [...bar, ...ride];
+	}
 
 	const ICON =
 		'grid h-11 w-11 shrink-0 place-items-center rounded hover:bg-ink/5';
@@ -387,7 +413,7 @@
 		     phone has no sidebar beside it: in voice its full-size buttons
 		     take a second line rather than run off the screen (#4569). -->
 		<div
-			class="border-ink/10 bg-surface flex items-center gap-1 border-t px-2 md:gap-2 md:px-3 {stacked
+			class="border-ink/10 bg-surface flex items-center gap-1 border-t px-2 md:gap-2 md:px-3 [&>[data-bar-tucked]]:invisible! [&>[data-bar-tucked]]:absolute! [&>[data-bar-tucked]]:top-0 [&>[data-bar-tucked]]:left-0 {stacked
 				? 'flex-wrap gap-y-1 pt-1.5 pb-[calc(0.375rem+var(--safe-bottom))]'
 				: 'min-h-[calc(4rem+var(--safe-bottom))] pb-(--safe-bottom) max-sm:flex-wrap max-sm:gap-y-1 max-sm:pt-1.5 max-sm:pb-[calc(0.375rem+var(--safe-bottom))] sm:h-[calc(4rem+var(--safe-bottom))]'}"
 		>
@@ -477,12 +503,7 @@
 							bind:this={moreButton}
 							onclick={(event) => {
 								const box = event.currentTarget.getBoundingClientRect();
-								openMenu(
-									folded ? [OPEN_NAV, ...moreItems()] : moreItems(),
-									box.right,
-									box.top,
-									event.currentTarget,
-								);
+								openMenu(moreMenu(), box.right, box.top, event.currentTarget);
 							}}
 							aria-label="More ride controls"
 							aria-haspopup="menu"

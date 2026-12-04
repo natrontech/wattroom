@@ -50,6 +50,14 @@
 	);
 	// What a phone holds in the bar's More rather than on the bar.
 	const REST = $derived(docked ? '' : 'max-sm:hidden');
+	// Its name too, so the ride's More lists it by its words, not its hint.
+	const joinWords = $derived(
+		voiceElsewhere
+			? 'Use this device for voice'
+			: voiceStatus === 'failed'
+				? 'Try voice again'
+				: 'Join voice',
+	);
 </script>
 
 <div class="flex items-center {docked ? 'flex-wrap gap-1' : ''}">
@@ -58,6 +66,7 @@
 			<button
 				onclick={() => void av?.join(voiceElsewhere ? { take: true } : {})}
 				disabled={voiceDown}
+				aria-label={joinWords}
 				title={voiceDown
 					? 'Voice is down on this server right now. It comes back on its own.'
 					: device.coarse
@@ -69,11 +78,7 @@
 			>
 				<Headphones size={14} />
 				<span class={docked ? '' : rideBar.on ? 'sr-only' : 'max-sm:sr-only'}>
-					{voiceElsewhere
-						? 'Use this device for voice'
-						: voiceStatus === 'failed'
-							? 'Try voice again'
-							: 'Join voice'}
+					{joinWords}
 				</span>
 			</button>
 		{:else if docked}

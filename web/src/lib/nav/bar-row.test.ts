@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { barRow } from './bar-row.ts';
 
 // A 375 px phone: 359 inside the padding, the ☰ button 44 plus a 4 px gap.
-const phone = { inner: 359, more: 50, others: 1, nav: true };
+const phone = { inner: 359, more: 50, others: 1 };
 
 describe('barRow', () => {
 	it('keeps one line when the kept controls fit beside the rest', () => {
@@ -23,15 +23,24 @@ describe('barRow', () => {
 		);
 	});
 
-	it('stacks beside a call: there is more than the navigation to keep', () => {
+	// In a voice channel the ☰, the mic, the call's More, Away and Leave
+	// leave 115 px: they go under More too, and the bar keeps one line.
+	it('folds a call’s controls under More rather than take a second line', () => {
 		expect(
-			barRow({ ...phone, others: 3, beside: 120, kept: 306, extra: true }),
-		).toBe('stack');
+			barRow({ ...phone, others: 3, beside: 115, kept: 306, extra: true }),
+		).toBe('fold');
 	});
 
-	it('never folds a bar without the navigation button', () => {
+	it('stacks beside a call only when the bar cannot hold the row alone', () => {
 		expect(
-			barRow({ ...phone, nav: false, beside: 200, kept: 306, extra: true }),
+			barRow({
+				...phone,
+				inner: 304,
+				others: 3,
+				beside: 60,
+				kept: 306,
+				extra: true,
+			}),
 		).toBe('stack');
 	});
 
