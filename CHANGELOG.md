@@ -17,6 +17,60 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2026.12.1] - 2026-12-03
+
+### Added
+
+- In the lounge, riders now walk in through a door and walk to the place they pick, instead of popping up there. (#4680)
+- The lounge has a Töggeli table on the floor. During a match both players stand at it and the whole crew watches the ball and the score live; click the table to challenge someone. (#4679)
+- From 1 to 24 December the lounge has an advent calendar: one rider opens today's door for the whole crew and finds a small gift, and door 24 brings the sleigh past the window all Christmas Eve. On 11 and 12 December the Escalade marmite waits on the table and breaks only when two riders smash it within 3 seconds. Dip your bread in a winter Friday's fondue, and one dip in eight loses it. A crew that spends 100 hours together in voice gets its Stammtisch plate, at 200 hours its own jersey framed in gold, and after 100 sessions a fig tree. None of these can be bought. (#4662)
+- The lounge now reacts to the crew together. Four waves within 5 s, or the Konami code, send a stadium wave through everyone on every screen. Three cheers within 5 s make every mug go up with confetti, and the first Proscht lands on a new Moments page in the album. Each new 1'000 km plate on the km stone gets confetti, a fanfare and a toast. Idle riders look at a visitor at the window, and riders in the channel but not in voice stay in the room. (#4669)
+- The lounge makes a quiet sound for everything you do in it: the lamp, the window, the stove, the cat's purr, the goldfish, the cuckoo clock, a heart, a wave, a cheers and each visitor, with the cow's bell at last. On a phone a tap shows what it did, and a first visit makes everything you can click glint once. On a 1440 × 900 laptop the room's bar moves to the top of the wall and the room draws a size bigger. (#4667)
+- End ride on a free ride in a voice channel now stops at once with a "Ride ended" toast and Undo for 5 seconds, as a free ride alone does. Undo rides the same ride on with its clock and seconds intact. The save, its XP and Strava wait until the 5 seconds run out, and leaving the page, joining a session or starting your own workout saves it at once. In Each on their own, End still stays ended until Ride again. (#4666)
+- The lounge keeps more of the calendar. The Giro, Tour de Suisse, Tour, Vuelta and Worlds jerseys hang while each race runs. On weekend mornings a Zopf or a basket of Gipfeli waits on the table, and each tap takes a bite. Children ring cowbells past the window on Chalandamarz and carry Räbeliechtli in November. The Böögg burns on Sechseläuten, and on Christmas Eve a present waits for everyone in the call. While your crew rides, the peloton outside has one rider for each of you, and the new polaroid drops onto the corkboard afterwards. Tap the goldfish five times quickly, and check the room on 1 April. (#4661)
+- Buttons and sidebar rows show when you press them, muting and unmuting your mic and stepping away now play a quiet cue, and on a phone the ride bar stays on one line with bigger rows in its More menu. (#4660)
+- The ride sheet acts on tap: Alone rides, Start a session opens the picker (#4655)
+- Every page's title and the line under it have one size now. A new rider's Home asks for your FTP once, with no row of zero tiles and no desktop-app card (the sidebar has that row), and when a read fails Home shows the error without placeholders that never fill. A crew's Home has one way to start a session and no longer sends you to the Lounge to ride; on a computer its settings are the sidebar's Crew settings row. (#4652)
+- End ride on a free ride alone ends at once and shows Undo for 5 seconds; Undo carries on the same ride with nothing lost. End ride now stands apart at the right of the ride bar in red. (#4650)
+- In a session beside a call, the now bar names the voice channel and its Leave leaves only the call. Hanging up and leaving the session sit under Leave's arrow, a phone's bar fits on one line with the rest under More, and the Lounge offers Join for as long as a session runs, not only during its count-in. (#4649)
+- Workouts opens on the curated library: the roads shelf and the Workouts and Routes tabs are gone (Routes has its own sidebar row), and Build a workout and Import a file sit beside the search. Rides lists your rides first and the charts after them. On a laptop-sized screen a road's Ride it stays in view at the bottom of Routes, and "Ride solo" reads "Ride alone" and starts a ride alone. (#4643)
+- Free ride on the Ride page now starts on your last road, or the Urnsee loop if you have none, so Free ride, your trainer and Start is all it takes. In the road list, the button that only selects a road now says Pick. (#4640)
+
+### Changed
+
+- A voice channel's page downloads 53 KB less before the lounge appears. TV mode, the session picker and the closing card load the moment you open them. (#4681)
+- Opening a voice channel's lounge no longer freezes the page while the room draws for the first time, and the room uses less of a laptop's battery while it is on screen. (#4653)
+- Opening WattRoom sends five fewer requests, and it reads a 1 KB summary of the latest release instead of the whole 433 KB changelog, which now loads only on What's new. A self-hosted server compresses the voice noise filter, 14.6 MB down to 3.8 MB. (#4663)
+- Wattroom.ch and the other public pages load 105 KB of code instead of 252 KB, because they no longer fetch the signed-in app along with them. The app itself starts as fast as before. (#4659)
+- The room no longer stutters while the window or the sidebar changes size (#4647)
+- Join voice reacts the moment you press it: the call code loads while you look at the voice channel. With cue sounds off, entering a voice channel no longer starts the audio engine, and the rings that show who is talking cost the browser far less in a busy call. (#4657)
+
+### Fixed
+
+- A click on the floor by the stove takes the place there, even with someone on the sofa's end seat (#4682)
+- A window opened before a WattRoom update and ridden after it could stop on "Leave site?" mid-ride at the first link to a page it had not opened yet. Every window now fetches all its pages shortly after it opens, so an update later on changes nothing mid-ride. (#4678)
+- A rider signing in after someone else never sees the other rider's planned rides (#4676)
+- In a voice channel, Ride now offers Join for a session someone in the call started, the one the Lounge's line offers. Ride, pressed on another page, asks with whom right there and leaves the page only once you answer. (#4677)
+- Riding in a voice channel on a narrow screen, the now bar keeps one 64 px line. The mic, the call's More, Away and Leave sit under the ride's More, after Open navigation. (#4675)
+- When two riders press Start on the same planned session at the same moment, the crew gets one session. The second rider is told it already started, and no empty second session is left in the crew's live list. (#4674)
+- A trainer that drops again while reconnecting comes back on one steady retry (#4673)
+- Keeping the ramp test's new FTP during its cool-down and then pressing Test again saved the FTP but left the test without its mark on the FTP chart. The mark now lands on the test's ride however you leave it. (#4672)
+- Home shows one error banner when it cannot load, not a second line under Ride. An empty music library offers one Add MP3s button. Devices settings drops its Pick a workout button: the trainer's Pair is the one filled button, and every optional sensor carries its tag on the same line. (#4671)
+- A session ride on a road now shows "Loading the 3D world…" from the moment its screen opens until the world first draws, as a ride alone does, instead of a few seconds of flat colour while the 3D code downloads. (#4668)
+- In the lounge, a reload keeps the place you took and nobody shuffles along the sofa when someone comes or goes. Two riders flipping the lamp and the window at the same moment now both get their change. Closing the arcade walks away from your Töggeli match, a table nobody touches for 20 s ends with no winner, and two players whose names start the same are told apart on the score. (#4665)
+- In an Each on their own session on a road, the Everest together line no longer covers the trainer buttons beside it on a smaller window or with the ride details open, so Ride simulated and Pair trainer work on the first tap. (#4664)
+- The first seconds of a 3D ride show "Loading the 3D world…" instead of a blank sky, and a trainer without a known gear ratio starts at ±0 instead of a gear that read 0. (#4658)
+- In an Each on their own session, End ride now leaves its closing card and a Ride again button instead of starting a second ride at the next pedal stroke. Your own workout ridden beside a session keeps every second when its save fails, saves on its own once the server answers, and offers Try again. (#4654)
+- In the lounge, the night owl and the Halloween pumpkin moved off the sofa's first seat, December's tree lights its star when you touch it, and every trainer stands on its own mat. (#4646)
+- Home and /download read the desktop app's newest release from WattRoom itself instead of asking GitHub from every browser, so riders behind one shared address no longer see "no build yet" after GitHub's hourly limit. (#4651)
+- Riders whose browser reports an old zone name (Asia/Calcutta, Europe/Kiev, America/Buenos_Aires, US/Eastern and the like) can open their own page again and get their streak bonus. The old name now counts as the current one, and a month that fails to load leaves only that block off the page. (#4642)
+- A workout whose save failed now turns to Saved on its closing card once it saves on its own, with its XP, photos and the ramp's FTP mark. Pressing Test again during a ramp test's cool-down saves the finished ride at once instead of on the next page load. (#4644)
+- A crew plan written in watts and started from the calendar now scales to each rider's FTP instead of handing everyone the planner's watts. Everest together no longer counts what you climbed after leaving the session and before rejoining. A ride poster draws a crew-mate's road through valleys below its start. Two uploads at once can no longer pass the ride-photo limit, and moving an old plan into the coming weeks respects the 100-plan limit. (#4648)
+- When a ride's save is retried (Try again, or the outbox after a dropped connection), the closing card now shows the XP and Batzen the ride really earned instead of no Batzen and an estimate. (#4645)
+- In the lounge, names on the floor are no longer cut short, a shared screen on the wall no longer hides riders or hangs their names on someone else, and every hint says what a click does now (the stove says "Put the stove out" while it burns, the window says which weather comes next). The cat napping on the desk no longer takes the logbook's click. The window's sky and its visitors follow Zurich time, so everyone in the call sees the same one, and the album only keeps a visitor you could see. (#4639)
+- The "New account" notice no longer pushes your riding numbers down mid-ride; it waits until the ride ends, and on desk pages it lines up with the page instead of running edge to edge. (#4641)
+- An "Each on their own" session that nobody is in ends after 10 minutes, so a coach who closed the tab no longer leaves a dead session in the crew's list. Join the ride and the lounge's laptop now pick the session with riders in it, then the newest. (#4638)
+
 ## [2026.11.41] - 2026-11-28
 
 ### Added
@@ -4653,7 +4707,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.11.41...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.1...HEAD
+[2026.12.1]: https://github.com/natrontech/wattroom/compare/2026.11.41...2026.12.1
 [2026.11.41]: https://github.com/natrontech/wattroom/compare/2026.11.40...2026.11.41
 [2026.11.40]: https://github.com/natrontech/wattroom/compare/2026.11.39...2026.11.40
 [2026.11.39]: https://github.com/natrontech/wattroom/compare/2026.11.38...2026.11.39
