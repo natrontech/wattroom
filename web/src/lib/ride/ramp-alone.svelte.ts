@@ -14,11 +14,7 @@ type Session = ReturnType<typeof createRideSession>;
  * effects live in a root of their own, so the test runs on while the rider
  * reads the crew. `dispose` lets it go with the session.
  */
-export function holdRampAlone(deps: {
-	session: Session;
-	/** The ride on the account, once the save answers. */
-	savedId: () => string | null;
-}) {
+export function holdRampAlone(deps: { session: Session }) {
 	const { session } = deps;
 	// The ramp part is over (#4558): blown, ridden to its last step, or
 	// stopped with I'm done. The ride runs on into its cool-down; only End
@@ -44,13 +40,29 @@ export function holdRampAlone(deps: {
 		play('fanfare');
 		toasts.push('Test over · cool-down. End ride whenever you like.');
 	}
-	// The number this test produced, once the rider accepts it (#1572). The
-	// ride is saved the moment the test ends, carrying the FTP it was SCORED
-	// against, and the rider accepts a new one seconds later, so the two
-	// arrive in either order: the effect below waits for both.
-	let producedFtp = $state<number | null>(null);
+	// The number this test produced, once the rider accepts it (#1572), and
+	// the ride the test became, once its save answers. They arrive in either
+	// order: accepted in the cool-down, the ride is not saved yet.
+	let producedFtp: number | null = null;
+	let rideId: string | null = null;
 	let ftpMarkStatus = $state<string | null>(null);
 	let ftpMarked = false;
+
+	// The FTP onto the ride the test became, once both halves exist, once.
+	// `ftp_watts` on that row is the number the ride was scored against, so
+	// the trend drew the ramp's result a ride late; this puts the mark on the
+	// ramp itself. A call, not an effect: Test again in the cool-down lets
+	// the test go before its save answers, and the mark is still that ride's.
+	function markFtp() {
+		if (!rideId || !producedFtp || ftpMarked) return;
+		ftpMarked = true;
+		void stampFtpAfter(rideId, producedFtp).then((message) => {
+			// The FTP is already on the account; only the chart mark is lost,
+			// so this says exactly that rather than reading as a lost test.
+			if (message)
+				ftpMarkStatus = `${message} Your FTP is saved — the chart picks it up on your next ride.`;
+		});
+	}
 
 	const dispose = $effect.root(() => {
 		// The rider at the end of a ramp will not press a button; the test
@@ -87,23 +99,6 @@ export function holdRampAlone(deps: {
 			)
 				endRamp();
 		});
-
-		// The FTP the test produced, onto the ride the test became (#1572),
-		// once, and only once both halves exist. `ftp_watts` on that row is the
-		// number the ride was scored against, so the trend drew the ramp's
-		// result a ride late; this is what puts the mark on the ramp itself.
-		$effect(() => {
-			const rideId = deps.savedId();
-			const ftp = producedFtp;
-			if (!rideId || !ftp || ftpMarked) return;
-			ftpMarked = true;
-			void stampFtpAfter(rideId, ftp).then((message) => {
-				// The FTP is already on the account; only the chart mark is lost,
-				// so this says exactly that rather than reading as a lost test.
-				if (message)
-					ftpMarkStatus = `${message} Your FTP is saved — the chart picks it up on your next ride.`;
-			});
-		});
 	});
 
 	return {
@@ -139,6 +134,12 @@ export function holdRampAlone(deps: {
 		/** The rider kept the number the test produced (#1572). */
 		accept(ftp: number) {
 			producedFtp = ftp;
+			markFtp();
+		},
+		/** The ride the test became is on the account, as `id`. */
+		saved(id: string) {
+			rideId = id;
+			markFtp();
 		},
 		dispose,
 	};

@@ -217,15 +217,18 @@ describe('saveRideAlone', () => {
 		it('leaves the outbox’s toast to a card nobody is looking at', async () => {
 			let mine = true;
 			const a = answers(() => mine);
+			const onAccount = vi.fn();
 			saveRideAlone(
 				ridden,
-				{ buffer: buffer(true), borrowed: false, ftp: 200 },
+				{ buffer: buffer(true), borrowed: false, ftp: 200, onAccount },
 				a,
 			);
 			await settle();
 			mine = false;
 			expect(outboxSaved('0', { id: 'r1' })).toEqual([false]);
 			expect(a.saved).not.toHaveBeenCalled();
+			// A ramp's FTP mark still goes on the ride (#1572).
+			expect(onAccount).toHaveBeenCalledWith('r1');
 		});
 
 		it('keeps the outbox’s Saved when a Try again then fails', async () => {

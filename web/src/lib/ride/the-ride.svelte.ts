@@ -117,7 +117,13 @@ function save(current: Session) {
 	const mine = ride;
 	saveRideAlone(
 		current,
-		{ buffer, borrowed, ftp: profile.current.ftp },
+		{
+			buffer,
+			borrowed,
+			ftp: profile.current.ftp,
+			// The ramp's FTP mark, after Test again let the test go too.
+			onAccount: ramp?.saved,
+		},
 		outcome.answers(
 			() => mine === ride,
 			() => shown > 0,
@@ -182,8 +188,7 @@ async function startWorkout(
 		// PreRide's Start button away, so there is no second tap to build a
 		// second ride with.
 		session = next;
-		if (options.ramp)
-			ramp = holdRampAlone({ session: next, savedId: () => outcome.id });
+		if (options.ramp) ramp = holdRampAlone({ session: next });
 		await next.start();
 	} catch (cause) {
 		drop();
