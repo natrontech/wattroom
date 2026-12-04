@@ -3,7 +3,8 @@
 	import { modals } from '#lib/modals.svelte.ts';
 	import { untrack } from 'svelte';
 	import { dev } from '$app/env';
-	import { goto } from '$app/navigation';
+	import { goto, onNavigate } from '$app/navigation';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { navigating, page } from '$app/state';
 	import { device } from '#lib/device.svelte.ts';
 	import { account } from '#lib/account.svelte.ts';
@@ -225,6 +226,32 @@
 	// `soloRide` is the app-wide answer to "is a ride under way", and this
 	// layout already reads it for the ride's frame and the HUD.
 	$effect(() => divertWhileRiding(() => untrack(() => alone)));
+
+	// A desk page cross-fades into the next over --dur-quick (View
+	// Transitions, app.css): the page body only, while the sidebar and the now
+	// bar hold still. Never during a ride, nor for a rider who asked for
+	// stillness, nor for a change that stays on the same page.
+	onNavigate((nav) => {
+		if (
+			!document.startViewTransition ||
+			!framed ||
+			riding ||
+			theRide.live ||
+			prefersReducedMotion.current ||
+			nav.from?.url.pathname === nav.to?.url.pathname
+		)
+			return;
+		const root = document.documentElement;
+		return new Promise((ready) => {
+			root.classList.add('page-fade');
+			const fade = document.startViewTransition(async () => {
+				ready();
+				await nav.complete.catch(() => {});
+			});
+			fade.ready.catch(() => {});
+			void fade.finished.finally(() => root.classList.remove('page-fade'));
+		});
+	});
 
 	// The shell's sign-in hand-off (#1941): the token arrives over IPC and the
 	// app decides — /login redeems it; a signed-in shell says so and stays put.

@@ -1024,6 +1024,22 @@ body {
 	}
 }
 
+/* A desk page cross-fades into the next (routes/(app)/+layout.svelte):
+ * named only for the fade, so the page body is the one thing that moves. */
+.page-fade #page-body {
+	view-transition-name: page;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation: none;
+}
+::view-transition-group(*),
+::view-transition-old(page),
+::view-transition-new(page) {
+	animation-duration: var(--dur-quick);
+	animation-timing-function: var(--ease-move);
+}
+
 /* The count-in's slots dock in (#3087, ADR-0079): each flies from its edge,
  * staggered, and lands on --dur-stage. Reduced motion holds the landed stamp. */
 @keyframes dock-in {
@@ -1056,7 +1072,10 @@ body {
 		transform: scale(0.6);
 	}
 }
-.flamme-stamp {
+/* `.stamp-in` is the same stamp for any card that lands with a fanfare: a
+ * medal on the closing card. */
+.flamme-stamp,
+.stamp-in {
 	animation: flamme-stamp var(--dur-base) var(--ease-pop) both;
 }
 @keyframes summit-rise {
@@ -1095,6 +1114,7 @@ body {
 	}
 	.climb-in,
 	.flamme-stamp,
+	.stamp-in,
 	.summit-strip {
 		animation: none;
 	}

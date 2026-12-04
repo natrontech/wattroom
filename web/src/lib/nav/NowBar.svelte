@@ -28,6 +28,7 @@
 	import { channelConnection } from '#lib/channel/connection.svelte.ts';
 	import { navDrawer } from '#lib/nav/drawer.svelte.ts';
 	import { device } from '#lib/device.svelte.ts';
+	import { enter, exit } from '#lib/motion/transitions.ts';
 	import Bike from '@lucide/svelte/icons/bike';
 	import { askRide } from '#lib/nav/ask-ride.ts';
 	import RideChoice from '#lib/session/RideChoice.svelte';
@@ -362,7 +363,15 @@
 </script>
 
 {#if place || rideBar.on}
-	<div {@attach publishHeight} data-testid="now-bar" class="relative shrink-0">
+	<!-- It slides in and out at a desk rather than shoving the page by its
+	     height in one frame; a ride's own bar just stands (riding.md). -->
+	<div
+		{@attach publishHeight}
+		in:enter={riding || rideBar.on ? false : { axis: 'y' }}
+		out:exit={riding || rideBar.on ? false : { axis: 'y' }}
+		data-testid="now-bar"
+		class="relative shrink-0"
+	>
 		{#if notice}
 			<!-- Above the bar, so the bar keeps the sidebar foot's height. -->
 			<div

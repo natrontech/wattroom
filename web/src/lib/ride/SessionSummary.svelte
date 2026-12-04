@@ -1,6 +1,7 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { play } from '#lib/sound/cues.ts';
+	import { pulse } from '#lib/motion/transitions.ts';
 	import MedalCard, { type Medal } from '#lib/components/MedalCard.svelte';
 	import ZoneBar from '#lib/components/ZoneBar.svelte';
 	import { ZONE_VAR, zoneOf } from '#lib/components/zones.ts';
@@ -179,7 +180,18 @@
 		}),
 	);
 
-	// A medal announces itself once (SPEC: promotions announce, drops do not).
+	// The save landing (#4515's answer) pulses the XP it put on the account,
+	// once, and only for a card that was showing the estimate before.
+	let xpLine = $state<HTMLElement>();
+	let estimated = untrack(() => savedXp === undefined);
+	$effect(() => {
+		if (savedXp === undefined || !estimated) return;
+		estimated = false;
+		pulse(xpLine);
+	});
+
+	// A medal announces itself once (SPEC: promotions announce, drops do not):
+	// the fanfare, and the card stamping in on the same frame.
 	let cheered = false;
 	$effect(() => {
 		if (medal && !cheered) {
@@ -310,7 +322,12 @@
 			<section class="panel panel-lg">
 				<div class="flex items-baseline gap-3">
 					<h2 class="eyebrow">progress</h2>
-					<span class="text-muted num ml-auto text-[11px]">+{xp.total} XP</span>
+					<span
+						bind:this={xpLine}
+						class="text-muted num ml-auto origin-right text-[11px]"
+					>
+						+{xp.total} XP
+					</span>
 				</div>
 				<ul class="text-muted num mt-3 space-y-1 text-[11px]">
 					<li class="flex">
@@ -394,7 +411,7 @@
 			{#if medal}
 				<section>
 					<h2 class="eyebrow">your medal</h2>
-					<div class="mt-3">
+					<div class="stamp-in mt-3">
 						<MedalCard {medal} {placeName} />
 					</div>
 				</section>

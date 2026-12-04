@@ -91,6 +91,13 @@ Reduced motion: the slots stand in place from the first frame.
   Steady carries no confetti. Reduced motion keeps every cue and holds each
   stamp.
 
+**Desk chrome** (`lib/motion/transitions.ts`): a toast rises **8 px** from its stack's edge
+(up on a desk, down on a phone) on `enter`, leaves on `exit`, and the others `reorder`. A
+page change cross-fades the page body over `--dur-quick` (View Transitions), never during a
+ride, under reduced motion, or within one page. The now bar slides in on `enter` and out on
+`exit` at a desk; a ride's bar stands. A medal on the closing card stamps like the flamme
+rouge on the fanfare's frame, and the XP pulses once when the save lands.
+
 **Steady** (default; `world/rig.ts`): heli camera **260 m** back and **190 m**
 up, fixed FOV **45°**, cuts instead of moves, no particles or confetti, lean
 ×**0.5**, vegetation sway ×**0.3**. Crank and wheels keep turning, because they
