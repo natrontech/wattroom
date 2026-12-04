@@ -86,7 +86,7 @@ Navigation never ends a session or a call. Opening another voice channel moves t
   - With one running, **Join** rides it, and under a line saying you stay in its voice and board but not its bunch, **My own workout, in ERG** (#2329) and **Free ride** ride beside it.
 - The sheet hands off to what was there: the ride card, the Start a session picker, the Ride a workout picker for your own workout beside the session, the join. A workout is always chosen in a full picker, never from a short list on the sheet. Every door in a call opens it pre-filled: a running session's line in the sidebar with Join chosen, a workout's Ride and Home's Today's ride with that workout chosen. Out of a call there is nothing to ask, and a workout's Ride starts at once.
 - On a session: the ride's controls from the ride HUD (#4386), plus **Leave session**. The coach also gets Pause and End.
-- The ride's row never scrolls: End ride and Leave stay on screen at every width, and what does not fit is under **More** (docs/spec/riding.md, #4567).
+- The ride's row never scrolls: End ride and Leave stay on screen at every width, and what does not fit is under **More** (docs/spec/riding.md, #4567). Riding in a call on a narrow window, the call's own controls go under that More too, and the bar keeps one line.
 - Off any crew page, Start a session uses the crew of your call, else the last crew you opened.
 
 ## Sidebar
