@@ -37,7 +37,16 @@ export type SaveAnswers = {
  */
 export function saveRideAlone(
 	current: Session,
-	ride: { buffer: RideBuffer | undefined; borrowed: boolean; ftp: number },
+	ride: {
+		buffer: RideBuffer | undefined;
+		borrowed: boolean;
+		ftp: number;
+		/**
+		 * The ride is on the account, as `id`, whichever ride the summary
+		 * shows by then: a ramp's FTP mark goes on it (#1572).
+		 */
+		onAccount?: (id: string) => void;
+	},
 	answers: SaveAnswers,
 ): void {
 	// Read now, not at the first ride: Rides may have cleared or saved what
@@ -62,14 +71,15 @@ export function saveRideAlone(
 	// and its photos and a ramp's FTP mark go with the ride.
 	let unclaim: (() => void) | null = null;
 	let onAccount = false;
-	const claimed = () => {
+	const claimed = (saved: SavedRide) => {
 		onAccount = true;
 		unclaim?.();
 		unclaim = null;
+		if (saved.id) ride.onAccount?.(saved.id);
 	};
 	const claim = (rideId: string, saved: SavedRide) => {
 		if (rideId !== id) return false;
-		claimed();
+		claimed(saved);
 		if (!answers.current()) return false;
 		answers.kept?.(true);
 		answers.status(null, null);
@@ -84,7 +94,7 @@ export function saveRideAlone(
 			const seen = mine && answers.seen();
 			if (mine) answers.saving(false);
 			if ('saved' in outcome) {
-				claimed();
+				claimed(outcome.saved);
 				// The ride is on the account: NOW it stops being a ride to recover.
 				ended?.end();
 				// A retry that went through leaves one copy, on the account.

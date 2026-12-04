@@ -62,10 +62,7 @@ describe('the ramp test rolls into a cool-down', () => {
 	async function start() {
 		const session = fakeSession();
 		// It holds its own effect root, as theRide keeps it.
-		const ramp = holdRampAlone({
-			session: session as never,
-			savedId: () => null,
-		});
+		const ramp = holdRampAlone({ session: session as never });
 		return { session, ramp, stop: ramp.dispose };
 	}
 
