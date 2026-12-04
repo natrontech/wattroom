@@ -83,8 +83,7 @@
 <div>
 	<h2 class="font-display mt-8 text-xl font-bold">Sensors</h2>
 	<p class="text-muted text-xs">
-		Your trainer, and whatever else you strap on. Everything below it is
-		optional.
+		Your trainer, and whatever else you strap on.
 	</p>
 
 	<div class="mt-8">
@@ -100,7 +99,6 @@
 				error: held.error,
 				onPair: () => void pairTrainer(),
 				onForget: held.forget,
-				onSimulate: canSimulate() ? () => void pairSimulated() : undefined,
 				// The ride alone's trainer is its own (ADR-0093); the other
 				// sensors still pair here mid-ride.
 				onRide: theRide.live,
@@ -139,20 +137,27 @@
 		</div>
 	</dl>
 
-	<div class="mt-8 flex flex-wrap items-center gap-3">
-		<a href="/workouts" class="btn btn-primary">Pick a workout</a>
-		{#if canSimulate()}
-			<!-- Same reason SimulatedTrainer exists: the dashboard has to be
-			     buildable without a strap on your chest. Dev equipment (#123),
-			     behind the one gate every surface now shares. -->
+	<!-- Pairing is this page's one primary, on the trainer's card: a "Pick a
+	     workout" here outranked it. -->
+	{#if canSimulate()}
+		<!-- Same reason SimulatedTrainer exists: the dashboard has to be
+		     buildable without a trainer under you or a strap on your chest.
+		     Dev equipment (#123), behind the one gate every surface now
+		     shares. Named for what it does here: it pairs, nothing rides. -->
+		<div class="mt-8 flex flex-wrap items-center gap-3">
+			{#if !elsewhere.trainer && !theRide.live}
+				<button onclick={() => void pairSimulated()} class="btn btn-secondary">
+					Simulate a trainer
+				</button>
+			{/if}
 			<button
 				onclick={() => void sensors.pair('heart-rate', true)}
 				class="btn btn-secondary"
 			>
 				Simulate a strap
 			</button>
-		{/if}
-	</div>
+		</div>
+	{/if}
 
 	<!-- docs/SPEC.md's word for the thing being configured: a sprint moment is
 	     "coach- or workout-armed 15 s all-out window; trainer flips ERG→slope".

@@ -27,11 +27,14 @@
 	let {
 		onAlone,
 		lead = false,
+		quiet = false,
 		class: cls = 'mx-auto w-full max-w-3xl',
 	}: {
 		onAlone: () => void;
 		/** Fill the Ride button: off on Home while a session runs, where Join leads. */
 		lead?: boolean;
+		/** The page says a failed read itself (Home's banner): no line here. */
+		quiet?: boolean;
 		class?: string;
 	} = $props();
 	const skin = (first: boolean) =>
@@ -106,12 +109,14 @@
 		     and the lounge says why it is not here (errors.md). With no crew to
 		     ride in at all, the parent shows no doors (doorsFor). -->
 		{@render aloneDoor(true)}
-		<p class="text-muted mt-2 text-xs">
-			{crewLive.error}
-			<button onclick={() => void crewLive.reload()} class="btn-link">
-				Retry
-			</button>
-		</p>
+		{#if !quiet}
+			<p class="text-muted mt-2 text-xs">
+				{crewLive.error}
+				<button onclick={() => void crewLive.reload()} class="btn-link">
+					Retry
+				</button>
+			</p>
+		{/if}
 	{:else}
 		<div class="flex flex-wrap items-stretch gap-2">
 			<button

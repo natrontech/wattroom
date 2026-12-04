@@ -23,7 +23,7 @@
 				</span>
 				<input
 					bind:value={flag.note}
-					placeholder="what went wrong? (optional)"
+					placeholder="what went wrong?"
 					aria-label="what went wrong"
 					class="input input-xs min-w-0 flex-1"
 				/>
