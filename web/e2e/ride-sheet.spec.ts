@@ -48,11 +48,73 @@ test('in a call, Ride asks with whom, and each answer acts on tap', async ({
 	const card = page.getByRole('listitem').filter({ hasText: 'Recovery Spin' });
 	await card.getByRole('link', { name: 'Ride', exact: true }).first().click();
 	await expect(sheet).toBeVisible();
+	// It asks over Workouts: only the answer leaves.
+	await expect(page).toHaveURL(/\/workouts$/);
 	await sheet.getByRole('button', { name: /^Alone/ }).click();
 	await expect(page).toHaveURL(/\/ride\?w=/);
 	await expect(
 		page.getByRole('heading', { name: 'Recovery Spin' }),
 	).toBeVisible();
+});
+
+// A session started from the call runs on its own connection
+// (docs/SESSIONS.md), so the call's own state never holds it. The sheet
+// offers its Join all the same, as the Lounge's line does, and asks over the
+// page Ride was pressed on: only the answer navigates.
+test('the sheet offers Join for a session started from the call', async ({
+	riders,
+	channels,
+}) => {
+	test.skip(
+		!!process.env.PLAYWRIGHT_BASE_URL,
+		'the ?as= dev provider only exists on a dev server',
+	);
+	const coach = await riders('Ride Sheet Coach');
+	const opened = await channels.open(
+		coach,
+		`Ride Sheet Join ${Date.now() % 100000}`,
+	);
+	const guest = await riders('Ride Sheet Guest');
+	await channels.enter(guest, opened);
+
+	await coach.goto(`${voicePath(opened)}/training`);
+	await coach
+		.getByRole('button', { name: 'Ride simulated' })
+		.click({ timeout: 15_000 });
+	await pressInBar(coach, 'Start a session');
+	await coach
+		.getByRole('textbox', { name: 'find a workout' })
+		.fill('Recovery Spin');
+	await coach
+		.getByRole('button', { name: /Recovery Spin/ })
+		.first()
+		.click();
+	await coach.getByRole('button', { name: 'Start Recovery Spin' }).click();
+	await expect(coach).toHaveURL(/\/crew\/[^/]+\/s\//, { timeout: 15_000 });
+
+	// The Lounge's line says the crew's list has it.
+	await expect(guest.getByTestId('session-callout')).toBeVisible({
+		timeout: 20_000,
+	});
+	await guest.getByTitle(/your own Home/).click();
+	await guest
+		.getByRole('link', { name: 'Workouts', exact: true })
+		.first()
+		.click();
+	await expect(guest).toHaveURL(/\/workouts$/);
+	await guest.getByRole('button', { name: 'Ride', exact: true }).click();
+	const sheet = guest.getByRole('dialog', { name: 'Ride' });
+	await expect(
+		sheet.getByRole('button', { name: /^Join Recovery Spin/ }),
+	).toBeVisible();
+	await expect(
+		sheet.getByRole('button', { name: /^Start a session/ }),
+	).toHaveCount(0);
+	await expect(guest, 'asking with whom left the page').toHaveURL(
+		/\/workouts$/,
+	);
+	await sheet.getByRole('button', { name: /^Join Recovery Spin/ }).click();
+	await expect(guest).toHaveURL(/\/crew\/[^/]+\/s\/[^/?]+\?join=1/);
 });
 
 // In Each on their own the crew's Everest line sits under the numbers, and

@@ -353,20 +353,17 @@
 
 	// The now bar's panels close with the channel's page.
 	$effect(() => () => (nowPanel.open = null));
-	// The bar's "Start a session for everyone", answered where the picker is.
+	// The ride sheet's Start a session and My own workout (#4616), answered
+	// where the picker is: by the call's own shell, never a session's beside it.
 	$effect(() => {
-		if (nowPanel.ask === 'session') {
-			nowPanel.ask = null;
-			layers.openPicker(
-				undefined,
-				undefined,
-				ownRoad(connection.freeRide.road),
-			);
-		} else if (nowPanel.ask === 'ride') {
-			// The ride sheet (#4616), pre-filled by the door that asked.
-			nowPanel.ask = null;
-			layers.openRide(nowPanel.who, nowPanel.pick);
-		}
+		const ask = nowPanel.picker;
+		if (!ask || channelConnection.call?.address.key !== props.address.key)
+			return;
+		nowPanel.picker = null;
+		const pick = ask.pick ?? undefined;
+		if (ask.intent === 'ride')
+			layers.openPicker('ride', pick, undefined, { opens: 'workouts' });
+		else layers.openPicker('start', pick, ownRoad(connection.freeRide.road));
 	});
 	let pickerAt = $state<HTMLElement | null>(null);
 </script>

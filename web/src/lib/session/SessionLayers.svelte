@@ -2,7 +2,6 @@
 	import { createSessionSetup } from '#lib/session/session-setup.svelte.ts';
 	import type { PickerIntent } from '#lib/channel/context.ts';
 	import type { ControlRoute } from '#lib/protocol.ts';
-	import type { RideWho } from '#lib/session/ride-choice.ts';
 
 	/**
 	 * What the shell opens over a voice channel for its session: TV mode and
@@ -15,12 +14,6 @@
 		let pick = $state<string>();
 		let road = $state<string>();
 		let opens = $state<'workouts' | 'roads'>();
-		// The ride sheet (#4616): with whom, pre-filled by its door.
-		const ride = $state<{
-			open: boolean;
-			who: RideWho | null;
-			pick: string | null;
-		}>({ open: false, who: null, pick: null });
 		const setup = createSessionSetup();
 		return {
 			get tv() {
@@ -44,7 +37,6 @@
 			get opens() {
 				return opens;
 			},
-			ride,
 			openPicker(
 				intent: PickerIntent = 'start',
 				id?: string,
@@ -56,11 +48,6 @@
 				road = on;
 				opens = from?.opens;
 				setup.open = true;
-			},
-			openRide(who: RideWho | null = null, id: string | null = null) {
-				ride.who = who;
-				ride.pick = id;
-				ride.open = true;
 			},
 		};
 	}
@@ -97,8 +84,6 @@
 	import type { createRiders } from '#lib/channel/riders.svelte.ts';
 	import type { Phase } from '#lib/channel/types.ts';
 	import SessionPicker from '#lib/session/SessionPicker.svelte';
-	import RideChoice from '#lib/session/RideChoice.svelte';
-	import { ownRoad } from '#lib/ride/free-ride-controls.ts';
 	import TrainerOverview from '#lib/session/TrainerOverview.svelte';
 	import { needsTrainer } from '#lib/session/sensor-status.ts';
 	import TvOverlay from '#lib/session/TvOverlay.svelte';
@@ -248,14 +233,6 @@
 	// Whether it follows is the live connection's (#3103): a resume from
 	// the status banner starts a session the same way.
 	const GO = { reset: false };
-	// The session riding here that this rider is not in: what the ride
-	// sheet offers to join (#4616).
-	const running = $derived(
-		shared && !channel.you.inSession
-			? liveSessionId({ phase: shared.phase, id: shared.id ?? '' })
-			: undefined,
-	);
-	const inRide = $derived(riders.filter((r) => r.inSession).length);
 	// A game is a session (docs/SESSIONS.md): from a call it opens one of the
 	// crew's own and this tab goes to it; the call and its room stay.
 	function startGame(game: GameStart) {
@@ -384,47 +361,6 @@
 				}}
 		trainer={unpaired ? trainerCard : undefined}
 		onClose={() => (layers.setup.open = false)}
-	/>
-{/if}
-
-{#if layers.ride.open}
-	<RideChoice
-		channelName={placeName}
-		running={running
-			? { workout: shared?.workoutName || 'the session', riders: inRide }
-			: null}
-		who={layers.ride.who}
-		pick={layers.ride.pick}
-		onAlone={(id) => {
-			layers.ride.open = false;
-			void goto(id ? `/ride?w=${encodeURIComponent(id)}` : '/ride?alone');
-		}}
-		onJoin={() => {
-			layers.ride.open = false;
-			if (running)
-				void goto(joinSessionPath(channel.address.crew, running), GO);
-		}}
-		onJoinOwn={(id) => {
-			// Chosen in the full picker, then ridden beside the session (#2329).
-			layers.ride.open = false;
-			layers.openPicker('ride', id ?? undefined, undefined, {
-				opens: 'workouts',
-			});
-		}}
-		onJoinFree={() => {
-			layers.ride.open = false;
-			void goto(channel.address.training);
-		}}
-		onStart={(id) => {
-			// The picker holds every way to start, Each on their own at its top.
-			layers.ride.open = false;
-			layers.openPicker(
-				'start',
-				id ?? undefined,
-				ownRoad(connection.freeRide.road),
-			);
-		}}
-		onClose={() => (layers.ride.open = false)}
 	/>
 {/if}
 
