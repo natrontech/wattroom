@@ -78,7 +78,6 @@
 		owlHours,
 		pizzaNight,
 		seasonOf,
-		VISITOR_STAY_SEC,
 		VISITORS,
 		visitorAt,
 		type Day,
@@ -619,13 +618,11 @@
 		});
 	});
 	/** A visitor on screen: the first time, it goes in the album. */
-	function noteVisitor(kind: Visitor): boolean {
-		if (!albumLoaded || album.some((s) => s.kind === kind)) return false;
+	function noteVisitor(kind: Visitor) {
+		if (!albumLoaded || album.some((s) => s.kind === kind)) return;
 		album = [...album, { kind, seenAt: new Date().toISOString() }];
 		void saveSighting(station, kind);
 		toasts.push(`New in the album: ${VISITOR_NOTES[kind].name}.`);
-		play('summit', { say: `New in the album: ${VISITOR_NOTES[kind].name}` });
-		return true;
 	}
 
 	/** Your logbook is open: you tapped the book on the desk. */
@@ -737,16 +734,8 @@
 			sleigh: opened() >= 24,
 		});
 		const seen = !!visitor && sighted(visitor, size.cinema);
-		if (visitor && seen && !noteVisitor(visitor.kind))
-			ring(
-				`visitor ${visitor.kind}`,
-				visitor.kind === 'cow' ? 'cowbell' : 'join',
-				160,
-				VISITOR_NOTES[visitor.kind].name,
-				VISITOR_STAY_SEC,
-			);
-		if (cuckooing(here.getMinutes(), here.getSeconds()))
-			ring('hour', 'cuckoo', CLOCK_X, 'The cuckoo clock', 60);
+		// A visitor and the hour pass without a sound: nobody did them.
+		if (visitor && seen) noteVisitor(visitor.kind);
 		const input: SceneInput = {
 			...size,
 			visitor,

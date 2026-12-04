@@ -187,27 +187,26 @@ The calendar follows Zurich's clock on every screen.
 
 ## Its sounds
 
-Every change in the room makes one quiet cue, on the cue fader and ducked under a voice. Whoever clicked hears it at once; every other screen hears a shared change when the tick brings it, and no screen hears the same thing twice within **2 s**.
+Every change a rider makes in the room makes one quiet cue, on the cue fader and ducked under a voice. Whoever clicked hears it at once; every other screen hears a shared change when the tick brings it, and no screen hears the same thing twice within **2 s**.
 
-| What                       | Cue                                   | Heard by                    |
-| -------------------------- | ------------------------------------- | --------------------------- |
-| The lamp                   | equip                                 | everyone                    |
-| The window's weather       | shutter                               | everyone                    |
-| The stove                  | whoosh                                | everyone                    |
-| A mood                     | one of the three above, not all       | everyone                    |
-| A pet of the cat           | purr                                  | everyone                    |
-| The goldfish, the clock    | blub, cuckoo                          | whoever clicked             |
-| The cuckoo on the hour     | cuckoo                                | every screen, once a minute |
-| A heart                    | reaction                              | the two it is between       |
-| A wave, a cheers           | reaction a third lower, cheer         | everyone                    |
-| A visitor                  | join; the cow rings the cowbell       | every screen, once a stay   |
-| A visitor new to the album | summit, instead                       | every screen                |
-| The stadium wave           | cheer, a third higher                 | everyone                    |
-| Proscht                    | cheer, an octave higher               | everyone                    |
-| A new km stone plate       | fanfare                               | every screen, once          |
-| A bite of the breakfast    | poke                                  | whoever clicked             |
-| The goldfish turning gold  | summit                                | whoever clicked             |
-| An advent door             | equip                                 | everyone                    |
-| A dip in the fondue        | poke, or fault when the bread is lost | everyone                    |
-| A smash at the marmite     | poke                                  | whoever clicked             |
-| The marmite breaking       | cheer                                 | everyone                    |
+What nobody did stays silent: a visitor at the window, a visitor new to the album and the cuckoo on the hour are seen, never heard.
+
+| What                      | Cue                                   | Heard by              |
+| ------------------------- | ------------------------------------- | --------------------- |
+| The lamp                  | equip                                 | everyone              |
+| The window's weather      | shutter                               | everyone              |
+| The stove                 | whoosh                                | everyone              |
+| A mood                    | one of the three above, not all       | everyone              |
+| A pet of the cat          | purr                                  | everyone              |
+| The goldfish, the clock   | blub, cuckoo                          | whoever clicked       |
+| A heart                   | reaction                              | the two it is between |
+| A wave, a cheers          | reaction a third lower, cheer         | everyone              |
+| The stadium wave          | cheer, a third higher                 | everyone              |
+| Proscht                   | cheer, an octave higher               | everyone              |
+| A new km stone plate      | fanfare                               | every screen, once    |
+| A bite of the breakfast   | poke                                  | whoever clicked       |
+| The goldfish turning gold | summit                                | whoever clicked       |
+| An advent door            | equip                                 | everyone              |
+| A dip in the fondue       | poke, or fault when the bread is lost | everyone              |
+| A smash at the marmite    | poke                                  | whoever clicked       |
+| The marmite breaking      | cheer                                 | everyone              |
