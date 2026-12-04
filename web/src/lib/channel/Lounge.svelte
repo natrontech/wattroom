@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { whenIdle } from '#lib/idle.ts';
 	// The Lounge: what a voice channel's page and a session's page both show
 	// (#2449) — the same stage, tiles and deck on either address. It began as
 	// a tab inside RoomLive and was then the room's default place (ADR-0020).
@@ -289,6 +290,16 @@
 		const rider = channel.riders.find((r) => r.id === id);
 		return rider ? tileEntries(() => rider, false) : [];
 	}
+	// Lazy so the lounge paints sooner (PERF-09), and fetched once the window
+	// is idle: after a deploy this build's chunks are gone from the server, and
+	// a session started hours later here must still count in and draw its line.
+	$effect(() =>
+		whenIdle(() => {
+			const keep = () => {};
+			import('#lib/session/StartLine.svelte').catch(keep);
+			import('#lib/channel/lounge-session.ts').catch(keep);
+		}),
+	);
 </script>
 
 {#snippet freeRide()}

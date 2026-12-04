@@ -54,6 +54,7 @@
 </script>
 
 <script lang="ts">
+	import { whenIdle } from '#lib/idle.ts';
 	import { account } from '#lib/account.svelte.ts';
 	import { useChannel } from '#lib/channel/context.ts';
 	import { goto } from '$app/navigation';
@@ -179,6 +180,17 @@
 			import('#lib/ride/SessionSummary.svelte'),
 			import('#lib/ride/RidePictures.svelte'),
 		]);
+	// Lazy so the call paints sooner (PERF-09), and fetched once the window is
+	// idle: a deploy takes this build's chunks off the server, and a session
+	// that ends hours later in this window must still draw its closing card.
+	$effect(() =>
+		whenIdle(() => {
+			const keep = () => {};
+			closingCard().catch(keep);
+			import('#lib/session/TvOverlay.svelte').catch(keep);
+			import('#lib/session/SessionPicker.svelte').catch(keep);
+		}),
+	);
 	// The close is read on the summary (#2601): TV mode drew over it, and its
 	// "Exit TV mode (esc)" dismissed a summary nobody had seen. TV steps aside
 	// the moment there is one to read.
