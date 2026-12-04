@@ -35,6 +35,18 @@ export const DARKNESS: Record<Sky, { base: number; edge: number }> = {
 	day: { base: 0, edge: 0 },
 };
 
+/**
+ * The dark with the lamp off: the whole room a band or so down, more at the
+ * edges, so the stove, the window and the lanterns keep their pools of light
+ * where a veil would dim them with everything else.
+ */
+export function darknessOf(sky: Sky, lampOn: boolean) {
+	if (lampOn) return DARKNESS[sky];
+	if (sky === 'night') return { base: -0.3, edge: 0.9 };
+	if (sky === 'dusk') return { base: -0.15, edge: 0.7 };
+	return DARKNESS.day;
+}
+
 function reach(l: Light, x: number, y: number, floorRow: number): number {
 	if (l.on === 'wall' && y >= floorRow) return 0;
 	if (l.on === 'floor' && y < floorRow) return 0;
@@ -130,7 +142,7 @@ const rgb = (hex: string) => [
 export function bakeLight(
 	g: CanvasRenderingContext2D,
 	lights: readonly Light[],
-	sky: Sky,
+	dark: { base: number; edge: number },
 	room: { w: number; h: number; floorRow: number },
 	colours: { warm: string; cool: string; shade: string },
 ) {
@@ -140,7 +152,7 @@ export function bakeLight(
 	const cool = rgb(colours.cool);
 	const shade = rgb(colours.shade);
 	const toned = new Map<number, number>();
-	const field = lightField(lights, DARKNESS[sky], room);
+	const field = lightField(lights, dark, room);
 	for (let p = 0, i = 0; p < field.step.length; p++, i += 4) {
 		const step = field.step[p];
 		if (!step) continue;

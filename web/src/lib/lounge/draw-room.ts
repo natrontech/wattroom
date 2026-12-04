@@ -34,7 +34,7 @@ import {
 import { hash3 } from '#lib/lounge/hash.ts';
 import { paintSides } from '#lib/lounge/draw-sides.ts';
 import { WINDOW } from '#lib/lounge/draw-window.ts';
-import { bakeLight, type Light } from '#lib/lounge/light.ts';
+import { bakeLight, darknessOf, type Light } from '#lib/lounge/light.ts';
 import { plantStage, wearStage } from '#lib/lounge/memory.ts';
 import { RUGS, SOFAS } from '#lib/lounge/furnish.ts';
 import {
@@ -151,7 +151,7 @@ export function drawBack(g: Ctx, s: SceneInput, ox: number, oy: number) {
 			bakeLight(
 				b,
 				lightsOf(s, ox, oy, lamps),
-				s.sky,
+				darknessOf(s.sky, s.lampOn),
 				{ w: s.w, h: s.h, floorRow: oy + FLOOR_Y },
 				{ warm: C.glow, cool: C.moon, shade: C.shade },
 			);
@@ -1144,11 +1144,35 @@ export function shadeFor(lampOn: boolean, sky: Sky, fireLit = false): number {
 			? 0.12
 			: 0
 		: sky === 'night'
-			? 0.42
+			? 0.24
 			: sky === 'dusk'
-				? 0.25
+				? 0.14
 				: 0.1;
 	return fireLit ? dark * 0.65 : dark;
+}
+
+const tints = new Map<string, string>();
+
+/**
+ * What the room is multiplied by at `shade`: white for none, toward a cool
+ * night blue (the moon's colour taken halfway into the shadow) as it darkens.
+ */
+export function nightTint(shade: number): string {
+	const k = Math.min(1, shade * 1.3);
+	const key = `${C.moon}${C.shade}${k.toFixed(2)}`;
+	let made = tints.get(key);
+	if (!made) {
+		const ch = (hex: string, i: number) =>
+			parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+		made = `rgb(${[0, 1, 2]
+			.map((i) => {
+				const night = (ch(C.moon, i) + ch(C.shade, i)) / 2;
+				return Math.round(255 - (255 - night) * k);
+			})
+			.join(',')})`;
+		tints.set(key, made);
+	}
+	return made;
 }
 
 /**
@@ -1167,7 +1191,13 @@ export function drawShade(g: Ctx, s: SceneInput, ox: number, oy: number) {
 		g.fill('evenodd');
 		g.globalAlpha = 1;
 	};
-	if (s.shade >= 0.005) veil(C.shade, s.shade);
+	// Multiplied rather than laid over: the dark takes light away and keeps
+	// each colour and its contrast, where a translucent veil greys it all.
+	if (s.shade >= 0.005) {
+		g.globalCompositeOperation = 'multiply';
+		veil(nightTint(s.shade), 1);
+		g.globalCompositeOperation = 'source-over';
+	}
 	if (s.fire) {
 		const breath = s.still ? 0.5 : hash3(Math.floor(s.t * 5), 1, 9);
 		veil(C.amberDark, 0.06 + breath * 0.01);

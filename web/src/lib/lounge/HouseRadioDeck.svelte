@@ -23,6 +23,11 @@
 	} from '#lib/lounge/records.ts';
 	import { radioPickOf, stationPick, weatherOf } from '#lib/lounge/state.ts';
 
+	/**
+	 * Records are mastered for a stream (-16 LUFS); this brings them down to
+	 * where the generated styles sit, so a switch of style keeps the level.
+	 */
+	const RECORD_LEVEL = 0.5;
 	/** Past this, assign rather than let it ride: AudioDeck's bar. */
 	const DRIFT_SEC = 0.6;
 
@@ -118,7 +123,7 @@
 	$effect(() => {
 		const el = audio;
 		if (!el) return;
-		const ceiling = mixer.music / 100;
+		const ceiling = (mixer.music / 100) * RECORD_LEVEL;
 		const depth = mixer.duck;
 		return onDuck(({ down }) => {
 			el.volume = Math.max(0, Math.min(1, down ? ceiling * depth : ceiling));
