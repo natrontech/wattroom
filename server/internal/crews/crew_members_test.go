@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/natrontech/wattroom/server/internal/store"
 	"github.com/natrontech/wattroom/server/internal/store/db"
 )
 
@@ -321,5 +322,57 @@ func TestCrewMemberEndpointsRefuseProperly(t *testing.T) {
 	status, body := h.call(t, "alice", http.MethodPatch, base+"/me", `{"notify":false,"onBoard":true}`)
 	if status != http.StatusOK || body["notify"] != false || body["onBoard"] != true {
 		t.Errorf("the owner's switches: %d %v", status, body)
+	}
+}
+
+// whereabouts is a lobby with the given riders in it.
+type whereabouts struct {
+	fakePresence
+	online map[string]string
+}
+
+func (w whereabouts) WhereIs(ids []string) map[string]string {
+	out := map[string]string{}
+	for _, id := range ids {
+		if channel, ok := w.online[id]; ok {
+			out[id] = channel
+		}
+	}
+	return out
+}
+
+// Presence is a crew's to see (WATTROOM.md): the roster says who has
+// WattRoom open now, and when the others last did, in five-minute steps.
+// Someone never seen since says nothing.
+func TestTheRosterSaysWhoIsAroundAndWhenTheOthersWere(t *testing.T) {
+	h := setup(t)
+	crew := h.newCrew(t, "alice", "Presence Crew")
+	h.join(t, "bob", crew)
+	h.join(t, "carol", crew)
+	bob, carol := h.users.ByToken["bob"].ID, h.users.ByToken["carol"].ID
+	h.svc.SetPresence(whereabouts{online: map[string]string{store.UUIDString(bob): ""}})
+	if err := h.store.Queries.TouchLastActive(t.Context(), []pgtype.UUID{carol}); err != nil {
+		t.Fatalf("stamp carol: %v", err)
+	}
+
+	people := map[string]map[string]any{}
+	members, _ := h.crewMembers(t, "alice", crew)["members"].([]any)
+	for _, m := range members {
+		p, _ := m.(map[string]any)
+		name, _ := p["displayName"].(string)
+		people[name] = p
+	}
+	if people["bob"]["online"] != true {
+		t.Errorf("bob holds a lobby socket and is not online: %v", people["bob"])
+	}
+	if people["carol"]["online"] != nil {
+		t.Errorf("carol is offline and reads %v", people["carol"]["online"])
+	}
+	at, _ := people["carol"]["lastActive"].(float64)
+	if age := time.Since(time.UnixMilli(int64(at))); at == 0 || age < 0 || age > 5*time.Minute || int64(at)%(5*60*1000) != 0 {
+		t.Errorf("carol's lastActive %v, want this five minutes' step", people["carol"]["lastActive"])
+	}
+	if people["alice"]["lastActive"] != nil {
+		t.Errorf("alice was never stamped and reads %v", people["alice"]["lastActive"])
 	}
 }

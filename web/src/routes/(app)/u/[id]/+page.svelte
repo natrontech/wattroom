@@ -49,6 +49,9 @@
 	import UserPlus from '@lucide/svelte/icons/user-plus';
 	import Users from '@lucide/svelte/icons/users';
 	import { placePath, whereabouts } from '#lib/whereabouts.ts';
+	import { minuteClock } from '#lib/minute-clock.svelte.ts';
+	import { crewLive } from '#lib/nav/crew-live.svelte.ts';
+	import { occupantOf } from '#lib/status.ts';
 	import { untrack } from 'svelte';
 	import type { PageData } from './$types';
 
@@ -144,7 +147,15 @@
 
 	// Where they are, in the friends list's own sentence (#2516): the crew
 	// and voice channel only when you may enter it.
-	const place = $derived(rider ? whereabouts(rider.presence) : '');
+	const place = $derived(
+		rider
+			? whereabouts(
+					rider.presence,
+					occupantOf(crewLive.crews, rider.id)?.since,
+					minuteClock.now,
+				)
+			: '',
+	);
 	// Their status line in full (ADR-0060). Your own is read from the account,
 	// which a save updates before any refetch.
 	const line = $derived(
@@ -568,12 +579,13 @@
 					<ul class="text-muted mt-2 space-y-1 text-[11px] leading-relaxed">
 						<li>
 							<strong class="text-ink">Crew-mates and friends:</strong> name, level,
-							energy, medals from crews you share, which voice channel they are in
-							— when you may enter it.
+							energy, medals from crews you share, whether they are online or when
+							they last were, which voice channel they are in — when you may enter
+							it.
 						</li>
 						<li>
 							<strong class="text-ink">Friends:</strong> the rides they chose to share,
-							the month's totals, whether they are online.
+							the month's totals, that they are in a voice channel you cannot enter.
 						</li>
 						<li>
 							<strong class="text-ink">Never:</strong> live watts, heart rate, weight,

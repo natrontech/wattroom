@@ -236,3 +236,13 @@ where u.id = $1
 -- name: SetUserCheers :one
 -- The rider's own reaction set (#2722), space-joined; '' is the base set.
 update users set cheers = $2 where id = $1 returning *;
+
+-- name: TouchLastActive :exec
+-- The riders holding a lobby socket right now, stamped in five-minute steps
+-- (docs/spec/crew.md): "active 5 min ago" is as close as anyone reads it.
+-- A row already in this step is left alone, so a once-a-minute sweep
+-- rewrites each online rider once every five minutes.
+update users set last_active_at = date_bin('5 minutes', now(), timestamptz '2000-01-01')
+where id = any(sqlc.arg(ids)::uuid[])
+  and (last_active_at is null
+       or last_active_at < date_bin('5 minutes', now(), timestamptz '2000-01-01'));

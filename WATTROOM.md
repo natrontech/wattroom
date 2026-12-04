@@ -34,7 +34,7 @@ It is not a training plan generator, not an open world, and not a content treadm
 - A session is the crew's own: any member starts one from the crew page, the now bar, a plan or a game, several can run at once, and joining one needs no voice channel. A plan names no voice channel. A call and a session run side by side: joining one never touches the other. A call shows who in it rides a session and which one, with Join, never their numbers. Its recap is every member's. A voice channel is a call and nothing else: no session opens in it, so its lounge stays its lounge.
 - Everything is behind sign-in except the public pages, which are prerendered.
 - One account holds a set of credentials: Google, GitHub, Strava and passkeys. No passwords. A verified email is for recovery, and a mailed link is the way back in.
-- Friends are mutual. Presence is a friend's to see.
+- Friends are mutual. Presence is a crew's to see: online now, or when a rider was last active, in five-minute steps, to the riders who share a channel with them and to their friends. Which voice channel they are in stays a friend's to see, or anyone's who may enter it.
 - A status is a line the rider writes, shown wherever their name goes.
 - A crew pins what it keeps needing. An announcement is a chat message a coach marked.
 - The public crew directory shows a door, not a window.

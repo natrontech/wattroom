@@ -139,7 +139,9 @@ type Hub struct {
 	// channel → identity → who; fed by LiveKit webhooks (#149) and reconciled
 	// against LiveKit's own participant list (#234).
 	voice map[string]map[string]voiceEntry
-	xp    XpKeeper
+	// Who came and went in each channel, for the sidebar (visits.go).
+	visits *visits
+	xp     XpKeeper
 	// Who a hub-born change concerns (#2324); nil tells everyone.
 	audiences Audiences
 	hider     Hider
@@ -189,7 +191,7 @@ func New(log *slog.Logger, access Access, saver SessionSaver) *Hub {
 		states:    make(map[string]*channelState), voice: make(map[string]map[string]voiceEntry),
 		openRides: make(map[string]*openRide), rideIDs: newOpenRideIDs(),
 		lobby: make(map[*lobbyClient]string), sockets: make(map[string]int),
-		holds: make(map[string]int), onSession: newSessionRiders(),
+		holds: make(map[string]int), onSession: newSessionRiders(), visits: newVisits(),
 		autoplays: make(chan autoplayJob, 64)}
 	h.lanes = newRiderLanes(func() time.Time { return h.now() })
 	// Supervised (#651): a poison job costs one log line and is skipped, not
@@ -387,6 +389,7 @@ func (h *Hub) stateOf(channel string) *channelState {
 		rm.hider = h.hider
 		rm.recaps = h.recaps
 		rm.onSession = h.onSession
+		rm.visits = h.visits
 		// Voice can be live before the first socket opens the room — seed
 		// it, unlocked: nobody else can hold this room yet.
 		rm.voiceNow = h.voiceRidersLocked(channel)

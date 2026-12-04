@@ -29,6 +29,7 @@ func (rm *channelState) join(c *client) {
 		return
 	}
 	now := rm.now()
+	rm.visits.arrive(rm.channel, c.rider.ID, now)
 	rm.events.add(presenceLine("joined", c.rider.Name, now), now)
 }
 
@@ -57,6 +58,7 @@ func (rm *channelState) sayDepartedLocked(now time.Time) {
 			delete(rm.seats, riderID)
 			if rider, ok := rm.departedRiders[riderID]; ok && rider.Name != "" {
 				rm.events.add(presenceLine("left", rider.Name, now), now)
+				rm.visits.depart(rm.channel, rider, now)
 			}
 			delete(rm.departedRiders, riderID)
 		}

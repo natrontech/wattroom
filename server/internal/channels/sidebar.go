@@ -41,6 +41,9 @@ type liveChannelJSON struct {
 	Private bool   `json:"private,omitempty"`
 	// A voice channel's: who is connected, in the hub's order.
 	Occupants []occupantJSON `json:"occupants,omitempty"`
+	// A voice channel's: who left it in the last day, newest first. Memory
+	// only, a deploy forgets it (docs/spec/voice.md).
+	Left []protocol.Departure `json:"left,omitempty"`
 	// A voice channel's running session (#2438), if one is.
 	Session *protocol.LiveSession `json:"session,omitempty"`
 	// A text channel's: lines from others since the rider last read it.
@@ -59,6 +62,8 @@ type occupantJSON struct {
 	Camera bool   `json:"camera,omitempty"`
 	Riding bool   `json:"riding,omitempty"`
 	Away   bool   `json:"away,omitempty"`
+	// When they came into the channel, unix ms; 0 when the hub never saw it.
+	Since int64 `json:"since,omitempty"`
 	// Where the name goes, the status goes (ADR-0060, #2745). null is none.
 	StatusLine *protocol.StatusLine `json:"statusLine"`
 }
@@ -139,7 +144,9 @@ func (s *Service) liveCrew(ctx context.Context, crewID, userID pgtype.UUID, role
 			entry.Last = last[c.ID]
 		} else if s.live != nil {
 			id := store.UUIDString(c.ID)
-			entry.Occupants = occupantsOf(s.live.Presence(id))
+			presence := s.live.Presence(id)
+			entry.Occupants = occupantsOf(presence)
+			entry.Left = presence.Left
 			if session, running := s.live.LiveSession(id); running {
 				entry.Session = &session
 			}
@@ -224,9 +231,13 @@ func occupantsOf(p protocol.ChannelPresence) []occupantJSON {
 		if i < len(p.Riders) {
 			name = p.Riders[i]
 		}
+		var since int64
+		if i < len(p.Since) {
+			since = p.Since[i]
+		}
 		out = append(out, occupantJSON{
 			ID: id, Name: name, Voice: voice[name], Camera: cameras[name],
-			Riding: riding[id], Away: away[id],
+			Riding: riding[id], Away: away[id], Since: since,
 		})
 	}
 	return out

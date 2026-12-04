@@ -1,7 +1,7 @@
 import { loadApi, type ApiResult } from '#lib/api.ts';
 import type { ChannelKind } from '#lib/channels.ts';
 import type { CrewRole } from '#lib/crew.ts';
-import type { LiveSession, StatusLine } from '#lib/protocol.ts';
+import type { Departure, LiveSession, StatusLine } from '#lib/protocol.ts';
 
 /**
  * What is going on in every crew you are in, from one fetch (#2444): who is
@@ -19,6 +19,8 @@ export interface LiveOccupant {
 	away?: boolean;
 	/** Their status (ADR-0060, #2745); null is none. */
 	statusLine?: StatusLine | null;
+	/** When they came into the channel, unix ms; absent when the hub never saw it. */
+	since?: number;
 }
 
 export interface LiveChannel {
@@ -28,6 +30,8 @@ export interface LiveChannel {
 	private?: boolean;
 	/** A voice channel's, in the hub's order. */
 	occupants?: LiveOccupant[];
+	/** A voice channel's: who left in the last day, newest first (docs/spec/voice.md). */
+	left?: Departure[];
 	/** A voice channel's running session (#2438), if one is. */
 	session?: LiveSession;
 	/** A text channel's lines from others since you last read it. */

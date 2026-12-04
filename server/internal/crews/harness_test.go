@@ -206,8 +206,9 @@ func (fakePresence) Kick(string, string) {}
 
 func (fakePresence) SessionAnnounce(string, string, string, string, time.Time) {}
 
-func (fakePresence) PresenceChanged()            {}
-func (fakePresence) PresenceChangedFor([]string) {}
+func (fakePresence) PresenceChanged()                   {}
+func (fakePresence) PresenceChangedFor([]string)        {}
+func (fakePresence) WhereIs([]string) map[string]string { return nil }
 
 func (fakePresence) OpenSession(string, protocol.Rider, string, string, *protocol.ControlRoute, string, string, []protocol.RsvpRider) (string, string, string) {
 	return "", "", ""

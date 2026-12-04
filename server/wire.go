@@ -251,6 +251,7 @@ func wire(ctx context.Context, st *store.Store, mux *http.ServeMux, baseURL stri
 	// roster, the tick — answered from the store, off the hub's lock.
 	h.SetAudiences(audience.Hub{Q: st.Queries})
 	crewsService.SetPresence(h)
+	safego.Supervise(log, time.Now, "last active", ctx.Done(), func() { touchLastActive(ctx, log, st, h) })
 	authService.SetLive(h)
 	// An ended session, or a deleted account, takes its open sockets with
 	// it (#2807); the key is how the hub spares the session that asked.

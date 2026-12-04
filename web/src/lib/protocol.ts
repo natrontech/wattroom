@@ -2264,7 +2264,15 @@ export interface Moved {
  * the sidebar renders this shape. It rides the channel list rather than the
  * channel's WS, but it is shared vocabulary like Rider — one canonical home,
  * generated for the client like everything here.
+ * Departure is one rider who left a channel: when they came, if the hub saw
+ * it, and when they went, unix ms.
  */
+export interface Departure {
+  id: string;
+  name: string;
+  joined?: number /* int64 */;
+  left: number /* int64 */;
+}
 export interface ChannelPresence {
   /**
    * Riders connected to the channel WS, counted as people, not sockets.
@@ -2300,6 +2308,13 @@ export interface ChannelPresence {
    * tile used to disagree — away on the tile, online two panels over.
    */
   awayIds?: string[];
+  /**
+   * When each of RiderIDs arrived, unix ms, in the same order; 0 for one
+   * the hub never saw arrive. And who left in the last day, newest first.
+   * Memory only (docs/spec/voice.md).
+   */
+  since?: number /* int64 */[];
+  left?: Departure[];
   /**
    * The late-join radar: what is on and how far in, while a session runs.
    */

@@ -229,6 +229,15 @@ type Moved struct {
 // the sidebar renders this shape. It rides the channel list rather than the
 // channel's WS, but it is shared vocabulary like Rider — one canonical home,
 // generated for the client like everything here.
+// Departure is one rider who left a channel: when they came, if the hub saw
+// it, and when they went, unix ms.
+type Departure struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Joined int64  `json:"joined,omitempty"`
+	Left   int64  `json:"left"`
+}
+
 type ChannelPresence struct {
 	// Riders connected to the channel WS, counted as people, not sockets.
 	Connected int    `json:"connected,omitempty"`
@@ -250,6 +259,11 @@ type ChannelPresence struct {
 	// Who said away (#1742), by account id: the sidebar's dot and the rider's
 	// tile used to disagree — away on the tile, online two panels over.
 	AwayIDs []string `json:"awayIds,omitempty"`
+	// When each of RiderIDs arrived, unix ms, in the same order; 0 for one
+	// the hub never saw arrive. And who left in the last day, newest first.
+	// Memory only (docs/spec/voice.md).
+	Since []int64     `json:"since,omitempty"`
+	Left  []Departure `json:"left,omitempty"`
 	// The late-join radar: what is on and how far in, while a session runs.
 	WorkoutName string `json:"workoutName,omitempty"`
 	ElapsedSec  int    `json:"elapsedSec,omitempty"`

@@ -190,9 +190,11 @@ type channelState struct {
 	// room says its riders each tick, a voice channel reads its own. Nil in
 	// a room built without a hub.
 	onSession *sessionRiders
-	xp        XpKeeper
-	recaps    RecapKeeper
-	hider     Hider
+	// The hub's log of who came and went (visits.go); nil in a bare room.
+	visits *visits
+	xp     XpKeeper
+	recaps RecapKeeper
+	hider  Hider
 }
 
 // newSessionIDLocked is the id the next opened session takes. Caller holds rm.mu.

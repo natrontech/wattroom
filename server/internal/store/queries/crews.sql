@@ -198,7 +198,9 @@ with people as (
 )
 select u.id, u.display_name, u.avatar_url, p.since::timestamptz as since,
     -- The status goes where the name goes (ADR-0060).
-    u.status_emoji, u.status_emoji_id, u.status_text, u.status_expires_at
+    u.status_emoji, u.status_emoji_id, u.status_text, u.status_expires_at,
+    -- Presence is a crew's to see (WATTROOM.md): the same gate as the row.
+    u.last_active_at
 from people p
 join users u on u.id = p.user_id
 where sqlc.arg(everyone)::boolean
