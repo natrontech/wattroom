@@ -30,9 +30,7 @@ test('a rider who has never paired is one click from Devices', async ({
 	await signInAs(page, 'Never Paired Rider', '/home');
 	await page.getByRole('link', { name: 'Pair it' }).click();
 	await expect(page).toHaveURL(/\/settings\/equipment$/);
-	await expect(
-		page.getByRole('button', { name: 'Pair' }).first(),
-	).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Sensors' })).toBeVisible();
 
 	await page.goto('/home');
 	await page.getByRole('link', { name: /Pair your trainer/ }).click();
