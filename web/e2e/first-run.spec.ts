@@ -19,6 +19,33 @@ test('a rider who has never ridden is shown the first step on Home', async ({
 	await expect(page).toHaveURL(/\/ride\?road=urnsee$/);
 });
 
+/**
+ * A rider who has never paired finds pairing from Home without a cog: the
+ * line under Ride, the first-run step and the chip on their own row all open
+ * Devices, and their name opens Settings.
+ */
+test('a rider who has never paired is one click from Devices', async ({
+	page,
+}) => {
+	await signInAs(page, 'Never Paired Rider', '/home');
+	await page.getByRole('link', { name: 'Pair it' }).click();
+	await expect(page).toHaveURL(/\/settings\/equipment$/);
+	await expect(
+		page.getByRole('button', { name: 'Pair' }).first(),
+	).toBeVisible();
+
+	await page.goto('/home');
+	await page.getByRole('link', { name: /Pair your trainer/ }).click();
+	await expect(page).toHaveURL(/\/settings\/equipment$/);
+
+	await page
+		.getByRole('link', { name: /^Devices: Trainer not paired/ })
+		.click();
+	await expect(page).toHaveURL(/\/settings\/equipment$/);
+	await page.getByRole('link', { name: /Never Paired Rider/ }).click();
+	await expect(page).toHaveURL(/\/settings\/profile$/);
+});
+
 const MUTE = () =>
 	localStorage.setItem(
 		'wattroom.mixer.v1',
