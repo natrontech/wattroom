@@ -150,6 +150,22 @@ func Acting(ctx context.Context, user db.User) context.Context {
 	return context.WithValue(ctx, actingKey{}, user)
 }
 
+type coachKey struct{}
+
+// AsCoach names the coach a request MCP serves in-process acts for: the
+// connected app's name, which the rider sees on what it saves.
+func AsCoach(ctx context.Context, name string) context.Context {
+	return context.WithValue(ctx, coachKey{}, name)
+}
+
+// CoachName is the coach a request acts for, nil for the rider's own click.
+func CoachName(ctx context.Context) *string {
+	if name, ok := ctx.Value(coachKey{}).(string); ok {
+		return &name
+	}
+	return nil
+}
+
 // ActingSource wraps the cookie source of a service whose handlers MCP calls
 // in-process: the rider Acting named is signed in, anything else goes to the
 // cookie source and its CSRF boundary as before.

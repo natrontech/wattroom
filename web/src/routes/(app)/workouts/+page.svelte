@@ -272,6 +272,7 @@
 							href="/ride?w={entry.id}"
 							onopen={(e) => rideClick(e, { pick: entry.id })}
 							ftp={previewFtp}
+							summary={entry.coach && `From ${entry.coach}`}
 							menu={() => customMenu(entry)}
 						>
 							{#snippet actions()}

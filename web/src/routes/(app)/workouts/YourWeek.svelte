@@ -59,7 +59,9 @@
 				{#each plan.on(day) as ride (ride.id)}
 					<li class="panel flex items-center gap-2 py-2">
 						<div class="min-w-0 flex-1">
-							<p class="text-muted text-[11px]">{dayLabel(day, now)}</p>
+							<p class="text-muted text-[11px]">
+								{dayLabel(day, now)}{ride.coach ? ` · from ${ride.coach}` : ''}
+							</p>
 							<p class="truncate text-sm font-semibold">{ride.workoutName}</p>
 						</div>
 						<a

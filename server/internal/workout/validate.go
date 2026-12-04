@@ -34,7 +34,7 @@ func (r refusal) Error() string { return string(r) }
 // spiral guard); the rest are the editor's ceilings.
 const (
 	minStepSeconds   = 5
-	maxStepSeconds   = 4 * 60 * 60
+	MaxStepSeconds   = 4 * 60 * 60
 	maxFraction      = 3.0
 	maxWatts         = 3000
 	minCadence       = 30
@@ -151,8 +151,8 @@ func checkSeconds(seconds int, where string) error {
 	if seconds < minStepSeconds {
 		return refusal(fmt.Sprintf("%s: steps shorter than %ds are not rideable.", where, minStepSeconds))
 	}
-	if seconds > maxStepSeconds {
-		return refusal(fmt.Sprintf("%s: step is longer than %d hours.", where, maxStepSeconds/3600))
+	if seconds > MaxStepSeconds {
+		return refusal(fmt.Sprintf("%s: step is longer than %d hours.", where, MaxStepSeconds/3600))
 	}
 	return nil
 }

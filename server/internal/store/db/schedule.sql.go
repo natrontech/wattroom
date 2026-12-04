@@ -801,26 +801,28 @@ select s.id, s.workout_name, s.workout_json, s.starts_at, s.created_at,
                   or exists (select 1 from crew_roles cr
                              where cr.crew_id = s.crew_id and cr.user_id = r.user_id and cr.role in ('member', 'admin'))
                 else exists (select 1 from visible_channels v where v.channel_id = s.channel_id and v.user_id = r.user_id)
-              end)::int as going_count
+              end)::int as going_count,
+       -- The rider planned it: a coach moves and cancels these alone.
+       (s.created_by = $1)::boolean as mine
 from scheduled_sessions s
 join crews cw on cw.id = s.crew_id
 join users u on u.id = s.created_by
 left join channels ch on ch.id = s.channel_id
-where s.starts_at > $1 and s.starts_at < $2
+where s.starts_at > $2 and s.starts_at < $3
   and s.started_at is null
-  and (cw.owner_id = $3
+  and (cw.owner_id = $1
        or exists (select 1 from crew_roles cr
-                  where cr.crew_id = s.crew_id and cr.user_id = $3 and cr.role in ('member', 'admin')))
+                  where cr.crew_id = s.crew_id and cr.user_id = $1 and cr.role in ('member', 'admin')))
   and (s.channel_id is null
-       or exists (select 1 from visible_channels v where v.channel_id = s.channel_id and v.user_id = $3))
+       or exists (select 1 from visible_channels v where v.channel_id = s.channel_id and v.user_id = $1))
 order by s.starts_at, s.created_at, s.id
 limit $4
 `
 
 type ListUserCrewPlansParams struct {
+	UserID      pgtype.UUID
 	StartsFrom  pgtype.Timestamptz
 	StartsUntil pgtype.Timestamptz
-	UserID      pgtype.UUID
 	RowLimit    int32
 }
 
@@ -836,15 +838,16 @@ type ListUserCrewPlansRow struct {
 	ChannelID   pgtype.UUID
 	ChannelName string
 	GoingCount  int32
+	Mine        bool
 }
 
 // Home's This week (#325, #2440, #3689): every crew the rider is in, one
 // list, with the channels they may enter and how many said they are in.
 func (q *Queries) ListUserCrewPlans(ctx context.Context, arg ListUserCrewPlansParams) ([]ListUserCrewPlansRow, error) {
 	rows, err := q.db.Query(ctx, listUserCrewPlans,
+		arg.UserID,
 		arg.StartsFrom,
 		arg.StartsUntil,
-		arg.UserID,
 		arg.RowLimit,
 	)
 	if err != nil {
@@ -866,6 +869,7 @@ func (q *Queries) ListUserCrewPlans(ctx context.Context, arg ListUserCrewPlansPa
 			&i.ChannelID,
 			&i.ChannelName,
 			&i.GoingCount,
+			&i.Mine,
 		); err != nil {
 			return nil, err
 		}

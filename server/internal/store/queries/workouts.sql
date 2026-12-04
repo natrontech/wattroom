@@ -1,6 +1,7 @@
 -- name: CreateWorkout :one
-insert into workouts (owner_id, name, author, definition)
-values ($1, $2, $3, $4)
+-- coach is the connected app's name when a coach saved it, else null.
+insert into workouts (owner_id, name, author, definition, coach)
+values ($1, $2, $3, $4, $5)
 returning *;
 
 -- name: CountUserWorkouts :one
@@ -35,3 +36,20 @@ where id = $1 and owner_id = $2 returning *;
 
 -- name: DeleteWorkout :execrows
 delete from workouts where id = $1 and owner_id = $2;
+
+-- name: GetOwnWorkout :one
+-- One shelf workout of its owner's; someone else's id reads as absent.
+select * from workouts where id = $1 and owner_id = $2;
+
+-- name: OpenRoadWorkout :one
+-- The rider's shelf workout that rides one of their routes from start to end
+-- with nothing on it (plan_route_ride), so a second plan of that route plans
+-- the same workout instead of shelving a copy.
+select id from workouts
+where owner_id = @owner_id::uuid
+  and definition->'road'->>'routeId' = @route_id::text
+  and (definition->'road'->>'fromM')::float8 = 0
+  and jsonb_array_length(definition->'steps') = 1
+  and definition->'steps'->0->>'type' = 'road'
+order by created_at desc, id desc
+limit 1;
