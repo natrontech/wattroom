@@ -17,6 +17,17 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2026.12.3] - 2026-12-04
+
+### Added
+
+- The phone remote now vibrates with every press on Android. Installed, WattRoom's icon shows your unread count, and the crew's music appears on your lock screen: pause there stops it for you alone. (#4694)
+- On a phone, Settings · Devices offers to put WattRoom on your home screen. Installed, it opens on your theme's colour instead of a white flash, and a long press on its icon offers Ride, Crew and Messages. (#4693)
+
+### Fixed
+
+- On a phone, buttons, tabs and filter chips are 44 px tall under a finger, and a field no longer zooms the page in when you tap it on an iPhone. On Android the chat composer rises above the keyboard, a pull down no longer reloads the app, and an iPhone's now bar sits right above the home indicator instead of floating 74 px over it. (#4692)
+
 ## [2026.12.2] - 2026-12-04
 
 ### Added
@@ -4718,7 +4729,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.2...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.3...HEAD
+[2026.12.3]: https://github.com/natrontech/wattroom/compare/2026.12.2...2026.12.3
 [2026.12.2]: https://github.com/natrontech/wattroom/compare/2026.12.1...2026.12.2
 [2026.12.1]: https://github.com/natrontech/wattroom/compare/2026.11.41...2026.12.1
 [2026.11.41]: https://github.com/natrontech/wattroom/compare/2026.11.40...2026.11.41
