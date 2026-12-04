@@ -3,6 +3,7 @@ package riders
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"github.com/natrontech/wattroom/server/internal/testx"
 	"log/slog"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/natrontech/wattroom/server/internal/store"
@@ -498,6 +500,51 @@ func TestRiderMonthSurvivesAZoneNamePostgresRefuses(t *testing.T) {
 				t.Fatalf("month: %v", month)
 			}
 		})
+	}
+}
+
+// failingQuery is the database with one query broken: every statement goes
+// through but the one sqlc named name.
+type failingQuery struct {
+	db.DBTX
+	name string
+}
+
+func (f failingQuery) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
+	if strings.HasPrefix(sql, "-- name: "+f.name+" ") {
+		return errRow{fmt.Errorf("%s broken by the test", f.name)}
+	}
+	return f.DBTX.QueryRow(ctx, sql, args...)
+}
+
+type errRow struct{ err error }
+
+func (r errRow) Scan(...any) error { return r.err }
+
+// A month that fails to read leaves its block off the page and nothing else
+// (#4642): a friend still gets the rider and their shared rides. A zone
+// Postgres refused once 500'd the whole page over the month alone, and the
+// next failure need not be a zone.
+func TestAFailedMonthLeavesTheRestOfThePage(t *testing.T) {
+	h := setup(t)
+	h.befriend(t, "alice", "dan")
+	h.ride(t, "dan", crewFixture{}, 250, true)
+	broken := &store.Store{Pool: h.store.Pool, Queries: db.New(failingQuery{DBTX: h.store.Pool, name: "RiderMonth"})}
+	h.mux = http.NewServeMux()
+	New(broken, h.users, h.presence, slog.New(slog.DiscardHandler)).Register(h.mux)
+
+	code, body := h.get(t, "alice", "/api/riders/"+h.id("dan"))
+	if code != http.StatusOK {
+		t.Fatalf("a failed month took the page: %d %v", code, body)
+	}
+	if body["month"] != nil {
+		t.Errorf("a month that failed to read is on the page: %v", body["month"])
+	}
+	if body["displayName"] != "dan" || body["friend"] != "accepted" {
+		t.Errorf("the page lost its rider: %v", body)
+	}
+	if shared, _ := body["sharedRides"].([]any); len(shared) != 1 {
+		t.Errorf("the page lost its shared rides with its month: %v", body["sharedRides"])
 	}
 }
 
