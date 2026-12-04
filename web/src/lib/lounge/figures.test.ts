@@ -341,9 +341,39 @@ describe('who sits where in the lounge', () => {
 				).toBe(true);
 	});
 
+	it('hangs no name from the sofa over a place to take', () => {
+		// A name is at most 13 px tall (11 px type, the level badge's padding):
+		// under 7 room pixels at the 2× a phone draws at, less on a bigger screen.
+		const NAME_H = 7;
+		const crew = crewOf(
+			['a', 'b', 'c', 'd'].map((n) => rider(n)),
+			0,
+			SCENE_W,
+			SCENE_H,
+		);
+		const sofa = tagsOf(crew, SCENE_W, SCENE_H).filter((t) =>
+			sitting(crew).includes(t.id),
+		);
+		expect(sofa).toHaveLength(4);
+		for (const t of sofa)
+			for (const {
+				seat,
+				front,
+				hit: [x, y, w, h],
+			} of PLACES)
+				if (!front)
+					expect(
+						t.x + t.span / 2 <= x ||
+							t.x - t.span / 2 >= x + w ||
+							t.y + NAME_H <= y ||
+							t.y >= y + h,
+						`${t.id}'s name over seat ${seat}`,
+					).toBe(true);
+	});
+
 	it('takes a seat from a click', () => {
 		expect(placeAt(148, 70)).toBe(2);
-		expect(placeAt(203, 100)).toBe(6);
+		expect(placeAt(203, 108)).toBe(6);
 		const { hit, seat } = PLACES.find((p) => p.front)!;
 		expect(placeAt(hit[0] + 2, hit[1] + 2)).toBe(0);
 		expect(placeAt(hit[0] + 2, hit[1] + 2, true)).toBe(seat);

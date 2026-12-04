@@ -178,7 +178,8 @@ export const ARCADE_SEAT = 11;
 
 export const PLACES: readonly Place[] = [
 	{ seat: 5, x: 58, y: 96, doing: 'type', hit: [44, 86, 28, 16] },
-	{ seat: 6, x: 203, y: 104, doing: 'warm', hit: [190, 92, 26, 18] },
+	// Its floor starts under the sofa's lower row of names, which would take its clicks.
+	{ seat: 6, x: 203, y: 104, doing: 'warm', hit: [190, 103, 26, 16] },
 	{
 		seat: 7,
 		x: 104,
