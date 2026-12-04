@@ -117,10 +117,11 @@
 
 	// Every page's code, fetched once the window is idle (#4600): a deploy
 	// mid-ride would otherwise turn the next link into a reload that ends the
-	// ride. A ride that starts sooner fetches it at once.
+	// ride. A ride that starts sooner fetches it at once. A phone never rides
+	// (a spectator, WATTROOM.md), so it never fetches what it would not open.
 	$effect(() => {
 		if (theRide.live) keepPages();
-		else if (framed) keepPagesWhenIdle();
+		else if (framed && !device.spectator) keepPagesWhenIdle();
 	});
 
 	// Rides this device kept because a save failed go up on their own once the
