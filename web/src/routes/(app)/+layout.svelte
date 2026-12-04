@@ -67,6 +67,7 @@
 	import { notify } from '#lib/notify.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { perfOn } from '#lib/perf/flag.ts';
+	import { bootDone } from '#lib/boot.ts';
 
 	let { children } = $props();
 
@@ -169,6 +170,17 @@
 	);
 
 	const gated = $derived(account.loaded && !account.me && !publicPath);
+
+	// app.html's opening frame covers the shell's waits — /api/me, the
+	// redirect to sign-in, /enter choosing the rider's place — and leaves
+	// once a page is drawn under it, so the mark never swaps for a second one.
+	$effect(() => {
+		const waiting =
+			(!account.loaded && !publicPath) ||
+			gated ||
+			page.url.pathname === '/enter';
+		if (!waiting) bootDone();
+	});
 
 	// Signing out leaves the voice channel. The connection holds the socket,
 	// the call and — since #521 — the trainer, and a signed-out tab must hold

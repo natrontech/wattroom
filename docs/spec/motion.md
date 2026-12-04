@@ -97,5 +97,15 @@ up, fixed FOV **45°**, cuts instead of moves, no particles or confetti, lean
 are data. **Light** draws at **0.5 MP** (Full: 1.0 MP), never under 1 pixel per CSS
 pixel where the device has them, until the quality ladder has a lower tier.
 
+**The opening frame** (`app.html` `#boot`, `lib/boot.ts`): one element from first paint
+until the first page draws, past `/api/me` and `/enter`. The mark is hidden for **250 ms**, so
+a faster load shows only the surface; then its five bars rise on `--ease-pop` over
+`--dur-reveal`, staggered **60 ms**, and roll at **0.55** scale every **900 ms**, staggered
+**90 ms**. "Opening WattRoom…" fades in at **1.5 s**. When the page draws, the frame takes no
+more clicks and leaves at once: unshown, the surface fades over `--dur-quick`; shown, the
+surface fades over `--dur-base` while the mark flies into the W the page shows (the phone's
+header, sign-in) over **300 ms** on `--ease-move`, or rises **8 px**, shrinks to **0.9** and
+fades where there is none. Reduced motion: the mark stands at 250 ms and leaves in one frame.
+
 **Flashes**: WCAG 2.3.1; at most one luminance flash per **10 s** over **25 %**
 of a **10°** field.

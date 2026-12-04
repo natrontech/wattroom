@@ -161,7 +161,13 @@
 		     the difference between a rider with no crew and a rider whose
 		     first read is still out; the switcher takes the row the moment one
 		     lands, so this is a skeleton's width and nothing more. -->
-		<a href="/home" class="flex items-center gap-2 px-4 py-4">
+		<!-- data-loading: the opening frame's mark lands on this W only once
+		     it is staying (lib/boot.ts). -->
+		<a
+			href="/home"
+			class="flex items-center gap-2 px-4 py-4"
+			data-loading={presence.loaded ? undefined : ''}
+		>
 			<Logo size={22} {live} />
 			{#if presence.loaded}
 				<span class="font-display text-sm font-bold">WattRoom</span>
