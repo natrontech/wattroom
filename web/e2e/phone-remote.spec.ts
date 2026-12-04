@@ -1,0 +1,104 @@
+import {
+	expect,
+	test,
+	type Browser,
+	type BrowserContext,
+} from '@playwright/test';
+import { signInAs } from './signin';
+
+/**
+ * A rider's phone is the remote of their ride wherever it started
+ * (WATTROOM.md, #4425): the desk rides alone, the same rider's phone finds
+ * the ride on the rider lane, and its Pause and Resume reach the riding
+ * screen and come back as the phone's own answer.
+ */
+
+const RIDER = 'Phone Remote Rider';
+
+async function screen(
+	browser: Browser,
+	baseURL: string | undefined,
+	options: Parameters<Browser['newContext']>[0],
+): Promise<BrowserContext> {
+	const context = await browser.newContext({ baseURL, ...options });
+	// Mute before you play (AGENTS.md), all four channels; and the flat
+	// ride, since this tests the remote, not the world, on a runner with no GPU.
+	await context.addInitScript(() => {
+		localStorage.setItem(
+			'wattroom.mixer.v1',
+			JSON.stringify({ music: 0, cues: 0, board: 0, share: 0 }),
+		);
+		localStorage.setItem('wattroom.world.mode.v1', 'flat');
+	});
+	return context;
+}
+
+test('the same rider’s phone pauses and resumes a ride alone on the desk', async ({
+	browser,
+	baseURL,
+}) => {
+	const deskContext = await screen(browser, baseURL, {
+		viewport: { width: 1440, height: 900 },
+	});
+	const phoneContext = await screen(browser, baseURL, {
+		viewport: { width: 390, height: 844 },
+		isMobile: true,
+		hasTouch: true,
+	});
+	try {
+		const desk = await deskContext.newPage();
+		await signInAs(desk, RIDER, '/ride?w=smoke-test');
+		await expect(
+			desk.getByRole('heading', { name: 'Smoke Test' }),
+		).toBeVisible();
+		await desk.getByRole('button', { name: 'Ride simulated' }).click();
+		await expect(
+			desk.getByText('Simulated Trainer').locator('..').getByText(/\d+ W/),
+		).toBeVisible({ timeout: 15_000 });
+		await desk.getByRole('button', { name: 'Start the ride' }).click();
+		const clock = desk.getByTestId('ride-clock');
+		await expect(clock).toBeVisible({ timeout: 15_000 });
+
+		// The phone, signed in as the same rider, is told where the ride is.
+		const phone = await phoneContext.newPage();
+		await signInAs(phone, RIDER, '/home');
+		await expect(phone.getByTestId('ride-elsewhere')).toBeVisible({
+			timeout: 15_000,
+		});
+		await phone.getByRole('button', { name: 'Use as your remote' }).click();
+		const remote = phone.getByTestId('phone-remote');
+		await expect(remote).toBeVisible();
+		await expect(remote.getByTestId('remote-view')).not.toHaveText(
+			'Waiting for your riding screen…',
+			{ timeout: 15_000 },
+		);
+
+		// Pause from the phone: the desk pauses, and the phone's button turns
+		// to Resume only once the riding screen says so.
+		await remote.getByRole('button', { name: 'Pause', exact: true }).click();
+		await expect(desk.getByText('Paused', { exact: true })).toBeVisible();
+		const resume = remote.getByRole('button', { name: 'Resume', exact: true });
+		await expect(resume).toHaveAttribute('aria-pressed', 'true');
+
+		await resume.click();
+		await expect(desk.getByText('Paused', { exact: true })).toHaveCount(0);
+		await expect(
+			remote.getByRole('button', { name: 'Pause', exact: true }),
+		).toBeVisible();
+		const at = await clock.innerText();
+		await expect(clock).not.toHaveText(at, { timeout: 10_000 });
+
+		// End takes a second tap on the phone; then the ride is over everywhere.
+		const end = remote.getByRole('button', { name: 'End ride' });
+		await end.click();
+		await expect(end).toHaveText(/Tap again/);
+		await end.click();
+		await expect(phone.getByTestId('ride-elsewhere')).toHaveCount(0, {
+			timeout: 15_000,
+		});
+		await expect(clock).toHaveCount(0);
+	} finally {
+		await deskContext.close();
+		await phoneContext.close();
+	}
+});

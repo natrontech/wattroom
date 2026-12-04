@@ -128,6 +128,22 @@ func TestRiderLaneCarriesThePhoneRemoteToTheRideAlone(t *testing.T) {
 	}
 }
 
+// A remote is the rider's own: a press from anyone else's socket finds no
+// ride of theirs and never reaches the one that is running.
+func TestRiderLaneRefusesAnotherRidersPress(t *testing.T) {
+	r := newLaneRig(t)
+	desk, sven := r.socket("jan"), r.socket("sven")
+	r.send(desk, rideClaim(true, "desk-tab", "desktop"))
+
+	got := r.send(sven, press("pause"))
+	if code := errorCode(got[sven]); code != "remote_conflict" {
+		t.Fatalf("sven's press: %q, want remote_conflict", code)
+	}
+	if len(got[desk]) != 0 {
+		t.Fatalf("jan's ride heard another rider's press: %+v", got[desk])
+	}
+}
+
 func TestRiderLaneRefusals(t *testing.T) {
 	cases := []struct {
 		name string

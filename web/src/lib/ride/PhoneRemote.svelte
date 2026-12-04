@@ -75,7 +75,14 @@
 	let disarm: ReturnType<typeof setTimeout> | undefined;
 	onDestroy(() => clearTimeout(disarm));
 
+	// Each press is felt as well as heard (ux.md): a phone on the bars is
+	// pressed without a look. Android's browsers vibrate; Safari has no
+	// vibration, and there the press stays a sound and a picture.
+	const feel = (pattern: number | number[]) => navigator.vibrate?.(pattern);
+
 	function press(control: RideControl) {
+		// End's first tap only arms it: two pulses say "tap again".
+		feel(control === 'end' && !arming ? [15, 80, 15] : 15);
 		if (control === 'photo')
 			since = { pictures: live.view?.pictures ?? 0, flags: null };
 		if (control === 'flag')
@@ -102,9 +109,14 @@
 	let tapped = $state<'easier' | 'harder'>('harder');
 	function shiftTap(action: 'easier' | 'harder') {
 		tapped = action;
+		feel(15);
 		live.sendRemote(action);
 	}
-	const talk = createTalkHold((action) => live.sendRemote(action));
+	// The mic opening and closing, felt: one pulse down, a shorter one up.
+	const talk = createTalkHold((action) => {
+		if (action !== 'talk-keepalive') feel(action === 'talk-down' ? 20 : 8);
+		live.sendRemote(action);
+	});
 	onDestroy(talk.up);
 	// A phone that opens late asks the holder where it is: its gear, view
 	// and whether the ride is a solo one it may pause.
@@ -157,7 +169,11 @@
 					type="button"
 					class="{key} text-xl"
 					aria-pressed={v.pressed}
-					onclick={() => !v.pressed && live.sendRemote(`view-${v.segment}`)}
+					onclick={() => {
+						if (v.pressed) return;
+						feel(15);
+						live.sendRemote(`view-${v.segment}`);
+					}}
 				>
 					{LOOK_WORDS[v.segment]}
 				</button>

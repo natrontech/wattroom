@@ -212,12 +212,25 @@ export function setShellPlace(place: { path: string; name: string } | null) {
 
 /**
  * The count the sidebar shows, on the Dock or taskbar icon (#3008). The shell
- * only draws it; a no-op in a browser and in a shell older than the bridge.
+ * draws it; outside the shell the Badging API puts it on an installed web
+ * app's icon (Chrome and Edge, and iOS 16.4+ once notifications are allowed).
+ * A browser tab has no icon of its own, and there the call does nothing.
  */
 export function setShellBadge(count: number) {
-	(
+	const bridge = (
 		globalThis as { wattroom?: { setBadge?: (n: number) => void } }
-	).wattroom?.setBadge?.(count);
+	).wattroom?.setBadge;
+	if (bridge) return bridge(count);
+	const app =
+		typeof navigator === 'undefined'
+			? undefined
+			: (navigator as {
+					setAppBadge?: (n: number) => Promise<void>;
+					clearAppBadge?: () => Promise<void>;
+				});
+	void (count ? app?.setAppBadge?.(count) : app?.clearAppBadge?.())?.catch(
+		() => {},
+	);
 }
 
 /**
