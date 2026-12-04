@@ -124,11 +124,14 @@ type crewRef struct {
 // its crew are named only when the viewer may enter it (ADR-0058). A
 // crew-mate who is not a friend learns only about a channel they may enter
 // themselves — who is in it is what its own page already shows them.
+// Online and lastActive are a crew's to see as well as a friend's (WATTROOM.md):
+// WattRoom open now, or when it last was, unix ms in five-minute steps.
 type presenceJSON struct {
-	Online  bool            `json:"online"`
-	InVoice bool            `json:"inVoice"`
-	Riding  bool            `json:"riding"`
-	Channel *channels.Place `json:"channel,omitempty"`
+	Online     bool            `json:"online"`
+	InVoice    bool            `json:"inVoice"`
+	Riding     bool            `json:"riding"`
+	Channel    *channels.Place `json:"channel,omitempty"`
+	LastActive int64           `json:"lastActive,omitempty"`
 }
 
 type monthJSON struct {
@@ -271,7 +274,7 @@ func (s *Service) handleGet(w http.ResponseWriter, r *http.Request) {
 		StatusLine: status.OfUser(rider, time.Now()),
 	}
 	trusted := friend == "self" || friend == "accepted"
-	if out.Presence, err = s.presenceOf(ctx, me, rider, trusted); err != nil {
+	if out.Presence, err = s.presenceOf(ctx, me, rider, trusted, len(crews) > 0); err != nil {
 		s.fail(w, "presence", err, me)
 		return
 	}
@@ -344,7 +347,7 @@ func (s *Service) friendStatus(r *http.Request, me, rider db.User) (string, erro
 // rider) gets online/in-a-voice-channel like the friends list; a crew-mate
 // only learns about a channel they may enter themselves, whose page shows
 // them who is in it anyway.
-func (s *Service) presenceOf(ctx context.Context, me, rider db.User, trusted bool) (presenceJSON, error) {
+func (s *Service) presenceOf(ctx context.Context, me, rider db.User, trusted, crewMate bool) (presenceJSON, error) {
 	var p presenceJSON
 	if s.presence == nil {
 		return p, nil
@@ -366,8 +369,11 @@ func (s *Service) presenceOf(ctx context.Context, me, rider db.User, trusted boo
 		p.Online = online
 		p.InVoice = channel != ""
 	} else {
-		p.Online = p.Channel != nil
+		p.Online = p.Channel != nil || crewMate && online
 		p.InVoice = p.Channel != nil
+	}
+	if (trusted || crewMate) && rider.LastActiveAt.Valid {
+		p.LastActive = rider.LastActiveAt.Time.UnixMilli()
 	}
 	return p, nil
 }

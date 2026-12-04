@@ -21,6 +21,9 @@
 	import { clearsLabel } from '#lib/status-line/clear-after.ts';
 	import { statusEditor } from '#lib/status-line/editor.svelte.ts';
 	import { whereabouts } from '#lib/whereabouts.ts';
+	import { minuteClock } from '#lib/minute-clock.svelte.ts';
+	import { crewLive } from '#lib/nav/crew-live.svelte.ts';
+	import { occupantOf } from '#lib/status.ts';
 	import { placeCard, riderCard } from './rider-card.svelte';
 	import { cachedRider } from './cache';
 
@@ -49,7 +52,15 @@
 	const line = $derived(
 		you ? account.me?.statusLine : (rider?.statusLine ?? face?.statusLine),
 	);
-	const where = $derived(rider ? whereabouts(rider.presence) : '');
+	const where = $derived(
+		rider
+			? whereabouts(
+					rider.presence,
+					occupantOf(crewLive.crews, rider.id)?.since,
+					minuteClock.now,
+				)
+			: '',
+	);
 	// Hiding never parts a crew (#3202): the card says so where it applies.
 	const together = $derived(rider?.crewsInCommon[0]?.name);
 

@@ -40,3 +40,31 @@ describe('whereabouts', () => {
 		expect(whereabouts({})).toBe('');
 	});
 });
+
+describe('whereabouts, with the time', () => {
+	const now = Date.UTC(2026, 11, 4, 21, 0);
+	it('says since when they are in a channel it names', () => {
+		expect(
+			whereabouts(
+				{ online: true, inVoice: true, channel: lounge },
+				now - 12 * 60_000,
+				now,
+			),
+		).toBe('in Night Owls · Lounge · joined 12 min ago');
+	});
+	it('says when someone offline was last around, and nothing when unknown', () => {
+		expect(
+			whereabouts({ lastActive: now - 2 * 3_600_000 }, undefined, now),
+		).toBe('active 2 h ago');
+		expect(whereabouts({}, undefined, now)).toBe('');
+	});
+	it('says online over a last active that is behind it', () => {
+		expect(
+			whereabouts(
+				{ online: true, lastActive: now - 3_600_000 },
+				undefined,
+				now,
+			),
+		).toBe('online');
+	});
+});

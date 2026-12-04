@@ -7,9 +7,10 @@
 // can pierce a channel's gate. The one other thing it carries is the rider's
 // own lane (rider_lane.go, #4425): a ride alone's phone remote, between one
 // rider's screens and never to anyone else. Holding the socket IS being online (WhereIs
-// reads it) — no last-seen timestamps, closing it is going offline; the
-// keepalive in keepalive.go is how the server notices a close that never
-// arrived.
+// reads it) and closing it is going offline; the keepalive in keepalive.go is
+// how the server notices a close that never arrived. What is left once it
+// closes is a coarse last active, which the server stamps from OnlineIDs every
+// minute in five-minute steps (docs/spec/crew.md).
 package hub
 
 import (

@@ -278,6 +278,8 @@
 	<ul class="space-y-0.5">
 		{#each voices as c (c.id)}
 			{@const count = mover.occupants(c).length}
+			<!-- An empty channel unfolds too while it remembers who left it. -->
+			{@const unfoldable = count > 0 || !!c.left?.length}
 			{@const open = unfolded === c.id}
 			<!-- A place a dragged name can land (#2745): while one is in the air,
 			     every other channel shows a quiet dashed edge, and the one under
@@ -292,13 +294,14 @@
 						: 'outline-transparent'}"
 			>
 				<div class="relative flex">
-					{@render row(c, count > 0)}
-					{#if count}
+					{@render row(c, unfoldable)}
+					{#if unfoldable}
+						{@const who = count ? 'who is in' : 'who was in'}
 						<button
 							onclick={() => (unfolded = open ? null : c.id)}
 							aria-expanded={open}
-							aria-label="{open ? 'Hide' : 'Show'} who is in {c.name}"
-							title="{open ? 'Hide' : 'Show'} who is in {c.name}"
+							aria-label="{open ? 'Hide' : 'Show'} {who} {c.name}"
+							title="{open ? 'Hide' : 'Show'} {who} {c.name}"
 							class="text-muted hover:text-ink absolute inset-y-0 right-0 my-auto grid h-11 w-11 place-items-center rounded md:h-6 md:w-6"
 						>
 							<ChevronRight

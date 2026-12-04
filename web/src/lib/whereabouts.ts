@@ -4,6 +4,7 @@
  * voice channel and its crew only when you may enter that channel; for any
  * other it says the state without the place, and so does this.
  */
+import { agoLong } from '#lib/ago.ts';
 import { voiceChannelPath } from '#lib/channels.ts';
 
 /** The wire's `channels.Place`: a voice channel and the crew it belongs to. */
@@ -24,6 +25,11 @@ export interface Whereabouts {
 	riding?: boolean;
 	/** Only for a channel you may enter. */
 	channel?: VoicePlace;
+	/**
+	 * When they last had the app open, unix ms in five-minute steps — a
+	 * crew-mate's or a friend's to see (docs/spec/crew.md). /api/riders only.
+	 */
+	lastActive?: number;
 }
 
 /**
@@ -33,13 +39,20 @@ export interface Whereabouts {
  * state, without piercing the gate. Riding is never inferred from standing in
  * a channel (#2168) — the server answers which of the two it is.
  */
-export function whereabouts(p: Whereabouts): string {
+export function whereabouts(
+	p: Whereabouts,
+	/** When they came into the named channel, as the sidebar's read has it. */
+	joined?: number,
+	now = Date.now(),
+): string {
 	if (p.channel) {
 		const where = `${p.channel.crewName} · ${p.channel.channelName}`;
-		return p.riding ? `riding in ${where}` : `in ${where}`;
+		const since = joined ? ` · joined ${agoLong(joined, now, true)}` : '';
+		return (p.riding ? `riding in ${where}` : `in ${where}`) + since;
 	}
 	if (p.inVoice) return p.riding ? 'riding elsewhere' : 'in a voice channel';
-	return p.online ? 'online' : '';
+	if (p.online) return 'online';
+	return p.lastActive ? `active ${agoLong(p.lastActive, now)}` : '';
 }
 
 /** Where "Walk in" goes: the voice channel's page (`/crew/{id}/v/{channel}`). */

@@ -515,6 +515,7 @@ type User struct {
 	Skin               *int16
 	FigureAskedAt      pgtype.Timestamptz
 	LoungeLook         *string
+	LastActiveAt       pgtype.Timestamptz
 }
 
 type UserAvatar struct {

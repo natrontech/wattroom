@@ -51,10 +51,12 @@ func (h *Hub) Presence(channel string) protocol.ChannelPresence {
 	h.mu.Unlock()
 	sort.Strings(p.Voice)
 	sort.Strings(p.Cameras)
+	now := h.now()
+	// Who left outlives the room: an empty channel still says who was here.
 	if !ok {
+		_, p.Left = h.visits.of(channel, nil, now)
 		return p
 	}
-	now := h.now()
 	rm.mu.Lock()
 	defer rm.mu.Unlock()
 	seen := make(map[string]struct{}, len(rm.clients))
@@ -72,6 +74,7 @@ func (h *Hub) Presence(channel string) protocol.ChannelPresence {
 		p.RiderIDs = append(p.RiderIDs, rider.ID)
 	}
 	p.Connected = len(seen)
+	p.Since, p.Left = h.visits.of(channel, p.RiderIDs, now)
 	p.Riding, p.RidingIDs = rm.ridingLocked(now)
 	for id := range rm.away {
 		p.AwayIDs = append(p.AwayIDs, id)
@@ -167,6 +170,18 @@ func (h *Hub) OnlineCount() int {
 		seen[id] = struct{}{}
 	}
 	return len(seen)
+}
+
+// OnlineIDs is every rider holding a lobby socket right now, once each:
+// whom the last-active sweep stamps (docs/spec/crew.md).
+func (h *Hub) OnlineIDs() []string {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	seen := make(map[string]struct{}, len(h.lobby))
+	for _, id := range h.lobby {
+		seen[id] = struct{}{}
+	}
+	return slices.Collect(maps.Keys(seen))
 }
 
 // WhereIs answers the friends panel (ADR-0012): who is online, and which room

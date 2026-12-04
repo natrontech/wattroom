@@ -30,6 +30,11 @@ type crewPersonJSON struct {
 	Medals int `json:"medals,omitempty"`
 	// Their own line (ADR-0060); null for none and on the ban list.
 	StatusLine *protocol.StatusLine `json:"statusLine"`
+	// Presence is a crew's to see (WATTROOM.md, docs/spec/crew.md): WattRoom
+	// open on any screen now, or when it last was, unix ms in five-minute
+	// steps. Never on the ban list.
+	Online     bool  `json:"online,omitempty"`
+	LastActive int64 `json:"lastActive,omitempty"`
 }
 
 type crewJSON struct {
@@ -200,6 +205,20 @@ func (s *Service) crewPeople(ctx context.Context, crew db.GetCrewRow, user db.Us
 			Role: personRole, Since: p.Since.Time.UTC().Format(time.DateOnly),
 			StatusLine: status.Of(p.StatusEmoji, p.StatusEmojiID, p.StatusText, p.StatusExpiresAt, now),
 		})
+		if p.LastActiveAt.Valid {
+			people[len(people)-1].LastActive = p.LastActiveAt.Time.UnixMilli()
+		}
+	}
+	if s.presence != nil {
+		ids := make([]string, len(people))
+		for i, p := range people {
+			ids[i] = p.ID
+		}
+		// Present in the map is online: the lobby socket (#251).
+		where := s.presence.WhereIs(ids)
+		for i := range people {
+			_, people[i].Online = where[people[i].ID]
+		}
 	}
 	if !protocol.Administers(role) {
 		return people, nil, nil

@@ -54,6 +54,8 @@ export interface Rider {
 		inVoice: boolean;
 		riding: boolean;
 		channel?: VoicePlace;
+		/** A crew-mate's or a friend's, unix ms in five-minute steps (docs/spec/crew.md). */
+		lastActive?: number;
 	};
 	friend: 'self' | 'none' | 'pending_in' | 'pending_out' | 'accepted';
 	/** Their status line (ADR-0060); null for none. */

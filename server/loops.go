@@ -19,7 +19,10 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/natrontech/wattroom/server/internal/safego"
+	"github.com/natrontech/wattroom/server/internal/store"
 )
 
 // pollStars keeps the repo's star count fresh in the background so the landing
@@ -80,4 +83,36 @@ func fetchStars(ctx context.Context, token string) (int64, error) {
 		return 0, err
 	}
 	return body.Stars, nil
+}
+
+// touchLastActive stamps everyone with WattRoom open as active, once a
+// minute (docs/spec/crew.md): the query writes in five-minute steps, so a
+// rider's row changes at most that often. Holding the lobby socket is being
+// online; this is what is left of it once they close the app.
+// ponytail: one UPDATE a minute over everyone online, a few hundred ids at
+// most on one instance; batch it when it shows up in the slow-query log.
+func touchLastActive(ctx context.Context, log *slog.Logger, st *store.Store, online interface{ OnlineIDs() []string }) {
+	tick := time.NewTicker(time.Minute)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+		var ids []pgtype.UUID
+		for _, id := range online.OnlineIDs() {
+			if uuid, err := store.ParseUUID(id); err == nil {
+				ids = append(ids, uuid)
+			}
+		}
+		if len(ids) == 0 {
+			continue
+		}
+		err := st.Queries.TouchLastActive(ctx, ids)
+		jobmetrics.Ran("last active", err)
+		if err != nil {
+			log.Warn("last active stamp failed", "err", err, "riders", len(ids))
+		}
+	}
 }

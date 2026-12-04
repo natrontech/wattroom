@@ -47,6 +47,8 @@ type Presence interface {
 	// opened, or a code and a message. A plan on a road opens on its start
 	// line (#3228), which lists the riders who said they are in (awaited)
 	// until they arrive.
+	// Who of these holds a lobby socket: online, for the crew's roster.
+	WhereIs(userIDs []string) map[string]string
 	OpenSession(channel string, rider protocol.Rider, workoutName, workoutJSON string, route *protocol.ControlRoute, routeOwner, planID string, awaited []protocol.RsvpRider) (id, code, message string)
 }
 

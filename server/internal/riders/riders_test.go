@@ -265,11 +265,12 @@ func TestCrewMateSeesWhatTheCrewSees(t *testing.T) {
 	if channel["channelId"] != cave.voice || channel["channelName"] != "pain-cave" || p["riding"] != true || p["online"] != true || p["inVoice"] != true {
 		t.Fatalf("presence in a shared channel: %v", p)
 	}
-	// In a channel alice may not enter: a crew-mate learns nothing at all.
+	// In a channel alice may not enter: a crew-mate learns that bob is
+	// online, which is a crew's to see (WATTROOM.md), and nothing of where.
 	h.presence.where[h.id("bob")] = lair.voice
 	_, body = h.get(t, "alice", "/api/riders/"+h.id("bob"))
 	p, _ = body["presence"].(map[string]any)
-	if p["online"] != false || p["inVoice"] != false || p["channel"] != nil {
+	if p["online"] != true || p["inVoice"] != false || p["channel"] != nil || p["riding"] != false {
 		t.Fatalf("boundary pierced for a crew-mate: %v", p)
 	}
 }
@@ -395,8 +396,24 @@ func TestThePageNamesOnlyAChannelTheViewerMayEnter(t *testing.T) {
 		want(t, presenceOf(t, "dan"), true, true, false, "")
 	})
 	t.Run("a crew-mate in that private channel", func(t *testing.T) {
+		// Online is a crew's to see; where is not (WATTROOM.md).
 		put("bob", backRoom, true)
-		want(t, presenceOf(t, "bob"), false, false, false, "")
+		want(t, presenceOf(t, "bob"), true, false, false, "")
+	})
+	t.Run("a crew-mate's last active, to the five minutes it was stamped", func(t *testing.T) {
+		delete(h.presence.where, h.id("bob"))
+		if err := h.store.Queries.TouchLastActive(t.Context(), []pgtype.UUID{bob}); err != nil {
+			t.Fatalf("stamp bob: %v", err)
+		}
+		p := presenceOf(t, "bob")
+		want(t, p, false, false, false, "")
+		at, _ := p["lastActive"].(float64)
+		if age := time.Since(time.UnixMilli(int64(at))); at == 0 || age < 0 || age > 5*time.Minute {
+			t.Fatalf("lastActive %v (%v ago), want within the last five minutes", p["lastActive"], age)
+		}
+		if int64(at)%(5*60*1000) != 0 {
+			t.Fatalf("lastActive %v is finer than five minutes", int64(at))
+		}
 	})
 	t.Run("a crew-mate in the open channel", func(t *testing.T) {
 		put("bob", openRoad, false)

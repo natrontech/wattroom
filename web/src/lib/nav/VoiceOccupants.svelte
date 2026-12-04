@@ -13,6 +13,9 @@
 	import { railPeople } from './rail-people';
 	import type { VoiceMover } from './voice-mover.svelte';
 	import { enter, exit, reorder } from '#lib/motion/transitions.ts';
+	import { agoLong, agoShort } from '#lib/ago.ts';
+	import { formatTime } from '#lib/format.ts';
+	import { minuteClock } from '#lib/minute-clock.svelte.ts';
 
 	let {
 		channel,
@@ -24,6 +27,11 @@
 	const people = $derived(railPeople(list.map((o) => o.name)));
 	const inVoice = $derived(list.some((o) => o.voice));
 	const Away = AWAY_STATES[''].icon;
+	// Who was here and went, under who is (docs/spec/voice.md): the last three
+	// of the day, quieter than the names above them.
+	const left = $derived((channel.left ?? []).slice(0, 3));
+	const stay = (from: number | undefined, to: number) =>
+		from ? `${formatTime(from)}–${formatTime(to)}` : `left ${formatTime(to)}`;
 </script>
 
 {#if open}
@@ -31,7 +39,7 @@
 	     in a list that is still here, and an empty one reads as nothing. -->
 	<ul
 		aria-label={list.length ? `Who is in ${channel.name}` : undefined}
-		class={list.length ? 'pb-1' : ''}
+		class={list.length && !left.length ? 'pb-1' : ''}
 	>
 		{#each list as o (o.id)}
 			{@const grab = mover.grab(channel, o)}
@@ -67,9 +75,45 @@
 						class="shrink-0"
 						aria-label="in voice"
 					/>{/if}
+				{#if o.since}
+					<span
+						class="font-display text-muted-dim w-6 shrink-0 text-right text-[10px] tabular-nums"
+						title="Joined {agoLong(
+							o.since,
+							minuteClock.now,
+							true,
+						)}, at {formatTime(o.since)}"
+					>
+						{agoShort(o.since, minuteClock.now)}
+					</span>
+				{/if}
 			</li>
 		{/each}
 	</ul>
+	{#if left.length}
+		<ul aria-label="Who left {channel.name}" class="pb-1">
+			{#each left as d (d.id)}
+				{@const ago = agoShort(d.left, minuteClock.now)}
+				<li
+					in:enter={{ axis: 'y' }}
+					class="text-muted-dim flex items-center gap-1.5 px-2 py-0.5 pl-8 text-xs"
+					title="{d.name} was here {stay(d.joined, d.left)}"
+				>
+					<span class="min-w-0 flex-1 truncate">{d.name}</span>
+					{#if ago === 'now'}
+						<span class="shrink-0 text-[10px]">just left</span>
+					{:else}
+						<span class="shrink-0 text-[10px]">left</span>
+						<span
+							class="font-display w-6 shrink-0 text-right text-[10px] tabular-nums"
+						>
+							{ago}
+						</span>
+					{/if}
+				</li>
+			{/each}
+		</ul>
+	{/if}
 {:else}
 	<!-- Who is in there, without going in (#438): one line of names, each
 	     with its status emoji (ADR-0060) — the emoji's title holds the words,

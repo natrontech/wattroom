@@ -27,6 +27,13 @@ Part of the product spec. [docs/SPEC.md](../SPEC.md) indexes every section and s
 - **Presets** that fill the editor in one tap: 🤒 Out sick (today) · 🏔️ Riding outside (4 hours) · 😴 Recovery week (this week) · 🏖️ On holiday (don't clear).
 - Shown wherever the rider's name is already shown to the viewer, **except the riding surface**: the session's crew strip, the sprint takeover, the game panel, the session summary and the session controls, and whatever joins that screen later (ADR-0060, amended by #2872). For example, the rider's page shows the text in full; the crew's member list, the voice occupants and the friends panel show the emoji, with the text on hover; a chat message shows the emoji after the author's name. The friends panel shows it to accepted friends only.
 
+## Presence and last active
+
+- **Online is WattRoom open on any screen**: a tab, in the background or not, the desktop shell or the phone, each holding the lobby socket. Riding needs it, so riding counts. Closing the last screen is going offline; the hub notices a close that never arrived within its keepalive.
+- **Last active is when the last screen closed**, as near as the server stamps it: every minute it writes every online rider's `last_active_at` in **five-minute steps**, so the stored time is never finer than that. A rider not seen since the column came has none and the app says nothing.
+- **A crew's to see** (WATTROOM.md): the dot and the time reach a rider's crew-mates (the people `ListCrewPeople` already shows them, which is who they share a channel with) and their friends, and nobody else. Which voice channel they stand in stays as before: a friend's to see, or anyone's who may enter it.
+- Shown as **online**, or **"12 min ago"**, **"3 h ago"**, **"a day ago"**, **"4 days ago"**, **"over a month ago"**: under five minutes it is **"just now"**, since the stamp is not finer. The crew's Members list puts who is **online** first, then everyone **offline** by when they were last active. A rider's page and their hover card say **"active 3 h ago"** where they said nothing.
+
 ## Session recap retention (ADR-0034)
 
 - A finished session leaves **one recap** per session: who was in the session's voice channel, when they arrived, how long they stayed, and whether they rode. **Presence and time only** — never watts, kJ, execution, heart rate or a per-rider workout.
