@@ -17,6 +17,17 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2026.12.2] - 2026-12-04
+
+### Added
+
+- Claude as your coach now plans whole training blocks, changes and removes workouts on your shelf, moves or drops planned days, plans your own routes by distance and climbing, and moves or cancels crew sessions you planned. What it saves reads "From Claude" in WattRoom, and you remove it there. (#4689)
+- Connect Claude as your coach from Settings › Data: paste one URL into Claude, sign in to WattRoom and allow it. It reads your training and, if you let it, saves workouts and plans your week. (#4688)
+- The cog at the foot of the sidebar is gone: click your name to open Settings. A bike and a heart beside it turn green when your trainer and strap are connected and open Devices in one click. Home tells you when no trainer is paired, and getting set up has a Pair your trainer step. (#4686)
+- Toasts, page changes and the bar at the bottom glide in and out instead of popping, and a medal stamps onto your ride's summary with its fanfare. (#4687)
+- Opening WattRoom no longer flickers through three loading screens. A fast open simply fades in; a slow one shows the W's bars rising until your page is ready. (#4685)
+- The Members page shows who is online and when everyone else was last around, and the sidebar's voice channels show how long each rider has been in and who left in the last day. (#4684)
+
 ## [2026.12.1] - 2026-12-03
 
 ### Added
@@ -4707,7 +4718,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.1...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.2...HEAD
+[2026.12.2]: https://github.com/natrontech/wattroom/compare/2026.12.1...2026.12.2
 [2026.12.1]: https://github.com/natrontech/wattroom/compare/2026.11.41...2026.12.1
 [2026.11.41]: https://github.com/natrontech/wattroom/compare/2026.11.40...2026.11.41
 [2026.11.40]: https://github.com/natrontech/wattroom/compare/2026.11.39...2026.11.40
