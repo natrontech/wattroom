@@ -16,20 +16,37 @@ export const reattachDelay = (n: number): number =>
  * Reattach after a dropout, on REATTACH_MS, until `settled` says the link is
  * back or the rider let go. The grant persists in-page, so no chooser opens:
  * a rider on a bike cannot answer one.
+ *
+ * One loop at a time: a link that opens and dies again mid-attach reports a
+ * second dropout while the first one's attach is still failing, and each
+ * started a loop of its own, so the tries doubled and each new attach cut
+ * the link the other had just opened. A dropout during a loop is the same
+ * dropout, and the loop runs until `settled`.
  */
 export function createReattach(
 	attach: () => Promise<void>,
 	settled: () => boolean,
 ) {
 	let attempts = 0;
-	function schedule(): void {
+	let running = false;
+	function next(): void {
+		// Checked before the wait too: after an attach that got the link
+		// back, no try is counted against the next dropout.
+		if (settled()) {
+			running = false;
+			return;
+		}
 		setTimeout(() => {
-			if (settled()) return;
-			void attach().catch(schedule);
+			if (settled()) running = false;
+			else void attach().then(next, next);
 		}, reattachDelay(attempts++));
 	}
 	return {
-		schedule,
+		schedule(): void {
+			if (running) return;
+			running = true;
+			next();
+		},
 		/** The link is up: the next dropout starts again at once. */
 		reset() {
 			attempts = 0;
