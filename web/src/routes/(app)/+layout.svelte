@@ -68,6 +68,10 @@
 	import { notify } from '#lib/notify.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { perfOn } from '#lib/perf/flag.ts';
+	import { listenForLaunches } from '#lib/launch.ts';
+	// Side-effect import: the browser offers its install prompt once, early,
+	// and Settings · Devices raises it later from a click.
+	import '#lib/install.svelte.ts';
 	import { bootDone } from '#lib/boot.ts';
 
 	let { children } = $props();
@@ -294,6 +298,23 @@
 	});
 	$effect(() => {
 		onShellNavigate((to) => void goto(to));
+	});
+	// An installed WattRoom launched again, from a shortcut or a link the OS
+	// hands it: the window already up goes there in-app, keeping its call
+	// and its ride (the manifest's launch_handler).
+	$effect(() => {
+		listenForLaunches((to) => void goto(to));
+	});
+	// The status bar and an installed app's title bar wear the surface under
+	// them: the rider's own on the frame, the cave's on the unframed pages
+	// (login, the HUD), which are always dark. ADR-0090 had left them the
+	// dark default over a light theme.
+	$effect(() => {
+		const surface = (
+			framed ? palette.active : themeFor(palette.active.identity, 'dark')
+		).tokens.surface;
+		for (const meta of document.querySelectorAll('meta[name="theme-color"]'))
+			meta.setAttribute('content', surface);
 	});
 	// The Dock and taskbar badge (#3008): the sidebar's own unread, summed,
 	// so the icon never says something the sidebar does not. The HUD speaks
