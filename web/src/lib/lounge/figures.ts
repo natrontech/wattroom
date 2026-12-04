@@ -19,10 +19,13 @@ import {
 	BIKE_DY,
 	BIKE_GROUND,
 	BIKE_XS,
+	DOOR_X,
+	FLOOR_Y,
 	FRONT_Y,
 	PLACES,
 	SCENE_W,
 	SEATS,
+	SEAT_XS,
 	hasFront,
 	SPOT_DX,
 	SPOT_DY,
@@ -344,5 +347,164 @@ export function crewOf(
 		placed,
 		standing,
 		more,
+	};
+}
+
+/** How fast someone crosses the room, in stage pixels a second. */
+export const WALK_SPEED = 40;
+/** The longest a walk takes: a far place is walked to faster. */
+export const WALK_MAX_SEC = 5;
+/** The row everyone crosses the room along: in front of the sofa, behind the rug. */
+export const LANE_Y = 90;
+/** Where the door on the left wall lets someone in. */
+export const DOOR_SPOT: Spot = { x: DOOR_X, y: FLOOR_Y + 6 };
+/** Where someone steps off the sofa or onto it, in front of their seat. */
+const SOFA_FRONT_Y = 88;
+/** How long the door stands open behind someone stepping in. */
+const DOOR_OPEN_SEC = 0.8;
+/** Who is in the room when it opens, after it resizes or after a hidden tab, is simply there. */
+const SETTLE_SEC = 2;
+/** Frames further apart than this were a hidden tab: the room settles again. */
+const GAP_SEC = 1;
+/** Someone back within this long keeps their place without walking in again. */
+const GONE_SEC = 10;
+
+interface Leg {
+	path: Spot[];
+	len: number;
+	start: number;
+	sec: number;
+}
+
+/** Who walks where, kept by the screen from frame to frame as crewOf's `kept` is. */
+export interface Walks {
+	/** The room size the places were worked out for: a resize moves places, and nobody walks for it. */
+	room: string;
+	/** When the room first had someone in it. */
+	since?: number;
+	/** The last frame's clock. */
+	last?: number;
+	/** Each rider's place last frame, and when they were last in the room. */
+	at: Map<string, Spot & { seen: number }>;
+	/** Who is under way. */
+	on: Map<string, Leg>;
+}
+
+export const newWalks = (): Walks => ({
+	room: '',
+	at: new Map(),
+	on: new Map(),
+});
+
+/** From a to b: to the lane, along it, then to the place. */
+export function pathOf(a: Spot, b: Spot): Spot[] {
+	const corners = [a, { x: a.x, y: LANE_Y }, { x: b.x, y: LANE_Y }, b];
+	return corners.filter(
+		(p, i) => i === 0 || p.x !== corners[i - 1].x || p.y !== corners[i - 1].y,
+	);
+}
+
+const legOf = (a: Spot, b: Spot) => Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
+
+/** Where a walk is at t, facing 1 right, -1 left or 0 the room. */
+function along(w: Leg, t: number): Spot & { face: number } {
+	let d = w.sec > 0 ? Math.min(1, (t - w.start) / w.sec) * w.len : w.len;
+	for (let i = 1; i < w.path.length; i++) {
+		const a = w.path[i - 1];
+		const b = w.path[i];
+		const n = legOf(a, b);
+		if (d <= n || i === w.path.length - 1) {
+			const k = n ? Math.min(1, d / n) : 1;
+			return {
+				x: Math.round(a.x + (b.x - a.x) * k),
+				y: Math.round(a.y + (b.y - a.y) * k),
+				face: Math.sign(b.x - a.x),
+			};
+		}
+		d -= n;
+	}
+	return { ...w.path[0], face: 0 };
+}
+
+/** Where each rider is to be: a sofa seat counts from the floor in front of it. */
+function goalsOf(crew: Crew) {
+	const goals = new Map<string, { f: Figure; jump?: boolean } & Spot>();
+	crew.seated.forEach(
+		(f, i) => f && goals.set(f.id, { f, x: SEAT_XS[i], y: SOFA_FRONT_Y }),
+	);
+	for (const p of [...crew.floor, ...crew.placed, ...(crew.standing ?? [])])
+		goals.set(p.f.id, p);
+	// A trainer is jumped onto; getting off it walks from it.
+	for (const b of crew.bikes)
+		if (b.rider)
+			goals.set(b.rider.id, { f: b.rider, x: b.x, y: b.y, jump: true });
+	return goals;
+}
+
+/**
+ * The crew with whoever is on the way to their place lifted out of it and
+ * walking: a newcomer from the door on the left wall, anyone whose place
+ * changed from where they were. Nobody walks while the room settles, onto a
+ * trainer, or while away. `walks` is rewritten, so a screen passes the same
+ * one every frame; `room` names the room's size.
+ */
+export function walk(crew: Crew, walks: Walks, t: number, room: string): Crew {
+	if (walks.room !== room) {
+		walks.room = room;
+		walks.since = undefined;
+		walks.at.clear();
+		walks.on.clear();
+	}
+	if (walks.last !== undefined && t - walks.last > GAP_SEC)
+		walks.since = undefined;
+	walks.last = t;
+	const goals = goalsOf(crew);
+	if (goals.size && walks.since === undefined) walks.since = t;
+	const settled = walks.since !== undefined && t - walks.since >= SETTLE_SEC;
+	for (const [id, to] of goals) {
+		const was = walks.at.get(id);
+		walks.at.set(id, { x: to.x, y: to.y, seen: t });
+		if (was && was.x === to.x && was.y === to.y) continue;
+		const going = walks.on.get(id);
+		walks.on.delete(id);
+		if (!settled || to.jump || to.f.away !== undefined) continue;
+		const from = going ? along(going, t) : (was ?? DOOR_SPOT);
+		const path = pathOf({ x: from.x, y: from.y }, to);
+		const len = path.reduce(
+			(n, p, i) => (i ? n + legOf(path[i - 1], p) : 0),
+			0,
+		);
+		walks.on.set(id, {
+			path,
+			len,
+			start: t,
+			sec: Math.min(WALK_MAX_SEC, len / WALK_SPEED),
+		});
+	}
+	for (const [id, at] of walks.at)
+		if (!goals.has(id) && t - at.seen > GONE_SEC) walks.at.delete(id);
+	for (const [id, w] of walks.on)
+		if (!goals.has(id) || t - w.start >= w.sec) walks.on.delete(id);
+	if (!walks.on.size) return crew;
+	const on = (f: Figure | null) => !!f && walks.on.has(f.id);
+	const off = <T extends { f: Figure }>(list: T[] = []) =>
+		list.filter((p) => !on(p.f));
+	return {
+		...crew,
+		seated: crew.seated.map((f) => (on(f) ? null : f)),
+		floor: off(crew.floor),
+		placed: off(crew.placed),
+		standing: off(crew.standing),
+		walking: [...walks.on].map(([id, w]) => ({
+			f: { ...goals.get(id)!.f, doing: '' },
+			...along(w, t),
+			step: Math.floor((t - w.start) * 8) % 4,
+		})),
+		door: [...walks.on.values()].some(
+			(w) =>
+				w.path[0].x === DOOR_SPOT.x &&
+				w.path[0].y === DOOR_SPOT.y &&
+				t - w.start < DOOR_OPEN_SEC,
+		),
 	};
 }
