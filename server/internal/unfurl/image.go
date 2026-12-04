@@ -2,6 +2,7 @@ package unfurl
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -52,6 +53,28 @@ func (f *Fetcher) Image(ctx context.Context, raw string, max int64) (data []byte
 		return nil, "", fmt.Errorf("%w: %s", errNotImage, mime)
 	}
 	return data, mime, nil
+}
+
+// JSON reads one small JSON document through the same guard: an app's OAuth
+// client metadata, fetched from the URL it names itself by (CIMD,
+// docs/spec/coach.md). Over max is a refusal, as for a picture.
+func (f *Fetcher) JSON(ctx context.Context, raw string, max int64, into any) error {
+	res, err := f.get(ctx, raw)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("%w: %d", errNotFetched, res.StatusCode)
+	}
+	data, err := io.ReadAll(io.LimitReader(res.Body, max+1))
+	if err != nil {
+		return fmt.Errorf("unfurl: read document: %w", err)
+	}
+	if int64(len(data)) > max {
+		return errTooBig
+	}
+	return json.Unmarshal(data, into)
 }
 
 // detectImage is http.DetectContentType with the one container it does not

@@ -11,17 +11,129 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const connectionByAccessHash = `-- name: ConnectionByAccessHash :one
+select u.id, u.display_name, u.avatar_url, u.ftp_watts, u.weight_kg, u.created_at, u.strava_upload, u.email, u.notify_planned, u.unsub_token, u.friend_code, u.ics_token, u.accent_palette, u.color_scheme, u.email_verified_at, u.email_pending, u.email_verify_hash, u.email_verify_expires, u.email_required, u.timezone, u.lthr, u.ftp_source, u.weight_source, u.recover_hash, u.recover_expires, u.pending_crew_code, u.home_crew_id, u.status_emoji, u.status_emoji_id, u.status_text, u.status_expires_at, u.cheers, u.weight_changed_at, u.weight_confirmed_at, u.build, u.height_cm, u.skin, u.figure_asked_at, u.lounge_look, u.last_active_at, coalesce(t.can_write, false)::boolean as can_write, t.name as app
+from users u
+join api_tokens t on t.user_id = u.id
+where t.access_hash = $1 and t.client_id is not null and t.access_expires_at > now()
+`
+
+type ConnectionByAccessHashRow struct {
+	User     User
+	CanWrite bool
+	App      string
+}
+
+// The MCP bearer lookup for a connected app: a live access token only.
+func (q *Queries) ConnectionByAccessHash(ctx context.Context, accessHash []byte) (ConnectionByAccessHashRow, error) {
+	row := q.db.QueryRow(ctx, connectionByAccessHash, accessHash)
+	var i ConnectionByAccessHashRow
+	err := row.Scan(
+		&i.User.ID,
+		&i.User.DisplayName,
+		&i.User.AvatarUrl,
+		&i.User.FtpWatts,
+		&i.User.WeightKg,
+		&i.User.CreatedAt,
+		&i.User.StravaUpload,
+		&i.User.Email,
+		&i.User.NotifyPlanned,
+		&i.User.UnsubToken,
+		&i.User.FriendCode,
+		&i.User.IcsToken,
+		&i.User.AccentPalette,
+		&i.User.ColorScheme,
+		&i.User.EmailVerifiedAt,
+		&i.User.EmailPending,
+		&i.User.EmailVerifyHash,
+		&i.User.EmailVerifyExpires,
+		&i.User.EmailRequired,
+		&i.User.Timezone,
+		&i.User.Lthr,
+		&i.User.FtpSource,
+		&i.User.WeightSource,
+		&i.User.RecoverHash,
+		&i.User.RecoverExpires,
+		&i.User.PendingCrewCode,
+		&i.User.HomeCrewID,
+		&i.User.StatusEmoji,
+		&i.User.StatusEmojiID,
+		&i.User.StatusText,
+		&i.User.StatusExpiresAt,
+		&i.User.Cheers,
+		&i.User.WeightChangedAt,
+		&i.User.WeightConfirmedAt,
+		&i.User.Build,
+		&i.User.HeightCm,
+		&i.User.Skin,
+		&i.User.FigureAskedAt,
+		&i.User.LoungeLook,
+		&i.User.LastActiveAt,
+		&i.CanWrite,
+		&i.App,
+	)
+	return i, err
+}
+
 const countUserTokens = `-- name: CountUserTokens :one
-select count(*) from api_tokens where user_id = $1
+select count(*) from api_tokens where user_id = $1 and client_id is null
 `
 
 // The ceiling's count, read under LockUser in the same transaction as the
 // insert (#2258): list-then-insert let concurrent requests all see nine.
+// Personal tokens only: connected apps have their own ceiling (TrimConnections).
 func (q *Queries) CountUserTokens(ctx context.Context, userID pgtype.UUID) (int64, error) {
 	row := q.db.QueryRow(ctx, countUserTokens, userID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const createConnection = `-- name: CreateConnection :one
+insert into api_tokens (user_id, name, token_hash, can_write, client_id, access_hash, access_expires_at)
+values ($1, $2, $3, $4, $5, $6, $7)
+returning id
+`
+
+type CreateConnectionParams struct {
+	UserID          pgtype.UUID
+	Name            string
+	TokenHash       []byte
+	CanWrite        *bool
+	ClientID        *string
+	AccessHash      []byte
+	AccessExpiresAt pgtype.Timestamptz
+}
+
+// A rider allowed an app (OAuth): token_hash is the refresh token's.
+func (q *Queries) CreateConnection(ctx context.Context, arg CreateConnectionParams) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, createConnection,
+		arg.UserID,
+		arg.Name,
+		arg.TokenHash,
+		arg.CanWrite,
+		arg.ClientID,
+		arg.AccessHash,
+		arg.AccessExpiresAt,
+	)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createOAuthClient = `-- name: CreateOAuthClient :exec
+insert into oauth_clients (id, name, redirect_uris) values ($1, $2, $3)
+`
+
+type CreateOAuthClientParams struct {
+	ID           string
+	Name         string
+	RedirectUris []string
+}
+
+func (q *Queries) CreateOAuthClient(ctx context.Context, arg CreateOAuthClientParams) error {
+	_, err := q.db.Exec(ctx, createOAuthClient, arg.ID, arg.Name, arg.RedirectUris)
+	return err
 }
 
 const createToken = `-- name: CreateToken :one
@@ -85,10 +197,27 @@ func (q *Queries) DeleteUserTokens(ctx context.Context, userID pgtype.UUID) (int
 	return result.RowsAffected(), nil
 }
 
+const getOAuthClient = `-- name: GetOAuthClient :one
+select id, name, redirect_uris from oauth_clients where id = $1
+`
+
+type GetOAuthClientRow struct {
+	ID           string
+	Name         string
+	RedirectUris []string
+}
+
+func (q *Queries) GetOAuthClient(ctx context.Context, id string) (GetOAuthClientRow, error) {
+	row := q.db.QueryRow(ctx, getOAuthClient, id)
+	var i GetOAuthClientRow
+	err := row.Scan(&i.ID, &i.Name, &i.RedirectUris)
+	return i, err
+}
+
 const getUserByTokenHash = `-- name: GetUserByTokenHash :one
 select u.id, u.display_name, u.avatar_url, u.ftp_watts, u.weight_kg, u.created_at, u.strava_upload, u.email, u.notify_planned, u.unsub_token, u.friend_code, u.ics_token, u.accent_palette, u.color_scheme, u.email_verified_at, u.email_pending, u.email_verify_hash, u.email_verify_expires, u.email_required, u.timezone, u.lthr, u.ftp_source, u.weight_source, u.recover_hash, u.recover_expires, u.pending_crew_code, u.home_crew_id, u.status_emoji, u.status_emoji_id, u.status_text, u.status_expires_at, u.cheers, u.weight_changed_at, u.weight_confirmed_at, u.build, u.height_cm, u.skin, u.figure_asked_at, u.lounge_look, u.last_active_at from users u
 join api_tokens t on t.user_id = u.id
-where t.token_hash = $1
+where t.token_hash = $1 and t.client_id is null
 `
 
 // The bearer-auth lookup (ADR-0017): hash in, owner out.
@@ -141,7 +270,8 @@ func (q *Queries) GetUserByTokenHash(ctx context.Context, tokenHash []byte) (Use
 }
 
 const listUserTokens = `-- name: ListUserTokens :many
-select id, name, created_at, last_used_at, coalesce(can_write, false)::boolean as can_write
+select id, name, created_at, last_used_at, coalesce(can_write, false)::boolean as can_write,
+       (client_id is not null)::boolean as app
 from api_tokens where user_id = $1
 order by created_at desc
 `
@@ -152,8 +282,11 @@ type ListUserTokensRow struct {
 	CreatedAt  pgtype.Timestamptz
 	LastUsedAt pgtype.Timestamptz
 	CanWrite   bool
+	App        bool
 }
 
+// Personal tokens and connected apps in one list; `app` marks a connection
+// made with a sign-in (OAuth) rather than a pasted token.
 func (q *Queries) ListUserTokens(ctx context.Context, userID pgtype.UUID) ([]ListUserTokensRow, error) {
 	rows, err := q.db.Query(ctx, listUserTokens, userID)
 	if err != nil {
@@ -169,6 +302,7 @@ func (q *Queries) ListUserTokens(ctx context.Context, userID pgtype.UUID) ([]Lis
 			&i.CreatedAt,
 			&i.LastUsedAt,
 			&i.CanWrite,
+			&i.App,
 		); err != nil {
 			return nil, err
 		}
@@ -180,8 +314,73 @@ func (q *Queries) ListUserTokens(ctx context.Context, userID pgtype.UUID) ([]Lis
 	return items, nil
 }
 
+const pruneOAuthClients = `-- name: PruneOAuthClients :exec
+delete from oauth_clients c
+where c.created_at < now() - interval '1 day'
+  and not exists (select 1 from api_tokens t where t.client_id = c.id)
+`
+
+// A registration nobody connected with within a day is dropped: Claude
+// registers afresh on every new connection.
+func (q *Queries) PruneOAuthClients(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, pruneOAuthClients)
+	return err
+}
+
+const revokeConnection = `-- name: RevokeConnection :execrows
+delete from api_tokens
+where client_id = $1
+  and (token_hash = $2 or access_hash = $2)
+`
+
+type RevokeConnectionParams struct {
+	ClientID *string
+	Hash     []byte
+}
+
+// RFC 7009: the app hands back either of its tokens; the connection goes.
+func (q *Queries) RevokeConnection(ctx context.Context, arg RevokeConnectionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, revokeConnection, arg.ClientID, arg.Hash)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const rotateConnection = `-- name: RotateConnection :one
+update api_tokens
+set token_hash = $1, access_hash = $2,
+    access_expires_at = $3, last_used_at = now()
+where token_hash = $4 and client_id = $5
+  and coalesce(last_used_at, created_at) > now() - interval '90 days'
+returning coalesce(can_write, false)::boolean as can_write
+`
+
+type RotateConnectionParams struct {
+	NewRefresh      []byte
+	NewAccess       []byte
+	AccessExpiresAt pgtype.Timestamptz
+	OldRefresh      []byte
+	ClientID        *string
+}
+
+// A refresh: the presented refresh token is spent, a new pair replaces it.
+// A connection unused for 90 days has lapsed.
+func (q *Queries) RotateConnection(ctx context.Context, arg RotateConnectionParams) (bool, error) {
+	row := q.db.QueryRow(ctx, rotateConnection,
+		arg.NewRefresh,
+		arg.NewAccess,
+		arg.AccessExpiresAt,
+		arg.OldRefresh,
+		arg.ClientID,
+	)
+	var can_write bool
+	err := row.Scan(&can_write)
+	return can_write, err
+}
+
 const tokenCanWrite = `-- name: TokenCanWrite :one
-select coalesce(can_write, false)::boolean from api_tokens where token_hash = $1
+select coalesce(can_write, false)::boolean from api_tokens where token_hash = $1 and client_id is null
 `
 
 // Whether the rider marked this token for planning (#4207); null, every
@@ -193,11 +392,34 @@ func (q *Queries) TokenCanWrite(ctx context.Context, tokenHash []byte) (bool, er
 	return column_1, err
 }
 
+const touchConnection = `-- name: TouchConnection :exec
+update api_tokens set last_used_at = now() where access_hash = $1
+`
+
+func (q *Queries) TouchConnection(ctx context.Context, accessHash []byte) error {
+	_, err := q.db.Exec(ctx, touchConnection, accessHash)
+	return err
+}
+
 const touchToken = `-- name: TouchToken :exec
 update api_tokens set last_used_at = now() where token_hash = $1
 `
 
 func (q *Queries) TouchToken(ctx context.Context, tokenHash []byte) error {
 	_, err := q.db.Exec(ctx, touchToken, tokenHash)
+	return err
+}
+
+const trimConnections = `-- name: TrimConnections :exec
+delete from api_tokens d where d.id in (
+    select t.id from api_tokens t where t.user_id = $1 and t.client_id is not null
+    order by coalesce(t.last_used_at, t.created_at) desc offset 10
+)
+`
+
+// Ten apps at most: every fresh connection from a self-registering client is
+// a new row, so the least recently used goes rather than the new one.
+func (q *Queries) TrimConnections(ctx context.Context, userID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, trimConnections, userID)
 	return err
 }

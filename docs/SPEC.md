@@ -46,5 +46,7 @@ The spec lives in `docs/spec/`, one file per area: load only the area you work o
 | Sync tolerances | [riding.md](spec/riding.md) |
 | Voice channel audio defaults (once “Room audio defaults”) | [voice.md](spec/voice.md) |
 | Notifications | [crew.md](spec/crew.md) |
+| Coach connection | [coach.md](spec/coach.md) |
+| Coach tools | [coach.md](spec/coach.md) |
 
 A new section goes into its area's file and gets a row here.

@@ -8,6 +8,9 @@ export interface ApiToken {
 	lastUsedAt?: string;
 	// Marked for planning (#4207): its MCP coach also writes.
 	write?: boolean;
+	// An app the rider connected with a sign-in, such as Claude, rather than
+	// a token they pasted somewhere (docs/spec/coach.md).
+	app?: boolean;
 }
 
 export const load: PageLoad = async ({ fetch }) => {

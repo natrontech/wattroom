@@ -294,6 +294,16 @@ export default defineConfig({
 				target: process.env.WATTROOM_API ?? 'http://localhost:8080',
 				changeOrigin: false,
 			},
+			// The coach endpoint and its sign-in (docs/spec/coach.md): a
+			// connector added in dev points at this port.
+			'/mcp': {
+				target: process.env.WATTROOM_API ?? 'http://localhost:8080',
+				changeOrigin: false,
+			},
+			'/.well-known/oauth': {
+				target: process.env.WATTROOM_API ?? 'http://localhost:8080',
+				changeOrigin: false,
+			},
 			'/ws': {
 				target: (process.env.WATTROOM_API ?? 'http://localhost:8080').replace(
 					'http',

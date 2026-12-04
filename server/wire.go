@@ -46,6 +46,7 @@ import (
 	"github.com/natrontech/wattroom/server/internal/intervals"
 	"github.com/natrontech/wattroom/server/internal/mcp"
 	"github.com/natrontech/wattroom/server/internal/notify"
+	"github.com/natrontech/wattroom/server/internal/oauth"
 	"github.com/natrontech/wattroom/server/internal/og"
 	"github.com/natrontech/wattroom/server/internal/plans"
 	"github.com/natrontech/wattroom/server/internal/playlists"
@@ -182,7 +183,11 @@ func wire(ctx context.Context, st *store.Store, mux *http.ServeMux, baseURL stri
 	tokenService := tokens.New(st, authService, authService, log)
 	tokenService.Register(mux)
 	readAuth := tokenService.ReadSource(authService)
-	mcp.New(st, tokenService, mux, log).Register(mux)
+	// An app such as Claude connects with a sign-in instead of a pasted
+	// token (docs/spec/coach.md): OAuth 2.1 in front of the same endpoint.
+	coachAuth := oauth.New(st, authService, authService, unfurl.NewFetcher(log), baseURL, log)
+	coachAuth.Register(mux)
+	mcp.New(st, tokenService, mux, coachAuth.ResourceMetadataURL(), log).Register(mux)
 	progression.New(st, readAuth, log).Register(mux)
 	// The accounts that signed in before #2078: their avatar_url still
 	// names a provider's host, which the enforced img-src refuses to load,

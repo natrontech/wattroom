@@ -18,11 +18,19 @@
 	// cannot be reissued, and whatever the rider connected with it stops
 	// working — one click used to do that in silence (#1759).
 	async function revoke(entry: ApiToken) {
-		const sure = await confirm({
-			title: `Revoke “${entry.name}”?`,
-			body: 'Whatever you connected with it stops working, and the token cannot be shown again — you would create a new one.',
-			action: 'Revoke',
-		});
+		const sure = await confirm(
+			entry.app
+				? {
+						title: `Disconnect ${entry.name}?`,
+						body: `${entry.name} stops reading your training at once. To use it again, connect it again from ${entry.name}.`,
+						action: 'Disconnect',
+					}
+				: {
+						title: `Revoke “${entry.name}”?`,
+						body: 'Whatever you connected with it stops working, and the token cannot be shown again — you would create a new one.',
+						action: 'Revoke',
+					},
+		);
 		if (!sure) return;
 		const res = await api<undefined>(`/api/tokens/${entry.id}`, {
 			method: 'DELETE',
@@ -33,7 +41,9 @@
 		}
 		onError(null);
 		tokens = tokens.filter((t) => t.id !== entry.id);
-		toasts.push(`Revoked “${entry.name}”.`);
+		toasts.push(
+			entry.app ? `Disconnected ${entry.name}.` : `Revoked “${entry.name}”.`,
+		);
 	}
 </script>
 
@@ -42,6 +52,7 @@
 		{#each tokens as entry (entry.id)}
 			<li class="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
 				<span class="text-ink font-semibold">{entry.name}</span>
+				{#if entry.app}<span class="text-muted">· connected app</span>{/if}
 				{#if entry.write}<span class="text-ink">· plans workouts</span>{/if}
 				<span class="text-muted">
 					created {new Date(entry.createdAt).toLocaleDateString()}
@@ -50,7 +61,7 @@
 						: '· never used'}
 				</span>
 				<button onclick={() => void revoke(entry)} class="btn-link ml-auto">
-					Revoke
+					{entry.app ? 'Disconnect' : 'Revoke'}
 				</button>
 			</li>
 		{/each}

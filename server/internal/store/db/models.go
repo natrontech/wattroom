@@ -15,13 +15,16 @@ type Achievement struct {
 }
 
 type ApiToken struct {
-	ID         pgtype.UUID
-	UserID     pgtype.UUID
-	Name       string
-	TokenHash  []byte
-	CreatedAt  pgtype.Timestamptz
-	LastUsedAt pgtype.Timestamptz
-	CanWrite   *bool
+	ID              pgtype.UUID
+	UserID          pgtype.UUID
+	Name            string
+	TokenHash       []byte
+	CreatedAt       pgtype.Timestamptz
+	LastUsedAt      pgtype.Timestamptz
+	CanWrite        *bool
+	ClientID        *string
+	AccessHash      []byte
+	AccessExpiresAt pgtype.Timestamptz
 }
 
 type BoardClip struct {
@@ -258,6 +261,13 @@ type MovedRoom struct {
 	CrewID         pgtype.UUID
 	TextChannelID  pgtype.UUID
 	VoiceChannelID pgtype.UUID
+}
+
+type OauthClient struct {
+	ID           string
+	Name         string
+	RedirectUris []string
+	CreatedAt    pgtype.Timestamptz
 }
 
 type Outfit struct {

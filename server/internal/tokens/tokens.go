@@ -79,17 +79,66 @@ func (s *Service) FromRequest(r *http.Request) (db.User, bool) {
 	return user, true
 }
 
-// CanWrite says whether the request's bearer is a token the rider marked for
-// planning (#4207). Any failure reads as no: a write is never granted by an
-// error.
-func (s *Service) CanWrite(r *http.Request) bool {
+// AccessPrefix and RefreshPrefix mark the tokens an app the rider connected
+// with a sign-in holds (package oauth). Only /mcp accepts an access token, and
+// no bearer path accepts a refresh token: it buys a new pair at the token
+// endpoint and nothing else.
+const (
+	AccessPrefix  = "wra_"
+	RefreshPrefix = "wrr_"
+)
+
+// Mint is a fresh secret with its prefix and the SHA-256 that is all the
+// database ever holds of it.
+func Mint(prefix string) (raw string, hash []byte, err error) {
+	secret := make([]byte, 32)
+	if _, err := rand.Read(secret); err != nil {
+		return "", nil, err
+	}
+	raw = prefix + hex.EncodeToString(secret)
+	sum := sha256.Sum256([]byte(raw))
+	return raw, sum[:], nil
+}
+
+// Coach is who a bearer at /mcp acts for: a personal token, or an app the
+// rider connected with a sign-in (docs/spec/coach.md).
+type Coach struct {
+	User db.User
+	// Marked for planning (#4207) or allowed to plan at sign-in: the write
+	// tools. Any failure reads as no: a write is never granted by an error.
+	Write bool
+	// App is the connected app's name; empty for a personal token.
+	App string
+}
+
+// CoachFromRequest resolves /mcp's bearer. An expired access token, a refresh
+// token, or anything else is false, which /mcp answers with a 401 that sends
+// an app to refresh or sign in again.
+func (s *Service) CoachFromRequest(r *http.Request) (Coach, bool) {
 	raw, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if !ok || !strings.HasPrefix(raw, "wrt_") {
-		return false
+	if !ok {
+		return Coach{}, false
 	}
 	hash := sha256.Sum256([]byte(raw))
-	writes, err := s.store.Queries.TokenCanWrite(r.Context(), hash[:])
-	return err == nil && writes
+	switch {
+	case strings.HasPrefix(raw, "wrt_"):
+		user, ok := s.FromRequest(r)
+		if !ok {
+			return Coach{}, false
+		}
+		writes, err := s.store.Queries.TokenCanWrite(r.Context(), hash[:])
+		return Coach{User: user, Write: err == nil && writes}, true
+	case strings.HasPrefix(raw, AccessPrefix):
+		row, err := s.store.Queries.ConnectionByAccessHash(r.Context(), hash[:])
+		if err != nil {
+			return Coach{}, false
+		}
+		if err := s.store.Queries.TouchConnection(r.Context(), hash[:]); err != nil {
+			s.log.Warn("connection touch failed", "err", err)
+		}
+		return Coach{User: row.User, Write: row.CanWrite, App: row.App}, true
+	}
+	return Coach{}, false
 }
 
 type actingKey struct{}
@@ -173,7 +222,9 @@ type tokenJSON struct {
 	LastUsedAt string `json:"lastUsedAt,omitempty"`
 	// Marked for planning (#4207): its MCP coach may save workouts and plan
 	// sessions. Absent is read-only.
-	Write bool   `json:"write,omitempty"`
+	Write bool `json:"write,omitempty"`
+	// An app the rider connected with a sign-in (OAuth), not a pasted token.
+	App   bool   `json:"app,omitempty"`
 	Token string `json:"token,omitempty"` // only ever set at creation
 }
 
@@ -196,13 +247,11 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) {
 			"A token name has to be 1-60 characters.", "name")
 		return
 	}
-	secret := make([]byte, 32)
-	if _, err := rand.Read(secret); err != nil {
+	raw, hash, err := Mint("wrt_")
+	if err != nil {
 		httpx.Fail(w, s.log, "token entropy failed", err, "The token could not be created.")
 		return
 	}
-	raw := "wrt_" + hex.EncodeToString(secret)
-	hash := sha256.Sum256([]byte(raw))
 	// Count and insert in one transaction holding the rider's row (#2258).
 	// Listing then inserting is two statements: ten concurrent creates each
 	// read nine and each landed, which is the shape #824 closed on the
@@ -214,7 +263,7 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) {
 		canWrite = &req.Write
 	}
 	var row db.CreateTokenRow
-	err := s.store.WithUserLocked(r.Context(), user.ID, func(q *db.Queries) error {
+	err = s.store.WithUserLocked(r.Context(), user.ID, func(q *db.Queries) error {
 		n, err := q.CountUserTokens(r.Context(), user.ID)
 		if err != nil {
 			return err
@@ -223,7 +272,7 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) {
 			return errTokenCap
 		}
 		row, err = q.CreateToken(r.Context(), db.CreateTokenParams{
-			UserID: user.ID, Name: req.Name, TokenHash: hash[:], CanWrite: canWrite,
+			UserID: user.ID, Name: req.Name, TokenHash: hash, CanWrite: canWrite,
 		})
 		return err
 	})
@@ -259,7 +308,7 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request) {
 	for _, row := range rows {
 		entry := tokenJSON{
 			ID: store.UUIDString(row.ID), Name: row.Name,
-			CreatedAt: row.CreatedAt.Time.Format(time.RFC3339), Write: row.CanWrite,
+			CreatedAt: row.CreatedAt.Time.Format(time.RFC3339), Write: row.CanWrite, App: row.App,
 		}
 		if row.LastUsedAt.Valid {
 			entry.LastUsedAt = row.LastUsedAt.Time.Format(time.RFC3339)
