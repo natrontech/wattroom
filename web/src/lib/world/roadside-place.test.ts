@@ -75,28 +75,84 @@ function looped(): Road {
 type Case = { name: string; route: Route; world: World; stretches: number[] };
 const cases: Case[] = [];
 
-/** Metres from (x, z) to the nearest of the world's roads, every segment of it. */
-function roadDistance(world: World, x: number, z: number): number {
-	let best = Infinity;
+/** Each world's road segments, filed under every CELL_M square their bounding box touches. */
+const CELL_M = 10;
+const roadCells = new WeakMap<World, Map<string, number[]>>();
+
+function cellsOf(world: World): Map<string, number[]> {
+	let cells = roadCells.get(world);
+	if (cells) return cells;
+	cells = new Map();
 	for (const line of world.roads)
 		for (let i = 0; i + 1 < line.x.length; i++) {
-			const ax = line.x[i];
-			const az = line.z[i];
-			const dx = line.x[i + 1] - ax;
-			const dz = line.z[i + 1] - az;
-			const len = dx * dx + dz * dz;
-			const t =
-				len > 0
-					? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / len))
-					: 0;
-			best = Math.min(best, Math.hypot(x - ax - t * dx, z - az - t * dz));
+			const seg = [line.x[i], line.z[i], line.x[i + 1], line.z[i + 1]];
+			const [x0, x1] = [Math.min(seg[0], seg[2]), Math.max(seg[0], seg[2])];
+			const [z0, z1] = [Math.min(seg[1], seg[3]), Math.max(seg[1], seg[3])];
+			for (
+				let ci = Math.floor(x0 / CELL_M);
+				ci <= Math.floor(x1 / CELL_M);
+				ci++
+			)
+				for (
+					let cj = Math.floor(z0 / CELL_M);
+					cj <= Math.floor(z1 / CELL_M);
+					cj++
+				) {
+					const k = `${ci}:${cj}`;
+					const list = cells.get(k);
+					if (list) list.push(...seg);
+					else cells.set(k, [...seg]);
+				}
+		}
+	roadCells.set(world, cells);
+	return cells;
+}
+
+/**
+ * Metres from (x, z) to the nearest of the world's roads, Infinity when none is within r.
+ * A segment nearer than r has a point inside the square of half side r round (x, z), so its
+ * bounding box touches one of the cells that square covers: looking there finds it.
+ * ponytail: every segment against every spot took 45 s and timed out on a busy runner.
+ */
+function roadDistance(world: World, x: number, z: number, r: number): number {
+	const cells = cellsOf(world);
+	let best = Infinity;
+	for (
+		let ci = Math.floor((x - r) / CELL_M);
+		ci <= Math.floor((x + r) / CELL_M);
+		ci++
+	)
+		for (
+			let cj = Math.floor((z - r) / CELL_M);
+			cj <= Math.floor((z + r) / CELL_M);
+			cj++
+		) {
+			const segs = cells.get(`${ci}:${cj}`) ?? [];
+			for (let k = 0; k < segs.length; k += 4) {
+				const [ax, az] = [segs[k], segs[k + 1]];
+				const dx = segs[k + 2] - ax;
+				const dz = segs[k + 3] - az;
+				const len = dx * dx + dz * dz;
+				const t =
+					len > 0
+						? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / len))
+						: 0;
+				best = Math.min(best, Math.hypot(x - ax - t * dx, z - az - t * dz));
+			}
 		}
 	return best;
 }
 
+/** Every case's spots, placed once: placing is deterministic (the last test holds it to that). */
+const placed = new WeakMap<Case, Spot[][]>();
 const all = (c: Case) => {
-	const placer = roadsidePlacer(c.route, c.world);
-	return c.stretches.map((b) => placer.spots(b));
+	let spots = placed.get(c);
+	if (!spots) {
+		const placer = roadsidePlacer(c.route, c.world);
+		spots = c.stretches.map((b) => placer.spots(b));
+		placed.set(c, spots);
+	}
+	return spots;
 };
 
 beforeAll(async () => {
@@ -122,7 +178,10 @@ describe('where the roadside stands', () => {
 		for (const c of cases) {
 			const worst = all(c)
 				.flat()
-				.map((s) => roadDistance(c.world, s.x, s.z) - FORMATION - reach(s.art))
+				.map((s) => {
+					const clear = FORMATION + reach(s.art);
+					return roadDistance(c.world, s.x, s.z, clear + 1) - clear;
+				})
 				.reduce((a, b) => Math.min(a, b), Infinity);
 			expect(worst, c.name).toBeGreaterThanOrEqual(-0.05);
 		}
@@ -161,29 +220,44 @@ describe('where the roadside stands', () => {
 		const kits = new Set<string>([...PROP_KINDS, ...PIECE_MODELS]);
 		for (const c of cases) {
 			const inside: string[] = [];
+			// A tile's things, gathered once: neighbouring spots share most of their nine tiles.
+			const tileThings = new Map<
+				string,
+				{ kind: string; x: number; z: number; r: number }[]
+			>();
+			const thingsAt = (i: number, j: number) => {
+				const k = `${i}:${j}`;
+				let things = tileThings.get(k);
+				if (things) return things;
+				const t = c.world.tile(i, j);
+				things = [
+					...t.props.filter((p) => !spriteOwns(c.world, p.kind, p.x, p.z)),
+					...t.pieces.map((p) => ({ ...p, scale: 1 })),
+				].map((p) => ({
+					kind: p.kind,
+					x: p.x,
+					z: p.z,
+					// The contact box's inner circle: inside it is inside the thing, whichever way it is turned.
+					r: kits.has(p.kind)
+						? Math.min(
+								kitSpec(p.kind as KitKind).hw,
+								kitSpec(p.kind as KitKind).hd,
+							) * p.scale
+						: 0.2,
+				}));
+				tileThings.set(k, things);
+				return things;
+			};
 			for (const s of all(c).flat()) {
 				const [ti, tj] = tileOf(s.x, s.z);
 				for (let i = ti - 1; i <= ti + 1; i++)
-					for (let j = tj - 1; j <= tj + 1; j++) {
-						const t = c.world.tile(i, j);
-						const things = [
-							...t.props
-								.filter((p) => !spriteOwns(c.world, p.kind, p.x, p.z))
-								.map((p) => ({ ...p, scale: p.scale })),
-							...t.pieces.map((p) => ({ ...p, scale: 1 })),
-						];
-						for (const p of things) {
-							// The contact box's inner circle: inside it is inside the thing, whichever way it is turned.
-							const r = kits.has(p.kind)
-								? Math.min(
-										kitSpec(p.kind as KitKind).hw,
-										kitSpec(p.kind as KitKind).hd,
-									) * p.scale
-								: 0.2;
-							if (Math.hypot(p.x - s.x, p.z - s.z) < r + FOOT[ART[s.art].name])
+					for (let j = tj - 1; j <= tj + 1; j++)
+						for (const p of thingsAt(i, j))
+							if (
+								Math.hypot(p.x - s.x, p.z - s.z) <
+								p.r + FOOT[ART[s.art].name]
+							)
 								inside.push(`${ART[s.art].name} in ${p.kind}`);
-						}
-					}
 			}
 			expect(inside, c.name).toEqual([]);
 		}
