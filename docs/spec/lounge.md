@@ -29,19 +29,22 @@ The whole room shows, letterboxed by more wall and floor, never cut.
 
 ## Riders in it
 
-| What                    | Number                                                                                 |
-| ----------------------- | -------------------------------------------------------------------------------------- |
-| Places                  | the sofa's **4**, then desk, stove, two beanbags, two stools, arcade, workshop: **12** |
-| Places in the front row | the last **6**, gone while a picture hangs on the wall                                 |
-| One idle thing          | **50 s**, nothing at all about 3 times in 10                                           |
-| An emote shows for      | **6 s**                                                                                |
-| A towel after a ride    | **10 min**                                                                             |
-| Bulbs a rider lights    | every 3rd, every 2nd at two riders, all at three                                       |
-| A place you took        | kept through a reload, until **15 s** after your last tab closes                       |
-| Sitting down            | the sofa seat your id picks or the next free one, then the floor nearest the table     |
-| Someone comes or goes   | nobody already sitting moves                                                           |
-| Who is drawn            | everyone in the channel, in voice or not, as the sidebar lists them                    |
-| A visitor               | idle riders turn their eyes to the window while it stays                               |
+| What                    | Number                                                                                                    |
+| ----------------------- | --------------------------------------------------------------------------------------------------------- |
+| Places                  | the sofa's **4**, then desk, stove, two beanbags, two stools, arcade, workshop: **12**                    |
+| Places in the front row | the last **6**, gone while a picture hangs on the wall                                                    |
+| One idle thing          | **50 s**, nothing at all about 3 times in 10                                                              |
+| An emote shows for      | **6 s**                                                                                                   |
+| A towel after a ride    | **10 min**                                                                                                |
+| Bulbs a rider lights    | every 3rd, every 2nd at two riders, all at three                                                          |
+| A place you took        | kept through a reload, until **15 s** after your last tab closes                                          |
+| Sitting down            | the sofa seat your id picks or the next free one, then the floor nearest the table                        |
+| Someone comes or goes   | nobody already sitting moves                                                                              |
+| Someone comes in        | walks from the door left of the stage to their place, **40** px a second, **5 s** at most                 |
+| A new place             | walked to from the old one, name hidden on the way; onto a trainer, or with reduced motion, a jump        |
+| Nobody walks            | for whoever is there in the room's first **2 s**, after a resize or a hidden tab, or back within **10 s** |
+| Who is drawn            | everyone in the channel, in voice or not, as the sidebar lists them                                       |
+| A visitor               | idle riders turn their eyes to the window while it stays                                                  |
 
 ## Your numbers
 

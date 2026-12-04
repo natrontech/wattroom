@@ -61,7 +61,7 @@
 		type RadioPick,
 	} from '#lib/lounge/state.ts';
 	import { recordAt } from '#lib/lounge/records.ts';
-	import { cooled, crewOf } from '#lib/lounge/figures.ts';
+	import { cooled, crewOf, newWalks, walk } from '#lib/lounge/figures.ts';
 	import {
 		ADVENT_GIFTS,
 		BITES,
@@ -265,6 +265,9 @@
 		),
 	);
 	const tags = $derived(tagsOf(crew, roomW, roomH, cinema));
+	/** Who walks to their place, and who is on the way now: their name shows once they are there. */
+	const walks = newWalks();
+	let walkers = $state<string[]>([]);
 	const byId = $derived(new Map(channel.riders.map((r) => [r.id, r])));
 	/** Where the canvas's top sits in the box: above it when the box is too short. */
 	const top = $derived(boxH - roomH * scale);
@@ -704,7 +707,7 @@
 					Math.max(-SHADE_RATE * dt, Math.min(SHADE_RATE * dt, dark - shade));
 		if (cheering.some((c) => clock - c.at >= CHEER_SEC))
 			cheering = cheering.filter((c) => clock - c.at < CHEER_SEC);
-		const drawn = crewOf(
+		const seated = crewOf(
 			dancing(riders),
 			still ? 0 : clock,
 			size.w,
@@ -715,8 +718,14 @@
 			kept,
 			atTable(),
 		);
+		// Reduced motion puts everyone in their place at once.
+		const drawn = still
+			? seated
+			: walk(seated, walks, clock, `${size.w}x${size.h}:${size.cinema}`);
+		const going = drawn.walking?.map((w) => w.f.id) ?? [];
+		if (going.join() !== walkers.join()) walkers = going;
 		watchEmotes(riders);
-		noteDoing(drawn, sec);
+		noteDoing(seated, sec);
 		const visitor = visitorAt(seed, sec, {
 			sky,
 			weather: weatherOf(lounge),
@@ -1518,6 +1527,9 @@
 								style:left="{tag.x * scale}px"
 								style:top="{top + tag.y * scale}px"
 								style:max-width="{Math.max(48, tag.span * scale)}px"
+								style:visibility={walkers.includes(tag.id)
+									? 'hidden'
+									: undefined}
 							>
 								{#if r.away}<Away size={12} class="text-muted shrink-0" />{/if}
 								{#if r.totalXp !== undefined}<span

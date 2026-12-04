@@ -23,7 +23,7 @@ import {
 } from '#lib/lounge/draw-people.ts';
 import { drawCat } from '#lib/lounge/draw-cat.ts';
 import { drawDisco } from '#lib/lounge/draw-disco.ts';
-import { drawLights } from '#lib/lounge/draw-sides.ts';
+import { drawDoor, drawLights } from '#lib/lounge/draw-sides.ts';
 import { drawCheers, drawConfetti } from '#lib/lounge/draw-moments.ts';
 import { drawFloorVisitor } from '#lib/lounge/draw-visitors.ts';
 import type {
@@ -75,6 +75,10 @@ export const TOEGGELI_ENDS = [TOEGGELI_X - 29, TOEGGELI_X + 29] as const;
 
 /** How tall someone standing is, feet to the top of their head. */
 export const STAND_H = 28;
+
+/** The door on the wall left of the stage riders walk in by: its width, and its middle. */
+export const DOOR_W = 18;
+export const DOOR_X = -4 - DOOR_W / 2;
 
 /** Someone in the voice channel, as the scene dresses them. */
 export interface Figure {
@@ -268,6 +272,10 @@ export interface Crew {
 	placed: ({ f: Figure } & Spot)[];
 	/** Who stands: the two at the Töggeli table, facing it (1 is to the right). */
 	standing?: ({ f: Figure; face: number } & Spot)[];
+	/** Who is on the way to their place (figures.ts's walk): `step` 0 to 3. */
+	walking?: ({ f: Figure; face: number; step: number } & Spot)[];
+	/** Someone is stepping in: the door stands open. */
+	door?: boolean;
 	/** In the call with no spot left: counted beside the last one. */
 	more: number;
 }
@@ -460,6 +468,7 @@ export function drawScene(g: Ctx, input: SceneInput) {
 	g.translate(ox, oy);
 	drawWindow(g, input);
 	drawLive(g, input);
+	if (input.crew.door) drawDoor(g);
 	if (input.cinema) {
 		g.save();
 		g.translate(-ox, -oy);

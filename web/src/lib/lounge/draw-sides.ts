@@ -4,7 +4,8 @@
  * outward from the stage, and pictures hang between them; all of it holds
  * still and is drawn once with the room (drawBack). Lights string across the
  * ceiling and step on the beat (drawLights). Nothing here is clickable; the
- * lamps follow the shared lamp.
+ * lamps follow the shared lamp. Right of the left props, the door riders walk
+ * in by (figures.ts's walk) opens while someone steps through (drawDoor).
  */
 import { LOUNGE as C } from '#lib/lounge/palette.ts';
 import {
@@ -18,6 +19,8 @@ import {
 	type Ctx,
 } from '#lib/lounge/pixel.ts';
 import {
+	DOOR_W,
+	DOOR_X,
 	FLOOR_Y,
 	SCENE_W,
 	pulseOf,
@@ -182,6 +185,38 @@ function picture(g: Ctx, x: number, y: number, n: number) {
 	}
 }
 
+const DOOR_H = 40;
+
+/** The door, `x` its left edge: shut, two panels and a brass knob; open, the dark hall and the leaf edge-on. */
+function door(g: Ctx, x: number, base: number, open: boolean) {
+	const top = base - DOOR_H;
+	rect(g, x, base + 1, DOOR_W, 1, C.floorDark);
+	outlined(g, [[x, top, DOOR_W, DOOR_H + 1, C.trim]], C.ink);
+	const ix = x + 2;
+	const iw = DOOR_W - 4;
+	if (open) {
+		rect(g, ix, top + 2, iw, DOOR_H - 1, C.ink);
+		// The hall's light on its floor, and the leaf swung in on its hinge.
+		rect(g, ix + 4, base - 2, iw - 4, 2, C.shelf);
+		rect(g, ix, top + 2, 3, DOOR_H - 1, C.wood);
+		rect(g, ix + 2, top + 2, 1, DOOR_H - 1, C.woodTop);
+		return;
+	}
+	rect(g, ix, top + 2, iw, DOOR_H - 1, C.wood);
+	rect(g, ix, top + 2, iw, 1, C.woodTop);
+	for (const [py, ph] of [
+		[top + 5, 14],
+		[top + 23, 13],
+	])
+		outlined(g, [[ix + 2, py, iw - 4, ph, C.woodLight]], C.woodTop);
+	rect(g, x + DOOR_W - 6, top + 21, 2, 2, C.amber);
+}
+
+/** The door standing open, in stage pixels: someone is stepping in. */
+export function drawDoor(g: Ctx) {
+	door(g, DOOR_X - DOOR_W / 2, FLOOR_Y + 4, true);
+}
+
 /**
  * The props left and right of the stage, in room pixels. Returns the
  * centre of each floor lamp, for the room's light to start from.
@@ -200,7 +235,8 @@ export function paintSides(
 		picture(g, px, oy + 18 + (n % 2) * 8, n);
 	for (let px = right + 8, n = 0; px < s.w; px += 48, n++)
 		picture(g, px, oy + 18 + (n % 2) * 8, n + 50);
-	let x = left - 4;
+	door(g, left - 4 - DOOR_W, base, false);
+	let x = left - 4 - DOOR_W - GAP;
 	for (let n = 0; ; n++) {
 		const prop = LEFT[n % LEFT.length];
 		x -= prop.w;

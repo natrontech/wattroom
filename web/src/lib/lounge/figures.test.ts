@@ -2,11 +2,17 @@ import { describe, expect, it } from 'vitest';
 import type { LiveRider } from '#lib/channel/types.ts';
 import {
 	COOLING_SEC,
+	DOOR_SPOT,
+	LANE_Y,
+	WALK_MAX_SEC,
 	cooled,
 	crewOf,
 	dress,
 	floorSpots,
 	idleOf,
+	newWalks,
+	pathOf,
+	walk,
 } from '#lib/lounge/figures.ts';
 import { LOUNGE } from '#lib/lounge/palette.ts';
 import {
@@ -14,6 +20,7 @@ import {
 	PLACES,
 	SCENE_H,
 	SCENE_W,
+	SEAT_XS,
 	SPOT_DX,
 	TAG_DROP,
 	TAG_SPAN,
@@ -350,5 +357,99 @@ describe('who sits where in the lounge', () => {
 		}
 		expect(kinds.size).toBeGreaterThan(4);
 		expect(kinds.has('nod')).toBe(true);
+	});
+});
+
+describe('walking to a place', () => {
+	/**
+	 * A screen's frames: the same `kept` and `walks` every time, as
+	 * LoungeScene passes them, a frame every half second up to `t` with the
+	 * riders as they were, then `t` with the riders given.
+	 */
+	const room = () => {
+		const kept = new Map<string, number>();
+		const walks = newWalks();
+		let was: LiveRider[] = [];
+		let clock = 0;
+		let size = 'r';
+		const step = (riders: LiveRider[], t: number) =>
+			walk(
+				crewOf(riders, t, SCENE_W, SCENE_H, undefined, undefined, false, kept),
+				walks,
+				t,
+				size,
+			);
+		return (riders: LiveRider[], t: number, room = size) => {
+			for (let c = clock + 0.5; c < t; c += 0.5) step(was, c);
+			[was, clock, size] = [riders, t, room];
+			return step(riders, t);
+		};
+	};
+	const walkers = (crew: ReturnType<typeof crewOf>) =>
+		(crew.walking ?? []).map((w) => w.f.id);
+
+	it('leaves the room’s first riders where they are, and walks a newcomer in by the door', () => {
+		const frame = room();
+		const two = [rider('a'), rider('b')];
+		for (const t of [0, 1, 3]) expect(walkers(frame(two, t))).toEqual([]);
+		const three = [...two, rider('c')];
+		const first = frame(three, 4);
+		expect(first.walking).toMatchObject([{ x: DOOR_SPOT.x, y: DOOR_SPOT.y }]);
+		expect(first.door).toBe(true);
+		expect(sitting(first).sort()).toEqual(['a', 'b']);
+		const mid = frame(three, 5);
+		expect(mid.walking![0].x).toBeGreaterThan(DOOR_SPOT.x);
+		expect(mid.walking![0].face).toBe(1);
+		expect(mid.door).toBe(false);
+		const there = frame(three, 4 + WALK_MAX_SEC);
+		expect(walkers(there)).toEqual([]);
+		expect(sitting(there).sort()).toEqual(['a', 'b', 'c']);
+	});
+
+	it('walks a changed place from the old one, and jumps onto a trainer', () => {
+		const frame = room();
+		const settled = frame([rider('a'), rider('b')], 0);
+		frame([rider('a'), rider('b')], 3);
+		const seat = settled.seated.findIndex((f) => f?.id === 'a');
+		const moved = frame([rider('a', { seat: 6 }), rider('b')], 4);
+		expect(moved.walking).toMatchObject([{ x: SEAT_XS[seat], y: LANE_Y - 2 }]);
+		expect(moved.placed).toEqual([]);
+		expect(
+			walkers(frame([rider('a', { seat: 6 }), rider('b')], 4 + WALK_MAX_SEC)),
+		).toEqual([]);
+		const t = 10 + WALK_MAX_SEC;
+		const riding = frame(
+			[rider('a', { seat: 6 }), rider('b', { riding: true, watts: 150 })],
+			t,
+		);
+		expect(walkers(riding)).toEqual([]);
+		const off = frame([rider('a', { seat: 6 }), rider('b')], t + 1);
+		const bike = riding.bikes.find((b) => b.rider?.id === 'b')!;
+		expect(off.walking).toMatchObject([{ x: bike.x, y: bike.y }]);
+	});
+
+	it('walks nobody for a resize, or for someone back within moments', () => {
+		const frame = room();
+		const two = [rider('a'), rider('b', { seat: 2 })];
+		frame(two, 0);
+		frame(two, 3);
+		expect(walkers(frame(two, 4, 'bigger'))).toEqual([]);
+		const moved = [rider('a', { seat: 6 }), two[1]];
+		expect(walkers(frame(moved, 5, 'bigger'))).toEqual([]);
+		frame(moved, 8, 'bigger');
+		frame([moved[0]], 9, 'bigger');
+		expect(walkers(frame(moved, 10, 'bigger'))).toEqual([]);
+		frame([moved[0]], 11, 'bigger');
+		expect(walkers(frame(moved, 30, 'bigger'))).toEqual(['b']);
+	});
+
+	it('goes by the lane in front of the sofa, a leg at a time', () => {
+		expect(pathOf({ x: -13, y: 86 }, { x: 200, y: 140 })).toEqual([
+			{ x: -13, y: 86 },
+			{ x: -13, y: LANE_Y },
+			{ x: 200, y: LANE_Y },
+			{ x: 200, y: 140 },
+		]);
+		expect(pathOf({ x: 125, y: LANE_Y }, { x: 125, y: 140 })).toHaveLength(2);
 	});
 });

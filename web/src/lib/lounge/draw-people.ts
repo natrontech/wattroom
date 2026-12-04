@@ -119,6 +119,13 @@ export function drawFloorCrew(g: Ctx, s: SceneInput) {
 				}),
 		}),
 	);
+	(s.crew.walking ?? []).forEach(({ f, x, y, face, step }, i) =>
+		items.push({
+			y,
+			draw: () =>
+				sitter(g, s, f, x, y - LEG, n0 + 80 + i, 'stand', { face, step }),
+		}),
+	);
 	for (const b of s.crew.bikes)
 		items.push({ y: b.y, draw: () => bike(g, s, b) });
 	items.sort((a, b) => a.y - b.y);
