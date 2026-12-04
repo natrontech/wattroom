@@ -1,4 +1,4 @@
-import { reattachDelay } from './reattach';
+import { createReattach } from './reattach';
 import { CPS_SERVICE } from './cyclingpower';
 import { begin, endAfterFlush } from '#lib/perf/trace.ts';
 import {
@@ -238,8 +238,11 @@ export class FtmsTrainer implements Trainer {
 
 	/** Set on rider-initiated disconnect, so the retry loop stands down. */
 	#closed = false;
-	/** Reattaches since the link was last up: the next one waits reattachDelay of it. */
-	#reattaches = 0;
+	/** One reattach loop at a time, on reattach.ts's waits. */
+	#retry = createReattach(
+		() => this.#attach(),
+		() => this.#closed || this.#status === 'connected',
+	);
 
 	async connect(): Promise<void> {
 		if (!navigator.bluetooth)
@@ -279,17 +282,10 @@ export class FtmsTrainer implements Trainer {
 			// stopped, this says why.
 			console.error('[ftms] trainer link lost — reattaching');
 			this.#setStatus('connecting');
-			this.#scheduleReattach();
+			this.#retry.schedule();
 		});
 
 		await this.#attach();
-	}
-
-	#scheduleReattach(): void {
-		setTimeout(() => {
-			if (this.#closed || this.#status === 'connected') return;
-			void this.#attach().catch(() => this.#scheduleReattach());
-		}, reattachDelay(this.#reattaches++));
 	}
 
 	async #attach(): Promise<void> {
@@ -408,7 +404,7 @@ export class FtmsTrainer implements Trainer {
 		// One grant covers every procedure until disconnect.
 		await this.#write(Uint8Array.of(OP_REQUEST_CONTROL).buffer);
 		if (this.#abandoned(signal)) return;
-		this.#reattaches = 0;
+		this.#retry.reset();
 		this.#setStatus('connected');
 	}
 

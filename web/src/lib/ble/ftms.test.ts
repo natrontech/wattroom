@@ -322,6 +322,40 @@ describe('FtmsTrainer control-point queue', () => {
 		expect(trainer.status).toBe('connected');
 	});
 
+	// A link that opens and dies again mid-attach fired a second dropout while
+	// the first one's attach was still failing: two retry loops, then twice
+	// the tries, each new attach cutting the other's link.
+	it('runs one reattach loop when the link drops again mid-attach', async () => {
+		const { trainer, device } = await paired();
+		const connect = device.gatt.connect;
+		let away = false;
+		const tried: number[] = [];
+		device.gatt.connect = async () => {
+			tried.push(Date.now());
+			if (away) throw new Error('out of range');
+			await connect();
+			// Open for a moment: the browser reports the drop, and the next
+			// GATT call fails on the dead link.
+			away = true;
+			device.drop();
+			return {
+				getPrimaryService: () =>
+					Promise.reject(new Error('GATT Server is disconnected')),
+			};
+		};
+		const start = Date.now();
+		device.drop();
+		await vi.advanceTimersByTimeAsync(13_000);
+		// One loop's waits: at once, then 1, 2 and 5 s.
+		expect(tried.map((t) => t - start)).toEqual([0, 1000, 3000, 8000, 13000]);
+		expect(trainer.status).toBe('connecting');
+		// Back in range, it still gets there.
+		away = false;
+		device.gatt.connect = connect;
+		await vi.advanceTimersByTimeAsync(5_000);
+		expect(trainer.status).toBe('connected');
+	});
+
 	it('runs the next queued write after one has failed', async () => {
 		// The issue's reduction: with target-200 failing, 250 and 300 never reached
 		// the trainer again for the rest of the session. Written one at a time,
