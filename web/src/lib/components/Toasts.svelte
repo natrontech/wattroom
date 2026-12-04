@@ -2,6 +2,13 @@
 	import { toasts } from '#lib/toast.svelte.ts';
 	import X from '@lucide/svelte/icons/x';
 	import SoundCaption from '#lib/sound/SoundCaption.svelte';
+	import { device } from '#lib/device.svelte.ts';
+	import { enter, exit, reorder } from '#lib/motion/transitions.ts';
+
+	// A toast comes in from the edge its stack grows from: up from the
+	// bottom on a desk, down from the header on a phone. An error's arrives
+	// with its fault cue, which `push` plays in the same tick.
+	const edge = $derived(device.narrow ? -8 : 8);
 </script>
 
 <!-- Bottom-centre on a desk. On a phone the bottom is spoken for — the
@@ -40,6 +47,9 @@
 	<SoundCaption />
 	{#each toasts.items as toast (toast.id)}
 		<div
+			in:enter={{ y: edge }}
+			out:exit={{ y: edge }}
+			animate:reorder
 			role={toast.tone === 'error' ? 'alert' : 'status'}
 			class="panel pointer-events-auto flex w-full items-center gap-3 px-4 py-3 text-sm {toast.tone ===
 			'error'
