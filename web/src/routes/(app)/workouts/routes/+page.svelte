@@ -217,7 +217,8 @@
 					<button
 						onclick={() => (chosen = s.key)}
 						aria-pressed={source === s.key}
-						class="rounded px-3 py-1.5 text-xs {source === s.key
+						class="rounded px-3 py-1.5 text-xs pointer-coarse:min-h-11 {source ===
+						s.key
 							? 'bg-surface-raised text-ink'
 							: 'text-muted hover:text-ink'}"
 					>

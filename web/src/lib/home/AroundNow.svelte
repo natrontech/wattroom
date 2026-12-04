@@ -96,7 +96,7 @@
 						</p>
 					</div>
 					<span
-						class="bg-ink text-paper ml-auto inline-flex shrink-0 items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold"
+						class="bg-ink text-paper ml-auto inline-flex shrink-0 items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold pointer-coarse:min-h-11"
 					>
 						Walk in <ArrowRight size={13} />
 					</span>
