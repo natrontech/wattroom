@@ -76,17 +76,13 @@
 	import type { Workout, Segment } from '#lib/workout/types.ts';
 	import type { SessionState } from '#lib/protocol.ts';
 	import { countModal, modals } from '#lib/modals.svelte.ts';
-	import SessionSummary from '#lib/ride/SessionSummary.svelte';
-	import RidePictures from '#lib/ride/RidePictures.svelte';
 	import ChannelStatus from '#lib/channel/ChannelStatus.svelte';
 	import type { channelConnection } from '#lib/channel/connection.svelte.ts';
 	import type { ChannelShellProps } from '#lib/channel/context-value.svelte.ts';
 	import type { createRiders } from '#lib/channel/riders.svelte.ts';
 	import type { Phase } from '#lib/channel/types.ts';
-	import SessionPicker from '#lib/session/SessionPicker.svelte';
 	import TrainerOverview from '#lib/session/TrainerOverview.svelte';
 	import { needsTrainer } from '#lib/session/sensor-status.ts';
-	import TvOverlay from '#lib/session/TvOverlay.svelte';
 	import { createSummary } from '#lib/session/summary.svelte.ts';
 
 	// The session's own layers over the live shell (#686's seams, one more):
@@ -177,6 +173,12 @@
 		ftp: () => you.ftp,
 		race: () => live.tick?.game?.race?.results,
 	});
+	/** The closing card and its pictures, fetched together when it opens. */
+	const closingCard = () =>
+		Promise.all([
+			import('#lib/ride/SessionSummary.svelte'),
+			import('#lib/ride/RidePictures.svelte'),
+		]);
 	// The close is read on the summary (#2601): TV mode drew over it, and its
 	// "Exit TV mode (esc)" dismissed a summary nobody had seen. TV steps aside
 	// the moment there is one to read.
@@ -264,104 +266,115 @@
 </script>
 
 {#if layers.tv}
-	<TvOverlay
-		{riders}
-		idle={channel.youUnmeasured}
-		{segments}
-		total={shared?.totalSeconds ?? 0}
-		elapsed={shared?.elapsed ?? 0}
-		block={roster.block}
-		{placeName}
-		{code}
-		live={phase === 'live'}
-		workoutName={shared?.workoutName ?? ''}
-		playing={!!live.tick?.jukebox?.current}
-		sprint={live.tick?.sprint ?? connection.ride.blockSprint}
-		stats={connection.recording.live}
-		lthr={connection.profile.current.lthr}
-		game={live.tick?.game ?? null}
-		countdown={phase === 'countdown'
-			? {
-					remaining: shared?.countdownRemaining ?? 0,
-					title: shared?.workoutName ?? '',
-				}
-			: undefined}
-		onJoin={phase !== 'lounge' && !channel.you.inSession && !device.spectator
-			? () => channel.control('join')
-			: undefined}
-		onExit={() => (layers.tv = false)}
-	>
-		{#snippet status()}
-			<ChannelStatus />
-		{/snippet}
-	</TvOverlay>
+	<!-- TV mode, the picker and the closing card load when they open
+	     (PERF-09): they are a session's, and a rider arriving in a voice
+	     channel's lounge sees none of them. Nothing shows until the chunk
+	     lands, as for the frame's docks (#1514). -->
+	{#await import('#lib/session/TvOverlay.svelte') then { default: TvOverlay }}
+		<TvOverlay
+			{riders}
+			idle={channel.youUnmeasured}
+			{segments}
+			total={shared?.totalSeconds ?? 0}
+			elapsed={shared?.elapsed ?? 0}
+			block={roster.block}
+			{placeName}
+			{code}
+			live={phase === 'live'}
+			workoutName={shared?.workoutName ?? ''}
+			playing={!!live.tick?.jukebox?.current}
+			sprint={live.tick?.sprint ?? connection.ride.blockSprint}
+			stats={connection.recording.live}
+			lthr={connection.profile.current.lthr}
+			game={live.tick?.game ?? null}
+			countdown={phase === 'countdown'
+				? {
+						remaining: shared?.countdownRemaining ?? 0,
+						title: shared?.workoutName ?? '',
+					}
+				: undefined}
+			onJoin={phase !== 'lounge' && !channel.you.inSession && !device.spectator
+				? () => channel.control('join')
+				: undefined}
+			onExit={() => (layers.tv = false)}
+		>
+			{#snippet status()}
+				<ChannelStatus />
+			{/snippet}
+		</TvOverlay>
+	{/await}
 {/if}
 
 {#if layers.setup.open}
-	<SessionPicker
-		shelf={layers.setup.shelf}
-		pick={layers.pick}
-		road={layers.road}
-		opens={layers.opens}
-		shelfError={layers.setup.custom.error}
-		onRetryShelf={() => void layers.setup.custom.retry()}
-		intent={layers.setup.intent}
-		channelName={crewName ?? placeName}
-		ftp={connection.profile.current.ftp}
-		gameRunning={!!live.tick?.game}
-		sessionOpen={phase !== 'lounge'}
-		busy={planning}
-		onPlan={async (name, json, at) => {
-			if (planning) return;
-			planning = true;
-			try {
-				// Closed only once the server took it (#1766): a refused time used
-				// to leave a closed picker — the workout and the time to choose
-				// again. The refusal goes back to the picker, under the field (#2613).
-				const refusal = await onSchedule(name, json, at);
-				if (refusal) return refusal;
-				layers.setup.open = false;
-			} finally {
-				planning = false;
-			}
-		}}
-		onRide={device.spectator
-			? undefined
-			: (workout) => {
-					// Beside the session, on this channel's riding surface (#2329).
+	{#await import('#lib/session/SessionPicker.svelte') then { default: SessionPicker }}
+		<SessionPicker
+			shelf={layers.setup.shelf}
+			pick={layers.pick}
+			road={layers.road}
+			opens={layers.opens}
+			shelfError={layers.setup.custom.error}
+			onRetryShelf={() => void layers.setup.custom.retry()}
+			intent={layers.setup.intent}
+			channelName={crewName ?? placeName}
+			ftp={connection.profile.current.ftp}
+			gameRunning={!!live.tick?.game}
+			sessionOpen={phase !== 'lounge'}
+			busy={planning}
+			onPlan={async (name, json, at) => {
+				if (planning) return;
+				planning = true;
+				try {
+					// Closed only once the server took it (#1766): a refused time used
+					// to leave a closed picker — the workout and the time to choose
+					// again. The refusal goes back to the picker, under the field (#2613).
+					const refusal = await onSchedule(name, json, at);
+					if (refusal) return refusal;
 					layers.setup.open = false;
-					void connection.ownRide.start(workout);
-				}}
-		onStart={device.spectator
-			? // A phone plans, and does not start (#1767). The Sessions place
-				// opens this picker on a spectator device now, and the picker
-				// already has the shape for one that only plans — an absent
-				// `onStart` — so the gate lands here rather than as a second
-				// branch inside it, taking the "Start it now instead" flip with
-				// it. Starting belongs to the screen the coach rides on, which
-				// is the gate SessionControls wears.
-				undefined
-			: (workout, route) => startWorkout(workout, route)}
-		onStartGame={device.spectator
-			? // A game IS a session, started the same way.
-				undefined
-			: (game) => {
-					layers.setup.open = false;
-					startGame(game);
-				}}
-		onTogether={device.spectator
-			? undefined
-			: () => {
-					layers.setup.open = false;
-					void startRideTogether(channel.address.crew).then((res) => {
-						if (!res.ok) toasts.push(res.error.message, { tone: 'error' });
-						else
-							void goto(joinSessionPath(channel.address.crew, res.data.id), GO);
-					});
-				}}
-		trainer={unpaired ? trainerCard : undefined}
-		onClose={() => (layers.setup.open = false)}
-	/>
+				} finally {
+					planning = false;
+				}
+			}}
+			onRide={device.spectator
+				? undefined
+				: (workout) => {
+						// Beside the session, on this channel's riding surface (#2329).
+						layers.setup.open = false;
+						void connection.ownRide.start(workout);
+					}}
+			onStart={device.spectator
+				? // A phone plans, and does not start (#1767). The Sessions place
+					// opens this picker on a spectator device now, and the picker
+					// already has the shape for one that only plans — an absent
+					// `onStart` — so the gate lands here rather than as a second
+					// branch inside it, taking the "Start it now instead" flip with
+					// it. Starting belongs to the screen the coach rides on, which
+					// is the gate SessionControls wears.
+					undefined
+				: (workout, route) => startWorkout(workout, route)}
+			onStartGame={device.spectator
+				? // A game IS a session, started the same way.
+					undefined
+				: (game) => {
+						layers.setup.open = false;
+						startGame(game);
+					}}
+			onTogether={device.spectator
+				? undefined
+				: () => {
+						layers.setup.open = false;
+						void startRideTogether(channel.address.crew).then((res) => {
+							if (!res.ok) toasts.push(res.error.message, { tone: 'error' });
+							else
+								void goto(
+									joinSessionPath(channel.address.crew, res.data.id),
+									GO,
+								);
+						});
+					}}
+			trainer={unpaired ? trainerCard : undefined}
+			onClose={() => (layers.setup.open = false)}
+		/>
+	{/await}
 {/if}
 
 {#snippet trainerCard()}<TrainerOverview compact />{/snippet}
@@ -385,76 +398,78 @@
 	     on screen. SessionLayers sits inside the shell's relative <main>, so
 	     absolute inset-0 is that column. Escape answers only while no Modal
 	     is above it. -->
-	<div
-		{@attach countModal}
-		role="dialog"
-		aria-label="Session summary"
-		data-testid="session-card"
-		class="bg-surface page absolute inset-0 z-40 overflow-y-auto"
-	>
-		<SessionSummary
-			title={card.workoutName || placeName}
-			kind={card.kind}
-			crew={crewName}
-			samples={card.samples}
-			ftp={card.ftp}
-			execution={card.execution}
-			medal={summary.medal}
-			savedXp={summary.rideXp}
-			batzen={summary.rideBatzen}
-			road={summary.roadSamples
-				? { samples: summary.roadSamples, timed: false }
-				: undefined}
-			{placeName}
-			riders={card.riders}
-			race={card.race}
-			you={account.me?.id}
+	{#await closingCard() then [{ default: SessionSummary }, { default: RidePictures }]}
+		<div
+			{@attach countModal}
+			role="dialog"
+			aria-label="Session summary"
+			data-testid="session-card"
+			class="bg-surface page absolute inset-0 z-40 overflow-y-auto"
 		>
-			{#snippet actions()}
-				<!-- The end links forward (#1331): the ride the session saved for
-				     you, found by the session it belongs to once the save lands.
-				     Following it is done with the summary: coming back to the
-				     channel must not open it again. -->
-				{#if summary.rideId}
-					<a
-						href="/history/{summary.rideId}"
-						onclick={() => summary.dismiss()}
-						class="btn btn-secondary"
-					>
-						See your ride
-					</a>
-				{:else if summary.rideLate}
-					<!-- A save slower than the looks, or a look refused (#2631):
-					     the ride lands on Rides, and the rider is told so. -->
-					<a
-						href="/history"
-						onclick={() => summary.dismiss()}
-						class="btn btn-secondary"
-					>
-						Your ride lands on Rides
-					</a>
-				{/if}
-				<!-- The next leg (#3103): the road this coach's session rode,
-				     from where the bunch stopped, a week on. -->
-				{#if live.endedRoad}
-					{@const ended = live.endedRoad}
-					<button
-						onclick={() => void planNextLeg(ended)}
-						disabled={planning}
-						class="btn btn-secondary"
-					>
-						Plan next {nextLegAt(ended).toLocaleDateString(undefined, {
-							weekday: 'long',
-						})} from km {resumeKm(ended)}
+			<SessionSummary
+				title={card.workoutName || placeName}
+				kind={card.kind}
+				crew={crewName}
+				samples={card.samples}
+				ftp={card.ftp}
+				execution={card.execution}
+				medal={summary.medal}
+				savedXp={summary.rideXp}
+				batzen={summary.rideBatzen}
+				road={summary.roadSamples
+					? { samples: summary.roadSamples, timed: false }
+					: undefined}
+				{placeName}
+				riders={card.riders}
+				race={card.race}
+				you={account.me?.id}
+			>
+				{#snippet actions()}
+					<!-- The end links forward (#1331): the ride the session saved for
+					     you, found by the session it belongs to once the save lands.
+					     Following it is done with the summary: coming back to the
+					     channel must not open it again. -->
+					{#if summary.rideId}
+						<a
+							href="/history/{summary.rideId}"
+							onclick={() => summary.dismiss()}
+							class="btn btn-secondary"
+						>
+							See your ride
+						</a>
+					{:else if summary.rideLate}
+						<!-- A save slower than the looks, or a look refused (#2631):
+						     the ride lands on Rides, and the rider is told so. -->
+						<a
+							href="/history"
+							onclick={() => summary.dismiss()}
+							class="btn btn-secondary"
+						>
+							Your ride lands on Rides
+						</a>
+					{/if}
+					<!-- The next leg (#3103): the road this coach's session rode,
+					     from where the bunch stopped, a week on. -->
+					{#if live.endedRoad}
+						{@const ended = live.endedRoad}
+						<button
+							onclick={() => void planNextLeg(ended)}
+							disabled={planning}
+							class="btn btn-secondary"
+						>
+							Plan next {nextLegAt(ended).toLocaleDateString(undefined, {
+								weekday: 'long',
+							})} from km {resumeKm(ended)}
+						</button>
+					{/if}
+					<RidePictures rideId={summary.rideId ?? undefined} />
+					<!-- The page is already the channel's under it (#2600): the
+					     session's address lets go when it ends. -->
+					<button onclick={() => summary.dismiss()} class="btn btn-primary">
+						Done
 					</button>
-				{/if}
-				<RidePictures rideId={summary.rideId ?? undefined} />
-				<!-- The page is already the channel's under it (#2600): the
-				     session's address lets go when it ends. -->
-				<button onclick={() => summary.dismiss()} class="btn btn-primary">
-					Done
-				</button>
-			{/snippet}
-		</SessionSummary>
-	</div>
+				{/snippet}
+			</SessionSummary>
+		</div>
+	{/await}
 {/if}

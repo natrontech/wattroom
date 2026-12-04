@@ -14,17 +14,12 @@
 	import { endGame } from '#lib/session/end-game.ts';
 	import AnnouncementStrip from '#lib/announce/AnnouncementStrip.svelte';
 	import MarkedIn from '#lib/announce/MarkedIn.svelte';
-	import LoungeSession from '#lib/channel/LoungeSession.svelte';
 	import LoungeCrewSessions from '#lib/channel/LoungeCrewSessions.svelte';
-	import CountdownScreen from '#lib/session/CountdownScreen.svelte';
 	import PlanCard from '#lib/session/PlanCard.svelte';
-	import StartLine from '#lib/session/StartLine.svelte';
+	import { showsStartLine } from '#lib/session/start-line.ts';
 	import HrShare from '#lib/channel/HrShare.svelte';
 	import RoomView from '#lib/channel/RoomView.svelte';
 	import SessionCallout from '#lib/channel/SessionCallout.svelte';
-
-	import SprintMoment from '#lib/session/SprintMoment.svelte';
-	import GamePanel from '#lib/session/GamePanel.svelte';
 	import RoadsideDeck from '#lib/channel/RoadsideDeck.svelte';
 	import { bottleFor } from '#lib/roadside.ts';
 	import { device } from '#lib/device.svelte.ts';
@@ -182,6 +177,11 @@
 	);
 	const onStage = $derived(pickStage(sources, av?.stagePick ?? null));
 	const tick = $derived(channelConnection.call?.live.tick);
+	// StartLine's own test, on its own place's tick: its chunk is fetched
+	// only once a session waits on its line (PERF-09).
+	const lineUp = $derived(
+		showsStartLine(channelConnection.at(channel.address)?.live.tick),
+	);
 	/**
 	 * The lounge's room (ADR-0094): a voice channel between sessions. It stays
 	 * through a video, a shared screen, a camera and your own ride; only you
@@ -302,6 +302,14 @@
 		>
 			<Bike size={15} /> Free ride
 		</a>
+	{/if}
+{/snippet}
+
+{#snippet startLine()}
+	{#if lineUp}
+		{#await import('#lib/session/StartLine.svelte') then { default: StartLine }}
+			<StartLine />
+		{/await}
 	{/if}
 {/snippet}
 
@@ -430,7 +438,7 @@
 				class="pointer-events-auto flex max-w-md min-w-0 flex-1 flex-col [&>*]:mb-2 [&>*]:shadow-lg"
 			>
 				{@render notices()}
-				<StartLine />
+				{@render startLine()}
 				<PlanCard compact />
 			</div>
 			<div
@@ -563,49 +571,54 @@
 			</div>
 		</div>
 
-		{#if channel.sprint}
-			<!-- The sprint's visual half on the Lounge (#1589): the cues reach
-		     every place from the shell, so a rider here heard a klaxon and a
-		     fanfare with nothing to look at. Compact — the Training place
-		     draws the roster. -->
-			<div class="mt-4">
-				<SprintMoment sprint={channel.sprint} myWatts={channel.you.watts} />
-			</div>
-		{/if}
-		{#if channel.game}
-			<div class="mt-4">
-				<GamePanel
-					game={channel.game}
-					roster={channelConnection.call?.live.tick?.roster ?? []}
-					canControl={channel.canDrive}
-					end={() => void endGame(channel)}
-					me={account.me?.id}
-				>
-					{#snippet roadside()}<RoadsideDeck
-							to={bottleFor(channel.riders, channel.focusId)}
-						/>{/snippet}
-				</GamePanel>
-			</div>
-		{/if}
-		{#if channel.phase === 'countdown'}
-			<!-- The count-in for whoever stayed here (#2599): the cues play on
-		     every page, and the digit they count belongs beside them. -->
-			<div class="mt-4">
-				<CountdownScreen
-					compact
-					remaining={channel.shared?.countdownRemaining ?? 0}
-					title={channel.shared?.workoutName ?? ''}
-				/>
-			</div>
-		{/if}
-		{#if channel.phase !== 'lounge'}
-			<LoungeSession {freeRide} />
+		{#if channel.sprint || channel.game || channel.phase !== 'lounge'}
+			<!-- Loaded the first time any of it shows (lounge-session.ts). -->
+			{#await import('#lib/channel/lounge-session.ts') then { CountdownScreen, GamePanel, LoungeSession, SprintMoment }}
+				{#if channel.sprint}
+					<!-- The sprint's visual half on the Lounge (#1589): the cues reach
+				     every place from the shell, so a rider here heard a klaxon and a
+				     fanfare with nothing to look at. Compact — the Training place
+				     draws the roster. -->
+					<div class="mt-4">
+						<SprintMoment sprint={channel.sprint} myWatts={channel.you.watts} />
+					</div>
+				{/if}
+				{#if channel.game}
+					<div class="mt-4">
+						<GamePanel
+							game={channel.game}
+							roster={channelConnection.call?.live.tick?.roster ?? []}
+							canControl={channel.canDrive}
+							end={() => void endGame(channel)}
+							me={account.me?.id}
+						>
+							{#snippet roadside()}<RoadsideDeck
+									to={bottleFor(channel.riders, channel.focusId)}
+								/>{/snippet}
+						</GamePanel>
+					</div>
+				{/if}
+				{#if channel.phase === 'countdown'}
+					<!-- The count-in for whoever stayed here (#2599): the cues play on
+				     every page, and the digit they count belongs beside them. -->
+					<div class="mt-4">
+						<CountdownScreen
+							compact
+							remaining={channel.shared?.countdownRemaining ?? 0}
+							title={channel.shared?.workoutName ?? ''}
+						/>
+					</div>
+				{/if}
+				{#if channel.phase !== 'lounge'}
+					<LoungeSession {freeRide} />
+				{/if}
+			{/await}
 		{/if}
 		{#if channel.phase === 'lounge'}
 			<!-- Between sessions the stage is the call: Ride and Start a session
 		     are the now bar's. A session picked on a road waits on its start
 		     line (#3228). -->
-			<StartLine />
+			{@render startLine()}
 			<PlanCard />
 		{/if}
 	</div>
