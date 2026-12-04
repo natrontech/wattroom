@@ -426,6 +426,84 @@ func TestStartingACrewPlan(t *testing.T) {
 	}
 }
 
+// racingOpener is the hub as two Starts at once meet it: each open waits a
+// moment for the other, so both have read the plan unstarted before either
+// marks it. A crew's own session is a new one at every open.
+type racingOpener struct {
+	fakePresence
+	mu     sync.Mutex
+	opened int
+	both   chan struct{}
+}
+
+func (o *racingOpener) OpenSession(string, protocol.Rider, string, string, *protocol.ControlRoute, string, string, []protocol.RsvpRider) (string, string, string) {
+	o.mu.Lock()
+	o.opened++
+	n := o.opened
+	if n == 2 {
+		close(o.both)
+	}
+	o.mu.Unlock()
+	select {
+	case <-o.both:
+	case <-time.After(time.Second):
+	}
+	return fmt.Sprintf("session-%d", n), "", ""
+}
+
+// Two Starts on one plan at once, a double tap or two riders on the
+// calendar: one opens the plan's session and the other is told it already
+// started. Each used to open a session before either marked the plan, so
+// the loser's ran on in the crew's live list with no plan behind it.
+func TestTwoStartsAtOnceOpenOneSession(t *testing.T) {
+	h := setup(t)
+	opener := &racingOpener{both: make(chan struct{})}
+	h.svc.SetPresence(opener)
+	crew, _ := h.crewWithChannel(t)
+	plan := h.planSession(t, "bob", crew, "Openers", time.Now().Add(10*time.Minute), "")
+
+	statuses := make([]int, 2)
+	var wg sync.WaitGroup
+	for i, who := range []string{"alice", "bob"} {
+		wg.Go(func() {
+			statuses[i], _ = h.call(t, who, http.MethodPost, schedulePath(crew, "/", plan, "/started"), "")
+		})
+	}
+	wg.Wait()
+	slices.Sort(statuses)
+	if !slices.Equal(statuses, []int{http.StatusOK, http.StatusConflict}) {
+		t.Fatalf("two starts answered %v, want one 200 and one 409", statuses)
+	}
+	opener.mu.Lock()
+	defer opener.mu.Unlock()
+	if opener.opened != 1 {
+		t.Fatalf("two starts of one plan opened %d sessions, want 1", opener.opened)
+	}
+}
+
+// refusingOpener is a hub that will not open the session.
+type refusingOpener struct{ fakePresence }
+
+func (refusingOpener) OpenSession(string, protocol.Rider, string, string, *protocol.ControlRoute, string, string, []protocol.RsvpRider) (string, string, string) {
+	return "", "forbidden", "This server does not ride roads yet, so a session cannot carry one."
+}
+
+// A start the hub refuses leaves the plan on the calendar: the plan is
+// marked in the transaction its session opens in, and the refusal rolls the
+// mark back.
+func TestARefusedStartKeepsThePlan(t *testing.T) {
+	h := setup(t)
+	h.svc.SetPresence(refusingOpener{})
+	crew, _ := h.crewWithChannel(t)
+	plan := h.planSession(t, "bob", crew, "Openers", time.Now().Add(10*time.Minute), "")
+	if status, body := h.call(t, "bob", http.MethodPost, schedulePath(crew, "/", plan, "/started"), ""); status != http.StatusBadRequest || body["error"] != "forbidden" {
+		t.Fatalf("a refused start: %d %v, want the hub's refusal", status, body)
+	}
+	if _, seen := h.crewSchedule(t, "bob", crew)[plan]; !seen {
+		t.Error("a refused start took the plan off the calendar")
+	}
+}
+
 // Home's This week is every crew the rider is in (#325, #2440), with the
 // channels they may enter and how many are in (#3689) — counted by the
 // Schedule's reach, so a banned rider's yes is not.
