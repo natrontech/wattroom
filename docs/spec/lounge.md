@@ -156,6 +156,9 @@ Table football between two riders in the voice channel; everyone in it can watch
 | Nobody plays | **20 s** without a rod moving ends the match with no winner                                    |
 | A goal       | counts once a rod has moved since the kick-off                                                 |
 | Its boards   | today's and all-time are matches won; every match won is one win in the weekly cup             |
+| In the room  | a table on the floor at column **160**, row **190**, in a room tall enough for the front row   |
+| At the table | both players stand at its ends, **29** px out, with the live ball, rods and a bead per goal    |
+| A click      | on the table opens the Töggeli tab                                                             |
 
 ## The calendar
 

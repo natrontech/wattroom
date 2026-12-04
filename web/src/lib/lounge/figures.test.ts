@@ -10,12 +10,16 @@ import {
 } from '#lib/lounge/figures.ts';
 import { LOUNGE } from '#lib/lounge/palette.ts';
 import {
+	ARCADE_SEAT,
 	PLACES,
 	SCENE_H,
 	SCENE_W,
 	SPOT_DX,
 	TAG_DROP,
 	TAG_SPAN,
+	TOEGGELI_ENDS,
+	TOEGGELI_X,
+	TOEGGELI_Y,
 	middleOf,
 	placeAt,
 	tagsOf,
@@ -252,6 +256,82 @@ describe('who sits where in the lounge', () => {
 		expect(low.seated.map((f) => f?.id)).toEqual(['a']);
 		const tall = crewOf([rider('a', { seat })], 0, 370, 316);
 		expect(tall.placed).toHaveLength(1);
+	});
+
+	it('stands a match’s two players at the Töggeli table’s ends, facing it', () => {
+		const riders = ['a', 'b', 'c', 'd'].map((n) =>
+			rider(n, { seat: n === 'b' ? ARCADE_SEAT : undefined }),
+		);
+		const crew = crewOf(
+			riders,
+			0,
+			400,
+			290,
+			undefined,
+			undefined,
+			false,
+			undefined,
+			['b', 'c'],
+		);
+		expect(crew.standing).toEqual([
+			expect.objectContaining({ x: TOEGGELI_ENDS[0], y: TOEGGELI_Y, face: 1 }),
+			expect.objectContaining({ x: TOEGGELI_ENDS[1], y: TOEGGELI_Y, face: -1 }),
+		]);
+		expect(crew.standing!.map((p) => p.f.id)).toEqual(['b', 'c']);
+		// Nobody is drawn twice, and the arcade's place stays free.
+		const elsewhere = [
+			...sitting(crew),
+			...crew.floor.map((p) => p.f.id),
+			...crew.placed.map((p) => p.f.id),
+		];
+		expect(elsewhere.sort()).toEqual(['a', 'd']);
+		expect(
+			tagsOf(crew, 400, 290)
+				.map((t) => t.id)
+				.sort(),
+		).toEqual(['a', 'b', 'c', 'd']);
+	});
+
+	it('keeps the players where they are on a trainer or in a short room', () => {
+		const riders = [rider('a', { riding: true, watts: 150 }), rider('b')];
+		const tall = crewOf(
+			riders,
+			0,
+			400,
+			290,
+			undefined,
+			undefined,
+			false,
+			undefined,
+			['a', 'b'],
+		);
+		expect(tall.standing!.map((p) => p.f.id)).toEqual(['b']);
+		const short = crewOf(
+			riders,
+			0,
+			SCENE_W,
+			SCENE_H,
+			undefined,
+			undefined,
+			false,
+			undefined,
+			['a', 'b'],
+		);
+		expect(short.standing).toEqual([]);
+	});
+
+	it('keeps the floor round the Töggeli table clear', () => {
+		for (const [w, h] of [
+			[400, 290],
+			[320, 345],
+			[700, 400],
+		])
+			for (const p of floorSpots(w, h))
+				expect(
+					Math.abs(p.x - TOEGGELI_X) >= 46 ||
+						p.y <= TOEGGELI_Y - 40 ||
+						p.y >= TOEGGELI_Y + 14,
+				).toBe(true);
 	});
 
 	it('takes a seat from a click', () => {

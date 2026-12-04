@@ -26,6 +26,9 @@ import {
 	hasFront,
 	SPOT_DX,
 	SPOT_DY,
+	TOEGGELI_ENDS,
+	TOEGGELI_X,
+	TOEGGELI_Y,
 	middleOf,
 	type Bike,
 	type Doing,
@@ -201,8 +204,14 @@ function blocked({ x, y }: Spot, front: boolean): boolean {
 	if (y < 142 && Math.abs(x - 160) < 36) return true;
 	if (BIKE_XS.some((b) => Math.abs(x - b) < 20)) return true;
 	if (!front) return false;
-	// The floor's crates, and the front row.
+	// The floor's crates, the Töggeli table and its players, and the front row.
 	if (y > 170 && y < 208 && (x < 66 || x > 262)) return true;
+	if (
+		y > TOEGGELI_Y - 40 &&
+		y < TOEGGELI_Y + 14 &&
+		Math.abs(x - TOEGGELI_X) < 46
+	)
+		return true;
 	return y > FRONT_Y - 30 && y < FRONT_Y + 24;
 }
 
@@ -249,6 +258,8 @@ export function floorSpots(w: number, h: number, cinema = false): Spot[] {
  * the rest round the rug. Anyone past the last spot is counted, not drawn.
  * `kept` holds where each sat the last time and is rewritten, so a screen
  * that passes the same map every frame never moves anyone already sitting.
+ * The two `players` of a Töggeli match stand at the table's ends instead,
+ * in a room tall enough to show it.
  */
 export function crewOf(
 	riders: LiveRider[],
@@ -259,14 +270,28 @@ export function crewOf(
 	now: { sec: number; music: boolean } = { sec: 0, music: false },
 	cinema = false,
 	kept: Map<string, number> = new Map(),
+	players: readonly string[] = [],
 ): Crew {
 	const slots = bikeSlots(Math.max(SCENE_W, w), h, cinema);
 	const onBikes = ridersOf(riders, t).slice(0, slots.length);
 	const bikes = slots
 		.slice(0, Math.max(BIKES_ALWAYS, onBikes.length))
 		.map((slot, i) => ({ ...slot, rider: onBikes[i] }));
-	const rest = seatedOf(riders, new Set(onBikes.map((r) => r.id)), cooling);
 	const front = hasFront(Math.max(SCENE_W, w), h, cinema);
+	const away = new Set(onBikes.map((r) => r.id));
+	const standing: NonNullable<Crew['standing']> = [];
+	players.slice(0, 2).forEach((id, end) => {
+		const r = front && !away.has(id) && riders.find((o) => o.id === id);
+		if (!r || r.away) return;
+		away.add(id);
+		standing.push({
+			f: { ...dress(r), cooling: cooling.has(id), doing: '' },
+			x: TOEGGELI_ENDS[end],
+			y: TOEGGELI_Y,
+			face: end ? -1 : 1,
+		});
+	});
+	const rest = seatedOf(riders, away, cooling);
 	const up = (f: Figure): Figure => ({
 		...f,
 		doing: f.speaking ? '' : idleOf(f.id, now.sec, now.music),
@@ -317,6 +342,7 @@ export function crewOf(
 		seated: sofa,
 		floor: floor.flatMap((f, i) => (f ? [{ f, ...spots[i] }] : [])),
 		placed,
+		standing,
 		more,
 	};
 }

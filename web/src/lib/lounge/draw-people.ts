@@ -26,11 +26,14 @@ import {
 	BIKE_GROUND,
 	SEAT_BASE,
 	SEAT_XS,
+	TOEGGELI_Y,
+	hasFront,
 	pulseOf,
 	type Bike,
 	type Figure,
 	type SceneInput,
 } from '#lib/lounge/scene.ts';
+import { drawToeggeliTable } from '#lib/lounge/draw-toeggeli-table.ts';
 
 const NOTE = ['011', '010', '110'];
 const HEART = ['01010', '11111', '01110', '00100'];
@@ -52,7 +55,22 @@ const LEFT_BEHIND: Record<string, { rows: string[]; colour: keyof typeof C }> =
 		shower: { rows: ['11111', '11111', '01010'], colour: 'towel' },
 	};
 
-export type Pose = 'sofa' | 'floor';
+export type Pose = 'sofa' | 'floor' | 'stand';
+
+/** A standing figure's legs, hip to sole: its base is this far above its feet. */
+export const LEG = 9;
+
+/** How someone stands: which way they face, a walking step, hands on the rods. */
+export interface Stance {
+	/** -1 left, 1 right; 0 or absent faces the room. */
+	face?: number;
+	/** A walk's step, 0 to 3: on 1 the left foot is up, on 3 the right. */
+	step?: number;
+	/** Both hands forward on the Töggeli rods, the way they face. */
+	hold?: boolean;
+	/** The hands pushed a pixel further: a kick. */
+	kick?: boolean;
+}
 
 /** Seat n of the sofa, or a cushion: everyone sits facing the room. */
 export function drawSofaCrew(g: Ctx, s: SceneInput) {
@@ -84,6 +102,21 @@ export function drawFloorCrew(g: Ctx, s: SceneInput) {
 				if (f.away !== undefined) leftBehind(g, f, x, y - 1);
 				else sitter(g, s, f, x, y - 1, n0 + 40 + i, 'floor');
 			},
+		}),
+	);
+	// The table before its players, who stand on its row.
+	if (hasFront(s.w, s.h, s.cinema))
+		items.push({ y: TOEGGELI_Y, draw: () => drawToeggeliTable(g, s) });
+	const match = s.toeggeli && s.toeggeli.phase !== 'over' ? s.toeggeli : null;
+	(s.crew.standing ?? []).forEach(({ f, x, y, face }, i) =>
+		items.push({
+			y,
+			draw: () =>
+				sitter(g, s, f, x, y - LEG, n0 + 60 + i, 'stand', {
+					face,
+					hold: !!match,
+					kick: !!match && (face > 0 ? match.leftKick : match.rightKick),
+				}),
 		}),
 	);
 	for (const b of s.crew.bikes)
@@ -223,7 +256,9 @@ function sitter(
 	base: number,
 	n: number,
 	pose: Pose,
+	how: Stance = {},
 ) {
+	const face = how.face ?? 0;
 	const draw = (g: Ctx, x: number, base: number) => {
 		const hx = x - 5;
 		const ht = base - 19;
@@ -235,8 +270,15 @@ function sitter(
 			f.emote === 'stretch' ||
 			f.doing === 'stretch' ||
 			(f.emote === 'dance' && Math.floor(s.t * 4 + n) % 4 === 0);
-		const right = both || f.emote === 'wave' || f.emote === 'cheers';
-		const left = both;
+		const right =
+			!how.hold && (both || f.emote === 'wave' || f.emote === 'cheers');
+		const left = !how.hold && both;
+		// A walking step lifts one foot a row; a standing leg runs hip to sole.
+		const lift = (side: number) =>
+			(how.step === 1 && side < 0) || (how.step === 3 && side > 0) ? 1 : 0;
+		// Hands on the rods: both arms out the way they face, a row apart.
+		const reach = how.kick ? 1 : 0;
+		const ax = face > 0 ? x + 6 : x - 10 - reach;
 		// A wave sways its hand out and back.
 		const sway =
 			f.emote === 'wave' && !both && !s.still && Math.floor(s.t * 4) % 2 === 0
@@ -255,7 +297,19 @@ function sitter(
 						[x - 4, base, 3, 6, f.pantsShade],
 						[x + 1, base, 3, 6, f.pantsShade],
 					] as Part[])
-				: ([[x - 6, base - 4, 12, 4, f.pants]] as Part[])),
+				: pose === 'stand'
+					? ([
+							[x - 5, base - 4, 10, 4, f.pants],
+							[x - 4, base, 3, LEG - lift(-1), f.pantsShade],
+							[x + 1, base, 3, LEG - lift(1), f.pantsShade],
+						] as Part[])
+					: ([[x - 6, base - 4, 12, 4, f.pants]] as Part[])),
+			...(how.hold && face
+				? ([
+						[ax, base - 9, 4 + reach, 2, f.shirt],
+						[ax, base - 6, 4 + reach, 2, f.shirtShade],
+					] as Part[])
+				: []),
 			...(left ? raisedArm(x, base, -1, 0, f) : []),
 			...(right ? raisedArm(x, base, 1, sway, f) : []),
 			...hair(f, hx, ht),
@@ -295,12 +349,18 @@ function sitter(
 				],
 				C.ink,
 			);
+		// Hands at the sleeves' ends, on the rods.
+		if (how.hold && face) {
+			const hand = face > 0 ? ax + 4 + reach : ax - 2;
+			rect(g, hand, base - 9, 2, 2, f.skin);
+			rect(g, hand, base - 6, 2, 2, f.skinShade);
+		}
 		// The arms that stay down, each on its own side.
 		for (const [up, ax, hx2] of [
 			[left, x - 4, x - 5],
 			[right, x + 3, x + 3],
 		] as const) {
-			if (up) continue;
+			if (up || (how.hold && face)) continue;
 			rect(g, ax, base - 9, 1, 5, f.shirtShade);
 			// A tee's sleeves end at the elbow, and a vest has none.
 			if (f.top === 0 || f.top === 4) rect(g, ax, base - 6, 1, 2, f.skin);
@@ -314,6 +374,14 @@ function sitter(
 			}
 			rect(g, x - 4, base + 5, 3, 1, f.shoes);
 			rect(g, x + 1, base + 5, 3, 1, f.shoes);
+		} else if (pose === 'stand') {
+			for (const side of [-1, 1]) {
+				const lx = side < 0 ? x - 4 : x + 1;
+				const sole = base + LEG - 1 - lift(side);
+				if (f.socks) rect(g, lx, sole - 2, 3, 2, f.socks);
+				// A shoe points the way they face, a pixel past the leg.
+				rect(g, face < 0 ? lx - 1 : lx, sole, face ? 4 : 3, 1, f.shoes);
+			}
 		} else {
 			rect(g, x - 1, base - 4, 2, 1, f.pantsShade);
 			rect(g, x - 6, base - 1, 12, 1, f.pantsShade);
@@ -324,8 +392,8 @@ function sitter(
 		const ey = ht + 5;
 		const shut = blinking(s, n) || f.doing === 'nap';
 		// A visitor at the window: whoever is idle looks up at it.
-		const look = s.looking && !f.emote && !f.speaking && !shut;
-		const lx = look ? Math.sign(160 - x) : 0;
+		const look = !face && s.looking && !f.emote && !f.speaking && !shut;
+		const lx = face || (look ? Math.sign(160 - x) : 0);
 		const ly = look ? -1 : 0;
 		rect(g, hx + 2 + lx, (shut ? ey + 1 : ey) + ly, 1, shut ? 1 : 2, C.ink);
 		rect(g, hx + 7 + lx, (shut ? ey + 1 : ey) + ly, 1, shut ? 1 : 2, C.ink);
@@ -446,7 +514,7 @@ function drawPet(
 		f.pet === 1 ? x + 7 : f.pet === 2 ? x + 6 + (tick === 0 ? 1 : 0) : x - 2;
 	const py =
 		f.pet === 1
-			? base + (pose === 'sofa' ? 12 : 2)
+			? base + (pose === 'sofa' ? 12 : pose === 'stand' ? LEG - 4 : 2)
 			: f.pet === 2
 				? base - 15
 				: base - 24;
