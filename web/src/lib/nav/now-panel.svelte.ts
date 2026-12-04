@@ -1,3 +1,5 @@
+import type { RideWho } from '#lib/session/ride-choice.ts';
+
 /**
  * Which now-bar panel is open, and the buttons that open them. The bar sets
  * it; the voice channel's shell draws the panel, because the jukebox reads
@@ -7,16 +9,16 @@ export const nowPanel = $state<{
 	open: 'music' | 'react' | null;
 	music: HTMLElement | null;
 	react: HTMLElement | null;
-	/** Asked from the bar, answered by the shell: open the session picker,
-	 *  or the ride sheet (#4616) pre-filled with `who` and `pick`. */
-	ask: 'session' | 'ride' | null;
-	who: 'join' | null;
-	pick: string | null;
+	/** The ride sheet (#4616), over whatever page asked, pre-filled by its
+	 *  door. The bar draws it, so asking navigates nowhere. */
+	ride: { who: RideWho | null; pick: string | null } | null;
+	/** Asked of the call's shell, which draws the session picker: open it
+	 *  for `intent`, on the workout `pick`. */
+	picker: { intent: 'start' | 'ride'; pick: string | null } | null;
 }>({
 	open: null,
 	music: null,
 	react: null,
-	ask: null,
-	who: null,
-	pick: null,
+	ride: null,
+	picker: null,
 });

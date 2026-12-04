@@ -30,6 +30,7 @@
 	import { device } from '#lib/device.svelte.ts';
 	import Bike from '@lucide/svelte/icons/bike';
 	import { askRide } from '#lib/nav/ask-ride.ts';
+	import RideChoice from '#lib/session/RideChoice.svelte';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import Menu from '@lucide/svelte/icons/menu';
 	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
@@ -570,3 +571,6 @@
 		</div>
 	</div>
 {/if}
+
+<!-- The ride sheet (#4616), over whatever page its door is on. -->
+<RideChoice />
