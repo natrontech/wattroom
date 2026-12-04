@@ -3,11 +3,15 @@
 	"name": "WattRoom",
 	"short_name": "WattRoom",
 	"description": "Indoor cycling with your crew: ride, talk and train together.",
+	"lang": "en",
+	"dir": "ltr",
 	"start_url": "/",
 	"scope": "/",
 	"display": "standalone",
 	"background_color": "#0a0118",
 	"theme_color": "#0a0118",
+	"categories": ["sports", "health", "fitness", "social"],
+	"launch_handler": { "client_mode": "focus-existing" },
 	"icons": [
 		{
 			"src": "/favicon.png",
@@ -32,6 +36,89 @@
 			"sizes": "512x512",
 			"type": "image/png",
 			"purpose": "maskable"
+		},
+		{
+			"src": "/icons/monochrome-192.png",
+			"sizes": "192x192",
+			"type": "image/png",
+			"purpose": "monochrome"
+		},
+		{
+			"src": "/icons/monochrome-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "monochrome"
+		}
+	],
+	"shortcuts": [
+		{
+			"name": "Ride alone",
+			"short_name": "Ride",
+			"description": "A workout or a free ride, on your screen",
+			"url": "/ride?alone",
+			"icons": [
+				{
+					"src": "/icons/shortcut-ride.png",
+					"sizes": "192x192",
+					"type": "image/png"
+				}
+			]
+		},
+		{
+			"name": "Your crew",
+			"short_name": "Crew",
+			"description": "The crew you were last in",
+			"url": "/enter",
+			"icons": [
+				{
+					"src": "/icons/shortcut-crew.png",
+					"sizes": "192x192",
+					"type": "image/png"
+				}
+			]
+		},
+		{
+			"name": "Messages",
+			"short_name": "Messages",
+			"description": "Your direct messages",
+			"url": "/messages",
+			"icons": [
+				{
+					"src": "/icons/shortcut-messages.png",
+					"sizes": "192x192",
+					"type": "image/png"
+				}
+			]
+		}
+	],
+	"screenshots": [
+		{
+			"src": "/screens/session.webp",
+			"sizes": "2560x1600",
+			"type": "image/webp",
+			"form_factor": "wide",
+			"label": "A crew's session: everyone's live watts, side by side"
+		},
+		{
+			"src": "/screens/crew.webp",
+			"sizes": "2560x1600",
+			"type": "image/webp",
+			"form_factor": "wide",
+			"label": "Your crew's chat channel, its session one tap away"
+		},
+		{
+			"src": "/screens/phone-remote.webp",
+			"sizes": "750x1624",
+			"type": "image/webp",
+			"form_factor": "narrow",
+			"label": "Your phone as the remote of your ride"
+		},
+		{
+			"src": "/screens/phone.webp",
+			"sizes": "750x1624",
+			"type": "image/webp",
+			"form_factor": "narrow",
+			"label": "Your crew's session, on your phone"
 		}
 	]
 }

@@ -19,6 +19,8 @@ const manifest = JSON.parse(read('static/manifest.webmanifest').toString()) as {
 	display: string;
 	theme_color: string;
 	icons: Icon[];
+	shortcuts: { url: string; icons: Omit<Icon, 'purpose'>[] }[];
+	screenshots: { src: string; sizes: string; form_factor: string }[];
 };
 
 // The size and colour type from a PNG's IHDR chunk.
@@ -31,6 +33,21 @@ function png(path: string) {
 		// 2 is RGB, 6 is RGBA (PNG §11.2.2).
 		opaque: bytes[25] === 2,
 	};
+}
+
+// The canvas size from a WebP's first chunk (RFC 9649 §2.5 to §2.7).
+function webp(path: string) {
+	const bytes = read(join('static', path));
+	expect(bytes.subarray(8, 12).toString(), path).toBe('WEBP');
+	const chunk = bytes.subarray(12, 16).toString();
+	if (chunk === 'VP8X')
+		return `${bytes.readUIntLE(24, 3) + 1}x${bytes.readUIntLE(27, 3) + 1}`;
+	if (chunk === 'VP8L') {
+		const bits = bytes.readUInt32LE(21);
+		return `${(bits & 0x3fff) + 1}x${((bits >> 14) & 0x3fff) + 1}`;
+	}
+	expect(chunk, path).toBe('VP8 ');
+	return `${bytes.readUInt16LE(26) & 0x3fff}x${bytes.readUInt16LE(28) & 0x3fff}`;
 }
 
 describe('the web app manifest', () => {
@@ -62,5 +79,57 @@ describe('the web app manifest', () => {
 		expect(png(touch!)).toEqual({ width: 180, height: 180, opaque: true });
 		for (const icon of manifest.icons.filter((i) => i.purpose === 'maskable'))
 			expect(png(icon.src).opaque, icon.src).toBe(true);
+	});
+
+	it('draws monochrome icons on transparency, for the launcher to tint', () => {
+		const mono = manifest.icons.filter((i) => i.purpose === 'monochrome');
+		expect(mono.length).toBeGreaterThan(0);
+		for (const icon of mono) expect(png(icon.src).opaque, icon.src).toBe(false);
+	});
+
+	it('points its shortcuts inside the app, with icons that exist', () => {
+		expect(manifest.shortcuts.map((s) => s.url)).toEqual([
+			'/ride?alone',
+			'/enter',
+			'/messages',
+		]);
+		for (const shortcut of manifest.shortcuts)
+			for (const icon of shortcut.icons) {
+				const { width, height } = png(icon.src);
+				expect(`${width}x${height}`, icon.src).toBe(icon.sizes);
+			}
+	});
+
+	it('shows install screenshots at the sizes it claims, for both form factors', () => {
+		for (const shot of manifest.screenshots)
+			expect(webp(shot.src), shot.src).toBe(shot.sizes);
+		const factors = new Set(manifest.screenshots.map((s) => s.form_factor));
+		expect([...factors].sort()).toEqual(['narrow', 'wide']);
+	});
+});
+
+describe("iOS's startup images", () => {
+	// Safari draws a startup image only when it is exactly the screen's size
+	// in device pixels; any other size and the launch is a white screen.
+	const links = [
+		...shell.matchAll(
+			/<link\s+rel="apple-touch-startup-image"\s+href="([^"]+)"\s+media="\(device-width: (\d+)px\) and \(device-height: (\d+)px\) and \(-webkit-device-pixel-ratio: (\d)\) and \(prefers-color-scheme: (light|dark)\)"/g,
+		),
+	];
+
+	it('come in both schemes for every phone', () => {
+		expect(links.length).toBeGreaterThan(0);
+		expect(links.length).toBe(
+			shell.split('rel="apple-touch-startup-image"').length - 1,
+		);
+		const schemes = links.map((m) => m[5]);
+		expect(schemes.filter((s) => s === 'dark').length).toBe(links.length / 2);
+	});
+
+	it('match the screen they are for, pixel for pixel', () => {
+		for (const [, href, w, h, ratio] of links) {
+			const { width, height } = png(href);
+			expect(`${width}x${height}`, href).toBe(`${+w * +ratio}x${+h * +ratio}`);
+		}
 	});
 });

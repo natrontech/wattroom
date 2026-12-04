@@ -27,6 +27,7 @@
 	import { RAMP_TAKES } from '#lib/workout/ramp.ts';
 	import VoiceAudio from '#lib/profile/VoiceAudio.svelte';
 	import Controllers from './Controllers.svelte';
+	import HomeScreen from './HomeScreen.svelte';
 
 	// A voice channel holds the trainer's BLE connection for as long as you
 	// stand in it (#521), and this page could not see it (#565) — so when
@@ -80,6 +81,8 @@
 
 <!-- The Equipment section of Settings (#1330): the sensors, and the test
      that sets the number they are scored against. -->
+<HomeScreen />
+
 <div>
 	<h2 class="font-display mt-8 text-xl font-bold">Sensors</h2>
 	<p class="text-muted text-xs">
