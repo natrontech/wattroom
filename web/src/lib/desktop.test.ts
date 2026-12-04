@@ -13,6 +13,7 @@ import {
 	onShellNavigate,
 	parseRelease,
 	setLaunchAtLogin,
+	setShellBadge,
 	setShellPlace,
 	shellUpdate,
 	trayName,
@@ -353,5 +354,37 @@ describe('leaving mid-ride', () => {
 	it('never in an older shell, whose Quit would stop in silence', () => {
 		vi.stubGlobal('wattroom', { version: '2026.11.1' });
 		expect(mayRefuseLeaving()).toBe(false);
+	});
+});
+
+describe('the unread badge', () => {
+	afterEach(() => {
+		delete (globalThis as { wattroom?: unknown }).wattroom;
+		vi.unstubAllGlobals();
+	});
+
+	it('goes to the desktop shell, and only there, when there is one', () => {
+		const setBadge = vi.fn();
+		const setAppBadge = vi.fn(() => Promise.resolve());
+		vi.stubGlobal('wattroom', { setBadge });
+		vi.stubGlobal('navigator', { setAppBadge });
+		setShellBadge(3);
+		expect(setBadge).toHaveBeenCalledWith(3);
+		expect(setAppBadge).not.toHaveBeenCalled();
+	});
+
+	it("puts the count on an installed app's icon, and clears it at zero", () => {
+		const setAppBadge = vi.fn(() => Promise.resolve());
+		const clearAppBadge = vi.fn(() => Promise.resolve());
+		vi.stubGlobal('navigator', { setAppBadge, clearAppBadge });
+		setShellBadge(2);
+		setShellBadge(0);
+		expect(setAppBadge).toHaveBeenCalledWith(2);
+		expect(clearAppBadge).toHaveBeenCalledOnce();
+	});
+
+	it('does nothing where the browser has no badge', () => {
+		vi.stubGlobal('navigator', {});
+		expect(() => setShellBadge(1)).not.toThrow();
 	});
 });

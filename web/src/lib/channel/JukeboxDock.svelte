@@ -68,6 +68,36 @@
 			: null,
 	);
 
+	// ── The lock screen and the media keys (Media Session) ───────────────────
+	// What is on the deck, whichever player makes the sound (this dock, the
+	// pool deck or house radio), and the rider's own two verbs (#989): a
+	// media key's Pause stops it for this rider, Play rejoins, Next skips
+	// this track for them. Nothing pressed there moves the deck for anyone
+	// else. Primitives, so a tick that changes nothing rewrites nothing.
+	const nowTitle = $derived(jukebox?.current?.title ?? '');
+	const nowBy = $derived(jukebox?.current?.addedBy ?? '');
+	const heard = $derived(!!jukebox?.playing && !listening.out);
+	$effect(() => {
+		if (!nowTitle || !('mediaSession' in navigator)) return;
+		const session = navigator.mediaSession;
+		session.metadata = new MediaMetadata({ title: nowTitle, artist: nowBy });
+		const out = (kind: 'skip' | 'stop') =>
+			listening.stepOut(kind, play, playerInfo.duration);
+		session.setActionHandler('pause', () => out('stop'));
+		session.setActionHandler('play', () => listening.rejoin());
+		session.setActionHandler('nexttrack', () => out('skip'));
+		return () => {
+			session.metadata = null;
+			for (const action of ['pause', 'play', 'nexttrack'] as const)
+				session.setActionHandler(action, null);
+		};
+	});
+	$effect(() => {
+		if (!nowTitle || !('mediaSession' in navigator)) return;
+		navigator.mediaSession.playbackState = heard ? 'playing' : 'paused';
+		return () => (navigator.mediaSession.playbackState = 'none');
+	});
+
 	// ── Placement ─────────────────────────────────────────────────────────────
 	// The corner it falls back to, comfortably clear of RMF's 200×200 even
 	// with the autoplay-blocked strip taking a bite out of the bottom.
