@@ -164,6 +164,8 @@ type Hub struct {
 	// (#2807). See drop.go.
 	sessionKey func(*http.Request) []byte
 	ejector    VoiceEjector
+	// Who hears that a voice channel's call opened (voice.go), under mu.
+	callStarted func(channel, rider, name string)
 	// Rooms a socket is arriving at or standing in, by channel (#2297): the
 	// claim the idle sweep refuses to forget a room under. Held from before
 	// HandleWS is handed the room until after its client has left it, so a

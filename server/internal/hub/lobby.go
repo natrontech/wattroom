@@ -44,6 +44,10 @@ type lobbyClient struct {
 	mu      sync.Mutex
 	queued  bool
 	channel string
+	// The screen said it has WattRoom out of view (Looking). Guarded by mu,
+	// and false until it says so: a screen that never does counts as
+	// looking, and its rider is pushed nothing.
+	away bool
 }
 
 // queue asks for a ping about channel ("" is everything).

@@ -67,6 +67,9 @@ type meResponse struct {
 	// Whether GIF search is configured (#878) — same gating, for the
 	// composer's picker button.
 	GifsEnabled bool `json:"gifsEnabled"`
+	// The VAPID public key when Web Push is configured (internal/push); absent,
+	// Settings shows no push switches.
+	PushKey string `json:"pushKey,omitempty"`
 	// The evidence behind the suggestion, for the prompt's copy.
 	Best20m int `json:"best20m,omitempty"`
 	// Which providers this account signs in with. Drives the profile's
@@ -374,6 +377,7 @@ func (s *Service) fullMe(ctx context.Context, user db.User) meResponse {
 	response.AvEnabled = s.avEnabled
 	response.AvReachable = s.avEnabled && (s.avReachable == nil || s.avReachable())
 	response.GifsEnabled = s.gifsEnabled
+	response.PushKey = s.pushKey
 	// Each of these is optional: a failure leaves its field empty rather
 	// than failing the whole record. What it may not do is pass unnoticed
 	// (#2258) — the Providers list drives the profile's connect rows (#719),

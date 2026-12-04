@@ -14,6 +14,10 @@ package protocol
 // LobbyClientMessage is what a screen sends on its lobby socket. Exactly one
 // field is set.
 type LobbyClientMessage struct {
+	// Whether this screen has WattRoom in view, sent on open and on every
+	// change: while any of a rider's screens does, the server pushes them
+	// nothing (internal/push). A screen that never says counts as looking.
+	Looking *bool `json:"looking,omitempty"`
 	// Which ride this screen runs, sent on every open and on every change.
 	Ride *RideClaim `json:"ride,omitempty"`
 	// A phone remote's press, for the screen running the rider's ride alone.

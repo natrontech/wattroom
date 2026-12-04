@@ -33,6 +33,10 @@ type voiceEntry struct {
 // hub-owned like every other piece of live state.
 func (h *Hub) VoiceJoined(channel, identity, name string) {
 	h.mu.Lock()
+	// The channel's first voice connection opens its call, and the riders who
+	// may enter it can be told (SetCallStarted). Webhooks only: the sync that
+	// refills the map after a restart is not a call starting.
+	first := len(h.voice[channel]) == 0
 	if h.voice[channel] == nil {
 		h.voice[channel] = make(map[string]voiceEntry, 4)
 	}
@@ -46,8 +50,19 @@ func (h *Hub) VoiceJoined(channel, identity, name string) {
 	}
 	h.voice[channel][identity] = entry
 	after := h.voiceChangedLocked(channel, entry.rider)
+	started := h.callStarted
 	h.mu.Unlock()
 	after()
+	if first && started != nil {
+		started(channel, entry.rider, name)
+	}
+}
+
+// SetCallStarted wires in who hears that a call opened (internal/push).
+func (h *Hub) SetCallStarted(f func(channel, rider, name string)) {
+	h.mu.Lock()
+	h.callStarted = f
+	h.mu.Unlock()
 }
 
 func (h *Hub) VoiceLeft(channel, identity string) {

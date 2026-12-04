@@ -49,7 +49,17 @@ type Service struct {
 	uploads *budget.Budget[pgtype.UUID]
 	// One poke per pair per cooldown, the channel socket's own rule (#2721).
 	pokes *budget.Budget[pokePair]
+	// Web Push to the recipient's closed WattRoom; nil without VAPID keys.
+	push Pusher
 }
+
+// Pusher is internal/push, as far as a conversation reaches it.
+type Pusher interface {
+	DirectMessage(to, from pgtype.UUID, fromName string, poke bool)
+}
+
+// SetPusher wires in Web Push after construction.
+func (s *Service) SetPusher(p Pusher) { s.push = p }
 
 // lengthRefusal is what a message outside the bounds is told, at both ends:
 // too long, or nothing at all. One sentence, and the number in it is the
@@ -162,6 +172,9 @@ func (s *Service) handleSend(w http.ResponseWriter, r *http.Request) {
 	}
 	s.pruneImages(r, me.ID, peer)
 	s.changed(me.ID, peer)
+	if s.push != nil {
+		s.push.DirectMessage(peer, me.ID, me.DisplayName, false)
+	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"id": store.UUIDString(sent.ID), "at": sent.CreatedAt.Time.UnixMilli(),
 		"expiresAt": store.Millis(expires),

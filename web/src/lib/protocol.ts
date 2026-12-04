@@ -2331,6 +2331,12 @@ export interface ChannelPresence {
  */
 export interface LobbyClientMessage {
   /**
+   * Whether this screen has WattRoom in view, sent on open and on every
+   * change: while any of a rider's screens does, the server pushes them
+   * nothing (internal/push). A screen that never says counts as looking.
+   */
+  looking?: boolean;
+  /**
    * Which ride this screen runs, sent on every open and on every change.
    */
   ride?: RideClaim;

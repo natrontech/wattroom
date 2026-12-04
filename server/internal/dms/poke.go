@@ -70,6 +70,9 @@ func (s *Service) handlePoke(w http.ResponseWriter, r *http.Request) {
 			From: me.DisplayName, At: at, Text: text, Dm: true,
 		})
 	}
+	if s.push != nil {
+		s.push.DirectMessage(peer, me.ID, me.DisplayName, true)
+	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"id": store.UUIDString(sent.ID), "at": at,
 	})

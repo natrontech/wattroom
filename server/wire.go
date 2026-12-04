@@ -51,6 +51,7 @@ import (
 	"github.com/natrontech/wattroom/server/internal/plans"
 	"github.com/natrontech/wattroom/server/internal/playlists"
 	"github.com/natrontech/wattroom/server/internal/progression"
+	"github.com/natrontech/wattroom/server/internal/push"
 	"github.com/natrontech/wattroom/server/internal/recap"
 	"github.com/natrontech/wattroom/server/internal/riders"
 	"github.com/natrontech/wattroom/server/internal/rides"
@@ -341,7 +342,20 @@ func wire(ctx context.Context, st *store.Store, mux *http.ServeMux, baseURL stri
 	// A purge takes the rider's uploaded audio off disk with the rows (#1897).
 	accountService.SetTrackReaper(tracksService)
 	// A poke between friends is a DM line; the hub is how it lands now.
-	dms.New(st, authService, h, log).Register(mux)
+	dmService := dms.New(st, authService, h, log)
+	dmService.Register(mux)
+	// Web Push (WATTROOM.md "Notifications") mounts only with both VAPID
+	// keys set: without them /api/me carries no key and Settings shows no
+	// switch. The hub says who is looking, and when a call opens.
+	if pusher := push.New(st, authService, log, baseURL); pusher != nil {
+		pusher.Register(mux)
+		pusher.SetLooking(h.Looking)
+		authService.SetPushKey(pusher.PublicKey())
+		dmService.SetPusher(pusher)
+		h.SetCallStarted(pusher.CallStarted)
+		safego.Supervise(log, time.Now, "session pushes", ctx.Done(),
+			func() { pusher.SessionLoop(ctx) })
+	}
 	// The GIF picker (#878, ADR-0032) mounts only with a Giphy key — no
 	// button that opens onto a 404.
 	if gifService := gifs.New(authService, log); gifService != nil {

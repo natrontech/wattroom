@@ -23,7 +23,7 @@ It is not a training plan generator, not an open world, and not a content treadm
 - The WS protocol is JSON; Go structs are the source of truth and tygo generates the TypeScript.
 - One VM with docker compose (app, Postgres, LiveKit, Caddy). Releases are CalVer tags; the VM converges on the newest tag and rolls back by image tag, never by restoring a dump.
 - Prometheus `/metrics` and structured logs. No error-tracking SaaS, no product analytics.
-- Chrome and Edge on desktop and Android are the training product. iOS gets the crew's channels with trainer features gated off. WattRoom installs as a web app, with no service worker.
+- Chrome and Edge on desktop and Android are the training product. iOS gets the crew's channels with trainer features gated off. WattRoom installs as a web app. Its service worker handles push and notificationclick only, with no fetch handler and no cache, and it never reloads a page.
 - A desktop shell (Electron) covers only what the browser can't reach. Its sign-in happens in the browser and the session is handed back. Its HUD mirrors the riding screen and floats only while WattRoom is behind.
 - A gate that would need someone's hardware is met by published sources, a test and a simulation, and then it ships.
 
@@ -41,7 +41,7 @@ It is not a training plan generator, not an open world, and not a content treadm
 - A session leaves one recap: who was there, and for how long.
 - A crew shows sums and your own turnout. It has no default ladder.
 - A rider's page shows what their crews already see.
-- Notifications fire when nobody is looking, and answer back. WattRoom mails an unconditional alarm class and one opt-in ride switch.
+- Notifications fire when nobody is looking, and answer back. Web Push is opt-in per kind (a direct message, a session you are going to, a call starting in your crew) and sends nothing while any of the rider's screens shows WattRoom. A push says who, what and where to tap, never a ride number. WattRoom mails an unconditional alarm class and one opt-in ride switch.
 - In-app feedback files a GitHub issue.
 
 ## Riding

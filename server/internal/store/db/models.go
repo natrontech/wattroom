@@ -317,6 +317,17 @@ type PlaylistTrack struct {
 	TrackID         pgtype.UUID
 }
 
+type PushSubscription struct {
+	ID        pgtype.UUID
+	UserID    pgtype.UUID
+	Endpoint  string
+	P256dh    []byte
+	Auth      []byte
+	Kinds     []string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
 type Ride struct {
 	ID              pgtype.UUID
 	UserID          pgtype.UUID
@@ -420,17 +431,18 @@ type RouteCrewConsent struct {
 }
 
 type ScheduledSession struct {
-	ID          pgtype.UUID
-	WorkoutName string
-	WorkoutJson []byte
-	StartsAt    pgtype.Timestamptz
-	CreatedBy   pgtype.UUID
-	CreatedAt   pgtype.Timestamptz
-	RemindedAt  pgtype.Timestamptz
-	StartedAt   pgtype.Timestamptz
-	CrewID      pgtype.UUID
-	ChannelID   pgtype.UUID
-	RouteID     pgtype.UUID
+	ID             pgtype.UUID
+	WorkoutName    string
+	WorkoutJson    []byte
+	StartsAt       pgtype.Timestamptz
+	CreatedBy      pgtype.UUID
+	CreatedAt      pgtype.Timestamptz
+	RemindedAt     pgtype.Timestamptz
+	StartedAt      pgtype.Timestamptz
+	CrewID         pgtype.UUID
+	ChannelID      pgtype.UUID
+	RouteID        pgtype.UUID
+	PushRemindedAt pgtype.Timestamptz
 }
 
 type Session struct {
