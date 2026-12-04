@@ -252,7 +252,17 @@
 	/** Where each figure sits, so a join or a leave moves nobody else. */
 	const kept = new Map<string, number>();
 	const crew = $derived(
-		crewOf(channel.riders, 0, roomW, roomH, undefined, undefined, cinema, kept),
+		crewOf(
+			channel.riders,
+			0,
+			roomW,
+			roomH,
+			undefined,
+			undefined,
+			cinema,
+			kept,
+			atTable(),
+		),
 	);
 	const tags = $derived(tagsOf(crew, roomW, roomH, cinema));
 	const byId = $derived(new Map(channel.riders.map((r) => [r.id, r])));
@@ -530,6 +540,10 @@
 			? `${Math.round(memory.boardMetres / 1000).toLocaleString('de-CH')} km ridden in this crew's sessions, by the riders on its weekly board.`
 			: 'The km stone counts km ridden in this crew’s sessions by riders on its weekly board. Switch “include me” on under Members to count yours.',
 	);
+	/** Who stands at the Töggeli table: a match's two players, until it clears. */
+	function atTable() {
+		return table ? [table.left, table.right] : [];
+	}
 	function openToeggeli() {
 		arcadeTab = 'toeggeli';
 		playGame();
@@ -699,6 +713,7 @@
 			{ sec, music: !!deck?.playing },
 			size.cinema,
 			kept,
+			atTable(),
 		);
 		watchEmotes(riders);
 		noteDoing(drawn, sec);
@@ -790,6 +805,7 @@
 			looking: seen,
 			burst: clock - burstAt < BURST_SEC ? clock - burstAt : undefined,
 			plate: clock - plateAt < BURST_SEC ? clock - plateAt : undefined,
+			toeggeli: table,
 		};
 		drawScene(g, input);
 		if (!lastInput) {
@@ -1134,6 +1150,7 @@
 		riding: rideRoom.on,
 		spectator: device.spectator,
 		season: seasonOf(new Date()),
+		match: !!table && table.phase !== 'over',
 	});
 
 	/**
@@ -1253,6 +1270,7 @@
 			);
 		} else if (spot === 'plant') bloomUntil = clock + 30;
 		else if (spot === 'arcade') playGame();
+		else if (spot === 'toeggeli') openToeggeli();
 		else if (spot === 'board') void goto(`/crew/${station}/schedule`);
 		else if (spot === 'cork') void goto(`/crew/${station}`);
 		else if (spot === 'logbook') reading = true;
@@ -1695,7 +1713,7 @@
 			/>{/if}
 		{#if challenged && !gaming && !table}
 			<div
-				class="bg-surface/90 absolute top-2 left-1/2 flex -translate-x-1/2 flex-wrap items-center gap-2 rounded px-3 py-2 text-sm shadow"
+				class="bg-surface/90 absolute top-2 left-1/2 z-20 flex -translate-x-1/2 flex-wrap items-center gap-2 rounded px-3 py-2 text-sm shadow"
 				role="status"
 			>
 				<Goal size={16} />

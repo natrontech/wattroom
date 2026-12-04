@@ -34,6 +34,7 @@ import type {
 	Season,
 	Visitor,
 } from '#lib/lounge/moments.ts';
+import type { ToeggeliState } from '#lib/protocol.ts';
 
 /**
  * The stage: the room's middle, where everything you can click sits, at
@@ -66,6 +67,14 @@ export const BIKES_ALWAYS = 2;
 export const FRONT_Y = 248;
 /** The whole room's rows: the stage down to the names under the front row. */
 export const WHOLE_H = FRONT_Y + 22;
+/** The Töggeli table in a tall room's floor band: its middle and the row its legs stand on. */
+export const TOEGGELI_X = 160;
+export const TOEGGELI_Y = 190;
+/** Where its two players stand, left and right of its ends. */
+export const TOEGGELI_ENDS = [TOEGGELI_X - 29, TOEGGELI_X + 29] as const;
+
+/** How tall someone standing is, feet to the top of their head. */
+export const STAND_H = 28;
 
 /** Someone in the voice channel, as the scene dresses them. */
 export interface Figure {
@@ -257,6 +266,8 @@ export interface Crew {
 	floor: ({ f: Figure } & Spot)[];
 	/** Who took a place of their own (PLACES). */
 	placed: ({ f: Figure } & Spot)[];
+	/** Who stands: the two at the Töggeli table, facing it (1 is to the right). */
+	standing?: ({ f: Figure; face: number } & Spot)[];
 	/** In the call with no spot left: counted beside the last one. */
 	more: number;
 }
@@ -388,6 +399,8 @@ export interface SceneInput {
 	burst?: number;
 	/** Seconds into the km stone's glint for a new plate (BURST_SEC). */
 	plate?: number;
+	/** The match at the Töggeli table, from the hub's tick; absent or null is no match. */
+	toeggeli?: ToeggeliState | null;
 }
 
 /** What waits on the table to be clicked: a breakfast with a bite left, the marmite, the fondue. */
@@ -509,7 +522,10 @@ function drawGlints(g: Ctx, s: SceneInput, ox: number, oy: number) {
 			1 + (Math.floor(s.plate * 4) % 3),
 		);
 	if (s.glint === undefined || s.glint >= GLINT_SEC) return;
-	const all = [...SPOTS, ...(hasFront(s.w, s.h, s.cinema) ? [ARCADE] : [])];
+	const all = [
+		...SPOTS,
+		...(hasFront(s.w, s.h, s.cinema) ? [ARCADE, TOEGGELI] : []),
+	];
 	all.forEach((p, i) => {
 		const age = s.glint! - (i * (GLINT_SEC - GLINT_EACH)) / all.length;
 		if (age < 0 || age >= GLINT_EACH) return;
@@ -573,6 +589,14 @@ export function tagsOf(
 			head: oy + y - 19,
 			span: TAG_SPAN,
 		});
+	for (const { f, x, y } of crew.standing ?? [])
+		loose.push({
+			id: f.id,
+			x: ox + x,
+			y: oy + y + 4,
+			head: oy + y - STAND_H,
+			span: TAG_SPAN,
+		});
 	return [...tags, ...spread(loose)];
 }
 
@@ -616,7 +640,8 @@ export type Hotspot =
 	| 'bike'
 	| 'stone'
 	| 'table'
-	| 'advent';
+	| 'advent'
+	| 'toeggeli';
 
 /** What the room is like now, as far as the hints need to know. */
 export interface HintState {
@@ -637,6 +662,8 @@ export interface HintState {
 	table?: TableOffer;
 	/** Today's advent door while it is still shut, else 0. */
 	advent?: number;
+	/** A Töggeli match is on at the table. */
+	match?: boolean;
 }
 
 const WEATHER_NEXT: Record<Weather, string> = {
@@ -675,6 +702,10 @@ export function hintOf(spot: Hotspot, s: HintState): string {
 				: 'The plant grows with every session you ride together';
 		case 'arcade':
 			return 'The arcade: three games, Töggeli and your crew’s high scores';
+		case 'toeggeli':
+			return s.match
+				? 'Watch the match at the Töggeli table'
+				: 'Töggeli: challenge someone in the channel to a match';
 		case 'board':
 			return 'The next ride: open the Schedule';
 		case 'cork':
@@ -737,6 +768,14 @@ const ARCADE = {
 	w: 22,
 	h: 40,
 };
+/** The Töggeli table and the floor round it, where its players stand. */
+const TOEGGELI = {
+	spot: 'toeggeli' as const,
+	x: TOEGGELI_X - 22,
+	y: TOEGGELI_Y - 30,
+	w: 44,
+	h: 33,
+};
 
 /** What a click at the stage's coordinates lands on, first match wins. */
 export function spotAt(
@@ -748,7 +787,7 @@ export function spotAt(
 	return [
 		...(today.includes('advent') ? [DAYS.advent] : []),
 		...SPOTS,
-		...(front ? [ARCADE] : []),
+		...(front ? [ARCADE, TOEGGELI] : []),
 		...(today.includes('table') ? [DAYS.table] : []),
 	].find((s) => x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h)?.spot;
 }

@@ -116,12 +116,12 @@ function dropped(g: Ctx) {
 	outlined(g, [[172, 139, 12, 2, C.amber]], C.ink);
 	rect(g, 173, 138, 11, 1, C.paper);
 	rect(g, 172, 137, 12, 1, C.bookB);
-	// The cat's ball of wool, its thread wandering off.
-	disc(g, 122, 172, 3, C.ink);
-	disc(g, 122, 172, 2, C.heart);
-	dot(g, 121, 171, C.paper);
-	line(g, 125, 174, 132, 175, C.heart);
-	line(g, 132, 175, 138, 173, C.heart);
+	// The cat's ball of wool, its thread wandering off, clear of the Töggeli table.
+	disc(g, 104, 172, 3, C.ink);
+	disc(g, 104, 172, 2, C.heart);
+	dot(g, 103, 171, C.paper);
+	line(g, 107, 174, 114, 175, C.heart);
+	line(g, 114, 175, 120, 173, C.heart);
 	// A rolled mat against nothing in particular.
 	ellipse(g, 24, 164, 9, 3, C.ink);
 	ellipse(g, 24, 163, 8, 2, C.cushionB);
