@@ -38,8 +38,9 @@ test('in a call, Ride asks with whom, and each answer acts on tap', async ({
 	// A workout's Ride, still in the call: the sheet, with it chosen. Alone
 	// asks nothing more and goes on to the ride card on that workout.
 	// In-app, so the call stays: a reload would leave it. The sidebar is
-	// the crew's here; your own row at its foot is the way to You.
-	await page.getByTitle(/your own Home/).click();
+	// the crew's here; the switcher's You is the way to your own pages.
+	await page.getByTitle('switch crew').click();
+	await page.getByRole('button', { name: /your own pages/ }).click();
 	await page
 		.getByRole('link', { name: 'Workouts', exact: true })
 		.first()
@@ -96,7 +97,8 @@ test('the sheet offers Join for a session started from the call', async ({
 	await expect(guest.getByTestId('session-callout')).toBeVisible({
 		timeout: 20_000,
 	});
-	await guest.getByTitle(/your own Home/).click();
+	await guest.getByTitle('switch crew').click();
+	await guest.getByRole('button', { name: /your own pages/ }).click();
 	await guest
 		.getByRole('link', { name: 'Workouts', exact: true })
 		.first()

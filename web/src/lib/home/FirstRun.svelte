@@ -15,6 +15,7 @@
 	import { canSimulate } from '#lib/ble/can-simulate.ts';
 	import { INTRO_ROAD_ID } from '#lib/ride/roads.ts';
 	import FtpAsk from '#lib/home/FtpAsk.svelte';
+	import { myDevices } from '#lib/session/my-devices.svelte.ts';
 	import type { CrewRef } from '#lib/crew-types.ts';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -73,9 +74,26 @@
 		label: 'Ride your first road',
 		hint: canSimulate()
 			? 'a short climb on the simulated trainer, or pair your own'
-			: 'pair your trainer and ride a short climb',
+			: 'a short climb in the world',
 		href: `/ride?road=${INTRO_ROAD_ID}`,
 	});
+	// Its own step: pairing was a word inside the ride step's
+	// hint, and Devices three clicks behind a cog. Paired now, or any ride
+	// on the account, retires it; nothing remembers a trainer across a
+	// reload, so a ride is the lasting proof. A screen that cannot pair
+	// (an iPhone) is not asked to.
+	const pair: Step[] = $derived(
+		myDevices.canPair
+			? [
+					{
+						done: ridden || myDevices.trainer === 'connected',
+						label: 'Pair your trainer',
+						hint: 'Devices finds it over Bluetooth',
+						href: '/settings/equipment',
+					},
+				]
+			: [],
+	);
 	// Above the trainer step, because it is above it in consequence (#1484):
 	// an account is created holding 200 W and 75 kg that nobody chose, and
 	// every target, the execution score, the XP bonus, the category and the
@@ -99,6 +117,7 @@
 		crew && people !== null
 			? [
 					...numbers,
+					...pair,
 					first,
 					{
 						done: named,
@@ -113,7 +132,7 @@
 						href: `/crew/${crew.id}`,
 					},
 				]
-			: [...numbers, first],
+			: [...numbers, ...pair, first],
 	);
 	const left = $derived(steps.filter((s) => !s.done).length);
 </script>

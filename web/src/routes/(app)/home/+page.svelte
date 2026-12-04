@@ -27,6 +27,7 @@
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import { crewLive } from '#lib/nav/crew-live.svelte.ts';
 	import RideDoors from '#lib/ride/RideDoors.svelte';
+	import { myDevices } from '#lib/session/my-devices.svelte.ts';
 	import { doorsFor } from '#lib/crew-lounge.ts';
 	import { goto } from '$app/navigation';
 	import { joinSessionPath } from '#lib/channel/address.ts';
@@ -277,6 +278,14 @@
 				<a href="/ride?alone" class="btn btn-lg {skin('alone')}">
 					<User size={15} /> Ride alone
 				</a>
+			{/if}
+			<!-- Where a missing trainer stops the ride: said under Ride, one
+			     click from pairing, before the rider finds out on /ride. -->
+			{#if myDevices.canPair && (myDevices.trainer === 'idle' || myDevices.trainer === 'failed')}
+				<p class="text-muted -mt-1 text-xs" data-testid="home-pair">
+					No trainer paired.
+					<a href="/settings/equipment" class="btn-link">Pair it</a>
+				</p>
 			{/if}
 			<div class="flex flex-wrap items-center gap-2">
 				{#if ready}

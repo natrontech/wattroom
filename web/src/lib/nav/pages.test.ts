@@ -54,8 +54,8 @@ describe('activeHref', () => {
 
 	it('has no entry for a path outside the three', () => {
 		// An old room link only forwards to its channel now (#2458), and a channel
-		// lights its own row, not a destination — and /settings is the cog, which
-		// is a setting rather than a place.
+		// lights its own row, not a destination — and /settings lights your name
+		// at the foot, a setting rather than a place.
 		expect(activeHref('/r/velvet-hammer')).toBeUndefined();
 		expect(activeHref('/settings')).toBeUndefined();
 		expect(activeHref('/nowhere')).toBeUndefined();
