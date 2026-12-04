@@ -4,11 +4,13 @@ import { flatten } from './engine';
 import {
 	bandOf,
 	byReference,
+	lengthLabel,
 	roadOf,
 	roadSecond,
 	skylineOf,
 } from './road-workout';
 import type { Workout } from './types';
+import { LIMITS } from './validate';
 
 const road: Road = {
 	length: 2000,
@@ -118,5 +120,38 @@ describe('the Skyline on a road workout (#3641)', () => {
 		);
 		expect(view).toMatchObject({ road, m: 420, mps: 7 });
 		expect(view?.band).toHaveLength(3);
+	});
+});
+
+describe('lengthLabel', () => {
+	const routeRide = (withProfile: boolean): Workout => ({
+		name: 'Long hill loop',
+		steps: [{ type: 'road', seconds: LIMITS.maxSeconds }],
+		road: {
+			routeId: '00000000-0000-0000-0000-000000000001',
+			fromM: 0,
+			toM: 2000,
+			...(withProfile && { profile, originM: 0 }),
+		},
+	});
+
+	it("reads a route ride as its road's km and climbing, not the step's ceiling", () => {
+		// The test road rises 0.4 m a sample over 100 samples.
+		expect(lengthLabel(routeRide(true))).toBe('2.0 km · 40 m');
+	});
+
+	it('reads km alone when the road did not come back with it', () => {
+		expect(lengthLabel(routeRide(false))).toBe('2.0 km');
+	});
+
+	it('reads any other workout, a road workout included, by its clock', () => {
+		expect(lengthLabel(pinned)).toBe('8:20');
+		expect(
+			lengthLabel({
+				name: 'A stretch',
+				steps: [{ type: 'road', seconds: 600 }],
+				road: { routeId: pinned.road!.routeId, fromM: 0, toM: 2000 },
+			}),
+		).toBe('10:00');
 	});
 });

@@ -5,9 +5,8 @@
 	 * the road carry on; the page starts the pick at its first block.
 	 */
 	import Modal from '#lib/components/Modal.svelte';
-	import { formatClock } from '#lib/format.ts';
 	import { FREE_RIDE_NAME } from '#lib/ride/free-ride.svelte.ts';
-	import { durationSeconds } from '#lib/workout/engine.ts';
+	import { lengthLabel } from '#lib/workout/road-workout.ts';
 	import type { ShelfEntry } from '#lib/workout/shelf.ts';
 	import type { Workout } from '#lib/workout/types.ts';
 
@@ -63,7 +62,7 @@
 					<span class="text-muted num shrink-0 text-xs">
 						{entry.workout.name === current
 							? 'Riding now'
-							: formatClock(durationSeconds(entry.workout))}
+							: lengthLabel(entry.workout)}
 					</span>
 				</button>
 			</li>

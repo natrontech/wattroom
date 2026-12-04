@@ -20,6 +20,7 @@
 	import { focusTrap } from '#lib/components/focus-trap.ts';
 	import type { GameStart } from '#lib/session/modes.ts';
 	import { durationSeconds, flatten } from '#lib/workout/engine.ts';
+	import { lengthLabel } from '#lib/workout/road-workout.ts';
 	import type { ShelfEntry } from '#lib/workout/shelf.ts';
 	import type { Workout } from '#lib/workout/types.ts';
 	import { api } from '#lib/api.ts';
@@ -478,7 +479,7 @@
 										{entry.workout.name}
 									</span>
 									<span class="num block text-[11px]">
-										{formatClock(durationSeconds(entry.workout))}
+										{lengthLabel(entry.workout)}
 										<span class="text-muted-dim font-sans">
 											· {entry.focus ?? (entry.yours ? 'yours' : '')}
 										</span>

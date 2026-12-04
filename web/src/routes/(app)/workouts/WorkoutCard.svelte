@@ -8,8 +8,8 @@
 		type MenuEntry,
 	} from '#lib/context-menu.svelte.ts';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
-	import { formatClock } from '#lib/format.ts';
-	import { durationSeconds, flatten } from '#lib/workout/engine.ts';
+	import { flatten } from '#lib/workout/engine.ts';
+	import { lengthLabel } from '#lib/workout/road-workout.ts';
 	import type { Workout } from '#lib/workout/types.ts';
 
 	/**
@@ -56,7 +56,7 @@
 		{#if focus}<span class="eyebrow">{focus}</span>{/if}
 		{@render badge?.()}
 		<span class="text-muted num ml-auto text-xs">
-			{formatClock(durationSeconds(workout))}
+			{lengthLabel(workout)}
 		</span>
 	</div>
 	{#if summary}
