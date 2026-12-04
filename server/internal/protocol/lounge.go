@@ -67,8 +67,9 @@ var LoungeMoods = []string{"rainy", "snow", "sunny", "arcade"}
 const MaxRoomSeat = 12
 
 // LoungeEmotes is the closed set of what a rider can do for a moment in the
-// cozy room. A heart goes to someone; the rest are their own.
-var LoungeEmotes = []string{"wave", "dance", "cheers", "stretch", "heart"}
+// cozy room. A heart goes to someone; a stadium starts the wave along the
+// whole room on every screen; the rest are their own.
+var LoungeEmotes = []string{"wave", "dance", "cheers", "stretch", "heart", "stadium"}
 
 // RoomAct is a rider's move in the cozy room. Paint, like the lounge itself:
 // it never reaches a ride.
@@ -135,6 +136,11 @@ var LoungeVisitors = []string{
 	"fox", "cow", "star", "rainbow", "snail", "hedgehog",
 	"mouse", "ibex", "sleigh", "bat", "drone", "marmot",
 }
+
+// LoungeMoments is the closed set of what a crew did together that the
+// album keeps beside its visitors: "proscht" is three cheers within 5 s.
+// The client keeps its own copy, MOMENTS in web/src/lib/lounge/album.ts.
+var LoungeMoments = []string{"proscht"}
 
 // HouseRadioTitle is house radio's line on the deck and in the channel's
 // events: the station is generated, so it has no title of its own.

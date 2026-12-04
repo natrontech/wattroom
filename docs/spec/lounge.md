@@ -40,6 +40,8 @@ The whole room shows, letterboxed by more wall and floor, never cut.
 | A place you took        | kept through a reload, until **15 s** after your last tab closes                       |
 | Sitting down            | the sofa seat your id picks or the next free one, then the floor nearest the table     |
 | Someone comes or goes   | nobody already sitting moves                                                           |
+| Who is drawn            | everyone in the channel, in voice or not, as the sidebar lists them                    |
+| A visitor               | idle riders turn their eyes to the window while it stays                               |
 
 ## Your numbers
 
@@ -69,6 +71,17 @@ The room wears in with the crew's time together in voice, and that time unlocks 
 | Unlocks, free for the crew    | the Fondue rug at **10 h**, the Velvet sofa at **25 h**, the neon bike sign at **50 h**; never for sale |
 | The km stone                  | km ridden in the crew's sessions by members whose weekly-board switch is on; nobody else's rides count  |
 | Its plates                    | one for each **1'000 km**, **6** at most on the post                                                    |
+
+## Moments together
+
+Every screen counts the same emotes, so every screen starts the same moment.
+
+| What                 | Number                                                                                       |
+| -------------------- | -------------------------------------------------------------------------------------------- |
+| The stadium wave     | the Konami code on any screen, or **4** waves within **5 s**; it runs **4 s**, one at a time |
+| Proscht              | **3** cheers within **5 s**: every mug goes up for **5 s** and confetti falls for **3 s**    |
+| The album            | keeps the first Proscht on its Moments page, never who raised a mug                          |
+| A new km stone plate | confetti, a fanfare and a toast, once on each screen; a screen new to the crew stays quiet   |
 
 ## A picture on the wall
 
@@ -177,3 +190,6 @@ Every change in the room makes one quiet cue, on the cue fader and ducked under 
 | A wave, a cheers           | reaction a third lower, cheer   | everyone                    |
 | A visitor                  | join; the cow rings the cowbell | every screen, once a stay   |
 | A visitor new to the album | summit, instead                 | every screen                |
+| The stadium wave           | cheer, a third higher           | everyone                    |
+| Proscht                    | cheer, an octave higher         | everyone                    |
+| A new km stone plate       | fanfare                         | every screen, once          |

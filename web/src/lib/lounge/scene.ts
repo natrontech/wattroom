@@ -6,6 +6,7 @@
  */
 import { rect, type Ctx } from '#lib/lounge/pixel.ts';
 import { LOUNGE as C } from '#lib/lounge/palette.ts';
+import { hash3 } from '#lib/lounge/hash.ts';
 import type { RadioPick, Weather } from '#lib/lounge/state.ts';
 import type { Sky } from '#lib/lounge/palette.ts';
 import {
@@ -372,6 +373,12 @@ export interface SceneInput {
 	unlit?: boolean;
 	/** Seconds into a first visit's glints (GLINT_SEC); absent once seen. */
 	glint?: number;
+	/** A visitor is here: whoever is idle looks at it. */
+	looking?: boolean;
+	/** Seconds into a burst of confetti (BURST_SEC): a Proscht, or a new km plate. */
+	burst?: number;
+	/** Seconds into the km stone's glint for a new plate (BURST_SEC). */
+	plate?: number;
 }
 
 /** How hard things move on this beat: a kick's fall-off, or a slow idle. */
@@ -443,11 +450,34 @@ export function drawScene(g: Ctx, input: SceneInput) {
 	g.restore();
 	drawLights(g, input);
 	drawConfetti(g, input);
+	drawBurst(g, input);
 	drawHearts(g, input);
 	drawCheers(g, input);
 	drawShade(g, input, ox, oy);
 	drawDisco(g, input);
 	drawGlints(g, input, ox, oy);
+}
+
+/** How long a burst of confetti falls, from the top of the room. */
+export const BURST_SEC = 3;
+
+function drawBurst(g: Ctx, s: SceneInput) {
+	if (s.burst === undefined || s.burst < 0 || s.burst >= BURST_SEC) return;
+	const hues = [C.heart, C.teal, C.amber, C.lilac, C.redLight];
+	for (let i = 0; i < 70; i++) {
+		const y = s.burst * (50 + hash3(i, 9, 3) * 70) - hash3(i, 9, 1) * 60;
+		if (y < 0 || y > s.h) continue;
+		const sway = s.still ? 0 : Math.sin(s.burst * 4 + i) * 3;
+		const flip = !s.still && Math.floor(s.burst * 6 + i) % 2 === 0;
+		const x = hash3(i, 9, 2) * s.w + sway;
+		rect(g, x, y, flip ? 1 : 2, flip ? 2 : 1, hues[i % hues.length]);
+	}
+}
+
+/** A sparkle at stage x, y, r pixels out from its middle. */
+function sparkle(g: Ctx, x: number, y: number, r: number) {
+	rect(g, x - r, y, 2 * r + 1, 1, C.star);
+	rect(g, x, y - r, 1, 2 * r + 1, C.star);
 }
 
 /** How long a first visit's glints take, one thing after another. */
@@ -459,16 +489,20 @@ const GLINT_EACH = 0.6;
  * rider who has never been here sees what the room does.
  */
 function drawGlints(g: Ctx, s: SceneInput, ox: number, oy: number) {
+	if (s.plate !== undefined && s.plate >= 0 && s.plate < BURST_SEC)
+		sparkle(
+			g,
+			ox + STONE_X + 10,
+			oy + STONE_Y - 14,
+			1 + (Math.floor(s.plate * 4) % 3),
+		);
 	if (s.glint === undefined || s.glint >= GLINT_SEC) return;
 	const all = [...SPOTS, ...(hasFront(s.w, s.h, s.cinema) ? [ARCADE] : [])];
 	all.forEach((p, i) => {
 		const age = s.glint! - (i * (GLINT_SEC - GLINT_EACH)) / all.length;
 		if (age < 0 || age >= GLINT_EACH) return;
 		const r = Math.ceil(Math.min(age, GLINT_EACH - age) / 0.1);
-		const x = ox + p.x + p.w - 2;
-		const y = oy + p.y + 2;
-		rect(g, x - r, y, 2 * r + 1, 1, C.star);
-		rect(g, x, y - r, 1, 2 * r + 1, C.star);
+		sparkle(g, ox + p.x + p.w - 2, oy + p.y + 2, r);
 	});
 }
 

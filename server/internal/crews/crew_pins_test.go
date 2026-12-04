@@ -266,6 +266,9 @@ func TestCrewAlbum(t *testing.T) {
 	if got := do("alice", http.MethodPost, `{"kind":"fox"}`).Code; got != http.StatusNoContent {
 		t.Fatalf("seeing it twice: %d", got)
 	}
+	if got := do("alice", http.MethodPost, `{"kind":"proscht"}`).Code; got != http.StatusNoContent {
+		t.Fatalf("a crew's first proscht: %d", got)
+	}
 	if got := do("alice", http.MethodPost, `{"kind":"dragon"}`).Code; got != http.StatusBadRequest {
 		t.Fatalf("a dragon: %d, want 400", got)
 	}
@@ -280,7 +283,7 @@ func TestCrewAlbum(t *testing.T) {
 	if err := json.NewDecoder(do("alice", http.MethodGet, "").Body).Decode(&album); err != nil {
 		t.Fatalf("decoding the album: %v", err)
 	}
-	if len(album.Sightings) != 1 || album.Sightings[0].Kind != "fox" {
+	if len(album.Sightings) != 2 || album.Sightings[0].Kind != "fox" || album.Sightings[1].Kind != "proscht" {
 		t.Fatalf("the album holds %+v", album.Sightings)
 	}
 }

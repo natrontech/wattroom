@@ -108,6 +108,7 @@
 	} from '#lib/lounge/standing.ts';
 	import Armchair from '@lucide/svelte/icons/armchair';
 	import {
+		MOMENT_NOTES,
 		VISITOR_NOTES,
 		fetchAlbum,
 		saveSighting,
@@ -150,6 +151,7 @@
 		type Crew,
 		type Doing,
 		drawScene,
+		BURST_SEC,
 		GLINT_SEC,
 		hasFront,
 		middleOf,
@@ -492,10 +494,43 @@
 		live?.room({ seat: seatBefore });
 	}
 
+	// A new 1'000 km plate on the km stone: a glint, confetti, a fanfare and
+	// a toast, once on each screen. A screen new to the crew only notes the
+	// plates already there.
+	let plateAt = -Infinity;
+	$effect(() => {
+		const plates = Math.floor(memory.boardMetres / 1e6);
+		const crew = station;
+		if (memory === NO_MEMORY) return;
+		untrack(() => {
+			const key = `wattroom.lounge.plates.v1.${crew}`;
+			let was: number | undefined;
+			try {
+				const kept = localStorage.getItem(key);
+				was = kept === null ? undefined : Number(kept);
+				localStorage.setItem(key, String(plates));
+			} catch {
+				return;
+			}
+			if (was === undefined || plates <= was) return;
+			plateAt = burstAt = clock;
+			play('fanfare', {
+				say: `${(plates * 1000).toLocaleString('de-CH')} km together`,
+			});
+			toasts.push(
+				`${(plates * 1000).toLocaleString('de-CH')} km together. A new plate on the km stone.`,
+			);
+		});
+	});
+
 	/** The crew's album of visitors: what it has seen, and when. */
 	let album = $state<Sighting[]>([]);
 	let albumLoaded = false;
 	let browsing = $state(false);
+	/** Visitors seen: the album's moments are not among them. */
+	const albumSeen = $derived(
+		album.filter((s) => VISITORS.some((v) => v === s.kind)).length,
+	);
 	$effect(() => {
 		const crew = station;
 		albumLoaded = false;
@@ -539,14 +574,19 @@
 		});
 	});
 	/** Who dances right now: a cheer of theirs, unless they are doing something else. */
-	const dancing = (riders: LiveRider[]) =>
-		cheering.length
-			? riders.map((r) =>
-					!r.emote && cheering.some((c) => c.cheer.id === r.id)
-						? { ...r, emote: 'dance' }
+	const dancing = (riders: LiveRider[]) => {
+		const toasting = clock - proschtAt < PROSCHT_SEC;
+		if (!cheering.length && !toasting) return riders;
+		return riders.map((r) =>
+			r.emote
+				? r
+				: cheering.some((c) => c.cheer.id === r.id)
+					? { ...r, emote: 'dance' }
+					: toasting
+						? { ...r, emote: 'cheers' }
 						: r,
-				)
-			: riders;
+		);
+	};
 
 	/** Who rode a frame ago, and who keeps a towel on until when (figures.ts). */
 	let ridingSeen: Set<string> = new Set();
@@ -610,7 +650,8 @@
 			pizza: pizzaNight(now),
 			christmasEve: now.getMonth() === 11 && now.getDate() === 24,
 		});
-		if (visitor && sighted(visitor, size.cinema) && !noteVisitor(visitor.kind))
+		const seen = !!visitor && sighted(visitor, size.cinema);
+		if (visitor && seen && !noteVisitor(visitor.kind))
 			ring(
 				`visitor ${visitor.kind}`,
 				visitor.kind === 'cow' ? 'cowbell' : 'join',
@@ -678,6 +719,9 @@
 				glintFrom !== undefined && clock - glintFrom < GLINT_SEC
 					? clock - glintFrom
 					: undefined,
+			looking: seen,
+			burst: clock - burstAt < BURST_SEC ? clock - burstAt : undefined,
+			plate: clock - plateAt < BURST_SEC ? clock - plateAt : undefined,
 		};
 		drawScene(g, input);
 		if (!lastInput) {
@@ -855,11 +899,55 @@
 				if (to) heart(to.x - 2, to.head - 8);
 				if (r.id === you || r.emoteTo === you)
 					ring('heart', 'reaction', by, `${r.name} sends a heart`, 0);
-			} else if (r.emote === 'wave')
+			} else if (r.emote === 'wave') {
 				ring(`wave ${r.id}`, 'reaction', by, `${r.name} waves`, 0, -3);
-			else if (r.emote === 'cheers')
+				if (crowd(waves, WAVES_TO_START)) startWave();
+			} else if (r.emote === 'cheers') {
 				ring(`cheers ${r.id}`, 'cheer', by, `${r.name} raises a mug`, 0);
+				if (crowd(cheersAt, CHEERS_TO_PROSCHT)) proscht();
+			} else if (r.emote === 'stadium') startWave();
 		}
+	}
+
+	/**
+	 * A crowd of the same emote: this one and enough others within CROWD_SEC
+	 * on the page's clock, which runs in a hidden tab too. Every screen counts
+	 * the same roster, so every screen starts the same thing.
+	 */
+	const CROWD_SEC = 5;
+	const WAVES_TO_START = 4;
+	const CHEERS_TO_PROSCHT = 3;
+	const waves: number[] = [];
+	const cheersAt: number[] = [];
+	function crowd(times: number[], enough: number): boolean {
+		const now = performance.now() / 1000;
+		times.push(now);
+		while (times.length && now - times[0] > CROWD_SEC) times.shift();
+		if (times.length < enough) return false;
+		times.length = 0;
+		return true;
+	}
+
+	/** The stadium wave along everyone in the room, at most one at a time. */
+	const WAVE_SEC = 4;
+	function startWave() {
+		if (clock - waveAt < WAVE_SEC) return;
+		waveAt = clock;
+		ring('stadium', 'cheer', 160, 'A stadium wave', WAVE_SEC, 4);
+	}
+
+	/** Proscht: every mug in the room goes up, and confetti falls. */
+	const PROSCHT_SEC = 5;
+	let proschtAt = -Infinity;
+	let burstAt = -Infinity;
+	function proscht() {
+		if (clock - proschtAt < PROSCHT_SEC) return;
+		proschtAt = burstAt = clock;
+		ring('proscht', 'cheer', 160, 'Proscht!', PROSCHT_SEC, 12);
+		if (!albumLoaded || album.some((s) => s.kind === 'proscht')) return;
+		album = [...album, { kind: 'proscht', seenAt: new Date().toISOString() }];
+		void saveSighting(station, 'proscht');
+		toasts.push(`New in the album: ${MOMENT_NOTES.proscht.name}`);
 	}
 
 	/** Where the clock, the lamp, the window, the stove and the bowl sound from. */
@@ -1155,7 +1243,7 @@
 				{
 					label: 'Album',
 					icon: BookOpen,
-					hint: `${album.length}/${VISITORS.length}`,
+					hint: `${albumSeen}/${VISITORS.length}`,
 					onSelect: () => (browsing = true),
 				},
 				{ label: 'Arcade', icon: Gamepad2, onSelect: playGame },
@@ -1210,7 +1298,8 @@
 		typed = e.key === KONAMI[typed] ? typed + 1 : e.key === KONAMI[0] ? 1 : 0;
 		if (typed < KONAMI.length) return;
 		typed = 0;
-		waveAt = clock;
+		startWave();
+		live?.room({ emote: 'stadium' });
 	}
 
 	/** What a tag says for a screen reader: the name, then what the marks show. */
@@ -1459,7 +1548,7 @@
 				title="Who has come by"
 				class="btn btn-ghost btn-xs text-ink px-0 max-sm:hidden max-sm:min-h-11 max-sm:min-w-11 max-sm:px-2"
 			>
-				<BookOpen size={13} /> Album {album.length}/{VISITORS.length}
+				<BookOpen size={13} /> Album {albumSeen}/{VISITORS.length}
 			</button>
 			<button
 				type="button"
