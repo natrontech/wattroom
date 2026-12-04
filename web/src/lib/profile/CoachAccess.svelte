@@ -65,22 +65,55 @@
 			message: 'Could not copy — select the text and copy it yourself.',
 			seconds: 8,
 		});
+	// The connector URL is the one thing a rider types into Claude; Claude
+	// finds the sign-in from there (docs/spec/coach.md).
+	const connector = `${location.origin}/mcp`;
+	const codeAdd = `claude mcp add --transport http wattroom ${connector}`;
 	const mcpAdd = $derived(
-		fresh
-			? `claude mcp add --transport http wattroom ${location.origin}/mcp --header "Authorization: Bearer ${fresh}"`
-			: '',
+		fresh ? `${codeAdd} --header "Authorization: Bearer ${fresh}"` : '',
 	);
 </script>
 
 <section class="panel panel-xl mt-8">
 	<h2 class="font-display font-bold">Coach access</h2>
 	<p class="text-muted mt-1 text-xs">
-		Tokens for your own tools — a personal coach AI can read your progression
-		and rides over the API or MCP (<code class="font-mono text-[11px]">
-			{location.origin}/mcp
-		</code>). A token reads your own rides and no other rider's. Whatever you
-		connect it to receives them under that provider's terms, not ours.
+		Connect Claude as your coach: it reads your training and, if you let it,
+		plans it. It sees your own rides and no other rider's, and what it reads
+		goes to its provider under their terms, not ours.
 	</p>
+
+	<h3 class="mt-5 text-sm font-semibold">Connect Claude</h3>
+	<div class="mt-2 flex items-center gap-2">
+		<code class="min-w-0 flex-1 font-mono text-xs break-all select-all">
+			{connector}
+		</code>
+		<button
+			onclick={() => void copy(connector)}
+			class="btn btn-secondary btn-xs shrink-0"
+			aria-label="copy the connector URL"
+		>
+			<Copy size={12} /> Copy
+		</button>
+	</div>
+	<ol class="text-muted mt-2 list-decimal space-y-1 pl-5 text-xs">
+		<li>In Claude, open Settings › Connectors and add a custom connector.</li>
+		<li>Paste this URL, add it, then choose Connect.</li>
+		<li>Sign in to WattRoom if it asks, and choose Allow.</li>
+	</ol>
+	<div class="text-muted mt-3 flex items-start gap-2 text-[11px]">
+		<p class="min-w-0 flex-1">
+			Claude Code:
+			<code class="font-mono break-all select-all">{codeAdd}</code>, then
+			<code class="font-mono">/mcp</code> to sign in.
+		</p>
+		<button
+			onclick={() => void copy(codeAdd)}
+			class="btn btn-secondary btn-xs shrink-0"
+			aria-label="copy the Claude Code command"
+		>
+			<Copy size={12} /> Copy
+		</button>
+	</div>
 	{#if fresh}
 		<div class="border-muted/30 mt-4 rounded-lg border border-dashed p-4">
 			<p class="text-xs font-semibold">
@@ -132,6 +165,11 @@
 	{#if error}
 		<div class="mt-4"><Banner tone="error">{error}</Banner></div>
 	{/if}
+	<h3 class="mt-6 text-sm font-semibold">Personal tokens</h3>
+	<p class="text-muted mt-1 text-xs">
+		For a script or a tool that cannot sign in: it sends the token over the API
+		or MCP.
+	</p>
 	<form
 		class="mt-4 flex flex-wrap gap-2"
 		onsubmit={(e) => {

@@ -24,20 +24,26 @@ import (
 	"github.com/natrontech/wattroom/server/internal/tokens"
 )
 
-// fakeTokens knows two tokens: wrt_ok reads, wrt_plan was marked for
-// planning (#4207).
+// fakeTokens knows three: wrt_ok reads, wrt_plan was marked for planning
+// (#4207), wra_read is an app the rider connected without letting it plan.
 type fakeTokens struct{ user *db.User }
 
-func (f *fakeTokens) FromRequest(r *http.Request) (db.User, bool) {
-	if f.user == nil || r.Header.Get("Authorization") != "Bearer wrt_ok" && !f.CanWrite(r) {
-		return db.User{}, false
+func (f *fakeTokens) CoachFromRequest(r *http.Request) (tokens.Coach, bool) {
+	if f.user == nil {
+		return tokens.Coach{}, false
 	}
-	return *f.user, true
+	switch r.Header.Get("Authorization") {
+	case "Bearer wrt_ok":
+		return tokens.Coach{User: *f.user}, true
+	case "Bearer wrt_plan":
+		return tokens.Coach{User: *f.user, Write: true}, true
+	case "Bearer wra_read":
+		return tokens.Coach{User: *f.user, App: "Claude"}, true
+	}
+	return tokens.Coach{}, false
 }
 
-func (f *fakeTokens) CanWrite(r *http.Request) bool {
-	return r.Header.Get("Authorization") == "Bearer wrt_plan"
-}
+const metadataURL = "https://wattroom.test/.well-known/oauth-protected-resource/mcp"
 
 // setup returns the mux, and the store and rider behind it — a paging test
 // has to write rides the tools then read.
@@ -62,7 +68,7 @@ func setup(t *testing.T) (*http.ServeMux, *store.Store, db.User) {
 	customworkouts.New(st, nobody, log).Register(mux)
 	crews.New(st, nobody, log).Register(mux)
 	plans.New(st, nobody, log).Register(mux)
-	New(st, &fakeTokens{user: &u}, mux, log).Register(mux)
+	New(st, &fakeTokens{user: &u}, mux, metadataURL, log).Register(mux)
 	return mux, st, u
 }
 
@@ -92,7 +98,7 @@ func TestHandshakeAndTools(t *testing.T) {
 
 	code, body := rpc(t, mux, "Bearer wrt_ok", `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}`)
 	result, _ := body["result"].(map[string]any)
-	if code != http.StatusOK || result["protocolVersion"] != protocolVersion {
+	if code != http.StatusOK || result["protocolVersion"] != "2025-06-18" || result["instructions"] == "" {
 		t.Fatalf("initialize: got %d %v", code, body)
 	}
 
@@ -104,8 +110,8 @@ func TestHandshakeAndTools(t *testing.T) {
 
 	_, body = rpc(t, mux, "Bearer wrt_ok", `{"jsonrpc":"2.0","id":2,"method":"tools/list"}`)
 	tools, _ := body["result"].(map[string]any)["tools"].([]any)
-	if len(tools) != 2 {
-		t.Fatalf("expected 2 tools, got %v", body)
+	if len(tools) != 3 {
+		t.Fatalf("expected the 3 reads, got %v", body)
 	}
 
 	_, body = rpc(t, mux, "Bearer wrt_ok", `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_progression"}}`)
@@ -136,6 +142,18 @@ func post(t *testing.T, mux *http.ServeMux, body string) (int, map[string]any) {
 	return rec.Code, out
 }
 
+// toolErr is a tool error's text, "" when the call did not fail as one.
+func toolErr(body map[string]any) string {
+	result, _ := body["result"].(map[string]any)
+	if result["isError"] != true {
+		return ""
+	}
+	content, _ := result["content"].([]any)
+	first, _ := content[0].(map[string]any)
+	text, _ := first["text"].(string)
+	return text
+}
+
 func rpcErr(body map[string]any) (float64, string) {
 	e, _ := body["error"].(map[string]any)
 	code, _ := e["code"].(float64)
@@ -144,18 +162,19 @@ func rpcErr(body map[string]any) (float64, string) {
 }
 
 // The transport's edges (#1758): an out-of-range limit is refused rather
-// than silently 30, a batch is -32600, a parse error carries "id": null, and
-// list_rides answers ids and a `more` flag.
+// than silently 30, as a tool error the model reads, a batch is -32600, a
+// parse error carries "id": null, and list_rides answers ids and a `more`
+// flag.
 func TestTransportEdges(t *testing.T) {
 	mux, _, _ := setup(t)
 	if _, body := post(t, mux, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_rides","arguments":{"limit":5000}}}`); true {
-		if code, msg := rpcErr(body); code != -32602 || !strings.Contains(msg, "1-200") {
-			t.Fatalf("limit 5000: %v", body["error"])
+		if msg := toolErr(body); !strings.Contains(msg, "1-200") {
+			t.Fatalf("limit 5000: %v", body)
 		}
 	}
 	if _, body := post(t, mux, `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_rides","arguments":"banana"}}`); true {
-		if code, _ := rpcErr(body); code != -32602 {
-			t.Fatalf("string arguments: %v", body["error"])
+		if toolErr(body) == "" {
+			t.Fatalf("string arguments: %v", body)
 		}
 	}
 	if _, body := post(t, mux, `[{"jsonrpc":"2.0","id":3,"method":"ping"}]`); true {
@@ -270,11 +289,7 @@ func TestListRidesCursorIsAPair(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			_, body := post(t, mux, fmt.Sprintf(
 				`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_rides","arguments":%s}}`, args))
-			code, msg := rpcErr(body)
-			if code != -32602 {
-				t.Fatalf("%s: %v", args, body)
-			}
-			if msg == "" {
+			if toolErr(body) == "" {
 				t.Error("a refusal with no message is a bug (errors.md)")
 			}
 		})
@@ -468,12 +483,15 @@ func walkNumbers(v any) []float64 {
 }
 
 // planCall is one tools/call with a token, answering the tool's payload or
-// the JSON-RPC error.
-func planCall(t *testing.T, mux *http.ServeMux, token, tool, args string) (map[string]any, map[string]any) {
+// its refusal: a tool error's text, or a protocol error's message.
+func planCall(t *testing.T, mux *http.ServeMux, token, tool, args string) (map[string]any, string) {
 	t.Helper()
 	_, body := rpc(t, mux, "Bearer "+token, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"`+tool+`","arguments":`+args+`}}`)
-	if e, ok := body["error"].(map[string]any); ok {
-		return nil, e
+	if _, msg := rpcErr(body); msg != "" {
+		return nil, msg
+	}
+	if msg := toolErr(body); msg != "" {
+		return nil, msg
 	}
 	content, _ := body["result"].(map[string]any)["content"].([]any)
 	if len(content) != 1 {
@@ -484,29 +502,33 @@ func planCall(t *testing.T, mux *http.ServeMux, token, tool, args string) (map[s
 	if err := json.Unmarshal([]byte(text), &payload); err != nil {
 		t.Fatalf("%s payload: %v", tool, err)
 	}
-	return payload, nil
+	return payload, ""
 }
 
 const sweetSpot = `{"name":"2x20 Sweet Spot","steps":[{"type":"warmup","seconds":600,"from":0.4,"to":0.7},` +
 	`{"type":"repeat","times":2,"steps":[{"type":"steady","seconds":1200,"target":0.9},{"type":"steady","seconds":300,"target":0.5}]}]}`
 
-// A token minted before #4207, or without the tick, reads and nothing more:
-// the planning tools are neither listed nor callable, and nothing is saved.
+// A token minted before #4207, or without the tick, and an app connected
+// without Let it plan, read and nothing more: the planning tools are neither
+// listed nor callable, and nothing is saved.
 func TestAReadTokenCannotPlan(t *testing.T) {
 	mux, st, user := setup(t)
-	_, body := rpc(t, mux, "Bearer wrt_ok", `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`)
-	if tools, _ := body["result"].(map[string]any)["tools"].([]any); len(tools) != 2 {
-		t.Fatalf("a read token lists %d tools, want the 2 reads: %v", len(tools), body)
+	for _, token := range []string{"wrt_ok", "wra_read"} {
+		_, body := rpc(t, mux, "Bearer "+token, `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`)
+		if tools, _ := body["result"].(map[string]any)["tools"].([]any); len(tools) != 3 {
+			t.Fatalf("%s lists %d tools, want the 3 reads: %v", token, len(tools), body)
+		}
 	}
 	crew := testx.Crew(t, st, "Tuesday crew", user.ID)
 	for tool, args := range map[string]string{
 		"create_workout":   `{"workout":` + sweetSpot + `}`,
 		"schedule_workout": `{"crewId":"` + store.UUIDString(crew) + `","workout":` + sweetSpot + `,"startsAt":"` + time.Now().Add(24*time.Hour).Format(time.RFC3339) + `"}`,
-		"get_schedule":     `{}`,
 		"plan_workout":     `{"workoutId":"` + store.UUIDString(user.ID) + `","day":"2026-12-01"}`,
 	} {
-		if _, e := planCall(t, mux, "wrt_ok", tool, args); e == nil || !strings.Contains(fmt.Sprint(e["message"]), "only reads") {
-			t.Errorf("%s with a read token: %v, want a refusal saying it only reads", tool, e)
+		for _, token := range []string{"wrt_ok", "wra_read"} {
+			if _, e := planCall(t, mux, token, tool, args); !strings.Contains(e, "only reads") {
+				t.Errorf("%s with %s: %q, want a refusal saying it only reads", tool, token, e)
+			}
 		}
 	}
 	if n, err := st.Queries.CountUserWorkouts(t.Context(), user.ID); err != nil || n != 0 {
@@ -527,7 +549,7 @@ func TestAPlanningTokenCreatesSchedulesAndReadsBack(t *testing.T) {
 	}
 
 	saved, e := planCall(t, mux, "wrt_plan", "create_workout", `{"workout":`+sweetSpot+`}`)
-	if e != nil || saved["name"] != "2x20 Sweet Spot" || saved["id"] == "" {
+	if e != "" || saved["name"] != "2x20 Sweet Spot" || saved["id"] == "" {
 		t.Fatalf("create_workout: %v %v", saved, e)
 	}
 	shelf, err := st.Queries.ListUserWorkouts(t.Context(), db.ListUserWorkoutsParams{OwnerID: user.ID, Limit: 10})
@@ -539,12 +561,12 @@ func TestAPlanningTokenCreatesSchedulesAndReadsBack(t *testing.T) {
 	at := time.Now().Add(48 * time.Hour).Truncate(time.Second)
 	plan, e := planCall(t, mux, "wrt_plan", "schedule_workout",
 		`{"crewId":"`+store.UUIDString(crew)+`","workout":`+sweetSpot+`,"startsAt":"`+at.Format(time.RFC3339)+`"}`)
-	if e != nil || plan["id"] == "" || plan["workout"] != "2x20 Sweet Spot" {
+	if e != "" || plan["id"] == "" || plan["workout"] != "2x20 Sweet Spot" {
 		t.Fatalf("schedule_workout: %v %v", plan, e)
 	}
 
 	got, e := planCall(t, mux, "wrt_plan", "get_schedule", `{}`)
-	if e != nil {
+	if e != "" {
 		t.Fatalf("get_schedule: %v", e)
 	}
 	crewsOut, _ := got["crews"].([]any)
@@ -590,8 +612,8 @@ func TestPlanningRefusals(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, e := planCall(t, mux, "wrt_plan", tc.tool, tc.args)
-			if e == nil || e["code"] != float64(-32602) || !strings.Contains(fmt.Sprint(e["message"]), tc.want) {
-				t.Errorf("%s: %v, want -32602 saying %q", tc.name, e, tc.want)
+			if !strings.Contains(e, tc.want) {
+				t.Errorf("%s: %q, want a tool error saying %q", tc.name, e, tc.want)
 			}
 		})
 	}
@@ -620,7 +642,7 @@ func TestGetScheduleNamesNoPlace(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, e := planCall(t, mux, "wrt_plan", "get_schedule", `{}`)
-	if e != nil {
+	if e != "" {
 		t.Fatalf("get_schedule: %v", e)
 	}
 	raw, _ := json.Marshal(got)
@@ -643,16 +665,16 @@ func TestGetScheduleNamesNoPlace(t *testing.T) {
 func TestPlanWorkoutPutsAShelfWorkoutOnADay(t *testing.T) {
 	mux, st, _ := setup(t)
 	saved, e := planCall(t, mux, "wrt_plan", "create_workout", `{"workout":`+sweetSpot+`}`)
-	if e != nil {
+	if e != "" {
 		t.Fatalf("create_workout: %v", e)
 	}
 	day := time.Now().UTC().AddDate(0, 0, 2).Format(time.DateOnly)
 	plan, e := planCall(t, mux, "wrt_plan", "plan_workout", `{"workoutId":"`+fmt.Sprint(saved["id"])+`","day":"`+day+`"}`)
-	if e != nil || plan["id"] == "" || plan["day"] != day {
+	if e != "" || plan["id"] == "" || plan["day"] != day {
 		t.Fatalf("plan_workout: %v %v", plan, e)
 	}
 	got, e := planCall(t, mux, "wrt_plan", "get_schedule", `{}`)
-	if e != nil {
+	if e != "" {
 		t.Fatalf("get_schedule: %v", e)
 	}
 	own, _ := got["plan"].([]any)
@@ -681,8 +703,8 @@ func TestPlanWorkoutPutsAShelfWorkoutOnADay(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, e := planCall(t, mux, "wrt_plan", "plan_workout", tc.args)
-			if e == nil || e["code"] != float64(-32602) || !strings.Contains(fmt.Sprint(e["message"]), tc.want) {
-				t.Errorf("%v, want -32602 saying %q", e, tc.want)
+			if !strings.Contains(e, tc.want) {
+				t.Errorf("%q, want a tool error saying %q", e, tc.want)
 			}
 		})
 	}

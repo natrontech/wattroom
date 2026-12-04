@@ -207,6 +207,9 @@
 			page.url.pathname !== '/enter' &&
 			// The HUD is a window of its own (#296): numbers only, no sidebar.
 			page.url.pathname !== '/hud' &&
+			// An app's consent page (docs/spec/coach.md) stands alone: the
+			// rider came from Claude and goes straight back to it.
+			!page.url.pathname.startsWith('/oauth') &&
 			!(dev && page.url.pathname.startsWith('/dev')),
 	);
 

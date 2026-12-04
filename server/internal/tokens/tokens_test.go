@@ -173,13 +173,17 @@ func TestOnlyATokenMarkedForPlanningWrites(t *testing.T) {
 		req.Header.Set("Authorization", "Bearer "+token)
 		return req
 	}
-	if svc.CanWrite(bearer(http.MethodPost, minted[false])) {
+	writes := func(token string) bool {
+		coach, ok := svc.CoachFromRequest(bearer(http.MethodPost, token))
+		return ok && coach.Write
+	}
+	if writes(minted[false]) {
 		t.Error("a token minted without the tick writes")
 	}
-	if !svc.CanWrite(bearer(http.MethodPost, minted[true])) {
+	if !writes(minted[true]) {
 		t.Error("a token minted for planning does not write")
 	}
-	if svc.CanWrite(bearer(http.MethodPost, "wrt_"+strings.Repeat("0", 64))) {
+	if writes("wrt_" + strings.Repeat("0", 64)) {
 		t.Error("an unknown token writes")
 	}
 	_, list := call(t, mux, "alice", http.MethodGet, "/api/tokens", "")

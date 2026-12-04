@@ -35,6 +35,14 @@ func (s *Service) TokenMinted(user db.User) {
 		"A personal token was created for your WattRoom account. It reads your rides and progression until it is revoked on Settings › Data.")
 }
 
+// AppConnected is the alarm for an app the rider allowed with a sign-in
+// (package oauth). The app's name is left out: a self-registered app names
+// itself, and a security mail must not repeat what a stranger chose.
+func (s *Service) AppConnected(user db.User) {
+	s.alert(user, "An app was connected to your account",
+		"You allowed an app, such as Claude, to reach your WattRoom account. It reads your training and may plan it until you disconnect it on Settings › Data.")
+}
+
 // providerLabel is a provider id as a rider reads it. Only the odd
 // capitalisation is worth saying; the rest is the id with a capital.
 func providerLabel(id string) string {
