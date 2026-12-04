@@ -23,7 +23,8 @@
 		<a
 			href={s.href}
 			aria-current={current === s.href ? 'page' : undefined}
-			class="rounded px-3 py-1.5 text-sm {current === s.href
+			class="inline-flex items-center rounded px-3 py-1.5 text-sm pointer-coarse:min-h-11 {current ===
+			s.href
 				? 'bg-ink/10 text-ink font-medium'
 				: 'text-muted hover:bg-ink/5 hover:text-ink'}"
 		>

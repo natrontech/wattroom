@@ -4,10 +4,13 @@
 		<meta charset="utf-8" />
 		<!-- viewport-fit=cover hands the notch and the home indicator to the
 		     page (ADR-0090): installed, the app draws to the screen's edges, and
-		     app.css's --safe-* tokens keep its controls clear of them. -->
+		     app.css's --safe-* tokens keep its controls clear of them.
+		     interactive-widget=resizes-content: Chrome on Android shrinks the
+		     layout to what the keyboard leaves, so a composer at the frame's foot
+		     rises above it instead of being covered. -->
 		<meta
 			name="viewport"
-			content="width=device-width, initial-scale=1, viewport-fit=cover"
+			content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
 		/>
 		<!-- No text-scale meta (#1971): it was not a standard and did nothing. The
 		     scaling story is page zoom, which the viewport above leaves enabled. -->

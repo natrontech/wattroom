@@ -421,11 +421,14 @@
 
 		<!-- 4rem, the sidebar foot's height, so the two top borders meet. A
 		     phone has no sidebar beside it: in voice its full-size buttons
-		     take a second line rather than run off the screen (#4569). -->
+		     take a second line rather than run off the screen (#4569). No
+		     home-indicator padding of its own: the frame it sits in already
+		     keeps clear of it, and a second inset left an iPhone 74 px of
+		     empty bar under the buttons. -->
 		<div
 			class="border-ink/10 bg-surface flex items-center gap-1 border-t px-2 md:gap-2 md:px-3 [&>[data-bar-tucked]]:invisible! [&>[data-bar-tucked]]:absolute! [&>[data-bar-tucked]]:top-0 [&>[data-bar-tucked]]:left-0 {stacked
-				? 'flex-wrap gap-y-1 pt-1.5 pb-[calc(0.375rem+var(--safe-bottom))]'
-				: 'min-h-[calc(4rem+var(--safe-bottom))] pb-(--safe-bottom) max-sm:flex-wrap max-sm:gap-y-1 max-sm:pt-1.5 max-sm:pb-[calc(0.375rem+var(--safe-bottom))] sm:h-[calc(4rem+var(--safe-bottom))]'}"
+				? 'flex-wrap gap-y-1 pt-1.5 pb-1.5'
+				: 'min-h-16 max-sm:flex-wrap max-sm:gap-y-1 max-sm:pt-1.5 max-sm:pb-1.5 sm:h-16'}"
 		>
 			{#if riding}
 				<!-- The ride hides the sidebar at every width; this is the way back

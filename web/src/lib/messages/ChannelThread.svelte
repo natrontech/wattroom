@@ -114,7 +114,7 @@
 >
 	<a
 		href="/crew/{crew.id}"
-		class="text-muted hover:text-ink -ml-2 rounded p-1 md:hidden"
+		class="text-muted hover:text-ink -mr-1 -ml-4 grid h-11 w-11 shrink-0 place-items-center rounded md:hidden"
 		aria-label="back to {crew.name}"
 	>
 		<ChevronLeft size={18} />

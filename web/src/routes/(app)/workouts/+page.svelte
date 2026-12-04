@@ -344,7 +344,8 @@
 		{#each ['All', ...focuses] as option (option)}
 			<button
 				onclick={() => (active = option as Focus | 'All')}
-				class="rounded px-3 py-1.5 text-xs {active === option
+				class="rounded px-3 py-1.5 text-xs pointer-coarse:min-h-11 {active ===
+				option
 					? 'bg-surface-raised text-ink'
 					: 'text-muted hover:text-ink'}"
 			>

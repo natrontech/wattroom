@@ -640,6 +640,42 @@ body {
 	min-height: 100dvh;
 }
 
+/* A field under a finger types at 16 px or more: iOS Safari zooms the whole
+   page into any smaller one on focus, and leaves it zoomed after. Unlayered,
+   so it outranks the text-xs and text-sm a field carries for a mouse; a
+   field drawn bigger on purpose keeps its own size. */
+@media (pointer: coarse) {
+	:is(
+		input:not(
+			[type='checkbox'],
+			[type='radio'],
+			[type='range'],
+			[type='file'],
+			[type='color']
+		),
+		textarea,
+		select
+	):not(
+		[class*='text-base'],
+		[class*='text-lg'],
+		[class*='text-xl'],
+		[class*='text-2xl'],
+		[class*='text-3xl'],
+		[class*='text-4xl'],
+		[class*='text-5xl']
+	) {
+		font-size: max(1rem, 16px);
+	}
+}
+
+/* The app's frame is one screen that never scrolls as a document, so a pull
+   down from its top was only ever Chrome's pull-to-refresh: a reload that
+   dropped the call and the page under a stray swipe. The prerendered pages
+   scroll as documents and keep it. */
+:root:has([data-app-frame]) {
+	overscroll-behavior: none;
+}
+
 /* The cave (#113, ADR-0005 amended): the dark family whatever the scheme
    says, for TV mode, the HUD, camera frames and the brand pages. Forcing the
    scheme flips every light-dark() token at once. A ride is not a cave: it
@@ -679,8 +715,10 @@ body {
  */
 /* A press answers: one step past hover, in a quick colour change. The
  * reduced-motion rule below drops the transition, never the press. */
+/* Under a finger a button is 44 px tall (Apple's HIG floor, WCAG 2.5.5):
+ * its 30–36 px suits a mouse, and on a phone it was the target a thumb missed. */
 @utility btn {
-	@apply inline-flex items-center justify-center gap-2 rounded px-4 py-2 text-sm transition-[color,background-color,border-color,scale] duration-(--dur-quick) disabled:cursor-not-allowed disabled:opacity-40;
+	@apply inline-flex items-center justify-center gap-2 rounded px-4 py-2 text-sm transition-[color,background-color,border-color,scale] duration-(--dur-quick) disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:min-h-11;
 }
 @utility btn-primary {
 	@apply bg-ink text-paper hover:bg-ink/90 active:bg-ink/80 font-medium;
@@ -751,7 +789,7 @@ body {
  * whole border chain to add one red line, which is how three of them ended up
  * with three different fields. */
 @utility input {
-	@apply border-muted-dim placeholder:text-muted-dim focus:border-muted aria-invalid:border-danger rounded border bg-transparent px-3 py-2 text-sm outline-none;
+	@apply border-muted-dim placeholder:text-muted-dim focus:border-muted aria-invalid:border-danger rounded border bg-transparent px-3 py-2 text-sm outline-none pointer-coarse:min-h-11;
 }
 @utility input-xs {
 	@apply px-3 py-1.5 text-xs;

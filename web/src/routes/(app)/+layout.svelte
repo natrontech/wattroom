@@ -500,6 +500,7 @@
 	     sidebar's `ride:hidden` and a modal opened mid-ride read. -->
 	<div
 		class="safe-frame flex h-dvh overflow-hidden"
+		data-app-frame
 		data-ride={riding ? '' : undefined}
 		style={titleBar ? `padding-top: ${titleBar}px` : ''}
 	>
