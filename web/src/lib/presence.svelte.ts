@@ -2,7 +2,7 @@ import { api } from '#lib/api.ts';
 import { reconnectDelay } from '#lib/reconnect.ts';
 import { STALE_AFTER, latestRead, readOrder } from '#lib/stale.ts';
 import type { CrewRef } from '#lib/crew-types.ts';
-import type { LobbyLane } from '#lib/protocol.ts';
+import type { LobbyClientMessage, LobbyLane } from '#lib/protocol.ts';
 import { isLaneFrame, riderLane } from '#lib/rider-lane.svelte.ts';
 
 /**
@@ -115,6 +115,7 @@ function connect() {
 		// Through the window: the first open comes a few ms after start()'s
 		// read, and the hub's ping for your own arrival right behind it.
 		refreshCoalesced();
+		sayLooking();
 		riderLane.opened((msg) => {
 			if (open.readyState === WebSocket.OPEN) open.send(JSON.stringify(msg));
 		});
@@ -140,7 +141,18 @@ function connect() {
 	};
 }
 
+// Whether this screen has WattRoom in view: while any of a rider's screens
+// does, the server pushes them nothing (WATTROOM.md "Notifications").
+function sayLooking() {
+	if (socket?.readyState !== WebSocket.OPEN) return;
+	const msg: LobbyClientMessage = {
+		looking: document.visibilityState === 'visible',
+	};
+	socket.send(JSON.stringify(msg));
+}
+
 function onVisible() {
+	sayLooking();
 	if (document.visibilityState !== 'visible' || stopped) return;
 	void loud();
 	connect();

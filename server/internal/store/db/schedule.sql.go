@@ -177,7 +177,7 @@ const createCrewPlan = `-- name: CreateCrewPlan :one
 insert into scheduled_sessions (crew_id, channel_id, workout_name, workout_json, starts_at, created_by, route_id)
 values ($1, $2, $3, $4,
         $5, $6, $7)
-returning id, workout_name, workout_json, starts_at, created_by, created_at, reminded_at, started_at, crew_id, channel_id, route_id
+returning id, workout_name, workout_json, starts_at, created_by, created_at, reminded_at, started_at, crew_id, channel_id, route_id, push_reminded_at
 `
 
 type CreateCrewPlanParams struct {
@@ -217,6 +217,7 @@ func (q *Queries) CreateCrewPlan(ctx context.Context, arg CreateCrewPlanParams) 
 		&i.CrewID,
 		&i.ChannelID,
 		&i.RouteID,
+		&i.PushRemindedAt,
 	)
 	return i, err
 }
@@ -884,9 +885,10 @@ func (q *Queries) ListUserCrewPlans(ctx context.Context, arg ListUserCrewPlansPa
 const moveCrewPlan = `-- name: MoveCrewPlan :one
 update scheduled_sessions
 set starts_at = $1,
-    reminded_at = case when starts_at = $1 then reminded_at else null end
+    reminded_at = case when starts_at = $1 then reminded_at else null end,
+    push_reminded_at = case when starts_at = $1 then push_reminded_at else null end
 where id = $2 and crew_id = $3
-returning id, workout_name, workout_json, starts_at, created_by, created_at, reminded_at, started_at, crew_id, channel_id, route_id
+returning id, workout_name, workout_json, starts_at, created_by, created_at, reminded_at, started_at, crew_id, channel_id, route_id, push_reminded_at
 `
 
 type MoveCrewPlanParams struct {
@@ -896,7 +898,7 @@ type MoveCrewPlanParams struct {
 }
 
 // RescheduleSession's rule: a move re-arms the reminder, a same-time move
-// does not (#1639).
+// does not (#1639). The push ten minutes before is re-armed the same way.
 func (q *Queries) MoveCrewPlan(ctx context.Context, arg MoveCrewPlanParams) (ScheduledSession, error) {
 	row := q.db.QueryRow(ctx, moveCrewPlan, arg.StartsAt, arg.ID, arg.CrewID)
 	var i ScheduledSession
@@ -912,6 +914,7 @@ func (q *Queries) MoveCrewPlan(ctx context.Context, arg MoveCrewPlanParams) (Sch
 		&i.CrewID,
 		&i.ChannelID,
 		&i.RouteID,
+		&i.PushRemindedAt,
 	)
 	return i, err
 }

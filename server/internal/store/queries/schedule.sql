@@ -7,7 +7,7 @@
 insert into scheduled_sessions (crew_id, channel_id, workout_name, workout_json, starts_at, created_by, route_id)
 values (sqlc.arg(crew_id), sqlc.narg(channel_id), sqlc.arg(workout_name), sqlc.arg(workout_json),
         sqlc.arg(starts_at), sqlc.arg(created_by), sqlc.narg(route_id))
-returning id, workout_name, workout_json, starts_at, created_by, created_at, reminded_at, started_at, crew_id, channel_id, route_id;
+returning id, workout_name, workout_json, starts_at, created_by, created_at, reminded_at, started_at, crew_id, channel_id, route_id, push_reminded_at;
 
 -- name: CountCrewUpcoming :one
 -- docs/SPEC.md's 100-plan shelf, counted the way ListCrewUpcoming lists: a
@@ -101,12 +101,13 @@ where s.id = sqlc.arg(id) and s.crew_id = sqlc.arg(crew_id)
 
 -- name: MoveCrewPlan :one
 -- RescheduleSession's rule: a move re-arms the reminder, a same-time move
--- does not (#1639).
+-- does not (#1639). The push ten minutes before is re-armed the same way.
 update scheduled_sessions
 set starts_at = sqlc.arg(starts_at),
-    reminded_at = case when starts_at = sqlc.arg(starts_at) then reminded_at else null end
+    reminded_at = case when starts_at = sqlc.arg(starts_at) then reminded_at else null end,
+    push_reminded_at = case when starts_at = sqlc.arg(starts_at) then push_reminded_at else null end
 where id = sqlc.arg(id) and crew_id = sqlc.arg(crew_id)
-returning id, workout_name, workout_json, starts_at, created_by, created_at, reminded_at, started_at, crew_id, channel_id, route_id;
+returning id, workout_name, workout_json, starts_at, created_by, created_at, reminded_at, started_at, crew_id, channel_id, route_id, push_reminded_at;
 
 -- name: DeleteCrewPlan :one
 delete from scheduled_sessions where id = sqlc.arg(id) and crew_id = sqlc.arg(crew_id)

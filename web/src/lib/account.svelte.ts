@@ -72,6 +72,9 @@ export interface Me {
 	avReachable?: boolean;
 	/** Giphy is configured — the composer's GIF button renders at all (#878). */
 	gifsEnabled?: boolean;
+	/** The server's VAPID key: Web Push is configured (server/internal/push).
+	 * Absent, the push switches in Settings do not render. */
+	pushKey?: string;
 	stravaUpload?: boolean;
 	/** Email notifications for planned sessions (#117); the section hides
 	 * entirely when the server cannot send (mailAvailable absent). */

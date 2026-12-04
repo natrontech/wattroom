@@ -69,6 +69,7 @@
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { perfOn } from '#lib/perf/flag.ts';
 	import { listenForLaunches } from '#lib/launch.ts';
+	import { push } from '#lib/push.svelte.ts';
 	// Side-effect import: the browser offers its install prompt once, early,
 	// and Settings · Devices raises it later from a click.
 	import '#lib/install.svelte.ts';
@@ -107,6 +108,12 @@
 	// concerns, so the list is current without a poll.
 	$effect(() => {
 		if (account.me) dmHeads.follow(presence.version);
+	});
+	// Web Push this device asked for, told to the server again: a
+	// subscription its push service dropped, or a rotated key, renews quietly.
+	$effect(() => {
+		const key = account.me?.pushKey;
+		if (key) untrack(() => void push.sync(key));
 	});
 
 	// Friend events arrive the same way (#876): someone asking, someone
@@ -299,9 +306,9 @@
 	$effect(() => {
 		onShellNavigate((to) => void goto(to));
 	});
-	// An installed WattRoom launched again, from a shortcut or a link the OS
-	// hands it: the window already up goes there in-app, keeping its call
-	// and its ride (the manifest's launch_handler).
+	// An installed WattRoom launched again, from a shortcut, a link the OS
+	// hands it or a tapped push: the window already up goes there in-app,
+	// keeping its call and its ride (the manifest's launch_handler, sw.js).
 	$effect(() => {
 		listenForLaunches((to) => void goto(to));
 	});

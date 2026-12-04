@@ -41,24 +41,45 @@ describe('the rider’s lane on the lobby socket (#4425)', () => {
 		presence.stop();
 	});
 
+	// What the screen said about its ride, without the looking lines.
+	const rides = () => socket!.sent.filter((m) => !('looking' in (m as object)));
+
 	it('says what this screen rides on every open, and on a change only', () => {
 		presence.start();
 		socket!.open();
-		expect(socket!.sent).toEqual([
-			{ ride: { riding: false, tab: '', device: '' } },
-		]);
+		expect(rides()).toEqual([{ ride: { riding: false, tab: '', device: '' } }]);
 		riderLane.claimRide(true, 'tab-1', 'desktop');
 		riderLane.claimRide(true, 'tab-1', 'desktop');
-		expect(socket!.sent).toHaveLength(2);
+		expect(rides()).toHaveLength(2);
 
 		// A reconnect is a fresh socket to the hub: the claim goes again.
 		presence.stop();
 		presence.start();
 		socket!.open();
-		expect(socket!.sent).toEqual([
+		expect(rides()).toEqual([
 			{ ride: { riding: true, tab: 'tab-1', device: 'desktop' } },
 		]);
 		riderLane.claimRide(false, 'tab-1', 'desktop');
+	});
+
+	// Web Push holds off while any screen shows WattRoom (server/internal/push).
+	it('says whether WattRoom is in view on open and on every change', () => {
+		presence.start();
+		socket!.open();
+		const looking = () =>
+			socket!.sent.filter((m) => 'looking' in (m as object));
+		expect(looking()).toEqual([{ looking: true }]);
+		const hidden = vi
+			.spyOn(document, 'visibilityState', 'get')
+			.mockReturnValue('hidden');
+		document.dispatchEvent(new Event('visibilitychange'));
+		hidden.mockRestore();
+		document.dispatchEvent(new Event('visibilitychange'));
+		expect(looking()).toEqual([
+			{ looking: true },
+			{ looking: false },
+			{ looking: true },
+		]);
 	});
 
 	it('takes the lane’s frames off the ping path, and pings still re-fetch', async () => {

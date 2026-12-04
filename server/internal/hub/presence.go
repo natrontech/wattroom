@@ -172,6 +172,29 @@ func (h *Hub) OnlineCount() int {
 	return len(seen)
 }
 
+// Looking is whether any of the rider's screens has WattRoom open and in
+// view: what holds a push back (internal/push), since a rider looking at the
+// app sees it there.
+//
+// ponytail: a scan of every lobby socket per question; index the lobby by
+// rider if pushes ever outnumber sockets by much.
+func (h *Hub) Looking(userID string) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for c, id := range h.lobby {
+		if id != userID {
+			continue
+		}
+		c.mu.Lock()
+		away := c.away
+		c.mu.Unlock()
+		if !away {
+			return true
+		}
+	}
+	return false
+}
+
 // OnlineIDs is every rider holding a lobby socket right now, once each:
 // whom the last-active sweep stamps (docs/spec/crew.md).
 func (h *Hub) OnlineIDs() []string {

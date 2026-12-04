@@ -32,11 +32,21 @@ type LaunchQueue = {
 	setConsumer(consume: (params: { targetURL?: string }) => void): void;
 };
 
-/** Once, from the app's layout. A no-op where there is no launch queue. */
+/** Once, from the app's layout. A no-op without a launch queue or a worker. */
 export function listenForLaunches(go: (path: string) => void): void {
 	const queue = (globalThis as { launchQueue?: LaunchQueue }).launchQueue;
 	queue?.setConsumer(({ targetURL }) => {
 		const path = launchPath(targetURL, {
+			origin: location.origin,
+			path: location.pathname + location.search + location.hash,
+		});
+		if (path) go(path);
+	});
+	// A tapped Web Push hands an open window its address (static/sw.js).
+	navigator.serviceWorker?.addEventListener('message', (event) => {
+		const to = (event.data as { wattroomGo?: unknown } | null)?.wattroomGo;
+		if (typeof to !== 'string') return;
+		const path = launchPath(new URL(to, location.origin).href, {
 			origin: location.origin,
 			path: location.pathname + location.search + location.hash,
 		});

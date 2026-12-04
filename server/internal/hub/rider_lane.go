@@ -265,6 +265,11 @@ func (l *riderLanes) heard(c *lobbyClient, data []byte) []laneSend {
 		return nil
 	}
 	switch {
+	case msg.Looking != nil:
+		c.mu.Lock()
+		c.away = !*msg.Looking
+		c.mu.Unlock()
+		return nil
 	case msg.Ride != nil:
 		return l.claim(c, *msg.Ride)
 	case msg.Remote != nil:

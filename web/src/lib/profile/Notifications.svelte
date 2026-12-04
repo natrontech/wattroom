@@ -6,6 +6,7 @@
 	import { account } from '#lib/account.svelte.ts';
 	import { shellVersion } from '#lib/desktop.ts';
 	import { notify } from '#lib/notify.svelte.ts';
+	import { push, type PushKind } from '#lib/push.svelte.ts';
 
 	// The one email switch (ADR-0030's `notify_planned`) lives here with the
 	// other notifications, not in the profile form (#1828). A toggle saves
@@ -43,6 +44,21 @@
 	async function turnOn() {
 		blocked = (await notify.enable()) === 'denied';
 	}
+	// Web Push, one switch per kind. Only where it can work: a server with a
+	// key, a browser with a push service (an iPhone only from the home
+	// screen, where the line above already says so), never the desktop app.
+	const pushKey = $derived(account.me?.pushKey);
+	const pushKinds: { kind: PushKind; label: string }[] = [
+		{ kind: 'dm', label: 'A direct message or a poke' },
+		{ kind: 'session', label: "A session you're going to, 10 minutes before" },
+		{ kind: 'call', label: 'Someone in your crew starts a call' },
+	];
+	async function setPush(box: HTMLInputElement, kind: PushKind) {
+		if (!pushKey) return;
+		await push.set(pushKey, kind, box.checked);
+		box.checked = push.kinds.includes(kind);
+	}
+
 	// One you can see (#1440): the switch only promises; this shows.
 	let tested = $state(false);
 	function sendTest() {
@@ -94,6 +110,25 @@
 				notifications for this site.
 			{/if}
 		</p>
+	{/if}
+	{#if pushKey && push.supported}
+		<div class="border-ink/5 mt-5 border-t pt-4">
+			<span class="eyebrow">while WattRoom is closed</span>
+			{#each pushKinds as { kind, label } (kind)}
+				<label class="text-muted flex min-h-11 items-center gap-2 text-sm">
+					<input
+						type="checkbox"
+						checked={push.kinds.includes(kind)}
+						disabled={push.busy || blocked || push.blocked}
+						onchange={(e) => void setPush(e.currentTarget, kind)}
+					/>
+					<span>{label}</span>
+				</label>
+			{/each}
+			{#if push.error}
+				<p class="text-danger mt-2 text-xs">{push.error}</p>
+			{/if}
+		</div>
 	{/if}
 	{#if account.me?.mailAvailable}
 		<div class="border-ink/5 mt-5 border-t pt-4">

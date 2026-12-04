@@ -80,6 +80,9 @@ type Service struct {
 	// Whether a Giphy key is configured (#878, #909) — the composer's GIF button
 	// renders at all only when it is.
 	gifsEnabled bool
+	// The VAPID public key when Web Push is configured (internal/push): a
+	// browser subscribes with it, and Settings draws no push switch without it.
+	pushKey string
 	// Passkeys (#782): the relying party, derived from baseURL, and the
 	// in-memory challenges a ceremony spends between start and finish. Both
 	// nil on a server whose base URL will not parse, which takes the routes
@@ -161,6 +164,9 @@ func (s *Service) SetAvReachable(f func() bool) { s.avReachable = f }
 // composer hides the GIF button rather than opening a picker that 404s
 // (#878).
 func (s *Service) SetGifsEnabled(v bool) { s.gifsEnabled = v }
+
+// SetPushKey hands /api/me the VAPID public key Web Push runs with.
+func (s *Service) SetPushKey(key string) { s.pushKey = key }
 
 func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/auth/providers", s.handleProviders)
