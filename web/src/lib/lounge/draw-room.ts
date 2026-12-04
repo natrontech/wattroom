@@ -38,8 +38,12 @@ import { bakeLight, type Light } from '#lib/lounge/light.ts';
 import { plantStage, wearStage } from '#lib/lounge/memory.ts';
 import { RUGS, SOFAS } from '#lib/lounge/furnish.ts';
 import {
+	drawAdvent,
 	drawBreakfast,
+	drawDip,
 	drawFondue,
+	drawMarmite,
+	drawStammtisch,
 	drawPresents,
 	drawPumpkin,
 	drawRaebeli,
@@ -52,6 +56,14 @@ import {
 	frontRow,
 	mats,
 } from '#lib/lounge/draw-floor.ts';
+
+/**
+ * What a crew earns by riding together and cannot buy (lounge.md): the
+ * Stammtisch plate, the crew's own jersey framed, the plant grown into a fig.
+ */
+export const STAMMTISCH_HOURS = 100;
+export const CREW_JERSEY_HOURS = 200;
+export const FIG_SESSIONS = 100;
 
 /** The sign's five bars trace the equalizer W (ADR-0005). */
 const SIGN_BARS = [20, 9, 14, 9, 20];
@@ -85,9 +97,12 @@ let sized = { size: '', at: 0 };
 export function drawBack(g: Ctx, s: SceneInput, ox: number, oy: number) {
 	const worn = wearStage(s.club.togetherSec);
 	const plates = Math.floor(s.club.boardMetres / 1e6);
+	const fig = s.club.sessions >= FIG_SESSIONS;
+	const ours =
+		s.club.togetherSec >= CREW_JERSEY_HOURS * 3600 ? s.club.initial : '';
 	const trainers = s.crew.bikes.map((b) => `${b.x},${b.y}`).join(' ');
 	const size = `${s.w}x${s.h}:${!!s.cinema}`;
-	const key = `${size}:${s.lampOn}:${s.season}:${s.sky}:${s.fire}:${s.moment}:${plantStage(s.club.sessions)}:${JSON.stringify(s.club.picks)}:${worn}:${plates}:${trainers}:${s.day?.jersey}:${s.day?.aprilFool}:${!!s.unlit}`;
+	const key = `${size}:${s.lampOn}:${s.season}:${s.sky}:${s.fire}:${s.moment}:${plantStage(s.club.sessions)}:${JSON.stringify(s.club.picks)}:${worn}:${plates}:${trainers}:${s.day?.jersey}:${s.day?.aprilFool}:${!!s.unlit}:${fig}:${ours}`;
 	const now = performance.now();
 	if (size !== sized.size) sized = { size, at: now };
 	if (
@@ -107,7 +122,7 @@ export function drawBack(g: Ctx, s: SceneInput, ox: number, oy: number) {
 		const b = canvas.getContext('2d', { willReadFrequently: true })!;
 		walls(b, s.w, s.h, oy, s.club.picks.wall);
 		if (oy >= 24 && !s.cinema)
-			upperWall(b, s.w, ox, oy, s.day?.jersey ?? '', !!s.day?.aprilFool);
+			upperWall(b, s.w, ox, oy, s.day?.jersey ?? '', !!s.day?.aprilFool, ours);
 		const lamps = paintSides(b, s, ox, oy);
 		b.translate(ox, oy);
 		curtains(b);
@@ -119,6 +134,7 @@ export function drawBack(g: Ctx, s: SceneInput, ox: number, oy: number) {
 		desk(b, s.lampOn);
 		cabinet(b);
 		if (s.season === 'winter') tree(b);
+		else if (fig) figTree(b);
 		else plant(b, plantStage(s.club.sessions));
 		if (worn >= 3) wornFloor(b);
 		sofa(b, s.club.picks.sofa, worn >= 2);
@@ -246,6 +262,7 @@ function upperWall(
 	oy: number,
 	race: Jersey,
 	flip: boolean,
+	ours: string,
 ) {
 	const y0 = Math.round(oy * 0.45) + 8;
 	const hues = [C.teal, C.heart, C.amber, C.lilac];
@@ -268,7 +285,9 @@ function upperWall(
 		[ox + 34, 0],
 		[ox + 270, 1],
 	]) {
-		outlined(g, [[x, y0 + 8, 18, 18, C.trim]], C.ink);
+		// The crew's own jersey, framed in gold, with its letter on the chest.
+		const crew = n === 1 && ours;
+		outlined(g, [[x, y0 + 8, 18, 18, crew ? C.amber : C.trim]], C.ink);
 		rect(g, x + 2, y0 + 10, 14, 14, C.poster);
 		g.save();
 		if (flip) {
@@ -281,7 +300,8 @@ function upperWall(
 			rect(g, x + 4, y0 + 12, 10, 3, shirt);
 			rect(g, x + 6, y0 + 15, 6, 7, shirt);
 			rect(g, x + 8, y0 + 12, 2, 1, C.poster);
-			rect(g, x + 6, y0 + 18, 6, 1, C.paper);
+			if (crew) text(g, ours, x + 7, y0 + 16, C.paper);
+			else rect(g, x + 6, y0 + 18, 6, 1, C.paper);
 		}
 		g.restore();
 	}
@@ -479,6 +499,37 @@ function plant(g: Ctx, stage: number) {
 			rect(g, Math.round(tx) - 1, Math.round(ty) - 2, 3, 1, C.heart);
 			rect(g, Math.round(tx), Math.round(ty) - 3, 1, 3, C.heart);
 			dot(g, Math.round(tx), Math.round(ty) - 2, C.amber);
+		}
+	});
+	outlined(g, [[12, 72, 12, 12, C.woodLight]], C.ink);
+	rect(g, 11, 72, 14, 2, C.wood);
+	rect(g, 21, 74, 3, 10, C.wood);
+}
+
+/** A hundred sessions in, the plant has grown into a fig tree, figs and all. */
+function figTree(g: Ctx) {
+	rect(g, 9, 84, 18, 1, C.floorDark);
+	line(g, 18, 72, 17, 50, C.woodDark);
+	line(g, 17, 60, 11, 50, C.woodDark);
+	line(g, 17, 56, 24, 50, C.woodDark);
+	const leaves = [
+		[10, 46],
+		[14, 40],
+		[17, 37],
+		[9, 54],
+		[16, 48],
+		[24, 47],
+		[27, 54],
+		[21, 56],
+		[12, 59],
+	];
+	leaves.forEach(([x, y], i) => {
+		ellipse(g, x, y, 3, 2, C.leafDark);
+		ellipse(g, x, y - 1, 2, 1, i % 2 ? C.leaf : C.leafLight);
+		dot(g, x, y + 2, C.leafDark);
+		if (i % 3 === 1) {
+			dot(g, x + 2, y + 2, C.bookC);
+			dot(g, x + 2, y + 1, C.violet);
 		}
 	});
 	outlined(g, [[12, 72, 12, 12, C.woodLight]], C.ink);
@@ -706,10 +757,15 @@ export function drawLive(g: Ctx, s: SceneInput) {
 	else if (s.bloom) bloom(g);
 	if (s.day?.christmasEve) drawPresents(g, s);
 	if (s.day?.raebeli) drawRaebeli(g, s);
-	if (s.fondue) drawFondue(g, s);
-	else if (s.pizza) pizza(g);
+	if (s.club.togetherSec >= STAMMTISCH_HOURS * 3600) drawStammtisch(g);
+	if (s.day?.escalade) drawMarmite(g, s);
+	else if (s.fondue) {
+		drawFondue(g, s);
+		drawDip(g, s);
+	} else if (s.pizza) pizza(g);
 	else if (s.day?.breakfast)
 		drawBreakfast(g, s.day.breakfast, s.today?.bites ?? 0);
+	if (s.day?.advent) drawAdvent(g, s);
 	if (s.season === 'halloween') drawPumpkin(g, s);
 	if (s.owl) owl(g, s);
 	if (hasFront(s.w, s.h, s.cinema)) arcade(g, s);

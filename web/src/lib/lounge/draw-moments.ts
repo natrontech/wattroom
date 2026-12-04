@@ -15,7 +15,12 @@ import {
 	type Ctx,
 } from '#lib/lounge/pixel.ts';
 import type { SceneInput } from '#lib/lounge/scene.ts';
-import { BITES, type Breakfast, type Moment } from '#lib/lounge/moments.ts';
+import {
+	BITES,
+	giftOf,
+	type Breakfast,
+	type Moment,
+} from '#lib/lounge/moments.ts';
 import { hash3 } from '#lib/lounge/hash.ts';
 
 /** Tucked behind and under things: none of them in the open. */
@@ -231,6 +236,120 @@ export function drawPresents(g: Ctx, s: SceneInput) {
 		dot(g, mid - 1, y - 1, C.paper);
 		dot(g, mid + 1, y - 1, C.paper);
 	});
+}
+
+/**
+ * The advent calendar: 24 pouches on a string along the curtain rod, red,
+ * white and green in turn. A door opened shows its gift; today's, still shut,
+ * glints until someone opens it for everyone.
+ */
+export const ADVENT_X = 106;
+export const ADVENT_GAP = 4.5;
+
+export function drawAdvent(g: Ctx, s: SceneInput) {
+	const today = s.day?.advent ?? 0;
+	const open = Math.min(today, s.opened ?? 0);
+	const hues = [C.red, C.paper, C.leaf];
+	const gifts = [
+		C.bulb,
+		C.woodLight,
+		C.amber,
+		C.wood,
+		C.woodDark,
+		C.paper,
+		C.amber,
+		C.redLight,
+	];
+	rect(g, ADVENT_X - 2, 6, Math.ceil(24 * ADVENT_GAP) + 2, 1, C.cable);
+	for (let n = 1; n <= 24; n++) {
+		const x = Math.floor(ADVENT_X + (n - 1) * ADVENT_GAP);
+		const hue = hues[(n - 1) % 3];
+		outlined(g, [[x, 7, 3, 3, hue]], C.ink);
+		if (n <= open) {
+			rect(g, x, 7, 3, 1, C.ink);
+			dot(g, x + 1, 6, gifts[giftOf(n)]);
+		} else if (n === today && (s.still || Math.floor(s.t * 2) % 2 === 0))
+			dot(g, x + 1, 8, C.bulb);
+	}
+}
+
+/**
+ * The Escalade's chocolate marmite on the table, ribboned in Geneva's red
+ * and gold. Someone's smash cracks it; two at once break it, and the
+ * marzipan vegetables roll out.
+ */
+export function drawMarmite(g: Ctx, s: SceneInput) {
+	if (s.smashed) {
+		outlined(
+			g,
+			[
+				[150, 106, 7, 3, C.woodDark],
+				[164, 106, 7, 3, C.woodDark],
+			],
+			C.ink,
+		);
+		rect(g, 151, 106, 5, 1, C.wood);
+		rect(g, 165, 106, 5, 1, C.wood);
+		const veg = [C.amberDark, C.leaf, C.heart, C.amber, C.leafLight];
+		veg.forEach((c, i) => dot(g, 158 + (i % 3) * 2, 106 + (i > 2 ? 2 : 0), c));
+		return;
+	}
+	outlined(
+		g,
+		[
+			[153, 101, 15, 8, C.woodDark],
+			[151, 103, 2, 2, C.woodDark],
+			[168, 103, 2, 2, C.woodDark],
+		],
+		C.ink,
+	);
+	rect(g, 154, 101, 13, 1, C.wood);
+	rect(g, 153, 105, 15, 1, C.red);
+	rect(g, 153, 106, 15, 1, C.amber);
+	dot(g, 155, 102, C.woodLight);
+	const cracked = [
+		...s.crew.seated,
+		...s.crew.floor.map((p) => p.f),
+		...s.crew.placed.map((p) => p.f),
+	].some((f) => f?.emote === 'smash');
+	if (cracked) {
+		dot(g, 160, 101, C.ink);
+		dot(g, 161, 102, C.ink);
+		dot(g, 160, 103, C.ink);
+		dot(g, 161, 104, C.ink);
+	}
+}
+
+/**
+ * Someone's dip into the fondue: a fork goes in and comes out with its
+ * bread, or without it, the bread sinking with a ring where it went.
+ */
+export function drawDip(g: Ctx, s: SceneInput) {
+	const dip = s.today?.dip;
+	if (!dip) return;
+	const down = Math.sin(Math.min(1, dip.f) * Math.PI);
+	const y = 98 + Math.round(down * 5);
+	line(g, 166, y - 6, 161, y, C.cable);
+	if (!dip.lost || dip.f < 0.5) rect(g, 160, y, 2, 2, C.amber);
+	else {
+		dot(g, 160, 105, C.amberDark);
+		if (Math.floor(dip.f * 8) % 2) {
+			dot(g, 157, 105, C.paper);
+			dot(g, 163, 105, C.paper);
+		}
+	}
+}
+
+/** The Stammtisch plate, on its stand at the table's left end: a crew's 100 hours together. */
+export const STAMMTISCH = { x: 141, y: 98 } as const;
+
+export function drawStammtisch(g: Ctx) {
+	const { x, y } = STAMMTISCH;
+	rect(g, x + 2, y + 5, 1, 6, C.cable);
+	rect(g, x + 1, y + 11, 3, 1, C.ink);
+	outlined(g, [[x, y, 8, 4, C.amberDark]], C.ink);
+	rect(g, x, y, 8, 1, C.amber);
+	rect(g, x + 2, y + 2, 4, 1, C.woodDark);
 }
 
 /** Fasnacht and New Year: confetti, falling the whole height of the room. */

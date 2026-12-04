@@ -29,6 +29,13 @@ type LoungeState struct {
 	// together, and the sky it shows. "" is none, the window at the viewer's
 	// own hour.
 	Mood string `json:"mood,omitempty"`
+	// The advent calendar's last door opened, by Zurich's date
+	// ("2026-12-04"): it and every door before it stand open. It never goes
+	// back, and a date past tomorrow is dropped.
+	Advent string `json:"advent,omitempty"`
+	// When two riders smashed the Escalade marmite together, in Unix ms. The
+	// hub sets it from their smash emotes; a client's value is ignored.
+	SmashedAt int64 `json:"smashedAt,omitempty"`
 }
 
 // LoungeOp is one rider's change to the lounge: only the parts it names,
@@ -48,6 +55,9 @@ type LoungeOp struct {
 	RadioShiftMs *int64 `json:"radioShiftMs,omitempty"`
 	// A pet of the cat: one more, whatever else the op carries.
 	Pet bool `json:"pet,omitempty"`
+	// Today's advent door as a Zurich date (YYYY-MM-DD): every door through
+	// it is open. It only ever grows.
+	Advent *string `json:"advent,omitempty"`
 }
 
 // LoungeWeathers is the closed set behind the lounge's window. The client keeps
@@ -68,8 +78,9 @@ const MaxRoomSeat = 12
 
 // LoungeEmotes is the closed set of what a rider can do for a moment in the
 // cozy room. A heart goes to someone; a stadium starts the wave along the
-// whole room on every screen; the rest are their own.
-var LoungeEmotes = []string{"wave", "dance", "cheers", "stretch", "heart", "stadium"}
+// whole room on every screen; a smash hits the Escalade marmite and a dip
+// goes into the fondue (docs/spec/lounge.md); the rest are their own.
+var LoungeEmotes = []string{"wave", "dance", "cheers", "stretch", "heart", "stadium", "smash", "dip"}
 
 // RoomAct is a rider's move in the cozy room. Paint, like the lounge itself:
 // it never reaches a ride.

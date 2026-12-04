@@ -1074,6 +1074,17 @@ export interface LoungeState {
    * own hour.
    */
   mood?: string;
+  /**
+   * The advent calendar's last door opened, by Zurich's date
+   * ("2026-12-04"): it and every door before it stand open. It never goes
+   * back, and a date past tomorrow is dropped.
+   */
+  advent?: string;
+  /**
+   * When two riders smashed the Escalade marmite together, in Unix ms. The
+   * hub sets it from their smash emotes; a client's value is ignored.
+   */
+  smashedAt?: number /* int64 */;
 }
 /**
  * LoungeOp is one rider's change to the lounge: only the parts it names,
@@ -1104,6 +1115,11 @@ export interface LoungeOp {
    * A pet of the cat: one more, whatever else the op carries.
    */
   pet?: boolean;
+  /**
+   * Today's advent door as a Zurich date (YYYY-MM-DD): every door through
+   * it is open. It only ever grows.
+   */
+  advent?: string;
 }
 /**
  * MaxRoomSeat is how many places the cozy room has: the sofa's four, then the
