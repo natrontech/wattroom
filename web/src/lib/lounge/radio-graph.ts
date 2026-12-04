@@ -7,10 +7,18 @@ import type { Buses } from '#lib/lounge/radio-voices.ts';
 /** The tone control before a tune sets its own; house-radio.ts closes it for a breakdown. */
 export const OPEN_HZ = 3200;
 
+/** Gain after the compressor that brings the station up to the records. */
+const MAKEUP = 2.5;
+
+/** Each style's gain into the compressor, so a set of one is as loud as a set of another. */
+export const STYLE_LEVEL = { lofi: 1.2, chip: 1.35, ambient: 1.5 } as const;
+
 export interface Graph extends Buses {
 	level: GainNode;
 	master: GainNode;
 	tuneGain: GainNode;
+	/** Evens the styles out: house-radio.ts sets it to each tune's STYLE_LEVEL. */
+	styleGain: GainNode;
 	toneFilter: BiquadFilterNode;
 	echo: DelayNode;
 	/** The reverb's return; each tune sets its own. */
@@ -65,9 +73,11 @@ export function build(ctx: AudioContext): Graph {
 	comp.threshold.value = -20;
 	comp.knee.value = 12;
 	comp.ratio.value = 2;
-	comp.connect(level);
+	// Back up to the records' loudness after the compressor has evened it.
+	comp.connect(gain(MAKEUP, level));
 	const master = gain(0.45, comp);
-	const tuneGain = gain(1, master);
+	const styleGain = gain(1, master);
+	const tuneGain = gain(1, styleGain);
 	const toneFilter = filter('lowpass', OPEN_HZ, tuneGain);
 	const wow = ctx.createDelay(0.05);
 	wow.delayTime.value = 0.006;
@@ -130,6 +140,7 @@ export function build(ctx: AudioContext): Graph {
 		level,
 		master,
 		tuneGain,
+		styleGain,
 		toneFilter,
 		echo,
 		space,

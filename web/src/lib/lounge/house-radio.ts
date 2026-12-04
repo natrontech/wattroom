@@ -24,7 +24,12 @@ import {
 	chipSnare,
 	pulse,
 } from '#lib/lounge/radio-chip.ts';
-import { OPEN_HZ, build, type Graph } from '#lib/lounge/radio-graph.ts';
+import {
+	OPEN_HZ,
+	STYLE_LEVEL,
+	build,
+	type Graph,
+} from '#lib/lounge/radio-graph.ts';
 
 /** How far ahead the scheduler lays notes down, in seconds. */
 const AHEAD_SEC = 0.15;
@@ -35,6 +40,7 @@ const SHUT_HZ = 1500;
 function automate(g: Graph, tune: Tune, bar: number, t: number) {
 	const lp = g.toneFilter.frequency;
 	const tg = g.tuneGain.gain;
+	g.styleGain.gain.setValueAtTime(STYLE_LEVEL[tune.style], t);
 	if (bar === 0) {
 		tg.cancelScheduledValues(t);
 		tg.setValueAtTime(0.0001, t);
