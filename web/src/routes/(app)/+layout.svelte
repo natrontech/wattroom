@@ -24,7 +24,7 @@
 	import { themeFor } from '#lib/themes.ts';
 	import { channelConnection } from '#lib/channel/connection.svelte.ts';
 	import { rideFrame } from '#lib/ride/ride-frame.svelte.ts';
-	import { keepPages } from '#lib/ride/keep-pages.ts';
+	import { keepPages, keepPagesWhenIdle } from '#lib/ride/keep-pages.ts';
 	import { outbox } from '#lib/ride/outbox.svelte.ts';
 	import { theRide } from '#lib/ride/the-ride.svelte.ts';
 	import { createProfileStore } from '#lib/profile.svelte.ts';
@@ -115,10 +115,12 @@
 		if (friendsPinged(presence.version)) void friends.reload();
 	});
 
-	// A ride under way fetches every page's code (#4600): a deploy mid-ride
-	// would otherwise turn the next link into a reload that ends the ride.
+	// Every page's code, fetched once the window is idle (#4600): a deploy
+	// mid-ride would otherwise turn the next link into a reload that ends the
+	// ride. A ride that starts sooner fetches it at once.
 	$effect(() => {
 		if (theRide.live) keepPages();
+		else if (framed) keepPagesWhenIdle();
 	});
 
 	// Rides this device kept because a save failed go up on their own once the

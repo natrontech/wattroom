@@ -22,9 +22,25 @@ const PAGES = Object.keys(
 );
 
 let fetched = false;
+let waiting = false;
 
 export function keepPages(): void {
 	if (fetched) return;
 	fetched = true;
 	for (const id of PAGES) void preloadCode(id).catch(() => {});
+}
+
+/**
+ * keepPages, once this window is idle after it opens. Waiting for a ride was
+ * too late for a window opened before a deploy: by the time its ride started,
+ * the deploy had taken that window's code off the server, the fetch found
+ * nothing, and the first link mid-ride still reloaded the window. Idle, so
+ * the fetch never competes with the page the rider opened.
+ */
+export function keepPagesWhenIdle(): void {
+	if (fetched || waiting) return;
+	waiting = true;
+	if ('requestIdleCallback' in globalThis)
+		requestIdleCallback(keepPages, { timeout: 10_000 });
+	else setTimeout(keepPages, 2_000);
 }
