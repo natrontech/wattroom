@@ -17,6 +17,12 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2026.12.4] - 2026-12-04
+
+### Added
+
+- Settings > Notifications has three new switches: a direct message or a poke, a session you're going to (10 minutes before), and someone in your crew starting a call. They reach your phone or computer while WattRoom is closed, never while any of your screens shows it, and say who and where, never your numbers. On an iPhone, add WattRoom to your home screen first. (#4696)
+
 ## [2026.12.3] - 2026-12-04
 
 ### Added
@@ -4729,7 +4735,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.3...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.4...HEAD
+[2026.12.4]: https://github.com/natrontech/wattroom/compare/2026.12.3...2026.12.4
 [2026.12.3]: https://github.com/natrontech/wattroom/compare/2026.12.2...2026.12.3
 [2026.12.2]: https://github.com/natrontech/wattroom/compare/2026.12.1...2026.12.2
 [2026.12.1]: https://github.com/natrontech/wattroom/compare/2026.11.41...2026.12.1
