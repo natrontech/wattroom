@@ -38,15 +38,31 @@ The authorization response carries `iss` (RFC 9207). A client hands a token back
 
 ## Coach tools
 
-Every tool sets all four annotations. Reads are read-only and idempotent; writes are additive (not destructive, not idempotent). None is open-world.
+Every tool sets all four annotations. Reads are read-only and idempotent. A write that saves something new is additive (not destructive, not idempotent); one that changes or removes something is destructive and idempotent, and its answer carries what it replaced. None is open-world.
 
 | Tool | Scope | What it does |
 |---|---|---|
 | `get_progression` | read | FTP and its trend, 20-min best, power-curve bests (30 d, 90 d, all time), category, W/kg, training load and form, today's suggestion |
 | `list_rides` | read | Rides newest first, 1 to 200 a page (30 by default), with a `nextBefore`/`nextBeforeId` cursor |
-| `get_schedule` | read | The rider's own planned days from yesterday, their crews, and every crew session from now on |
+| `get_schedule` | read | The rider's own planned days from yesterday, their crews, and every crew session from now on, each marked `mine` when the rider planned it |
+| `list_workouts` | read | The shelf, newest first: id, name, minutes, saved, and the coach that saved it |
+| `get_workout` | read | One shelf workout with its steps |
 | `create_workout` | write | Saves a workout (Workout JSON) to the rider's shelf; the shelf holds 200 |
+| `update_workout` | write | Replaces a shelf workout; answers the previous one |
+| `delete_workout` | write | Deletes a shelf workout and unplans its days; answers the workout and the days |
 | `plan_workout` | write | Puts a shelf workout on a day of the rider's own plan, today to three months out, 100 days at most |
+| `plan_block` | write | Plans 1 to 100 days in one call, all or none |
+| `plan_route_ride` | write | Plans the rider's route closest to a km and a climb on a day |
+| `move_planned_workout` | write | Moves a planned day |
+| `unplan_workout` | write | Takes a planned day off; answers its day and workout |
 | `schedule_workout` | write | Plans a crew session in the rider's name, now to three months out; the crew is mailed |
+| `move_crew_session` | write | Moves a crew session the rider planned; the crew is mailed |
+| `cancel_crew_session` | write | Cancels a crew session the rider planned; the crew is mailed |
 
-A write runs the app's own handler as the rider, so its checks, ceilings and mails are the ones a click gets. What a coach creates shows in WattRoom at once, and the rider removes it there.
+A write runs the app's own handler as the rider, so its checks, ceilings and mails are the ones a click gets. Nothing asks the rider first: what a coach saves shows in WattRoom at once, and the rider removes it there.
+
+**Marked as the coach's.** A workout or a planned day a coach saves carries the connected app's name (`your coach` for a personal token), which the shelf and **your week** show as *From Claude*. A change keeps the mark it had.
+
+**Route rides.** `plan_route_ride` takes `km` and optionally `gainM`, and picks the rider's own route whose length and climbing differ least from them, each difference taken as a share of the larger of the two numbers. The shelf gets that route's road at its own grade, from its start, for one step of the longest a step may be (4 h), named as the rider named the route. A second plan of the same route plans that workout again. Lists read it by its road, *51.8 km · 840 m*, never by the step's 4 h. The coach reads it as `Route ride` with the route's km and climbing, and cannot change it.
+
+**Crew sessions.** A coach schedules a session where the rider may, and moves or cancels only the sessions the rider planned, even in a crew the rider owns or runs.

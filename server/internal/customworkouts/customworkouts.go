@@ -21,6 +21,7 @@ import (
 	"github.com/natrontech/wattroom/server/internal/routes"
 	"github.com/natrontech/wattroom/server/internal/store"
 	"github.com/natrontech/wattroom/server/internal/store/db"
+	"github.com/natrontech/wattroom/server/internal/tokens"
 	"github.com/natrontech/wattroom/server/internal/workout"
 )
 
@@ -64,6 +65,8 @@ type workoutJSON struct {
 	// The docs/SPEC.md workout JSON, opaque to the server beyond validation.
 	Workout json.RawMessage `json:"workout"`
 	SavedAt int64           `json:"savedAt"` // ms epoch, newest-first ordering
+	// The coach that saved it (docs/spec/coach.md), absent for the rider's own.
+	Coach *string `json:"coach,omitempty"`
 }
 
 // checkDefinition bounds untrusted input the way the WS layer does: the
@@ -130,7 +133,7 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request) {
 	for _, row := range rows {
 		out = append(out, workoutJSON{
 			ID: store.UUIDString(row.ID), Workout: s.readable(r.Context(), row.Definition, user.ID),
-			SavedAt: row.CreatedAt.Time.UnixMilli(),
+			SavedAt: row.CreatedAt.Time.UnixMilli(), Coach: row.Coach,
 		})
 	}
 	// The ceiling rides along, the way the rooms list carries maxOwned: the
@@ -199,6 +202,7 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	row, err := q.CreateWorkout(r.Context(), db.CreateWorkoutParams{
 		OwnerID: user.ID, Name: name, Author: user.DisplayName, Definition: req.Workout,
+		Coach: tokens.CoachName(r.Context()),
 	})
 	if err != nil {
 		httpx.Fail(w, s.log, "create workout failed", err, "The workout could not be saved. Try again.")
@@ -210,7 +214,7 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.WriteJSON(w, http.StatusCreated, workoutJSON{
 		ID: store.UUIDString(row.ID), Workout: s.readable(r.Context(), row.Definition, user.ID),
-		SavedAt: row.CreatedAt.Time.UnixMilli(),
+		SavedAt: row.CreatedAt.Time.UnixMilli(), Coach: row.Coach,
 	})
 }
 
@@ -254,7 +258,7 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.WriteJSON(w, http.StatusOK, workoutJSON{
 		ID: store.UUIDString(row.ID), Workout: s.readable(r.Context(), row.Definition, user.ID),
-		SavedAt: row.CreatedAt.Time.UnixMilli(),
+		SavedAt: row.CreatedAt.Time.UnixMilli(), Coach: row.Coach,
 	})
 }
 

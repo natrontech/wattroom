@@ -18,6 +18,7 @@ import (
 	"github.com/natrontech/wattroom/server/internal/httpx"
 	"github.com/natrontech/wattroom/server/internal/store"
 	"github.com/natrontech/wattroom/server/internal/store/db"
+	"github.com/natrontech/wattroom/server/internal/tokens"
 )
 
 // UserSource resolves the signed-in user, the shape the shelf consumes.
@@ -58,6 +59,8 @@ type PlanJSON struct {
 	Day         string `json:"day"` // YYYY-MM-DD, the rider's own date
 	WorkoutID   string `json:"workoutId"`
 	WorkoutName string `json:"workoutName"`
+	// The coach that planned it (docs/spec/coach.md), absent for the rider's own.
+	Coach *string `json:"coach,omitempty"`
 }
 
 // window is the days a plan may land on. `day` is the rider's date and the
@@ -123,7 +126,7 @@ type Plan struct {
 func (p Plan) JSON() PlanJSON {
 	return PlanJSON{
 		ID: store.UUIDString(p.Row.ID), Day: p.Row.Day.Time.Format(dayLayout),
-		WorkoutID: store.UUIDString(p.Row.WorkoutID), WorkoutName: p.Row.WorkoutName,
+		WorkoutID: store.UUIDString(p.Row.WorkoutID), WorkoutName: p.Row.WorkoutName, Coach: p.Row.Coach,
 	}
 }
 
@@ -191,7 +194,9 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) {
 			fmt.Sprintf("You have %d rides planned, the most a plan holds. Remove one to make room.", maxUpcoming))
 		return
 	}
-	id, err := q.CreatePersonalPlan(r.Context(), db.CreatePersonalPlanParams{UserID: user.ID, Day: day, WorkoutID: workoutID})
+	id, err := q.CreatePersonalPlan(r.Context(), db.CreatePersonalPlanParams{
+		UserID: user.ID, Day: day, WorkoutID: workoutID, Coach: tokens.CoachName(r.Context()),
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.WriteFieldError(w, http.StatusNotFound, "not_found", "That workout is not on your shelf.", "workoutId")
 		return

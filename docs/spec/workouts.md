@@ -123,6 +123,7 @@ are the crew's **schedule**, which mails the crew; the plan never does.
 - Home leads with **today's ride** when one is planned; Workouts shows **your
   week**, today and six days on. A workout is planned from its menu, unplanned
   with an undo.
-- An agent with a planning token writes it with `plan_workout` and reads it in
-  `get_schedule`'s `plan`. A workout on a road reaches the agent as
-  `Route ride`.
+- A coach the rider let plan writes it with the plan tools of
+  [coach.md](coach.md) and reads it in `get_schedule`'s `plan`. What it plans
+  reads **from Claude** (its app's name) in your week. A workout on a road
+  reaches the coach as `Route ride`.

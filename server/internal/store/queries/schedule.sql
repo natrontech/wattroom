@@ -154,7 +154,9 @@ select s.id, s.workout_name, s.workout_json, s.starts_at, s.created_at,
                   or exists (select 1 from crew_roles cr
                              where cr.crew_id = s.crew_id and cr.user_id = r.user_id and cr.role in ('member', 'admin'))
                 else exists (select 1 from visible_channels v where v.channel_id = s.channel_id and v.user_id = r.user_id)
-              end)::int as going_count
+              end)::int as going_count,
+       -- The rider planned it: a coach moves and cancels these alone.
+       (s.created_by = sqlc.arg(user_id))::boolean as mine
 from scheduled_sessions s
 join crews cw on cw.id = s.crew_id
 join users u on u.id = s.created_by

@@ -27,9 +27,9 @@ func (q *Queries) CountUserWorkouts(ctx context.Context, ownerID pgtype.UUID) (i
 }
 
 const createWorkout = `-- name: CreateWorkout :one
-insert into workouts (owner_id, name, author, definition)
-values ($1, $2, $3, $4)
-returning id, owner_id, name, author, definition, created_at
+insert into workouts (owner_id, name, author, definition, coach)
+values ($1, $2, $3, $4, $5)
+returning id, owner_id, name, author, definition, created_at, coach
 `
 
 type CreateWorkoutParams struct {
@@ -37,14 +37,17 @@ type CreateWorkoutParams struct {
 	Name       string
 	Author     string
 	Definition []byte
+	Coach      *string
 }
 
+// coach is the connected app's name when a coach saved it, else null.
 func (q *Queries) CreateWorkout(ctx context.Context, arg CreateWorkoutParams) (Workout, error) {
 	row := q.db.QueryRow(ctx, createWorkout,
 		arg.OwnerID,
 		arg.Name,
 		arg.Author,
 		arg.Definition,
+		arg.Coach,
 	)
 	var i Workout
 	err := row.Scan(
@@ -54,6 +57,7 @@ func (q *Queries) CreateWorkout(ctx context.Context, arg CreateWorkoutParams) (W
 		&i.Author,
 		&i.Definition,
 		&i.CreatedAt,
+		&i.Coach,
 	)
 	return i, err
 }
@@ -75,8 +79,33 @@ func (q *Queries) DeleteWorkout(ctx context.Context, arg DeleteWorkoutParams) (i
 	return result.RowsAffected(), nil
 }
 
+const getOwnWorkout = `-- name: GetOwnWorkout :one
+select id, owner_id, name, author, definition, created_at, coach from workouts where id = $1 and owner_id = $2
+`
+
+type GetOwnWorkoutParams struct {
+	ID      pgtype.UUID
+	OwnerID pgtype.UUID
+}
+
+// One shelf workout of its owner's; someone else's id reads as absent.
+func (q *Queries) GetOwnWorkout(ctx context.Context, arg GetOwnWorkoutParams) (Workout, error) {
+	row := q.db.QueryRow(ctx, getOwnWorkout, arg.ID, arg.OwnerID)
+	var i Workout
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerID,
+		&i.Name,
+		&i.Author,
+		&i.Definition,
+		&i.CreatedAt,
+		&i.Coach,
+	)
+	return i, err
+}
+
 const listUserWorkouts = `-- name: ListUserWorkouts :many
-select id, owner_id, name, author, definition, created_at from workouts
+select id, owner_id, name, author, definition, created_at, coach from workouts
 where owner_id = $1
   and ($3::timestamptz is null
        or (created_at, id) < ($3::timestamptz, $4::uuid))
@@ -123,6 +152,7 @@ func (q *Queries) ListUserWorkouts(ctx context.Context, arg ListUserWorkoutsPara
 			&i.Author,
 			&i.Definition,
 			&i.CreatedAt,
+			&i.Coach,
 		); err != nil {
 			return nil, err
 		}
@@ -134,9 +164,35 @@ func (q *Queries) ListUserWorkouts(ctx context.Context, arg ListUserWorkoutsPara
 	return items, nil
 }
 
+const openRoadWorkout = `-- name: OpenRoadWorkout :one
+select id from workouts
+where owner_id = $1::uuid
+  and definition->'road'->>'routeId' = $2::text
+  and (definition->'road'->>'fromM')::float8 = 0
+  and jsonb_array_length(definition->'steps') = 1
+  and definition->'steps'->0->>'type' = 'road'
+order by created_at desc, id desc
+limit 1
+`
+
+type OpenRoadWorkoutParams struct {
+	OwnerID pgtype.UUID
+	RouteID string
+}
+
+// The rider's shelf workout that rides one of their routes from start to end
+// with nothing on it (plan_route_ride), so a second plan of that route plans
+// the same workout instead of shelving a copy.
+func (q *Queries) OpenRoadWorkout(ctx context.Context, arg OpenRoadWorkoutParams) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, openRoadWorkout, arg.OwnerID, arg.RouteID)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const updateWorkout = `-- name: UpdateWorkout :one
 update workouts set name = $3, author = $4, definition = $5
-where id = $1 and owner_id = $2 returning id, owner_id, name, author, definition, created_at
+where id = $1 and owner_id = $2 returning id, owner_id, name, author, definition, created_at, coach
 `
 
 type UpdateWorkoutParams struct {
@@ -163,6 +219,7 @@ func (q *Queries) UpdateWorkout(ctx context.Context, arg UpdateWorkoutParams) (W
 		&i.Author,
 		&i.Definition,
 		&i.CreatedAt,
+		&i.Coach,
 	)
 	return i, err
 }

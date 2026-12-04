@@ -48,10 +48,12 @@ var (
 
 // instructions is what a model reads about this server before its first call.
 const instructions = "WattRoom is the rider's indoor cycling app. These tools read the rider's own " +
-	"training (rides, FTP, training load and form, their plan and their crews' sessions) and, when the " +
-	"rider let this connection plan, save workouts to their shelf and put them on days of their plan. " +
-	"Read get_progression before you plan, so targets fit the rider's FTP and form. Targets are fractions " +
-	"of FTP. What you create shows in WattRoom at once, and the rider can remove it there. A ride on an " +
+	"training (rides, FTP, training load and form, their workout shelf, their plan and their crews' " +
+	"sessions) and, when the rider let this connection plan, save and change workouts, lay out their plan " +
+	"day by day or a block at a time, and schedule crew sessions. Read get_progression before you plan, so " +
+	"targets fit the rider's FTP and form, and list_workouts, so you plan what they have before adding more. " +
+	"Targets are fractions of FTP. What you create shows in WattRoom at once, marked as yours, and the rider " +
+	"can remove it there. A change or removal answers what it replaced, so you can undo it. A ride on an " +
 	"outdoor route reads as `Route ride` with its km and climbing: never ask where it was."
 
 type TokenSource interface {
@@ -272,6 +274,14 @@ func (s *Service) call(ctx context.Context, coach tokens.Coach, t tool, args jso
 		}
 		return toolError("This token only reads. The rider creates one with Let it plan workouts ticked " +
 			"under Settings, Data, Coach access.")
+	}
+	if t.write {
+		// What it saves carries the coach's name, so the rider sees where it came from.
+		name := coach.App
+		if name == "" {
+			name = "your coach"
+		}
+		ctx = tokens.AsCoach(ctx, name)
 	}
 	payload, err := t.run(s, ctx, coach.User, args)
 	var invalid errInvalidParams

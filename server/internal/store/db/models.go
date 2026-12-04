@@ -292,6 +292,7 @@ type PersonalPlan struct {
 	WorkoutID pgtype.UUID
 	Day       pgtype.Date
 	CreatedAt pgtype.Timestamptz
+	Coach     *string
 }
 
 type Playlist struct {
@@ -569,6 +570,7 @@ type Workout struct {
 	Author     string
 	Definition []byte
 	CreatedAt  pgtype.Timestamptz
+	Coach      *string
 }
 
 type WorldKey struct {

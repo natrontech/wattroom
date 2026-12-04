@@ -17,6 +17,7 @@ import (
 	"github.com/natrontech/wattroom/server/internal/crews"
 	"github.com/natrontech/wattroom/server/internal/customworkouts"
 	"github.com/natrontech/wattroom/server/internal/plans"
+	"github.com/natrontech/wattroom/server/internal/routes"
 	"github.com/natrontech/wattroom/server/internal/store"
 	"github.com/natrontech/wattroom/server/internal/store/db"
 	"github.com/natrontech/wattroom/server/internal/store/storetest"
@@ -24,8 +25,9 @@ import (
 	"github.com/natrontech/wattroom/server/internal/tokens"
 )
 
-// fakeTokens knows three: wrt_ok reads, wrt_plan was marked for planning
-// (#4207), wra_read is an app the rider connected without letting it plan.
+// fakeTokens knows four: wrt_ok reads, wrt_plan was marked for planning
+// (#4207), wra_read is an app the rider connected without letting it plan,
+// wra_plan one they let plan.
 type fakeTokens struct{ user *db.User }
 
 func (f *fakeTokens) CoachFromRequest(r *http.Request) (tokens.Coach, bool) {
@@ -39,6 +41,8 @@ func (f *fakeTokens) CoachFromRequest(r *http.Request) (tokens.Coach, bool) {
 		return tokens.Coach{User: *f.user, Write: true}, true
 	case "Bearer wra_read":
 		return tokens.Coach{User: *f.user, App: "Claude"}, true
+	case "Bearer wra_plan":
+		return tokens.Coach{User: *f.user, App: "Claude", Write: true}, true
 	}
 	return tokens.Coach{}, false
 }
@@ -65,7 +69,9 @@ func setup(t *testing.T) (*http.ServeMux, *store.Store, db.User) {
 	log := slog.New(slog.DiscardHandler)
 	mux := http.NewServeMux()
 	nobody := tokens.ActingSource(&testx.Users{})
-	customworkouts.New(st, nobody, log).Register(mux)
+	shelf := customworkouts.New(st, nobody, log)
+	shelf.SetRoads(routes.NewAttacher(st.Queries, nil))
+	shelf.Register(mux)
 	crews.New(st, nobody, log).Register(mux)
 	plans.New(st, nobody, log).Register(mux)
 	New(st, &fakeTokens{user: &u}, mux, metadataURL, log).Register(mux)
@@ -110,8 +116,8 @@ func TestHandshakeAndTools(t *testing.T) {
 
 	_, body = rpc(t, mux, "Bearer wrt_ok", `{"jsonrpc":"2.0","id":2,"method":"tools/list"}`)
 	tools, _ := body["result"].(map[string]any)["tools"].([]any)
-	if len(tools) != 3 {
-		t.Fatalf("expected the 3 reads, got %v", body)
+	if len(tools) != len(listFor(false)) {
+		t.Fatalf("expected the reads, got %v", body)
 	}
 
 	_, body = rpc(t, mux, "Bearer wrt_ok", `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_progression"}}`)
@@ -515,8 +521,15 @@ func TestAReadTokenCannotPlan(t *testing.T) {
 	mux, st, user := setup(t)
 	for _, token := range []string{"wrt_ok", "wra_read"} {
 		_, body := rpc(t, mux, "Bearer "+token, `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`)
-		if tools, _ := body["result"].(map[string]any)["tools"].([]any); len(tools) != 3 {
-			t.Fatalf("%s lists %d tools, want the 3 reads: %v", token, len(tools), body)
+		list, _ := body["result"].(map[string]any)["tools"].([]any)
+		if len(list) != len(listFor(false)) {
+			t.Fatalf("%s lists %d tools, want the reads: %v", token, len(list), body)
+		}
+		for _, entry := range list {
+			e, _ := entry.(map[string]any)
+			if hints, _ := e["annotations"].(map[string]any); hints["readOnlyHint"] != true {
+				t.Errorf("%s lists %v, which writes", token, e["name"])
+			}
 		}
 	}
 	crew := testx.Crew(t, st, "Tuesday crew", user.ID)
@@ -544,8 +557,8 @@ func TestAReadTokenCannotPlan(t *testing.T) {
 func TestAPlanningTokenCreatesSchedulesAndReadsBack(t *testing.T) {
 	mux, st, user := setup(t)
 	_, body := rpc(t, mux, "Bearer wrt_plan", `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`)
-	if tools, _ := body["result"].(map[string]any)["tools"].([]any); len(tools) != 6 {
-		t.Fatalf("a planning token lists %d tools, want 6: %v", len(tools), body)
+	if list, _ := body["result"].(map[string]any)["tools"].([]any); len(list) != len(tools) {
+		t.Fatalf("a planning token lists %d tools, want all %d: %v", len(list), len(tools), body)
 	}
 
 	saved, e := planCall(t, mux, "wrt_plan", "create_workout", `{"workout":`+sweetSpot+`}`)

@@ -30,23 +30,29 @@ func (q *Queries) CountUpcomingPersonalPlans(ctx context.Context, arg CountUpcom
 }
 
 const createPersonalPlan = `-- name: CreatePersonalPlan :one
-insert into personal_plans (user_id, workout_id, day)
-select $1::uuid, w.id, $2::date
+insert into personal_plans (user_id, workout_id, day, coach)
+select $1::uuid, w.id, $2::date, $3::text
 from workouts w
-where w.id = $3::uuid and w.owner_id = $1::uuid
+where w.id = $4::uuid and w.owner_id = $1::uuid
 returning id
 `
 
 type CreatePersonalPlanParams struct {
 	UserID    pgtype.UUID
 	Day       pgtype.Date
+	Coach     *string
 	WorkoutID pgtype.UUID
 }
 
 // A shelf workout on a day (#4615). Inserted only when the workout is the
 // rider's own: someone else's id inserts nothing and reads as absent.
 func (q *Queries) CreatePersonalPlan(ctx context.Context, arg CreatePersonalPlanParams) (pgtype.UUID, error) {
-	row := q.db.QueryRow(ctx, createPersonalPlan, arg.UserID, arg.Day, arg.WorkoutID)
+	row := q.db.QueryRow(ctx, createPersonalPlan,
+		arg.UserID,
+		arg.Day,
+		arg.Coach,
+		arg.WorkoutID,
+	)
 	var id pgtype.UUID
 	err := row.Scan(&id)
 	return id, err
@@ -69,8 +75,30 @@ func (q *Queries) DeletePersonalPlan(ctx context.Context, arg DeletePersonalPlan
 	return result.RowsAffected(), nil
 }
 
+const getPersonalPlan = `-- name: GetPersonalPlan :one
+select p.day, p.workout_id from personal_plans p where p.id = $1 and p.user_id = $2
+`
+
+type GetPersonalPlanParams struct {
+	ID     pgtype.UUID
+	UserID pgtype.UUID
+}
+
+type GetPersonalPlanRow struct {
+	Day       pgtype.Date
+	WorkoutID pgtype.UUID
+}
+
+// One planned day of the rider's, for a coach to say what it unplanned.
+func (q *Queries) GetPersonalPlan(ctx context.Context, arg GetPersonalPlanParams) (GetPersonalPlanRow, error) {
+	row := q.db.QueryRow(ctx, getPersonalPlan, arg.ID, arg.UserID)
+	var i GetPersonalPlanRow
+	err := row.Scan(&i.Day, &i.WorkoutID)
+	return i, err
+}
+
 const listPersonalPlans = `-- name: ListPersonalPlans :many
-select p.id, p.day, p.workout_id, w.name as workout_name, w.definition
+select p.id, p.day, p.workout_id, w.name as workout_name, w.definition, p.coach
 from personal_plans p
 join workouts w on w.id = p.workout_id
 where p.user_id = $1::uuid and p.day between $2::date and $3::date
@@ -89,6 +117,7 @@ type ListPersonalPlansRow struct {
 	WorkoutID   pgtype.UUID
 	WorkoutName string
 	Definition  []byte
+	Coach       *string
 }
 
 // One rider's plans from one day through another, in day order, each with
@@ -108,6 +137,7 @@ func (q *Queries) ListPersonalPlans(ctx context.Context, arg ListPersonalPlansPa
 			&i.WorkoutID,
 			&i.WorkoutName,
 			&i.Definition,
+			&i.Coach,
 		); err != nil {
 			return nil, err
 		}

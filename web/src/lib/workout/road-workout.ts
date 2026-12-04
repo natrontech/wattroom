@@ -1,9 +1,13 @@
 import { zoneOfSegment } from '#lib/components/zones.ts';
+import { formatClock, formatKm } from '#lib/format.ts';
+import { climbedM } from '#lib/ride/climbed.ts';
 import { packRoad, unpackRoad, type Road } from '#lib/road/road.ts';
 import type { BandBlock, SkylineView } from '#lib/road/skyline.ts';
 import { homeRoad } from '#lib/ride/home-roads.ts';
+import { durationSeconds } from './engine';
 import { base64Of } from './import/route';
 import type { Segment, Workout } from './types';
+import { LIMITS } from './validate';
 
 /**
  * A road workout (ADR-0062 "A road workout ends a block at a distance",
@@ -165,4 +169,30 @@ export function skylineOf(
 				band: bandOf(segments, road.startM, road.blockEndsM, ftp),
 			}
 		: null;
+}
+
+/**
+ * How long a workout reads in a list: its clock, or for a route ride (one
+ * road step as long as a step may last, as a coach plans one) the road it
+ * rides, "51.8 km · 840 m". There the clock is a ceiling, not a length.
+ */
+export function lengthLabel(workout: Workout): string {
+	const [only, ...rest] = workout.steps;
+	const ref = workout.road;
+	if (
+		rest.length ||
+		only?.type !== 'road' ||
+		only.seconds < LIMITS.maxSeconds ||
+		!ref
+	)
+		return formatClock(durationSeconds(workout));
+	const km = `${formatKm(ref.toM - ref.fromM)} km`;
+	const pinned = roadOf(workout);
+	if (!pinned) return km;
+	const up = climbedM(
+		pinned.road,
+		ref.fromM - pinned.originM,
+		ref.toM - pinned.originM,
+	);
+	return `${km} · ${Math.round(up).toLocaleString('en')} m`;
 }

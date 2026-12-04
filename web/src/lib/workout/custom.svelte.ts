@@ -19,11 +19,13 @@ export interface CustomWorkout {
 	workout: Workout;
 	/** ms epoch, for ordering newest-first. */
 	savedAt: number;
+	/** The coach that saved it, e.g. "Claude"; absent for the rider's own. */
+	coach?: string;
 }
 
 function parseEntry(value: unknown): CustomWorkout | null {
 	if (typeof value !== 'object' || value === null) return null;
-	const { id, workout, savedAt } = value as Record<string, unknown>;
+	const { id, workout, savedAt, coach } = value as Record<string, unknown>;
 	if (typeof id !== 'string' || !id) return null;
 	const result = validateWorkout(workout);
 	if (!result.ok) return null;
@@ -31,6 +33,7 @@ function parseEntry(value: unknown): CustomWorkout | null {
 		id,
 		workout: result.workout,
 		savedAt: typeof savedAt === 'number' ? savedAt : 0,
+		...(typeof coach === 'string' && coach ? { coach } : {}),
 	};
 }
 
