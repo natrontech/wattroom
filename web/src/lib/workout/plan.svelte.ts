@@ -4,6 +4,7 @@
  * this is the one Home reads to offer today's ride. An agent writes it over
  * MCP too, so it reads again when the window comes back, as the shelf does.
  */
+import { account } from '#lib/account.svelte.ts';
 import { api } from '#lib/api.ts';
 
 export type PlannedRide = {
@@ -46,14 +47,23 @@ function createPlanStore() {
 	let rides = $state<PlannedRide[]>([]);
 	let loaded = $state(false);
 	let error = $state<string | null>(null);
-	let reading: Promise<void> | null = null;
+	// Whose plan the three above are. A sign-out reloads nothing, and a
+	// passkey or the desktop shell signs the next rider in without a reload
+	// either: they saw the last rider's week until their own read answered.
+	let owner = $state<string | undefined>(undefined);
+	let reading: { owner: string | undefined; done: Promise<void> } | null = null;
 	let readAt = 0;
+	const mine = () => owner === account.me?.id;
 
-	async function read(): Promise<void> {
+	async function read(asker: string | undefined): Promise<void> {
 		const days = weekFrom(new Date());
 		const res = await api<{ plans: PlannedRide[] }>(
 			`/api/plan?from=${days[0]}&to=${days[days.length - 1]}`,
 		);
+		// Signed out, or someone else signed in, while it was asked.
+		if (asker !== account.me?.id) return;
+		if (asker !== owner) rides = [];
+		owner = asker;
 		loaded = true;
 		if (!res.ok) {
 			error = res.error.message;
@@ -64,16 +74,20 @@ function createPlanStore() {
 	}
 
 	function refresh(): Promise<void> {
-		return (reading ??= read().finally(() => {
-			reading = null;
+		const asker = account.me?.id;
+		if (reading && reading.owner === asker) return reading.done;
+		const done = read(asker).finally(() => {
+			if (reading?.done === done) reading = null;
 			readAt = Date.now();
-		}));
+		});
+		reading = { owner: asker, done };
+		return done;
 	}
 
-	/** Reads unless a read answered in the last 10 s. */
+	/** Reads unless a read of this rider's plan answered in the last 10 s. */
 	function fresh(): Promise<void> {
-		if (reading) return reading;
-		if (readAt && Date.now() - readAt < 10_000) return Promise.resolve();
+		if (mine() && !reading && readAt && Date.now() - readAt < 10_000)
+			return Promise.resolve();
 		return refresh();
 	}
 
@@ -82,18 +96,18 @@ function createPlanStore() {
 
 	return {
 		get rides(): PlannedRide[] {
-			return rides;
+			return mine() ? rides : [];
 		},
 		get loaded(): boolean {
-			return loaded;
+			return mine() && loaded;
 		},
 		get error(): string | null {
-			return error;
+			return mine() ? error : null;
 		},
 		fresh,
 		retry: refresh,
 		on(day: string): PlannedRide[] {
-			return rides.filter((r) => r.day === day);
+			return mine() ? rides.filter((r) => r.day === day) : [];
 		},
 		/** Returns an error message, or null. */
 		async plan(workoutId: string, day: string): Promise<string | null> {
@@ -102,7 +116,7 @@ function createPlanStore() {
 				json: { workoutId, day },
 			});
 			if (!res.ok) return res.error.message;
-			await reading;
+			await reading?.done;
 			await refresh();
 			return null;
 		},
