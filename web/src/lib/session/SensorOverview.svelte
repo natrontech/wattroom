@@ -270,10 +270,15 @@
 			opacity={view.instead ? 0.5 : 1}
 		/>
 		<div class="min-w-0">
-			<p class="font-display text-sm font-bold">
-				{args.label}
-				{#if !args.required}<span class="eyebrow ml-1">optional</span>{/if}
-			</p>
+			<p class="font-display text-sm font-bold">{args.label}</p>
+			<!-- The tag's one place: its own line under the name. Beside it, it
+			     wrapped under "Heart rate" and stayed beside "Shifter". The
+			     trainer keeps the line blank, so a row's states line up. -->
+			{#if !args.required}
+				<p class="eyebrow">optional</p>
+			{:else if !args.wide}
+				<p class="eyebrow invisible" aria-hidden="true">optional</p>
+			{/if}
 			{#if view.shape === 'live'}
 				<p class="mt-0.5 truncate text-xs">{args.device}</p>
 				{#if args.reading}
@@ -304,9 +309,15 @@
 			{/if}
 		</div>
 		{#if view.button}
+			<!-- The trainer's Pair is the one filled button: an optional
+			     sensor's is secondary, as its chip on /ride's setup is. -->
 			<button
 				onclick={view.button.variant === 'forget' ? args.onForget : args.onPair}
-				class={BUTTON[view.button.variant]}
+				class={BUTTON[
+					view.button.variant === 'primary' && !args.required
+						? 'secondary'
+						: view.button.variant
+				]}
 			>
 				{view.button.label}
 			</button>

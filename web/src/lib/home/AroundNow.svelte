@@ -61,14 +61,8 @@
 		<Skeleton class="mt-2 h-3 w-28" />
 	</div>
 {:else if crewLive.error && crewLive.crews.length === 0}
-	<!-- A failed read is not an empty one (errors.md): it says so, with the
-	     way to try again. -->
-	<p class="text-muted mt-3 text-sm">
-		{crewLive.error}
-		<button onclick={() => void crewLive.reload()} class="btn-link">
-			Retry
-		</button>
-	</p>
+	<!-- A failed read is not an empty one (errors.md). Home's banner says so,
+	     with the Retry: a line here was the same error twice. -->
 {:else if around.length > 0}
 	<div class="mt-3 grid gap-3">
 		{#each around as { crew, channel, others } (channel.id)}

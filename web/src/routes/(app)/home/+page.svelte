@@ -41,10 +41,15 @@
 
 	let rides = $state<ServerRide[] | null>(null);
 	let ridesError = $state<string | null>(null);
-	// Either read failing is said here with a Retry (errors.md): the rides
+	// A failed read is said here, once, with a Retry (errors.md): the rides
 	// read used to fail silently into "0 rides this week", and a failed
-	// crew read into "start your first" (audit 2026-09-09).
-	const error = $derived(ridesError ?? presence.error);
+	// crew read into "start your first" (audit 2026-09-09). The crews' live
+	// read too, while it has nothing on screen: the doors and Around right
+	// now each said it again under their own Retry, beside this banner.
+	const liveError = $derived(
+		crewLive.crews.length === 0 ? crewLive.error : null,
+	);
+	const error = $derived(ridesError ?? presence.error ?? liveError);
 	let form = $state<LoadSummary | null>(null);
 
 	// The shell's presence store is the crew list, re-fetched on every lobby
@@ -75,6 +80,7 @@
 	function retry() {
 		if (presence.error) presence.reload();
 		if (ridesError) void loadRides();
+		if (liveError) void crewLive.reload();
 	}
 
 	// ── You, in numbers ───────────────────────────────────────────────────────
@@ -262,6 +268,7 @@
 				<RideDoors
 					onAlone={() => void goto('/ride?alone')}
 					lead={filled === 'door'}
+					quiet
 					class="min-w-0"
 				/>
 			{:else}
@@ -340,14 +347,17 @@
 				<ThisWeek planCrew={firstCrew?.id} />
 			</div>
 			<div class="min-w-0 space-y-8">
-				<!-- Around right now: the reason to open the app — people. -->
-				<section>
-					<h2 class="eyebrow">Around right now</h2>
-					<AroundNow />
-					{#if friendsOnline.length > 0}
-						<div class="mt-3"><FriendsAround list={friendsOnline} /></div>
-					{/if}
-				</section>
+				<!-- Around right now: the reason to open the app — people. Not a
+				     heading over nothing while the banner says its read failed. -->
+				{#if !liveError || friendsOnline.length > 0}
+					<section>
+						<h2 class="eyebrow">Around right now</h2>
+						<AroundNow />
+						{#if friendsOnline.length > 0}
+							<div class="mt-3"><FriendsAround list={friendsOnline} /></div>
+						{/if}
+					</section>
+				{/if}
 				<!-- The last few rides: what you did, one line each, the log a click away. -->
 				<RecentRides
 					rides={recent}

@@ -54,6 +54,9 @@
 	let listed = $state(false);
 	let error = $state<string | null>(null);
 	let query = $state('');
+	// A library with nothing in it: its empty state holds the one Add MP3s,
+	// and the header's button steps aside (the crew Schedule's shape).
+	const empty = $derived(listed && tracks.length === 0 && !tag && !query);
 	let uploading = $state<string[]>([]);
 	let editing = $state<string | null>(null);
 	const drop = fileDrop((files) => void add(files));
@@ -270,6 +273,22 @@
 
 <svelte:head><title>Music · WattRoom</title></svelte:head>
 
+{#snippet addButton()}
+	<label class="btn btn-primary cursor-pointer">
+		<Upload size={14} /> Add MP3s
+		<input
+			type="file"
+			accept="audio/mpeg,.mp3"
+			multiple
+			class="hidden"
+			onchange={(event) => {
+				void add(event.currentTarget.files);
+				event.currentTarget.value = '';
+			}}
+		/>
+	</label>
+{/snippet}
+
 <main class="page">
 	<header class="page-header">
 		<div class="min-w-0">
@@ -279,19 +298,7 @@
 				2 GB.
 			</p>
 		</div>
-		<label class="btn btn-primary cursor-pointer">
-			<Upload size={14} /> Add MP3s
-			<input
-				type="file"
-				accept="audio/mpeg,.mp3"
-				multiple
-				class="hidden"
-				onchange={(event) => {
-					void add(event.currentTarget.files);
-					event.currentTarget.value = '';
-				}}
-			/>
-		</label>
+		{#if !empty}{@render addButton()}{/if}
 	</header>
 
 	<LibraryPlaylists store={mine} address={connection?.address} />
@@ -411,21 +418,7 @@
 					This is your library. Everything here plays in any voice channel's
 					jukebox, with no video tile in the way.
 				</p>
-				{#snippet cta()}
-					<label class="btn btn-primary cursor-pointer">
-						<Upload size={14} /> Add the first tracks
-						<input
-							type="file"
-							accept="audio/mpeg,.mp3"
-							multiple
-							class="hidden"
-							onchange={(event) => {
-								void add(event.currentTarget.files);
-								event.currentTarget.value = '';
-							}}
-						/>
-					</label>
-				{/snippet}
+				{#snippet cta()}{@render addButton()}{/snippet}
 			</EmptyState>
 		{:else}
 			<ul class="space-y-2">
