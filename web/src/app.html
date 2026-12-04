@@ -47,24 +47,94 @@
 		</script>
 	</head>
 	<body data-sveltekit-preload-data="hover">
-		<!-- The frame held with the mark until the app draws itself (#2845).
-		     ssr is off, so a route whose load() is waiting on the server
-		     renders nothing at all until it answers — on a cold server, a
-		     void the rider reads as broken (errors.md). The root layout
-		     removes this the moment it mounts, and holds the same frame
-		     itself while /api/me answers. -->
+		<!-- The one frame from first paint to the first page (#2845): ssr is
+		     off, so a route waiting on the server renders nothing, and a void
+		     reads as broken (errors.md). It stays up across the shell's own
+		     waits (/api/me, /enter) and leaves when a page draws, through
+		     $lib/boot.ts: the mark flies into the W the page shows, or settles
+		     and dissolves. One element the whole way, so the mark never jumps,
+		     changes colour or swaps font. A load faster than 250 ms never shows
+		     the mark: the surface fades into the page. -->
 		<style>
 			#boot {
 				position: fixed;
 				inset: 0;
+				z-index: 100;
 				display: grid;
 				place-items: center;
+				/* The desktop window stays draggable while it opens. */
+				-webkit-app-region: drag;
+			}
+			#boot > .surface {
+				position: absolute;
+				inset: 0;
+				background: var(--color-surface, #f6f2fa);
+			}
+			#boot .mark {
+				position: relative;
+				width: 40px;
+				height: 40px;
+			}
+			/* Logo.svelte's letter: five bars on a 64-unit grid. */
+			#boot .mark i {
+				position: absolute;
+				bottom: 9.375%;
+				left: calc(var(--i) * 20.3125% + 3.125%);
+				width: 12.5%;
+				border-radius: 99px;
+				background: var(--color-neon, #6f1ad1);
+				transform-origin: bottom;
+				animation:
+					boot-rise var(--dur-reveal, 400ms)
+						var(--ease-pop, cubic-bezier(0.34, 1.4, 0.64, 1))
+						calc(250ms + var(--i) * 60ms) both,
+					boot-wave 900ms ease-in-out calc(950ms + var(--i) * 90ms) infinite;
+			}
+			#boot p {
+				position: absolute;
+				top: calc(50% + 36px);
+				width: 100%;
+				margin: 0;
 				text-align: center;
 				font:
-					14px/1.4 system-ui,
+					13px/1.4 system-ui,
 					sans-serif;
-				background: var(--color-surface, #f6f2fa);
 				color: var(--color-muted, #60548a);
+				animation: boot-in 240ms 1.5s both;
+			}
+			@keyframes boot-rise {
+				from {
+					transform: scaleY(0);
+				}
+			}
+			@keyframes boot-wave {
+				50% {
+					transform: scaleY(0.55);
+				}
+			}
+			@keyframes boot-in {
+				from {
+					opacity: 0;
+				}
+			}
+			@media (prefers-reduced-motion: reduce) {
+				#boot .mark i {
+					animation: boot-rise 0s 250ms both;
+				}
+				#boot p {
+					animation-duration: 0s;
+				}
+			}
+			@media (prefers-color-scheme: dark) {
+				#boot > .surface {
+					background: var(--color-surface, #0a0118);
+				}
+				#boot .mark i {
+					background: var(--color-neon, #8b2bff);
+				}
+				#boot p {
+					color: var(--color-muted, #9182b8);
+				}
 			}
 			/* A prerendered page (ADR-0061) is already drawn: the frame is for a
 			   page the bundle has yet to draw, and over this one it would hide
@@ -72,26 +142,17 @@
 			body:has([data-site]) #boot {
 				display: none;
 			}
-			@media (prefers-color-scheme: dark) {
-				#boot {
-					background: var(--color-surface, #0a0118);
-					color: var(--color-muted, #9182b8);
-				}
-			}
 		</style>
 		<div id="boot" aria-busy="true">
-			<div>
-				<svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true">
-					<g fill="var(--color-watt, #e6247d)">
-						<rect x="2" y="12" width="8" height="46" rx="4" />
-						<rect x="15" y="38" width="8" height="20" rx="4" />
-						<rect x="28" y="24" width="8" height="34" rx="4" />
-						<rect x="41" y="38" width="8" height="20" rx="4" />
-						<rect x="54" y="12" width="8" height="46" rx="4" />
-					</g>
-				</svg>
-				<p style="margin-top: 16px">Opening WattRoom…</p>
+			<div class="surface"></div>
+			<div class="mark" role="img" aria-label="WattRoom">
+				<i style="--i: 0; height: 71.875%"></i>
+				<i style="--i: 1; height: 31.25%"></i>
+				<i style="--i: 2; height: 53.125%"></i>
+				<i style="--i: 3; height: 31.25%"></i>
+				<i style="--i: 4; height: 71.875%"></i>
 			</div>
+			<p>Opening WattRoom…</p>
 		</div>
 		<div style="display: contents">%sveltekit.body%</div>
 	</body>

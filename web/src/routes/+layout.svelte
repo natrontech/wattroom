@@ -7,15 +7,20 @@
 	import '@fontsource/barlow/600.css';
 	import '@fontsource/chakra-petch/500.css';
 	import '@fontsource/chakra-petch/700.css';
-	import { browser } from '$app/env';
+	import { page } from '$app/state';
+	import { bootDone } from '#lib/boot.ts';
 
 	let { children } = $props();
 
-	// app.html's held frame (#2845) stood in until the bundle drew; every
-	// page holds its own from here — the shell its hold, an unknown path the
-	// error page — so it goes the moment any of them mounts. A prerendered
-	// page never showed it (app.html hides it under [data-site]).
-	if (browser) document.getElementById('boot')?.remove();
+	// app.html's opening frame (#2845) stays over the shell until its first
+	// page draws: the shell lets it go itself, past /api/me and /enter. Any
+	// other page is drawn the moment it mounts — an unknown path's error page
+	// included. A prerendered page never showed it (app.html hides it under
+	// [data-site]). On every navigation: /enter sends a stale session to the
+	// landing without the shell drawing anything.
+	$effect(() => {
+		if (!page.route.id?.startsWith('/(app)')) bootDone();
+	});
 </script>
 
 {@render children()}
