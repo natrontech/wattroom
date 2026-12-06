@@ -4,7 +4,7 @@
  */
 import type { LoungeState } from '#lib/protocol.ts';
 import type { Sky } from '#lib/lounge/palette.ts';
-import { nextRecordAt } from '#lib/lounge/records.ts';
+import { nextRecordAt, shelfOf, type Crate } from '#lib/lounge/records.ts';
 import { SLOT_SEC, type Style } from '#lib/lounge/station.ts';
 
 /** The hub's LoungeWeathers, read side by side in protocol/lounge_test.go. */
@@ -22,20 +22,36 @@ export function nextWeather(now: Weather): Weather {
 }
 
 /**
- * The hub's LoungeRadioStyles, and '' for records, the real tracks
- * (records.ts). 'mix' rotates the generated styles.
+ * What a channel can pick: a crate of records ('' is Records, lofi hip hop),
+ * or 'mix', the station generated in the browser (Synth). The hub's
+ * LoungeRadioStyles and ''. A word this build does not know, such as the
+ * generated 'lofi' of old, plays Records.
  */
-export const RADIO_PICKS = ['', 'mix', 'lofi', 'chip', 'ambient'] as const;
+export const RADIO_PICKS = [
+	'',
+	'chip',
+	'ambient',
+	'synthwave',
+	'acoustic',
+	'mix',
+] as const;
 export type RadioPick = (typeof RADIO_PICKS)[number];
+
+/** The crate a pick plays, or null for Synth. */
+export const crateOf = (pick: RadioPick): Crate | null =>
+	pick === 'mix' ? null : pick === '' ? 'lofi' : pick;
 
 /** The style the channel picked; a word this build does not know plays records. */
 export function radioPickOf(state: LoungeState | undefined): RadioPick {
 	return RADIO_PICKS.find((known) => known === state?.radioStyle) ?? '';
 }
 
-/** What the generated station plays for a pick: its style, or '' for the mix. */
+/**
+ * What the generated station plays for a pick: Synth's mix, or the style
+ * nearest a crate when this server has no records to play.
+ */
 export function stationPick(pick: RadioPick): Style | '' {
-	return pick === '' || pick === 'mix' ? '' : pick;
+	return pick === 'chip' || pick === 'ambient' ? pick : '';
 }
 
 /** How long a skip waits for the next start: time for the tick to reach every screen. */
@@ -52,11 +68,13 @@ export function skipShift(
 	shiftMs: number,
 	nowMs: number,
 ): number {
-	const at = (nowMs + shiftMs + SKIP_LEAD_MS) / 1000;
-	const next =
-		pick === ''
-			? nextRecordAt(station, at)
-			: (Math.floor(at / SLOT_SEC) + 1) * SLOT_SEC;
+	// A hair on, so a clock that sits on a record's first sample after the
+	// last skip moves to the next one instead of landing where it is.
+	const at = (nowMs + shiftMs + SKIP_LEAD_MS) / 1000 + 0.002;
+	const crate = crateOf(pick);
+	const next = crate
+		? nextRecordAt(station, at, shelfOf(crate))
+		: (Math.floor(at / SLOT_SEC) + 1) * SLOT_SEC;
 	return Math.round(next * 1000 - SKIP_LEAD_MS - nowMs);
 }
 
@@ -86,7 +104,7 @@ export const MOODS = {
 		weather: 'clear',
 		lampOff: true,
 		fire: false,
-		radio: 'lofi',
+		radio: 'acoustic',
 		sky: 'day',
 	},
 	arcade: {

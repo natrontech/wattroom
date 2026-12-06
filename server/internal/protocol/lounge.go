@@ -14,8 +14,10 @@ type LoungeState struct {
 	// screen wakes its cat when this goes up, so a pet is seen by everyone.
 	Pets int `json:"pets,omitempty"`
 	// From LoungeRadioStyles: house radio plays that style for everyone in the
-	// channel. "" is records, real CC0 lofi tracks; "mix" rotates the three
-	// generated styles.
+	// channel. "" is Records, real CC0 lofi tracks; "chip", "ambient",
+	// "synthwave" and "acoustic" are crates of real tracks too, and "mix" is
+	// Synth, the station generated in the browser. "lofi" is kept for clients
+	// from before the crates; they play their generated lofi.
 	RadioStyle string `json:"radioStyle,omitempty"`
 	// How far house radio runs ahead of the server clock, in ms. Next track
 	// moves it on to the next record or tune's start, so every screen skips
@@ -66,7 +68,7 @@ var LoungeWeathers = []string{"rain", "clear", "snow"}
 
 // LoungeRadioStyles is the closed set of house radio styles a channel may
 // pick. The client keeps its own copy in web/src/lib/lounge/state.ts.
-var LoungeRadioStyles = []string{"mix", "lofi", "chip", "ambient"}
+var LoungeRadioStyles = []string{"mix", "lofi", "chip", "ambient", "synthwave", "acoustic"}
 
 // LoungeMoods is the closed set of moods a channel may pick. The client keeps
 // its own copy, with what each sets, in web/src/lib/lounge/state.ts.

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+	MOODS,
+	RADIO_PICKS,
+	crateOf,
 	moodOf,
 	nextWeather,
 	radioPickOf,
@@ -7,7 +10,7 @@ import {
 	stationPick,
 	weatherOf,
 } from '#lib/lounge/state.ts';
-import { recordAt } from '#lib/lounge/records.ts';
+import { recordAt, shelfOf } from '#lib/lounge/records.ts';
 import { SLOT_SEC } from '#lib/lounge/station.ts';
 
 describe('lounge weather', () => {
@@ -31,12 +34,26 @@ describe('house radio pick', () => {
 	it('plays records until someone changes it, and for a word it does not know', () => {
 		expect(radioPickOf(undefined)).toBe('');
 		expect(radioPickOf({ radioStyle: 'polka' })).toBe('');
+		// The generated lofi of old: its channels hear Records now.
+		expect(radioPickOf({ radioStyle: 'lofi' })).toBe('');
 	});
 
-	it('gives the generated station the mix for records and mix', () => {
-		expect(stationPick('')).toBe('');
+	it('plays a crate of records for every pick but Synth', () => {
+		expect(crateOf('')).toBe('lofi');
+		expect(crateOf('mix')).toBeNull();
+		for (const pick of RADIO_PICKS) {
+			const crate = crateOf(pick);
+			if (crate) expect(shelfOf(crate).length).toBeGreaterThan(10);
+		}
+		for (const mood of Object.values(MOODS))
+			expect(crateOf(mood.radio)).not.toBeNull();
+	});
+
+	it("gives the generated station Synth's mix, or the style nearest a crate", () => {
 		expect(stationPick('mix')).toBe('');
+		expect(stationPick('')).toBe('');
 		expect(stationPick('chip')).toBe('chip');
+		expect(stationPick('synthwave')).toBe('');
 	});
 });
 
@@ -56,8 +73,24 @@ describe('house radio next track', () => {
 		}
 	});
 
-	it('starts the next generated tune on its first bar, in any style', () => {
-		for (const pick of ['mix', 'lofi', 'chip', 'ambient'] as const) {
+	it('starts the next record of any crate from its top', () => {
+		for (const pick of RADIO_PICKS) {
+			const crate = crateOf(pick);
+			if (!crate) continue;
+			const shift = skipShift('crew', pick, 4321, now);
+			expect(shift).toBeGreaterThan(4321);
+			const landed = recordAt(
+				'crew',
+				(now + 1000 + shift) / 1000 + 0.001,
+				shelfOf(crate),
+			);
+			expect(landed.record.crate).toBe(crate);
+			expect(landed.at).toBeLessThan(0.01);
+		}
+	});
+
+	it('starts the next generated tune on its first bar', () => {
+		for (const pick of ['mix'] as const) {
 			const shift = skipShift('crew', pick, 4321, now);
 			expect(shift).toBeGreaterThan(4321);
 			const radio = (now + 1000 + shift) / 1000;
@@ -69,7 +102,7 @@ describe('house radio next track', () => {
 
 	it('never lands on the tune it skips, a hair before its end', () => {
 		const end = SLOT_SEC * 1000 * 12_000_000;
-		const shift = skipShift('crew', 'lofi', 0, end - 1500);
+		const shift = skipShift('crew', 'mix', 0, end - 1500);
 		expect(Math.floor((end - 500 + shift) / 1000 / SLOT_SEC)).toBeGreaterThan(
 			Math.floor((end - 1500) / 1000 / SLOT_SEC),
 		);

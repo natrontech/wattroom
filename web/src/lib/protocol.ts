@@ -1052,8 +1052,10 @@ export interface LoungeState {
   pets?: number /* int */;
   /**
    * From LoungeRadioStyles: house radio plays that style for everyone in the
-   * channel. "" is records, real CC0 lofi tracks; "mix" rotates the three
-   * generated styles.
+   * channel. "" is Records, real CC0 lofi tracks; "chip", "ambient",
+   * "synthwave" and "acoustic" are crates of real tracks too, and "mix" is
+   * Synth, the station generated in the browser. "lofi" is kept for clients
+   * from before the crates; they play their generated lofi.
    */
   radioStyle?: string;
   /**

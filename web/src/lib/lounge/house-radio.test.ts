@@ -100,7 +100,7 @@ describe('house radio', () => {
 		radio.start();
 		run(1000, true);
 		const skippedAt = ctx.currentTime;
-		radio.tune('lofi', skipShift('crew', 'lofi', 0, server), false);
+		radio.tune('lofi', skipShift('crew', 'mix', 0, server), false);
 		const laid: number[] = [];
 		for (let i = 0; i < 80; i++) {
 			server += 25;

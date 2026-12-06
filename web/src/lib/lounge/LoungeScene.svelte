@@ -53,6 +53,7 @@
 		RADIO_PICKS,
 		moodOf,
 		nextWeather,
+		crateOf,
 		radioPickOf,
 		skipShift,
 		stationPick,
@@ -60,7 +61,7 @@
 		type Mood,
 		type RadioPick,
 	} from '#lib/lounge/state.ts';
-	import { recordAt } from '#lib/lounge/records.ts';
+	import { recordAt, shelfOf } from '#lib/lounge/records.ts';
 	import { cooled, crewOf, newWalks, walk } from '#lib/lounge/figures.ts';
 	import {
 		ADVENT_GIFTS,
@@ -392,7 +393,7 @@
 	function music(): Pick<SceneInput, 'playing' | 'beat' | 'pulsing' | 'disco'> {
 		const current = deck?.current;
 		// Records carry no tempo to dance to.
-		if (current?.radio && !pick)
+		if (current?.radio && crateOf(pick))
 			return { playing: deck!.playing, beat: 0, pulsing: false, disco: false };
 		if (current?.radio) {
 			const p = positionAt(
@@ -909,8 +910,9 @@
 		}
 		const say = () => {
 			const at = (serverNow() + shift) / 1000;
-			if (!pick) {
-				const { record } = recordAt(station, at);
+			const crate = crateOf(pick);
+			if (crate) {
+				const { record } = recordAt(station, at, shelfOf(crate));
 				nowPlaying = `“${record.title}” · ${record.artist}`;
 				return;
 			}
@@ -1241,7 +1243,7 @@
 		} else if (spot === 'deck') (onAir ? next : playRadio)();
 		// Lit, the generated styles start one of their slower tunes; records play on.
 		else if (spot === 'stove') {
-			if (pick === '') flip({ fire: !fire, mood: '' });
+			if (crateOf(pick)) flip({ fire: !fire, mood: '' });
 			else retune({ fire: !fire });
 			flipped('stove');
 		} else if (spot === 'fish') {
@@ -1320,8 +1322,11 @@
 
 	const PICK_NAMES: Record<RadioPick, string> = {
 		'': 'Records',
-		mix: 'Mix',
-		...STYLE_NAMES,
+		chip: '8-bit',
+		ambient: 'Ambient',
+		synthwave: 'Synthwave',
+		acoustic: 'Acoustic',
+		mix: 'Synth',
 	};
 
 	/** The crate of styles, under the style's name in the bar. */
@@ -1388,8 +1393,7 @@
 					const { weather, lampOff, fire, radio } = MOODS[m];
 					if (m === mood) return;
 					// Records keep playing through a mood that keeps records.
-					if (radio === '' && pick === '')
-						flip({ weather, lampOff, fire, mood: m });
+					if (radio === pick) flip({ weather, lampOff, fire, mood: m });
 					else retune({ radioStyle: radio, weather, lampOff, fire, mood: m });
 				},
 			})),
@@ -1634,7 +1638,9 @@
 					aria-haspopup="menu"
 					class="btn btn-ghost btn-xs text-ink px-0 max-sm:hidden max-sm:min-h-11 max-sm:min-w-11 max-sm:px-2"
 				>
-					{pick === 'mix' ? `Mix · ${STYLE_NAMES[styleNow]}` : PICK_NAMES[pick]}
+					{pick === 'mix'
+						? `Synth · ${STYLE_NAMES[styleNow]}`
+						: PICK_NAMES[pick]}
 				</button>
 				<button
 					type="button"
