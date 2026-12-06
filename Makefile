@@ -37,7 +37,7 @@ dev-env: ## print this checkout's dev ports and database
 	@$(DEV_ENV) banner dev
 
 radio: ## fetch house radio's records into server/radio (the Dockerfile pins the same tarball)
-	mkdir -p server/radio && curl -fsSL https://github.com/natrontech/wattroom/releases/download/house-radio-1/house-radio.tar | tar -x -C server/radio
+	mkdir -p server/radio && curl -fsSL https://github.com/natrontech/wattroom/releases/download/house-radio-2/house-radio.tar | tar -x -C server/radio
 
 dev-server: ## run Go server with hot reload (installs air on first use)
 	@# LiveKit stays one shared instance: two worktrees in voice land in the

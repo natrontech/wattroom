@@ -19,9 +19,15 @@
 	import {
 		radioSrc,
 		recordAt,
+		shelfOf,
 		type RecordPosition,
 	} from '#lib/lounge/records.ts';
-	import { radioPickOf, stationPick, weatherOf } from '#lib/lounge/state.ts';
+	import {
+		crateOf,
+		radioPickOf,
+		stationPick,
+		weatherOf,
+	} from '#lib/lounge/state.ts';
 
 	/**
 	 * Records are mastered for a stream (-16 LUFS); this brings them down to
@@ -53,7 +59,8 @@
 	// ponytail: one failed load gives up on records until reload; ask with a
 	// HEAD first, as AudioDeck does, if riders on flaky links lose them.
 	let shelfMissing = $state(false);
-	const records = $derived(pick === '' && !shelfMissing);
+	const crate = $derived(shelfMissing ? null : crateOf(pick));
+	const records = $derived(!!crate);
 
 	// One generated station per crew, made only once it is first heard.
 	let radio = $state.raw<HouseRadio | null>(null);
@@ -95,15 +102,16 @@
 	let audio = $state<HTMLAudioElement | null>(null);
 	let now = $state.raw<RecordPosition | null>(null);
 	$effect(() => {
-		if (!on || !records) {
+		if (!on || !crate) {
 			now = null;
 			return;
 		}
+		const shelf = shelfOf(crate);
 		// Writes `now` and never reads it back, so the effect does not wake
 		// itself. A skip changes `shift` and steps at once.
 		const ahead = shift;
 		const step = () => {
-			const pos = recordAt(station, (serverNow() + ahead) / 1000);
+			const pos = recordAt(station, (serverNow() + ahead) / 1000, shelf);
 			now = pos;
 			const el = audio;
 			if (!el || !el.src.endsWith(radioSrc(pos.record.file))) return;

@@ -2,7 +2,7 @@
 """Build house radio's records: the CC0 tracks behind the lounge's Records style.
 
 Reads the Free Music Archive page of every entry in
-web/src/lib/lounge/records.json, refuses any track whose own licence field is
+web/src/lib/lounge/records.json (each in its crate: a house radio style), refuses any track whose own licence field is
 not CC0 1.0, downloads it, evens its loudness, re-encodes it to 96 kbps MP3
 into server/radio/, and writes the title, artist, licence and measured length
 back into records.json. That file is the station's credits list.
@@ -47,6 +47,7 @@ def main() -> None:
     OUT.mkdir(exist_ok=True)
     CACHE.mkdir(exist_ok=True)
     records = json.loads(LIST.read_text())
+    taken: dict[str, str] = {}
     for r in records:
         page = get(r["url"]).decode()
         info = next(
@@ -58,37 +59,52 @@ def main() -> None:
         if licences != {CC0}:
             raise SystemExit(f"{r['url']}: licence {licences}, not CC0")
         title = title_of(info["title"])
-        file = re.sub(r"[^a-z0-9]+", "-", title.lower().replace("'", "")).strip("-") + ".mp3"
-        src = CACHE / file
-        if not src.exists():
-            src.write_bytes(get(info["fileUrl"]))
+        stem = re.sub(r"[^a-z0-9]+", "-", title.lower().replace("'", "")).strip("-")
+        file, n = stem + ".mp3", 1
+        # Two records of one name (a track on two albums) keep a file each.
+        while taken.setdefault(file, r["url"]) != r["url"]:
+            n += 1
+            file = f"{stem}-{n}.mp3"
         dst = OUT / file
-        # The masters span 10 LU; two-pass loudnorm brings each to one level,
-        # so a quiet record never follows a loud one.
-        norm = f"loudnorm=I={LUFS}:TP=-1.5:LRA=11"
-        measured = subprocess.run(
-            ["ffmpeg", "-hide_banner", "-i", src, "-af", norm + ":print_format=json", "-f", "null", "-"],
-            check=True, capture_output=True, text=True,
-        ).stderr
-        m = json.loads(measured[measured.rindex("{") : measured.rindex("}") + 1])
-        norm += (f":measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
-                 f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
-        subprocess.run(
-            ["ffmpeg", "-v", "error", "-y", "-i", src, "-map", "0:a", "-map_metadata", "-1",
-             "-af", norm, "-c:a", "libmp3lame", "-b:a", "96k", "-ar", "44100", dst],
-            check=True,
-        )
+        if not dst.exists():
+            encode(info["fileUrl"], CACHE / file, dst)
         sec = subprocess.run(
             ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", dst],
             check=True, capture_output=True, text=True,
         ).stdout
-        r.update(file=file, title=title, artist=info["artistName"], licence="CC0 1.0", ms=round(float(sec) * 1000))
-        print(f"{file}\t{r['ms'] / 1000:.1f} s")
-    LIST.write_text(json.dumps(records, indent="\t") + "\n")
+        r.update(file=file, title=title, artist=info["artistName"], licence="CC0 1.0", ms=round(float(sec) * 1000),
+                 crate=r.get("crate", "lofi"))
+        print(f"{file}\t{r['ms'] / 1000:.1f} s", flush=True)
+        # Written as it goes, so a run cut short picks up where it stopped.
+        LIST.write_text(json.dumps(records, indent="\t") + "\n")
     with tarfile.open(TAR, "w") as tar:
         for r in records:
             tar.add(OUT / r["file"], arcname=r["file"])
     print(f"{TAR.name} {TAR.stat().st_size / 1e6:.1f} MB sha256:{hashlib.sha256(TAR.read_bytes()).hexdigest()}")
+
+
+def encode(url: str, src: pathlib.Path, dst: pathlib.Path) -> None:
+    """Download a master once and write it to dst at one loudness."""
+    if not src.exists():
+        src.write_bytes(get(url))
+    # The masters span 10 LU; two-pass loudnorm brings each to one level,
+    # so a quiet record never follows a loud one.
+    norm = f"loudnorm=I={LUFS}:TP=-1.5:LRA=11"
+    measured = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-i", src, "-af", norm + ":print_format=json", "-f", "null", "-"],
+        check=True, capture_output=True, text=True,
+    ).stderr
+    m = json.loads(measured[measured.rindex("{") : measured.rindex("}") + 1])
+    norm += (f":measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
+             f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
+    # Into a part file first: a run cut short leaves no half record behind.
+    part = dst.with_suffix(".part.mp3")
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-i", src, "-map", "0:a", "-map_metadata", "-1",
+         "-af", norm, "-c:a", "libmp3lame", "-b:a", "96k", "-ar", "44100", part],
+        check=True,
+    )
+    part.rename(dst)
 
 
 if __name__ == "__main__":

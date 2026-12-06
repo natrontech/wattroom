@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import RECORDS from '#lib/lounge/records.json';
-import { recordAt } from '#lib/lounge/records.ts';
+import { CRATES, recordAt, shelfOf } from '#lib/lounge/records.ts';
 
 const NOW = 1_793_750_400;
 
@@ -11,6 +11,7 @@ describe('house radio records', () => {
 			expect(r.url).toMatch(/^https:\/\/freemusicarchive\.org\//);
 			expect(r.file).toMatch(/^[a-z0-9-]+\.mp3$/);
 			expect(r.ms).toBeGreaterThan(60_000);
+			expect(CRATES).toContain(r.crate);
 		}
 		expect(new Set(RECORDS.map((r) => r.file)).size).toBe(RECORDS.length);
 	});
@@ -33,11 +34,12 @@ describe('house radio records', () => {
 
 	it('plays every record once a lap', () => {
 		const heard = new Set<string>();
-		const lap = RECORDS.reduce((s, r) => s + r.ms / 1000 + 2, 0);
+		const shelf = shelfOf('lofi');
+		const lap = shelf.reduce((s, r) => s + r.ms / 1000 + 2, 0);
 		const start = Math.ceil(NOW / lap) * lap;
 		for (let t = start; t < start + lap; t += 20)
 			heard.add(recordAt('crew-a', t).record.file);
-		expect(heard.size).toBe(RECORDS.length);
+		expect(heard.size).toBe(shelf.length);
 	});
 
 	it('gives two crews their own order', () => {

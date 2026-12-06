@@ -1088,10 +1088,11 @@ function mug(g: Ctx, s: SceneInput) {
 function deck(g: Ctx, s: SceneInput) {
 	const label = {
 		'': C.amber,
-		mix: C.amber,
-		lofi: C.heart,
+		mix: C.heart,
 		chip: C.teal,
 		ambient: C.lilac,
+		synthwave: C.violet,
+		acoustic: C.woodLight,
 	};
 	rect(g, 251, 56, 3, 1, label[s.radio]);
 	if (s.playing && !s.still) {

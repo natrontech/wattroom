@@ -908,6 +908,15 @@ and re-encodes to 96 kbps (86 MB); the tarball is the `house-radio-1` release
 asset, which the Dockerfile copies into the image by checksum. The credits
 list is `web/src/lib/lounge/records.json`.
 
+**Crates (2026-12-06).** Riders heard the same producer and drum kit on every
+record, and the generated styles as thin next to them. Each style is now a
+crate of real CC0 tracks, every one checked against its own FMA licence
+field: Records (lofi hip hop, HoliznaCC0 and Loyalty Freak Music), 8-bit
+(Komiku, HoliznaCC0), Ambient, Synthwave (HoliznaCC0) and Acoustic
+(HoliznaCC0's busted-guitar jazz, Monplaisir's ukulele). The generated
+station stays as Synth, and as the fallback where a server has no shelf. The
+tarball is the `house-radio-2` release asset.
+
 ## 22. Why a call sounded bad, and what cleans it (research for the voice-quality reports; run of 2026-11-06)
 
 **Question.** Jan, 2026-11-06: voices sound bad, the gate is bugged, noise is not cancelled at all, and it should sound like a good TeamSpeak. Everything below was measured on an Apple M2 Pro in Chromium 156 or Chrome 157, or read where a link says so. Scripts: `web/e2e/voice-measure.spec.ts`, `scripts/voice-mixes.py`, `scripts/voice-measure.py`. Tier: **measured** on synthetic speech (macOS `say`, which stops at 11 kHz) over synthetic fan, drivetrain and breath noise. No real voice, and no real mic: the listening is Jan's.
