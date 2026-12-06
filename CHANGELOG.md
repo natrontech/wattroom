@@ -17,6 +17,16 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2026.12.5] - 2026-12-06
+
+### Added
+
+- House radio's styles now play real music: lofi, 8-bit, ambient, synthwave and acoustic crates from four artists, about nine hours in all, all at the same volume, with the generated station still there as Synth. The Arcade and other lamp-off moods in the lounge look dark and cozy instead of grey. (#4699)
+
+### Fixed
+
+- The lounge no longer chimes when a visitor passes the window or the cuckoo strikes the hour. Only what a rider does makes a sound. (#4698)
+
 ## [2026.12.4] - 2026-12-04
 
 ### Added
@@ -4735,7 +4745,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.4...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.5...HEAD
+[2026.12.5]: https://github.com/natrontech/wattroom/compare/2026.12.4...2026.12.5
 [2026.12.4]: https://github.com/natrontech/wattroom/compare/2026.12.3...2026.12.4
 [2026.12.3]: https://github.com/natrontech/wattroom/compare/2026.12.2...2026.12.3
 [2026.12.2]: https://github.com/natrontech/wattroom/compare/2026.12.1...2026.12.2
