@@ -9,7 +9,7 @@
 # repository changing. Dependabot moves the digests monthly. A new node or
 # golang tag stays a human's edit — the Node major tracks ci.yml's `web` job
 # and the Go version tracks go.mod.
-FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216 AS web
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS web
 # Node 25 stopped shipping corepack, so it comes from npm. It still reads
 # packageManager from package.json, which stays the one pnpm pin.
 RUN npm install -g corepack@0.36.0 && corepack enable
@@ -27,7 +27,7 @@ COPY web/ ./
 COPY CHANGELOG.md ./static/changelog.md
 RUN pnpm build
 
-FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS server
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS server
 WORKDIR /src/server
 COPY server/go.mod server/go.sum ./
 RUN go mod download
@@ -47,7 +47,7 @@ RUN mkdir -p /mountpoints/data/tracks /mountpoints/data/feedback
 # House radio's records (scripts/house-radio.py): 379 MB of CC0 tracks kept
 # out of git as a release asset, pinned by checksum like every base image. A
 # stage of its own, so the layer stays cached until the records change.
-FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS radio
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS radio
 ADD --checksum=sha256:b7888b95ea4c3141a0b5af8c135112bbf5dfbff301db4a8511cf30c0dc49da45 \
     https://github.com/natrontech/wattroom/releases/download/house-radio-2/house-radio.tar /radio.tar
 RUN mkdir /radio && tar -xf /radio.tar -C /radio

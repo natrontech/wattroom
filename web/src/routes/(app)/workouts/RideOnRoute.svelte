@@ -48,7 +48,9 @@
 		if (result.ok) routes = result.routes;
 		else error = result.error;
 	}
-	// On a preselected road the list waits for Another route.
+	// On a preselected road the list waits for Another route. Read once at
+	// mount on purpose: a later change of `road` is not a new pick.
+	// svelte-ignore state_referenced_locally
 	if (road) void pick(road);
 	else void load();
 	const retry = () => (road && routes === null ? pick(road) : load());
