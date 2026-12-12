@@ -4,3 +4,12 @@
 # written down (ERR_PNPM_IGNORED_BUILDS). This records the answer we already had.
 allowBuilds:
   electron-winstaller: false
+
+# Security floors, not preferences. electron-builder 26 still asks for tar 7
+# and minimatch 9/10, and every alert on this lockfile is fixed only in the
+# next major (tar 8.0.2, minimatch 11.0.8). Both are build-time only and keep
+# the API electron-builder calls: tar.extract() and the named minimatch export.
+# Drop these once electron-builder requires the fixed majors itself.
+overrides:
+  'tar@<8.0.2': ^8.1.7
+  'minimatch@>=7 <11.0.8': ^11.0.12
