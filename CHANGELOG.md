@@ -17,6 +17,12 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2026.12.6] - 2026-12-18
+
+### Added
+
+- In the lounge, house radio and the room's mood no longer change each other. Moods now look like their names: a sunny afternoon is bright, a rainy night dark, and Neon night glows violet and teal. A new dock holds the radio and the room's mood, weather and lights, and whatever you point at is marked and says what a click does. (#4702)
+
 ## [2026.12.5] - 2026-12-06
 
 ### Added
@@ -4745,7 +4751,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.5...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.6...HEAD
+[2026.12.6]: https://github.com/natrontech/wattroom/compare/2026.12.5...2026.12.6
 [2026.12.5]: https://github.com/natrontech/wattroom/compare/2026.12.4...2026.12.5
 [2026.12.4]: https://github.com/natrontech/wattroom/compare/2026.12.3...2026.12.4
 [2026.12.3]: https://github.com/natrontech/wattroom/compare/2026.12.2...2026.12.3
