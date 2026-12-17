@@ -169,7 +169,7 @@
 					playing: true,
 					beat: (t * 80) / 60,
 					pulsing: true,
-					disco: params.get('disco') !== '0',
+					neon: params.get('disco') !== '0',
 					// `cat=desk` puts it on the logbook; `cheer=1` has the first
 					// sitter celebrate a level (standing.ts).
 					cat: {

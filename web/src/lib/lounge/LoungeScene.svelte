@@ -8,9 +8,6 @@
 	// HouseRadioDeck plays it.
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { rideRoom } from '#lib/channel/ride-room.svelte.ts';
-	import Disc3 from '@lucide/svelte/icons/disc-3';
-	import SkipForward from '@lucide/svelte/icons/skip-forward';
-	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import Bike from '@lucide/svelte/icons/bike';
 	import Drum from '@lucide/svelte/icons/drum';
 	import MicOff from '@lucide/svelte/icons/mic-off';
@@ -22,7 +19,6 @@
 	import { playheadAt } from '#lib/channel/playhead.ts';
 	import { awayState } from '#lib/away.ts';
 	import {
-		MENU_HINT,
 		contextMenu,
 		openMenu,
 		type MenuEntry,
@@ -36,10 +32,11 @@
 	import { fetchPins } from '#lib/pins/pins.ts';
 	import { presence } from '#lib/presence.svelte.ts';
 	import { NO_MEMORY, fetchRoomMemory } from '#lib/lounge/memory.ts';
-	import { mixer } from '#lib/sound/mixer.svelte.ts';
 	import { prefersReducedMotion } from '#lib/motion/index.ts';
 	import { fnv } from '#lib/world/loadout.ts';
-	import { radioHeard } from '#lib/lounge/radio-heard.svelte.ts';
+	import LoungeDock, { type Panel } from '#lib/lounge/LoungeDock.svelte';
+	import RadioPanel from '#lib/lounge/RadioPanel.svelte';
+	import RoomPanel from '#lib/lounge/RoomPanel.svelte';
 	import LookEditor from '#lib/lounge/LookEditor.svelte';
 	import { sceneLoop } from '#lib/lounge/scene-loop.ts';
 	import {
@@ -50,15 +47,12 @@
 	} from '#lib/lounge/station.ts';
 	import {
 		MOODS,
-		RADIO_PICKS,
 		moodOf,
-		nextWeather,
 		crateOf,
 		radioPickOf,
 		skipShift,
 		stationPick,
 		weatherOf,
-		type Mood,
 		type RadioPick,
 	} from '#lib/lounge/state.ts';
 	import { recordAt, shelfOf } from '#lib/lounge/records.ts';
@@ -72,7 +66,6 @@
 		dayOf,
 		giftOf,
 		keyOf,
-		discoOn,
 		flybyAt,
 		fondueNight,
 		momentOf,
@@ -110,7 +103,6 @@
 		type Cheer,
 		type SeenStanding,
 	} from '#lib/lounge/standing.ts';
-	import Armchair from '@lucide/svelte/icons/armchair';
 	import {
 		MOMENT_NOTES,
 		VISITOR_NOTES,
@@ -124,11 +116,9 @@
 	import { toasts } from '#lib/toast.svelte.ts';
 	import type { LiveRider } from '#lib/channel/types.ts';
 	import Beer from '@lucide/svelte/icons/beer';
-	import BookOpen from '@lucide/svelte/icons/book-open';
-	import Ellipsis from '@lucide/svelte/icons/ellipsis';
-	import Gamepad2 from '@lucide/svelte/icons/gamepad-2';
 	import Goal from '@lucide/svelte/icons/goal';
 	import { pairInitials } from '#lib/lounge/memory.ts';
+	import Heart from '@lucide/svelte/icons/heart';
 	import type { Tab } from '#lib/lounge/arcade-pick.ts';
 	import { play as playCue } from '#lib/sound/cues.ts';
 	import Hand from '@lucide/svelte/icons/hand';
@@ -137,7 +127,12 @@
 	import Shirt from '@lucide/svelte/icons/shirt';
 	import Sofa from '@lucide/svelte/icons/sofa';
 	import { palette } from '#lib/palette.svelte.ts';
-	import { LOUNGE, applyLoungeTheme, skyAt } from '#lib/lounge/palette.ts';
+	import {
+		LOUNGE,
+		applyLoungeTheme,
+		skyAt,
+		type Sky,
+	} from '#lib/lounge/palette.ts';
 	import { drawBack, forgetWalls, shadeFor } from '#lib/lounge/draw-room.ts';
 	import { forgetBikes } from '#lib/lounge/draw-people.ts';
 	import { forgetBackdrops } from '#lib/lounge/draw-window.ts';
@@ -145,11 +140,14 @@
 	import {
 		SCENE_H,
 		SCENE_W,
+		SAFE_W,
 		ARCADE_SEAT,
 		DOING_WORDS,
 		acts,
 		hintOf,
 		type HintState,
+		type Hotspot,
+		type Tag,
 		type TableOffer,
 		placeAt,
 		wallScreen,
@@ -162,7 +160,10 @@
 		middleOf,
 		spotAt,
 		tagsOf,
-		type Heart,
+		leaves,
+		placeBox,
+		type Box,
+		type Heart as HeartAt,
 		type SceneInput,
 	} from '#lib/lounge/scene.ts';
 
@@ -177,15 +178,17 @@
 
 	/** The fewest rows a room at scale s draws: the stage, and under it the room's bar in page pixels. */
 	const rowsAt = (s: number) => SCENE_H + Math.ceil(barRoom / s);
+	/** How long a change of light takes to cross over from the old picture (WCAG 2.3.1). */
+	const FADE_SEC = 0.6;
 	/** How fast the room may darken or brighten, per second: a lamp flipped on and off quickly fades instead of flashing (WCAG 2.3.1). */
 	const SHADE_RATE = 0.3;
 	/** How long the first frame waits for the channel's first tick at most. */
 	const FIRST_FRAME_WAIT_MS = 1500;
-	/** The narrowest box whose bar goes on the wall, clear of the view switcher. */
-	const BAR_TOP_W = 900;
-	/** How long a tap's hint stays, and half its widest. */
-	const TAP_HINT_MS = 2000;
-	const TAP_HALF_W = 112;
+	/** What the dock takes down the left edge, in page pixels. */
+	const DOCK_W = 80;
+	/** How long a tap's label stays, and half the widest a label is. */
+	const TAP_HINT_MS = 2500;
+	const LABEL_HALF_W = 128;
 	const KONAMI = [
 		'ArrowUp',
 		'ArrowUp',
@@ -209,7 +212,7 @@
 	const onAir = $derived(!!deck?.current?.radio);
 	/** House radio's style, picked in its crate for everyone; '' is records. */
 	const pick = $derived(radioPickOf(lounge));
-	/** How far the channel skipped house radio ahead, and the stove's slower tunes. */
+	/** How far the channel skipped house radio ahead. */
 	const shift = $derived(lounge?.radioShiftMs ?? 0);
 	const fire = $derived(!!lounge?.fire);
 	const mood = $derived(moodOf(lounge));
@@ -217,9 +220,9 @@
 	let boxW = $state(0);
 	let boxH = $state(0);
 	let placeH = $state(0);
-	/** The room's bar along its bottom, measured (on a phone it wraps to two lines), and its 4 px off the edge. */
+	/** The dock along the bottom, measured, and its 4 px off the edge. */
 	let barH = $state(0);
-	const bar = $derived((barH || 24) + 4);
+	const bar = $derived((barH || 58) + 4);
 	// In whole pixels of the screen: at 125 % a room pixel of 3 would be
 	// 3.75, and every fourth row a pixel short.
 	let dpr = $state(1);
@@ -229,10 +232,13 @@
 	// the whole place, which a picture above the room does not change.
 	const placeFit = $derived(fitOf(boxW, placeH, dpr, bar, false));
 	const cinema = $derived(!!screen && placeFit >= 3);
-	// A wide screen hangs the bar on the wall's top left, clear of the front
-	// row, so the room takes the height the bar took: 1440 × 900 draws at 3.
-	const barTop = $derived(!cinema && boxW >= BAR_TOP_W);
-	const barRoom = $derived(barTop ? 0 : bar);
+	// The dock stands down the left edge where the wall beside everything
+	// clickable is wide enough for it, so it covers none of that and costs the
+	// room no height. Never under a picture: nothing may lie on the player.
+	const side = $derived(
+		!cinema && (boxW - SAFE_W * fitOf(boxW, boxH, dpr, 0)) / 2 >= DOCK_W,
+	);
+	const barRoom = $derived(side ? 0 : bar);
 	// Otherwise the whole room shows, its front row above the bar (fit.ts).
 	const scale = $derived(
 		cinema
@@ -275,7 +281,7 @@
 	let canvas = $state<HTMLCanvasElement | null>(null);
 	let pan = $state<HTMLElement | null>(null);
 	let wall = $state('');
-	let hearts: Heart[] = [];
+	let hearts: HeartAt[] = [];
 	let catAwakeUntil = 0;
 	let cuckooUntil = 0;
 	let mugUntil = 0;
@@ -353,20 +359,39 @@
 	let waveAt = -Infinity;
 	let clock = 0;
 	let shade = -1;
-	let nowPlaying = $state('');
+	let nowPlaying = $state({ title: '', by: '' });
 	/** Your look's editor is open: you clicked yourself. */
 	let dressing = $state(false);
-	let styleNow = $state<keyof typeof STYLE_NAMES>('lofi');
 
-	// Before the loop's effect, so the first frame is already in the theme.
-	$effect(() => {
-		if (applyLoungeTheme(palette.active)) {
+	/** The window's sky: the mood's, else Zurich's hour. */
+	const skyNow = () =>
+		mood ? MOODS[mood].sky : skyAt(zurichDate(serverNow()).getHours());
+	/** The room in the theme, lit for its sky. */
+	function paint(sky: Sky) {
+		if (applyLoungeTheme(palette.active, sky)) {
 			forgetWalls();
 			forgetBackdrops();
 			forgetBikes();
 		}
 		wall = LOUNGE.wall;
-	});
+	}
+	// Before the loop's effect, so the first frame is already in the theme.
+	$effect(() => paint(skyNow()));
+
+	/**
+	 * The picture as it was before a change of light, laid over the new one
+	 * while it fades: a mood, a theme or the lamp never flashes the room.
+	 */
+	let lightSeen = '';
+	let before: HTMLCanvasElement | undefined;
+	let fadeAt = -Infinity;
+	function keepBefore(g: CanvasRenderingContext2D) {
+		before ??= document.createElement('canvas');
+		before.width = g.canvas.width;
+		before.height = g.canvas.height;
+		before.getContext('2d')!.drawImage(g.canvas, 0, 0);
+		fadeAt = clock;
+	}
 
 	/** Which sides of a room wider than the screen have more of it to pan to. */
 	let pans = $state({ left: false, right: false });
@@ -389,23 +414,21 @@
 		});
 	});
 
-	function music(): Pick<SceneInput, 'playing' | 'beat' | 'pulsing' | 'disco'> {
+	function music(): Pick<SceneInput, 'playing' | 'beat' | 'pulsing'> {
 		const current = deck?.current;
 		// Records carry no tempo to dance to.
 		if (current?.radio && crateOf(pick))
-			return { playing: deck!.playing, beat: 0, pulsing: false, disco: false };
+			return { playing: deck!.playing, beat: 0, pulsing: false };
 		if (current?.radio) {
 			const p = positionAt(
 				station,
 				(serverNow() + shift) / 1000,
 				stationPick(pick),
-				fire,
 			);
 			return {
 				playing: deck!.playing,
 				beat: p.beat,
 				pulsing: deck!.playing && drumsIn(p.tune, p.section),
-				disco: deck!.playing && discoOn(p.section, p.tune.slot),
 			};
 		}
 		if (current) {
@@ -415,10 +438,9 @@
 				playing: deck!.playing,
 				beat: (at * bpm) / 60,
 				pulsing: deck!.playing && bpm > 0,
-				disco: false,
 			};
 		}
-		return { playing: false, beat: 0, pulsing: false, disco: false };
+		return { playing: false, beat: 0, pulsing: false };
 	}
 
 	/** The chalkboard's two lines: when the crew's next plan starts. */
@@ -697,7 +719,11 @@
 		// A mood brings its own sky; otherwise the window keeps Zurich's hour.
 		const sky = mood ? MOODS[mood].sky : skyAt(now.getHours());
 		const lampOn = !lounge?.lampOff;
-		const dark = shadeFor(lampOn, sky, fire);
+		const light = `${palette.active.id}:${sky}:${lampOn}:${fire}:${mood === 'arcade'}`;
+		if (lightSeen && light !== lightSeen && !still) keepBefore(g);
+		lightSeen = light;
+		paint(sky);
+		const dark = shadeFor(lampOn, sky, fire, mood === 'arcade');
 		shade =
 			still || shade < 0
 				? dark
@@ -747,7 +773,8 @@
 			lampOn,
 			crew: drawn,
 			...music(),
-			...(mood === 'arcade' && { disco: true }),
+			neon: mood === 'arcade',
+			focus: over?.box,
 			fire,
 			cat: catAt(seed, sec),
 			catAwake: clock < catAwakeUntil,
@@ -807,6 +834,12 @@
 			toeggeli: table,
 		};
 		drawScene(g, input);
+		const left = 1 - (clock - fadeAt) / FADE_SEC;
+		if (before && left > 0 && before.width === g.canvas.width) {
+			g.globalAlpha = left;
+			g.drawImage(before, 0, 0);
+			g.globalAlpha = 1;
+		}
 		if (!lastInput) {
 			bakeWhenIdle();
 			glintFrom = firstVisit() ? clock + 1 : undefined;
@@ -894,7 +927,7 @@
 
 	$effect(() => {
 		if (!onAir) {
-			nowPlaying = '';
+			nowPlaying = { title: '', by: '' };
 			return;
 		}
 		const say = () => {
@@ -902,12 +935,14 @@
 			const crate = crateOf(pick);
 			if (crate) {
 				const { record } = recordAt(station, at, shelfOf(crate));
-				nowPlaying = `“${record.title}” · ${record.artist}`;
+				nowPlaying = { title: record.title, by: record.artist };
 				return;
 			}
-			const p = positionAt(station, at, stationPick(pick), fire);
-			nowPlaying = `“${p.tune.name}” · ${KEY_NAMES[p.tune.key]} · ${p.tune.bpm} BPM`;
-			styleNow = p.tune.style;
+			const p = positionAt(station, at, stationPick(pick));
+			nowPlaying = {
+				title: p.tune.name,
+				by: `${STYLE_NAMES[p.tune.style]} · ${KEY_NAMES[p.tune.key]} · ${p.tune.bpm} BPM`,
+			};
 		};
 		say();
 		const every = setInterval(say, 1000);
@@ -922,48 +957,48 @@
 		{ emote: 'stretch', label: 'Stretch', icon: PersonStanding },
 	];
 
-	/** You: your look and what you can do. Anyone else: a heart everyone sees. */
-	function touch(
-		tag: { id: string; x: number; head: number },
-		e: MouseEvent & { currentTarget: HTMLElement },
-	) {
-		const you = byId.get(tag.id);
-		if (!you?.you) {
-			live?.room({ emote: 'heart', to: tag.id });
-			return;
-		}
-		openMenu(
-			[
+	/** What a click on someone offers: you, your look and what you can do; anyone else, a heart and the rest. */
+	function peopleMenu(id: string): MenuEntry[] {
+		const who = byId.get(id);
+		if (!who?.you)
+			return [
 				{
-					label: 'Change your look',
-					icon: Shirt,
-					onSelect: () => (dressing = true),
+					label: 'Send a heart',
+					icon: Heart,
+					onSelect: () => live?.room({ emote: 'heart', to: id }),
 				},
-				{
-					label: 'Your logbook',
-					icon: NotebookPen,
-					onSelect: () => (reading = true),
-				},
-				...EMOTES.map(({ emote, label, icon }) => ({
-					label,
-					icon,
-					onSelect: () => live?.room({ emote }),
-				})),
-				...(you.seat
-					? [
-							{
-								label: 'Sit anywhere',
-								icon: Sofa,
-								onSelect: () => live?.room({ seat: 0 }),
-							},
-						]
-					: []),
-			],
-			e.clientX,
-			e.clientY,
-			e.currentTarget,
-		);
+				...menuOf(id),
+			];
+		return [
+			...EMOTES.map(({ emote, label, icon }) => ({
+				label,
+				icon,
+				onSelect: () => live?.room({ emote }),
+			})),
+			'separator',
+			{
+				label: 'Change your look',
+				icon: Shirt,
+				onSelect: () => (dressing = true),
+			},
+			{
+				label: 'Your logbook',
+				icon: NotebookPen,
+				onSelect: () => (reading = true),
+			},
+			...(who.seat
+				? [
+						{
+							label: 'Sit anywhere',
+							icon: Sofa,
+							onSelect: () => live?.room({ seat: 0 }),
+						},
+					]
+				: []),
+		];
 	}
+	const touch = (id: string, e: MouseEvent & { currentTarget: HTMLElement }) =>
+		openMenu(peopleMenu(id), e.clientX, e.clientY, e.currentTarget);
 
 	// An emote is the channel's: the roster carries each one once, by its
 	// count. A heart sounds for the two it is between; a wave and a cheers
@@ -1117,34 +1152,78 @@
 		});
 	});
 
-	/** A pointer in room pixels and in the middle's, and who or what it is over. */
-	function at(e: MouseEvent) {
-		const box = canvas!.getBoundingClientRect();
-		const x = ((e.clientX - box.left) / box.width) * roomW;
-		const y = ((e.clientY - box.top) / box.height) * roomH;
+	/** What a pointer is over: what a click there takes, its box on the stage, and its words. */
+	interface Over {
+		kind: 'who' | 'seat' | 'spot' | 'cat';
+		id?: string;
+		seat?: number;
+		spot?: Hotspot;
+		box: Box;
+		says: string;
+	}
+
+	/**
+	 * What is at a pointer, first match wins: a person, a free place, a thing
+	 * that answers, then the cat, which naps on some of them. A place someone
+	 * has taken is that person, never a seat to take from under them.
+	 */
+	function overAt(e: MouseEvent): Over | undefined {
+		const rect = canvas!.getBoundingClientRect();
 		const { ox, oy } = middleOf(roomW, roomH, cinema);
+		const x = ((e.clientX - rect.left) / rect.width) * roomW - ox;
+		const y = ((e.clientY - rect.top) / rect.height) * roomH - oy;
+		const front = hasFront(roomW, roomH, cinema);
+		const seat = placeAt(x, y, front);
+		const place = seat ? placeBox(seat) : undefined;
+		const inPlace = (t: Tag) =>
+			!!place &&
+			t.x - ox >= place.x &&
+			t.x - ox < place.x + place.w &&
+			t.y - oy >= place.y &&
+			t.head - oy < place.y + place.h;
+		const who =
+			tags.find(
+				(t) =>
+					Math.abs(x - t.x + ox) <= 8 && y >= t.head - oy - 2 && y <= t.y - oy,
+			) ?? tags.find(inPlace);
+		if (who) {
+			const r = byId.get(who.id);
+			return {
+				kind: 'who',
+				id: who.id,
+				box: { x: who.x - ox - 9, y: who.head - oy - 2, w: 18, h: 25 },
+				says: r?.you
+					? 'You: wave, dance, change your look'
+					: `${r?.name ?? ''}, ${DOING_WORDS[doingOf[who.id] ?? '']}`,
+			};
+		}
+		if (place) return { kind: 'seat', seat, box: place, says: 'Sit here' };
+		const hot = spotAt(x, y, front, [
+			...(shutDoor() ? (['advent'] as const) : []),
+			...(offer() ? (['table'] as const) : []),
+		]);
+		const state = { ...hintState, table: offer(), advent: shutDoor() };
+		if (hot && acts(hot.spot, state))
+			return {
+				kind: 'spot',
+				spot: hot.spot,
+				box: hot,
+				says: hot.spot === 'stone' ? stoneSays : hintOf(hot.spot, state),
+			};
 		const cat = catAt(seed, serverNow() / 1000);
-		return {
-			who: tags.find(
-				(t) => Math.abs(x - t.x) <= 7 && y >= t.head - 2 && y <= t.y,
-			),
-			cat:
-				Math.abs(x - ox - cat.x) <= 11 &&
-				y - oy <= cat.y + 1 &&
-				y - oy >= cat.y - 20,
-			spot: spotAt(x - ox, y - oy, hasFront(roomW, roomH, cinema), [
-				...(shutDoor() ? (['advent'] as const) : []),
-				...(offer() ? (['table'] as const) : []),
-			]),
-			seat: placeAt(x - ox, y - oy, hasFront(roomW, roomH, cinema)),
-		};
+		if (Math.abs(x - cat.x) <= 11 && y <= cat.y + 1 && y >= cat.y - 20)
+			return {
+				kind: 'cat',
+				box: { x: cat.x - 11, y: cat.y - 14, w: 22, h: 15 },
+				says: 'Pet the cat',
+			};
+		return undefined;
 	}
 
 	/** What the hints need of the room, as it is now. */
 	const hintState = $derived<HintState>({
 		lampOn: !lounge?.lampOff,
 		fire,
-		weather: weatherOf(lounge),
 		onAir,
 		running: !!running,
 		riding: rideRoom.on,
@@ -1153,87 +1232,86 @@
 		match: !!table && table.phase !== 'over',
 	});
 
-	/**
-	 * What a pointer is over, first match wins: a name, a place to sit, a
-	 * thing that does something, then the cat, which naps on some of them.
-	 */
-	function overOf(e: MouseEvent) {
-		const { who, cat, spot, seat } = at(e);
-		const doing =
-			spot && acts(spot, { ...hintState, table: offer(), advent: shutDoor() })
-				? spot
-				: undefined;
-		return {
-			who,
-			seat: who ? 0 : seat,
-			spot: who || seat ? undefined : spot,
-			doing: who || seat ? undefined : doing,
-			cat: !who && !seat && !doing && cat,
-		};
-	}
-
-	/** What a pointer over the room is told: what a click there does. */
-	function hintFor(over: ReturnType<typeof overOf>): string {
-		if (over.who) return '';
-		if (over.seat) return 'Sit here';
-		if (over.cat) return 'Pet the cat';
-		if (over.spot === 'stone') return stoneSays;
-		return over.spot
-			? hintOf(over.spot, {
-					...hintState,
-					table: offer(),
-					advent: shutDoor(),
-				})
-			: '';
-	}
-
-	/** A phone has no hover: a tap says what it did, for a moment. */
-	let tapped = $state<{ text: string; x: number; y: number }>();
+	/** What the pointer is on now, marked in the room and named over it. */
+	let over = $state.raw<Over>();
+	/** A phone has no hover: a tap says what it did, for a moment, or what a second one opens. */
+	let tapped = $state.raw<Over>();
 	let tapTimer = 0;
-	function showTap(e: MouseEvent, text: string) {
-		clearTimeout(tapTimer);
-		tapped = undefined;
-		if (!text || !canvas || !pan) return;
-		const box = canvas.getBoundingClientRect();
-		const half = Math.min(TAP_HALF_W, boxW / 2);
-		tapped = {
-			text,
+	const named = $derived(tapped ?? over);
+	/** Where the label stands: over the box, inside the part of the room on screen. */
+	const label = $derived.by(() => {
+		if (!named || !pan) return undefined;
+		const { ox, oy } = middleOf(roomW, roomH, cinema);
+		const { box } = named;
+		const half = Math.min(LABEL_HALF_W, boxW / 2);
+		const mid = (ox + box.x + box.w / 2) * scale;
+		const above = top + (oy + box.y - 4) * scale;
+		// Nothing above the room's top edge: it hangs under the box instead.
+		const under = above < 36;
+		return {
 			x: Math.min(
-				Math.max(e.clientX - box.left, pan.scrollLeft + half),
-				pan.scrollLeft + boxW - half,
+				Math.max(mid, pan.scrollLeft + half),
+				Math.max(pan.scrollLeft + boxW - half, pan.scrollLeft + half),
 			),
-			y: canvas.offsetTop + e.clientY - box.top,
+			y: under ? top + (oy + box.y + box.h + 4) * scale : above,
+			under,
 		};
+	});
+	function say(what: Over) {
+		clearTimeout(tapTimer);
+		tapped = what;
 		tapTimer = window.setTimeout(() => (tapped = undefined), TAP_HINT_MS);
 	}
+	$effect(() => () => clearTimeout(tapTimer));
+	const same = (a: Over | undefined, b: Over | undefined) =>
+		a?.kind === b?.kind &&
+		a?.id === b?.id &&
+		a?.seat === b?.seat &&
+		a?.spot === b?.spot &&
+		a?.box.x === b?.box.x &&
+		a?.says === b?.says;
+	function move(e: PointerEvent) {
+		if (e.pointerType === 'touch') return;
+		const now = overAt(e);
+		if (!same(now, over)) over = now;
+	}
 
-	function click(e: MouseEvent) {
-		const over = overOf(e);
-		const { who, cat, spot, seat } = over;
-		if ((e as PointerEvent).pointerType === 'touch' && spot !== 'stone')
-			showTap(e, hintFor(over));
-		if (who) touch(who, e as MouseEvent & { currentTarget: HTMLElement });
-		else if (seat) live?.room({ seat });
-		else if (cat) {
+	function click(e: MouseEvent & { currentTarget: HTMLElement }) {
+		const hit = overAt(e);
+		if (!hit) {
+			tapped = undefined;
+			return;
+		}
+		const { spot } = hit;
+		if (
+			(e as Partial<PointerEvent>).pointerType === 'touch' &&
+			hit.kind !== 'who'
+		) {
+			// Away from the room only on a second tap: the first says where to.
+			const first = !same(hit, tapped);
+			say(hit);
+			if (spot && leaves(spot) && first) return;
+		}
+		// What it said is no longer so; the next move of the pointer says it anew.
+		over = undefined;
+		if (hit.id) touch(hit.id, e);
+		else if (hit.seat) live?.room({ seat: hit.seat });
+		else if (hit.kind === 'cat') {
 			ownPets++;
 			wake();
 			flip({ pet: true });
-		}
-		// A flip by hand leaves the mood: the room is no longer its preset.
-		else if (spot === 'lamp') {
-			flip({ lampOff: !lounge?.lampOff, mood: '' });
+		} else if (spot === 'lamp') {
+			flip({ lampOff: !lounge?.lampOff });
 			flipped('lamp');
 		} else if (spot === 'window') {
-			flip({ weather: nextWeather(weatherOf(lounge)), mood: '' });
-			flipped('window');
+			panel = 'room';
 		} else if (spot === 'clock') {
 			cuckooUntil = clock + 3;
 			ring('cuckoo', 'cuckoo', CLOCK_X, 'The cuckoo clock', 3);
-		} else if (spot === 'deck') (onAir ? next : playRadio)();
-		// Lit, the generated styles start one of their slower tunes; records play on.
-		else if (spot === 'stove') {
-			if (crateOf(pick)) flip({ fire: !fire, mood: '' });
-			else retune({ fire: !fire });
+		} else if (spot === 'deck') {
+			panel = 'radio';
+		} else if (spot === 'stove') {
+			flip({ fire: !fire });
 			flipped('stove');
 		} else if (spot === 'fish') {
 			fishUntil = clock + 1.2;
@@ -1274,7 +1352,6 @@
 		else if (spot === 'board') void goto(`/crew/${station}/schedule`);
 		else if (spot === 'cork') void goto(`/crew/${station}`);
 		else if (spot === 'logbook') reading = true;
-		else if (spot === 'stone') toasts.push(stoneSays);
 		else if (spot === 'laptop' && running)
 			void goto(sessionPath(station, running.id));
 		else if (spot === 'bike' && rideRoom.on) rideRoom.on = false;
@@ -1285,16 +1362,13 @@
 	/**
 	 * Anything that changes what house radio plays starts it from the top of
 	 * a record or tune, on every screen at once: the skip goes with it.
+	 * Nothing here touches the room's mood or its lights.
 	 */
-	function retune(change: LoungeOp & { radioStyle?: RadioPick }) {
-		const style = change.radioStyle ?? pick;
+	const retune = (style: RadioPick) =>
 		flip({
-			mood: '',
-			...change,
 			radioStyle: style,
 			radioShiftMs: skipShift(station, style, shift, serverNow()),
 		});
-	}
 
 	/**
 	 * A change to the room for everyone: only what it names, which the hub
@@ -1303,94 +1377,21 @@
 	 */
 	const flip = (op: LoungeOp) => live?.room({ lounge: op });
 
-	/** Next track, for everyone: the record player's click and the bar's button. */
-	const next = () => retune({});
+	/** Next track, for everyone. */
+	const next = () => retune(pick);
 
-	/** House radio on the deck, as a song would go on: the empty record player's click. */
+	/** House radio on the deck, as a song would go on. */
 	const playRadio = () => live?.jukebox({ action: 'add', radio: true });
 
-	const PICK_NAMES: Record<RadioPick, string> = {
-		'': 'Records',
-		chip: '8-bit',
-		ambient: 'Ambient',
-		synthwave: 'Synthwave',
-		acoustic: 'Acoustic',
-		mix: 'Synth',
-	};
+	/** How tall a panel may stand under a picture on the wall: nothing lies on the player. */
+	const panelMost = $derived.by(() => {
+		if (!cinema) return undefined;
+		const cloth = wallScreen(roomW, roomH);
+		return boxH - (top + (cloth.y + cloth.h + 3) * scale) - bar - 12;
+	});
 
-	/** The crate of styles, under the style's name in the bar. */
-	const crate = (e: MouseEvent & { currentTarget: HTMLElement }) =>
-		crateAt(e.currentTarget);
-	function crateAt(anchor: HTMLElement) {
-		const box = anchor.getBoundingClientRect();
-		openMenu(
-			RADIO_PICKS.map((p) => ({
-				label: PICK_NAMES[p],
-				icon: Disc3,
-				hint: p === pick ? 'on' : undefined,
-				onSelect: () => p !== pick && retune({ radioStyle: p }),
-			})),
-			box.left,
-			box.top,
-			anchor,
-		);
-	}
-
-	/** One tap sets the window, lamp, stove and radio for everyone. */
-	function more(e: MouseEvent & { currentTarget: HTMLElement }) {
-		const anchor = e.currentTarget;
-		const box = anchor.getBoundingClientRect();
-		openMenu(
-			[
-				...(onAir
-					? [
-							{
-								label: 'Radio style',
-								icon: Disc3,
-								hint: PICK_NAMES[pick],
-								onSelect: () => crateAt(anchor),
-							},
-							{ label: 'Next track', icon: SkipForward, onSelect: next },
-						]
-					: []),
-				{
-					label: 'Furnish',
-					icon: Armchair,
-					onSelect: () => (furnishing = true),
-				},
-				{
-					label: 'Album',
-					icon: BookOpen,
-					hint: `${albumSeen}/${VISITORS.length}`,
-					onSelect: () => (browsing = true),
-				},
-				{ label: 'Arcade', icon: Gamepad2, onSelect: playGame },
-			],
-			box.left,
-			box.top,
-			anchor,
-		);
-	}
-	function moods(e: MouseEvent & { currentTarget: HTMLElement }) {
-		const box = e.currentTarget.getBoundingClientRect();
-		openMenu(
-			(Object.keys(MOODS) as Mood[]).map((m) => ({
-				label: MOODS[m].name,
-				icon: Sparkles,
-				hint: m === mood ? 'on' : undefined,
-				onSelect: () => {
-					const { weather, lampOff, fire, radio } = MOODS[m];
-					if (m === mood) return;
-					// Records keep playing through a mood that keeps records.
-					if (radio === pick) flip({ weather, lampOff, fire, mood: m });
-					else retune({ radioStyle: radio, weather, lampOff, fire, mood: m });
-				},
-			})),
-			box.left,
-			box.top,
-			e.currentTarget,
-		);
-	}
+	/** The dock's open panel: what plays, or how the room looks. */
+	let panel = $state<Panel>('');
 
 	// Every screen scratches the record as the style changes or the channel
 	// skips, the picker's too.
@@ -1470,18 +1471,13 @@
 					width={roomW}
 					height={roomH}
 					onclick={click}
-					onmousemove={(e) => {
-						const over = overOf(e);
-						canvas!.style.cursor =
-							over.who || over.cat || over.doing || over.seat
-								? 'pointer'
-								: 'default';
-						canvas!.title = hintFor(over);
-					}}
+					onpointermove={move}
+					onpointerleave={() => (over = undefined)}
+					style:cursor={over ? 'pointer' : 'default'}
 					class="absolute bottom-0 left-0 block [image-rendering:pixelated]"
 					style:width="{roomW * scale}px"
 					style:height="{roomH * scale}px"
-					aria-label="The lounge: who is in the call, on the sofa, the cushions or a trainer. Click someone to send a heart, yourself to change your look, or a free place to sit there. The lamp, the window, the stove and the record player change the room for everyone; the cat, the clock, the goldfish and the plant answer you. The logbook on the desk holds your own numbers, the km stone your crew's km, and the arcade cabinet three games and Töggeli."
+					aria-label="The lounge: who is in the call, on the sofa, the cushions or a trainer. Click someone for a heart and more, yourself to wave or change your look, or a free place to sit there. The lamp and the stove change the room for everyone, and the window and the record player open the same panels as the Room and Radio buttons; the cat, the clock, the goldfish and the plant answer you. The logbook on the desk holds your own numbers, the km stone your crew's km, and the arcade cabinet three games and Töggeli."
 				></canvas>
 				{#if cinema && screen}
 					{@const cloth = wallScreen(roomW, roomH)}
@@ -1503,11 +1499,11 @@
 							{@const Away = awayState(r.awayReason).icon}
 							<button
 								type="button"
-								{@attach contextMenu(() => menuOf(tag.id))}
-								onclick={(e) => touch(tag, e)}
+								{@attach contextMenu(() => peopleMenu(tag.id))}
+								onclick={(e) => touch(tag.id, e)}
 								title={r.you
 									? 'You: your look, a wave, a dance'
-									: `${r.name}, ${DOING_WORDS[doingOf[r.id] ?? '']}. Send a heart · ${MENU_HINT}`}
+									: `${r.name}, ${DOING_WORDS[doingOf[r.id] ?? '']}`}
 								aria-label={described(tag.id)}
 								class="font-display pixel-words absolute flex -translate-x-1/2 items-center gap-1 leading-none font-semibold whitespace-nowrap {scale >=
 								4
@@ -1584,13 +1580,20 @@
 						{/if}
 					{/each}
 				</div>
-				{#if tapped}<p
+				{#if named && label}<p
 						role="status"
-						class="bg-surface-raised text-ink pointer-events-none absolute z-10 max-w-56 -translate-x-1/2 -translate-y-full rounded px-2 py-1 text-center text-xs shadow"
-						style:left="{tapped.x}px"
-						style:top="{tapped.y - 12}px"
+						class="bg-surface-raised text-ink border-frame pointer-events-none absolute z-10 w-max max-w-64 -translate-x-1/2 rounded-md border px-2.5 py-1.5 text-center text-xs font-medium shadow-lg {label.under
+							? ''
+							: '-translate-y-full'}"
+						style:left="{label.x}px"
+						style:top="{label.y}px"
 					>
-						{tapped.text}
+						{named.says}
+						{#if tapped?.spot && leaves(tapped.spot)}<span
+								class="text-muted block font-normal"
+							>
+								Tap again to go
+							</span>{/if}
 					</p>{/if}
 			</div>
 		</div>
@@ -1601,114 +1604,41 @@
 		{#if pans.right}<div
 				class="pointer-events-none absolute inset-y-0 right-0 w-6 bg-linear-to-l from-black/25 to-transparent"
 			></div>{/if}
-		<div
-			bind:clientHeight={barH}
-			class="font-display pixel-words text-muted bg-surface/85 absolute left-1 flex flex-wrap items-center gap-x-3 rounded px-2 py-0.5 text-xs {barTop
-				? 'top-1 max-w-[calc(100%-18rem)]'
-				: 'bottom-1 max-w-[calc(100%-0.5rem)]'}"
+		<LoungeDock
+			{side}
+			bind:panel
+			most={panelMost}
+			bind:height={barH}
+			playing={onAir && !!deck?.playing}
+			match={table
+				? `${players[0]} ${table.leftGoals}:${table.rightGoals} ${players[1]}`
+				: ''}
+			furnish={() => (furnishing = true)}
+			seen="{albumSeen} of {VISITORS.length}"
+			album={() => (browsing = true)}
+			arcade={playGame}
+			toeggeli={openToeggeli}
 		>
-			{#if onAir}<button
-					type="button"
-					onclick={() => radioHeard.set(!radioHeard.current)}
-					aria-pressed={radioHeard.current}
-					class="btn btn-ghost btn-xs px-0 max-sm:min-h-11 max-sm:px-2 {radioHeard.current
-						? 'text-ink'
-						: ''}"
-				>
-					<Disc3 size={13} />
-					{radioHeard.current
-						? 'Hearing house radio'
-						: 'House radio muted here'}
-				</button>
-				<button
-					type="button"
-					onclick={crate}
-					title="Pick house radio's style for everyone"
-					aria-haspopup="menu"
-					class="btn btn-ghost btn-xs text-ink px-0 max-sm:hidden max-sm:min-h-11 max-sm:min-w-11 max-sm:px-2"
-				>
-					{pick === 'mix'
-						? `Synth · ${STYLE_NAMES[styleNow]}`
-						: PICK_NAMES[pick]}
-				</button>
-				<button
-					type="button"
-					onclick={next}
-					title="Next track, for everyone"
-					class="btn btn-ghost btn-xs text-ink px-0 max-sm:hidden max-sm:min-h-11 max-sm:min-w-11 max-sm:px-2"
-				>
-					<SkipForward size={13} /> Next
-				</button>{:else}<button
-					type="button"
-					onclick={playRadio}
-					title="Lofi made for your crew, for everyone here"
-					class="btn btn-ghost btn-xs text-ink px-0 max-sm:min-h-11 max-sm:min-w-11 max-sm:px-2"
-				>
-					<Disc3 size={13} /> Play house radio
-				</button>{/if}
-			<button
-				type="button"
-				onclick={moods}
-				title="Set the lounge's mood for everyone"
-				aria-haspopup="menu"
-				class="btn btn-ghost btn-xs text-ink px-0 max-sm:min-h-11 max-sm:min-w-11 max-sm:px-2"
-			>
-				<Sparkles size={13} />
-				{mood ? MOODS[mood].name : 'Mood'}
-			</button>
-			<button
-				type="button"
-				onclick={() => (furnishing = true)}
-				title="Furnish the lounge with your Batzen"
-				class="btn btn-ghost btn-xs text-ink px-0 max-sm:hidden max-sm:min-h-11 max-sm:min-w-11 max-sm:px-2"
-			>
-				<Armchair size={13} /> Furnish
-			</button>
-			<button
-				type="button"
-				onclick={() => (browsing = true)}
-				title="Who has come by"
-				class="btn btn-ghost btn-xs text-ink px-0 max-sm:hidden max-sm:min-h-11 max-sm:min-w-11 max-sm:px-2"
-			>
-				<BookOpen size={13} /> Album {albumSeen}/{VISITORS.length}
-			</button>
-			<button
-				type="button"
-				onclick={playGame}
-				title="The arcade: three games, Töggeli and your crew's high scores"
-				class="btn btn-ghost btn-xs text-ink px-0 max-sm:hidden max-sm:min-h-11 max-sm:min-w-11 max-sm:px-2"
-			>
-				<Gamepad2 size={13} /> Arcade
-			</button>
-			<!-- A phone keeps the tools on one row of full-size buttons: the
-			     radio's style and Next, and the three opened least, go under
-			     More (#4569). -->
-			<button
-				type="button"
-				onclick={more}
-				aria-label="More in the lounge"
-				aria-haspopup="menu"
-				class="btn btn-ghost text-ink min-h-11 min-w-11 px-2 sm:hidden"
-			>
-				<Ellipsis size={16} />
-			</button>
-			{#if table}<button
-					type="button"
-					onclick={openToeggeli}
-					title="Watch the match at the table"
-					class="btn btn-ghost btn-xs text-ink px-0 tabular-nums max-sm:min-h-11 max-sm:min-w-11 max-sm:px-2"
-				>
-					<Goal size={13} /> Töggeli · {players[0]}
-					{table.leftGoals}:{table.rightGoals}
-					{players[1]}
-				</button>{/if}
-			{#if onAir && nowPlaying}<span class="tabular-nums max-sm:hidden">
-					{nowPlaying}
-				</span>{/if}
-			{#if onAir && radioHeard.current && mixer.music === 0}<span>
-					Music is at 0 in your mix.
-				</span>{/if}
-		</div>
+			{#snippet radio()}<RadioPanel
+					{onAir}
+					{pick}
+					title={nowPlaying.title}
+					by={nowPlaying.by}
+					play={playRadio}
+					{next}
+					tune={(p) => {
+						if (p !== pick) retune(p);
+						if (!onAir) playRadio();
+					}}
+				/>{/snippet}
+			{#snippet room()}<RoomPanel
+					{mood}
+					weather={weatherOf(lounge)}
+					lampOn={!lounge?.lampOff}
+					{fire}
+					set={flip}
+				/>{/snippet}
+		</LoungeDock>
 		{#if furnishing}<Furnish
 				crew={station}
 				owned={memory.owned}

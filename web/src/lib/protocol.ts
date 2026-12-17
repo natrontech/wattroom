@@ -1066,14 +1066,14 @@ export interface LoungeState {
    */
   radioShiftMs?: number /* int64 */;
   /**
-   * The stove is lit: the room glows warm and the generated styles keep to
-   * their slowest tunes.
+   * The stove is lit and the room glows warm. It never changes what plays.
    */
   fire?: boolean;
   /**
-   * From LoungeMoods: the preset that set the window, lamp, fire and radio
-   * together, and the sky it shows. "" is none, the window at the viewer's
-   * own hour.
+   * From LoungeMoods: the preset that set the window, lamp and fire
+   * together, and the sky the room is lit by. The radio is never part of it,
+   * and a lamp, stove or weather changed by hand keeps it. "" is none, the
+   * window at Zurich's hour.
    */
   mood?: string;
   /**
@@ -1102,7 +1102,7 @@ export interface LoungeOp {
   weather?: string;
   fire?: boolean;
   /**
-   * From LoungeMoods, or "" to leave the preset, as any flip by hand does.
+   * From LoungeMoods, or "" for none: the window at Zurich's hour.
    */
   mood?: string;
   /**

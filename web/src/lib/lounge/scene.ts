@@ -243,6 +243,14 @@ export function placeAt(x: number, y: number, front = false): number {
 	return place?.seat ?? 0;
 }
 
+/** What marks a place under the pointer: the sofa's seat, or its patch of floor. */
+export function placeBox(seat: number): Box {
+	if (seat <= SEATS)
+		return { x: SEAT_XS[seat - 1] - 10, y: SEAT_BASE - 16, w: 20, h: 24 };
+	const [x, y, w, h] = PLACES.find((p) => p.seat === seat)!.hit;
+	return { x, y, w, h };
+}
+
 export interface Rider extends Figure {
 	watts: number;
 	/** Where the cranks are, in radians, turned at the rider's cadence. */
@@ -340,8 +348,8 @@ export interface SceneInput {
 	/** Beats on the music's clock, and whether there is a beat to follow. */
 	beat: number;
 	pulsing: boolean;
-	/** The ball is down: the radio is in a drop (moments.ts). */
-	disco: boolean;
+	/** Neon night: the ball is down and the room is lit in neon. */
+	neon?: boolean;
 	cat: Cat;
 	/** Someone in the channel just petted it. */
 	catAwake: boolean;
@@ -402,6 +410,8 @@ export interface SceneInput {
 	unlit?: boolean;
 	/** Seconds into a first visit's glints (GLINT_SEC); absent once seen. */
 	glint?: number;
+	/** What the pointer is on, in stage coordinates: brackets mark it. */
+	focus?: Box;
 	/** A visitor is here: whoever is idle looks at it. */
 	looking?: boolean;
 	/** Seconds into a burst of confetti (BURST_SEC): a Proscht, or a new km plate. */
@@ -491,6 +501,33 @@ export function drawScene(g: Ctx, input: SceneInput) {
 	drawShade(g, input, ox, oy);
 	drawDisco(g, input);
 	drawGlints(g, input, ox, oy);
+	if (input.focus) drawFocus(g, input.focus, ox, oy);
+}
+
+/** Something in the room that answers a click, in the stage's coordinates. */
+export interface Box {
+	x: number;
+	y: number;
+	w: number;
+	h: number;
+}
+
+/** Four corner brackets round what a click would take. They stand still. */
+function drawFocus(g: Ctx, { x, y, w, h }: Box, ox: number, oy: number) {
+	const arm = Math.max(2, Math.min(5, Math.floor(Math.min(w, h) / 4)));
+	const [l, t, r, b] = [ox + x - 2, oy + y - 2, ox + x + w + 1, oy + y + h + 1];
+	const corners = (c: string, d: number) => {
+		for (const cy of [t, b]) {
+			rect(g, l + d, cy + d, arm, 1, c);
+			rect(g, r - arm + 1 + d, cy + d, arm, 1, c);
+		}
+		for (const cx of [l, r]) {
+			rect(g, cx + d, t + d, 1, arm, c);
+			rect(g, cx + d, b - arm + 1 + d, 1, arm, c);
+		}
+	};
+	corners(C.ink, 1);
+	corners(C.star, 0);
 }
 
 /** How long a burst of confetti falls, from the top of the room. */
@@ -657,7 +694,6 @@ export type Hotspot =
 export interface HintState {
 	lampOn: boolean;
 	fire: boolean;
-	weather: Weather;
 	/** House radio is on the deck. */
 	onAir: boolean;
 	/** The crew has a session running to join. */
@@ -676,12 +712,6 @@ export interface HintState {
 	match?: boolean;
 }
 
-const WEATHER_NEXT: Record<Weather, string> = {
-	rain: 'Clear skies next, for everyone',
-	clear: 'Snow next, for everyone',
-	snow: 'Rain next, for everyone',
-};
-
 /**
  * What a clickable thing does now, for the pointer that finds it; '' where
  * it does nothing, which also takes its pointer away.
@@ -694,10 +724,10 @@ export function hintOf(spot: Hotspot, s: HintState): string {
 				: 'Turn the lamp on, for everyone';
 		case 'deck':
 			return s.onAir
-				? 'The record player: next track, for everyone'
-				: 'The record player: play house radio, for everyone';
+				? 'House radio: change the style or skip the track'
+				: 'House radio: pick something to play';
 		case 'window':
-			return WEATHER_NEXT[s.weather];
+			return 'The room: its mood, weather and lights';
 		case 'clock':
 			return 'The cuckoo clock';
 		case 'stove':
@@ -717,12 +747,12 @@ export function hintOf(spot: Hotspot, s: HintState): string {
 				? 'Watch the match at the Töggeli table'
 				: 'Töggeli: challenge someone in the channel to a match';
 		case 'board':
-			return 'The next ride: open the Schedule';
+			return 'Open the crew’s schedule';
 		case 'cork':
-			return 'Your crew’s pins and last sessions';
+			return 'Open the crew’s page: its pins and last sessions';
 		case 'laptop':
 			return s.running
-				? 'A running session: go and join it'
+				? 'Open the session that is running'
 				: 'No session running. Start one on the crew page';
 		case 'logbook':
 			return 'Your logbook: your level, streak and hours, for you alone';
@@ -749,6 +779,10 @@ const TABLE_HINTS: Record<Exclude<TableOffer, ''>, string> = {
 /** Whether a click on it does something: the laptop with no session to join does not. */
 export const acts = (spot: Hotspot, s: HintState): boolean =>
 	(spot !== 'laptop' || s.running) && hintOf(spot, s) !== '';
+
+/** What takes you to another page: a touch screen says so first and asks for a second tap. */
+export const leaves = (spot: Hotspot): boolean =>
+	spot === 'board' || spot === 'cork' || spot === 'laptop' || spot === 'bike';
 
 const SPOTS: { spot: Hotspot; x: number; y: number; w: number; h: number }[] = [
 	{ spot: 'logbook', x: 28, y: 52, w: 15, h: 10 },
@@ -793,11 +827,11 @@ export function spotAt(
 	y: number,
 	front = false,
 	today: ('advent' | 'table')[] = [],
-): Hotspot | undefined {
+): ({ spot: Hotspot } & Box) | undefined {
 	return [
 		...(today.includes('advent') ? [DAYS.advent] : []),
 		...SPOTS,
 		...(front ? [ARCADE, TOEGGELI] : []),
 		...(today.includes('table') ? [DAYS.table] : []),
-	].find((s) => x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h)?.spot;
+	].find((s) => x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h);
 }

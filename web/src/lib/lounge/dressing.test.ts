@@ -104,7 +104,6 @@ describe("the plant's hint", () => {
 	const room: HintState = {
 		lampOn: true,
 		fire: false,
-		weather: 'clear',
 		onAir: false,
 		running: false,
 		riding: false,

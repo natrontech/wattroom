@@ -4,7 +4,11 @@ import {
 	acts,
 	hasFront,
 	hintOf,
+	leaves,
 	middleOf,
+	placeAt,
+	placeBox,
+	spotAt,
 	wallScreen,
 	type HintState,
 } from './scene';
@@ -13,7 +17,6 @@ describe('what a thing in the room says it does', () => {
 	const room: HintState = {
 		lampOn: true,
 		fire: false,
-		weather: 'rain',
 		onAir: false,
 		running: false,
 		riding: false,
@@ -26,8 +29,6 @@ describe('what a thing in the room says it does', () => {
 			/^Put the stove out/,
 		);
 		expect(hintOf('lamp', { ...room, lampOn: false })).toMatch(/lamp on/);
-		expect(hintOf('window', room)).toMatch(/^Clear/);
-		expect(hintOf('window', { ...room, weather: 'snow' })).toMatch(/^Rain/);
 		expect(hintOf('arcade', room)).toMatch(/Töggeli/);
 	});
 
@@ -37,6 +38,30 @@ describe('what a thing in the room says it does', () => {
 		expect(acts('laptop', { ...room, running: true })).toBe(true);
 		expect(acts('bike', { ...room, spectator: true })).toBe(false);
 		expect(acts('lamp', room)).toBe(true);
+	});
+});
+
+describe('what a pointer marks', () => {
+	it('puts a place’s brackets round where a click takes it', () => {
+		for (let seat = 1; seat <= 12; seat++) {
+			const { x, y, w, h } = placeBox(seat);
+			expect(placeAt(x + w / 2, y + h / 2, true)).toBe(seat);
+		}
+	});
+
+	it('hands back the box of the thing it found', () => {
+		const lamp = spotAt(89, 48)!;
+		expect(lamp.spot).toBe('lamp');
+		expect(lamp.x).toBeLessThanOrEqual(89);
+		expect(lamp.x + lamp.w).toBeGreaterThan(89);
+		expect(spotAt(110, 150)).toBeUndefined();
+	});
+
+	it('says which things take you to another page', () => {
+		expect(leaves('board')).toBe(true);
+		expect(leaves('bike')).toBe(true);
+		expect(leaves('deck')).toBe(false);
+		expect(leaves('window')).toBe(false);
 	});
 });
 

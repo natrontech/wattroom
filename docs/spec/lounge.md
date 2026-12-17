@@ -17,15 +17,47 @@ A voice channel between sessions is its room (`WATTROOM.md`), until the rider pi
 
 The whole room shows, letterboxed by more wall and floor, never cut.
 
-| What                         | Number                                                                                                                   |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| The room's pixel             | the biggest, in whole screen pixels, that shows the front row and the names under it above the room's bar; **6** at most |
-| Across                       | **296** of the stage's **320** columns, everything clickable                                                             |
-| A phone                      | **2** where its height allows, panning sideways                                                                          |
-| Too short for the whole room | the stage alone, as under a picture on the wall                                                                          |
-| The room's bar               | on the wall's top left in a lounge **900** px wide or more, so it takes no height; along the bottom otherwise            |
-| A phone's tap                | shows what it did for **2 s**; a shade marks a side with more room to pan to                                             |
-| A first visit                | each clickable thing glints once, one after another over **4 s**, a second after the room shows                          |
+| What                         | Number                                                                                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The room's pixel             | the biggest, in whole screen pixels, that shows the front row and the names under it above the room's bar; **6** at most                                 |
+| Across                       | **296** of the stage's **320** columns, everything clickable                                                                                             |
+| A phone                      | **2** where its height allows, panning sideways                                                                                                          |
+| Too short for the whole room | the stage alone, as under a picture on the wall                                                                                                          |
+| The dock                     | down the left edge where **80** px stand free beside everything clickable, so it takes no height; along the bottom otherwise, and always under a picture |
+| A panel of the dock          | beside it, or above it; under a picture on the wall it stops short of the picture, which nothing ever covers                                             |
+| A phone's tap                | shows what it did for **2.5 s**; a shade marks a side with more room to pan to                                                                           |
+| A first visit                | each clickable thing glints once, one after another over **4 s**, a second after the room shows                                                          |
+
+## Its light and its music
+
+Two choices that never touch each other, each with its own panel on the dock. **Radio** picks what plays; **Room** picks how the room looks. A style, a skip or a stop leaves the light as it was, and a mood, the lamp, the stove or the weather leaves the music playing.
+
+| What                  | Number                                                                                                                              |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| The room's tone       | follows the sky in the window, in a light theme and a dark one: pale by **day**, dark by **night**, **30 %** of the way at **dusk** |
+| No mood               | the sky of Zurich's hour: day **9 to 17**, dusk **6 to 9** and **17 to 20**, night otherwise                                        |
+| A change of light     | fades over **0.6 s**; with reduced motion it is there at once                                                                       |
+| By hand, under a mood | the lamp, the stove and the weather each change alone, and the mood keeps its sky                                                   |
+
+| Mood            | Sky   | Weather | Lamp | Stove |
+| --------------- | ----- | ------- | ---- | ----- |
+| Rainy night     | night | rain    | on   | on    |
+| Snow day        | day   | snow    | on   | on    |
+| Sunny afternoon | day   | clear   | off  | off   |
+| Neon night      | night | clear   | off  | off   |
+
+Neon night lights the room violet and teal and lets the disco ball down.
+
+## A click in it
+
+| What                                             | Number                                                                                                     |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Under the pointer                                | brackets round what a click takes, and its words over it, at once                                          |
+| Someone                                          | a menu, on their figure and on their name alike: a heart and the rest; yours has your emotes and your look |
+| A place someone has                              | is that person, never a seat to take from them                                                             |
+| The lamp, the stove                              | on or off, for everyone                                                                                    |
+| The record player, the window                    | the Radio and the Room panel                                                                               |
+| The boards, the laptop with a session, a trainer | go to another page; on a touch screen on the **second** tap, the first saying where                        |
 
 ## Riders in it
 

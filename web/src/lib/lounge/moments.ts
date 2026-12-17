@@ -142,11 +142,6 @@ export function flybyAt(
 	return { kind, f, dir, riders: riding ? Math.min(PELOTON_MOST, riding) : 5 };
 }
 
-/** The ball comes down for the melody of about a third of the radio's tunes. */
-export function discoOn(section: string, tuneSlot: number): boolean {
-	return section === 'melody' && hash3(tuneSlot, 7, 7) < 0.35;
-}
-
 /** The clock's bird calls for the first seconds of every hour. */
 export function cuckooing(minutes: number, seconds: number): boolean {
 	return minutes === 0 && seconds < 6;

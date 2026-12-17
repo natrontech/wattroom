@@ -36,14 +36,15 @@ export const DARKNESS: Record<Sky, { base: number; edge: number }> = {
 };
 
 /**
- * The dark with the lamp off: the whole room a band or so down, more at the
- * edges, so the stove, the window and the lanterns keep their pools of light
- * where a veil would dim them with everything else.
+ * The dark with the lamp off: the edges go down, so the stove, the window
+ * and the lanterns keep their pools of light. The middle stays readable: the
+ * shade it falls to is a night blue (draw-room.ts), not black.
  */
-export function darknessOf(sky: Sky, lampOn: boolean) {
+export function darknessOf(sky: Sky, lampOn: boolean, neon = false) {
+	if (neon) return { base: -0.2, edge: 0.45 };
 	if (lampOn) return DARKNESS[sky];
-	if (sky === 'night') return { base: -0.3, edge: 0.9 };
-	if (sky === 'dusk') return { base: -0.15, edge: 0.7 };
+	if (sky === 'night') return { base: -0.15, edge: 0.75 };
+	if (sky === 'dusk') return { base: -0.1, edge: 0.6 };
 	return DARKNESS.day;
 }
 
