@@ -6,7 +6,7 @@
  * (drawBack); drawLive adds what moves over it, and drawShade the dark that
  * falls when the lamp is off.
  */
-import { LOUNGE as C } from '#lib/lounge/palette.ts';
+import { LOUNGE as C, mixed } from '#lib/lounge/palette.ts';
 import {
 	bigGlyph,
 	disc,
@@ -102,7 +102,7 @@ export function drawBack(g: Ctx, s: SceneInput, ox: number, oy: number) {
 		s.club.togetherSec >= CREW_JERSEY_HOURS * 3600 ? s.club.initial : '';
 	const trainers = s.crew.bikes.map((b) => `${b.x},${b.y}`).join(' ');
 	const size = `${s.w}x${s.h}:${!!s.cinema}`;
-	const key = `${size}:${s.lampOn}:${s.season}:${s.sky}:${s.fire}:${s.moment}:${plantStage(s.club.sessions)}:${JSON.stringify(s.club.picks)}:${worn}:${plates}:${trainers}:${s.day?.jersey}:${s.day?.aprilFool}:${!!s.unlit}:${fig}:${ours}`;
+	const key = `${size}:${s.lampOn}:${s.season}:${s.sky}:${s.fire}:${!!s.neon}:${s.moment}:${plantStage(s.club.sessions)}:${JSON.stringify(s.club.picks)}:${worn}:${plates}:${trainers}:${s.day?.jersey}:${s.day?.aprilFool}:${!!s.unlit}:${fig}:${ours}`;
 	const now = performance.now();
 	if (size !== sized.size) sized = { size, at: now };
 	if (
@@ -151,19 +151,58 @@ export function drawBack(g: Ctx, s: SceneInput, ox: number, oy: number) {
 			bakeLight(
 				b,
 				lightsOf(s, ox, oy, lamps),
-				darknessOf(s.sky, s.lampOn),
+				darknessOf(s.sky, s.lampOn, s.neon),
 				{ w: s.w, h: s.h, floorRow: oy + FLOOR_Y },
-				{ warm: C.glow, cool: C.moon, shade: C.shade },
+				s.neon
+					? { warm: C.violet, cool: C.teal, shade: NEON_SHADE }
+					: {
+							warm: C.glow,
+							cool: C.moon,
+							shade: s.lampOn ? C.shade : nightShade(),
+						},
 			);
 		back = { key, size, ox, oy, canvas };
 	}
 	g.drawImage(back.canvas, 0, 0);
 }
 
+/** What an unlit night falls to: the moon's blue in the dark, so it reads as night and not as mud. */
+const nightShade = () => mixed(C.shade, C.moon, 0.16);
+
+/** What neon leaves unlit: deep violet, so wood and floor take the colour of the light. */
+const NEON_SHADE = '#1c0a52';
+
+/**
+ * Neon night's light: violet from the cabinet, the ceiling and the rug, teal
+ * from the sign and down both sides, in pools that stand still.
+ */
+function neonOf(s: SceneInput, ox: number, oy: number): Light[] {
+	const lights: Light[] = [
+		{ x: s.w / 2, y: oy, rx: s.w * 0.6, ry: 60, power: 0.75, on: 'wall' },
+		{ x: ox + 41, y: oy + 30, rx: 70, ry: 52, power: 1, cool: true },
+		{ x: ox + 272, y: oy + 40, rx: 70, ry: 52, power: 0.8, cool: true },
+		{ x: ox + 160, y: oy + 118, rx: 170, ry: 62, power: 1.1, on: 'floor' },
+	];
+	if (hasFront(s.w, s.h, s.cinema))
+		lights.push(
+			{ x: ox + 233, y: oy + FRONT_Y - 14, rx: 110, ry: 60, power: 1.2 },
+			{
+				x: ox + 110,
+				y: oy + FRONT_Y - 8,
+				rx: 130,
+				ry: 52,
+				power: 1.1,
+				cool: true,
+			},
+		);
+	return lights;
+}
+
 /** What lights the room right now, in room pixels. */
 function lightsOf(s: SceneInput, ox: number, oy: number, lamps: number[]) {
 	const at = (l: Light): Light => ({ ...l, x: l.x + ox, y: l.y + oy });
 	const lights: Light[] = [
+		...(s.neon ? neonOf(s, ox, oy) : []),
 		// The bulbs across the ceiling, and the lantern on the table.
 		{ x: s.w / 2, y: 0, rx: s.w * 0.8, ry: 26, power: 0.3, on: 'wall' },
 		at({ x: 160, y: 120, rx: 88, ry: 34, power: 0.5, on: 'floor' }),
@@ -1139,16 +1178,24 @@ function treeLights(g: Ctx, s: SceneInput) {
 }
 
 /** How dark the room is with the lamp on or off under a sky; a lit stove lifts a third of it. */
-export function shadeFor(lampOn: boolean, sky: Sky, fireLit = false): number {
-	const dark = lampOn
-		? sky === 'night'
-			? 0.12
-			: 0
-		: sky === 'night'
-			? 0.24
-			: sky === 'dusk'
-				? 0.14
-				: 0.1;
+export function shadeFor(
+	lampOn: boolean,
+	sky: Sky,
+	fireLit = false,
+	neon = false,
+): number {
+	if (neon) return 0.06;
+	// A day needs no lamp: the window lights the room.
+	const dark =
+		sky === 'day'
+			? 0
+			: lampOn
+				? sky === 'night'
+					? 0.12
+					: 0
+				: sky === 'night'
+					? 0.18
+					: 0.1;
 	return fireLit ? dark * 0.65 : dark;
 }
 

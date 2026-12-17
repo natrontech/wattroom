@@ -4,10 +4,17 @@
  * Everything that moves here is a function of the clock, so the scene keeps
  * no particles of its own.
  */
-import { LOUNGE as C, SKIES, SUNS, type Sky } from '#lib/lounge/palette.ts';
+import {
+	LOUNGE as C,
+	SUNS,
+	mixed,
+	skyBands,
+	type Sky,
+} from '#lib/lounge/palette.ts';
 import { disc, dot, line, rect, type Ctx } from '#lib/lounge/pixel.ts';
 import type { SceneInput } from '#lib/lounge/scene.ts';
 import type { Flyby, Procession } from '#lib/lounge/moments.ts';
+import type { Weather } from '#lib/lounge/state.ts';
 import { hash3 } from '#lib/lounge/hash.ts';
 import {
 	drawSillVisitor,
@@ -25,7 +32,7 @@ export function drawWindow(g: Ctx, s: SceneInput) {
 	g.beginPath();
 	g.rect(X, Y, W, H);
 	g.clip();
-	g.drawImage(backdrop(s.sky), X, Y, W, H, X, Y, W, H);
+	g.drawImage(backdrop(s.sky, s.weather), X, Y, W, H, X, Y, W, H);
 	stars(g, s);
 	buildings(g, s);
 	ground(g, s);
@@ -252,28 +259,29 @@ function procession(g: Ctx, s: SceneInput, { kind, f }: Procession) {
  * The sky, its sun and the mountains change only with the sky itself, and
  * drawn pixel by pixel they were most of a frame: each sky is drawn once.
  */
-const backdrops = new Map<Sky, HTMLCanvasElement>();
+const backdrops = new Map<string, HTMLCanvasElement>();
 
 /** The theme changed: every sky is drawn again in its colours. */
 export function forgetBackdrops() {
 	backdrops.clear();
 }
 
-function backdrop(kind: Sky): HTMLCanvasElement {
-	let made = backdrops.get(kind);
+function backdrop(kind: Sky, over: Weather): HTMLCanvasElement {
+	const key = `${kind}:${over}`;
+	let made = backdrops.get(key);
 	if (made) return made;
 	made = document.createElement('canvas');
 	made.width = X + W;
 	made.height = Y + H;
 	const g = made.getContext('2d')!;
-	sky(g, kind);
-	mountains(g);
-	backdrops.set(kind, made);
+	sky(g, kind, over === 'clear');
+	mountains(g, over === 'snow');
+	backdrops.set(key, made);
 	return made;
 }
 
-function sky(g: Ctx, kind: Sky) {
-	const bands = SKIES[kind];
+function sky(g: Ctx, kind: Sky, clear: boolean) {
+	const bands = skyBands(kind, clear);
 	const rows = HORIZON - Y;
 	for (let y = 0; y < rows; y++) {
 		const f = (y / rows) * bands.length;
@@ -284,6 +292,13 @@ function sky(g: Ctx, kind: Sky) {
 				dot(g, X + x, Y + y, (x + y) & 1 ? bands[b + 1] : bands[b]);
 		else rect(g, X, Y + y, W, 1, bands[b]);
 	}
+	if (kind === 'day') {
+		// High over the roofs, where the night's sits on the horizon.
+		if (!clear) return;
+		disc(g, SUN_X + 24, Y + 9, 6, SUNS.day[0]);
+		disc(g, SUN_X + 24, Y + 9, 4, C.paper);
+		return;
+	}
 	const [top, bottom] = SUNS[kind];
 	const r = 13;
 	for (let dy = 1; dy <= r; dy++) {
@@ -293,12 +308,16 @@ function sky(g: Ctx, kind: Sky) {
 	}
 }
 
-function mountains(g: Ctx) {
+/** Ground under snow: white by day, as much of it as the night lets through. */
+const snowed = (c: string) => mixed(c, C.snow, 0.8);
+
+function mountains(g: Ctx, white: boolean) {
+	const colour = white ? snowed(C.mountain) : C.mountain;
 	for (let x = 0; x < W; x++) {
 		const h = Math.round(
 			5 + 3 * Math.sin(x * 0.11) + 2 * Math.sin(x * 0.27 + 1),
 		);
-		rect(g, X + x, HORIZON - h, 1, h, C.mountain);
+		rect(g, X + x, HORIZON - h, 1, h, colour);
 	}
 }
 
@@ -326,21 +345,26 @@ function buildings(g: Ctx, s: SceneInput) {
 		const era = s.still ? 0 : Math.floor(s.t / 5 + i * 0.37);
 		for (let wy = HORIZON - h + 2; wy < HORIZON - 1; wy += 3)
 			for (let wx = X + x + 1; wx < X + x + w - 1; wx += 2)
-				if (hash3(wx, wy, era) > 0.74) dot(g, wx, wy, C.amber);
+				if (hash3(wx, wy, era) > 0.74)
+					dot(g, wx, wy, s.sky === 'day' ? C.paper : C.amber);
 		x += w + (hash3(i, 7, 3) < 0.3 ? 1 : 0);
 	}
 }
 
 function ground(g: Ctx, s: SceneInput) {
-	rect(g, X, HORIZON, W, Y + H - HORIZON, C.ground);
+	const white = s.weather === 'snow';
+	const [field, lines] = white
+		? [snowed(C.ground), snowed(C.grid)]
+		: [C.ground, C.grid];
+	rect(g, X, HORIZON, W, Y + H - HORIZON, field);
 	const scroll = s.still ? 0 : (s.t * 0.35) % 1;
 	const deep = Y + H - HORIZON - 1;
 	for (let n = 0; n < 5; n++) {
 		const p = (n + scroll) / 5;
-		rect(g, X, HORIZON + 1 + Math.floor(deep * p * p), W, 1, C.grid);
+		rect(g, X, HORIZON + 1 + Math.floor(deep * p * p), W, 1, lines);
 	}
 	for (let k = -7; k <= 7; k++)
-		line(g, SUN_X, HORIZON, SUN_X + k * 14, Y + H, C.grid);
+		line(g, SUN_X, HORIZON, SUN_X + k * 14, Y + H, lines);
 }
 
 function weather(g: Ctx, s: SceneInput) {

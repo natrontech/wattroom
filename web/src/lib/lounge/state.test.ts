@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-	MOODS,
 	RADIO_PICKS,
 	crateOf,
+	MOODS,
 	moodOf,
 	nextWeather,
 	radioPickOf,
@@ -45,8 +45,6 @@ describe('house radio pick', () => {
 			const crate = crateOf(pick);
 			if (crate) expect(shelfOf(crate).length).toBeGreaterThan(10);
 		}
-		for (const mood of Object.values(MOODS))
-			expect(crateOf(mood.radio)).not.toBeNull();
 	});
 
 	it("gives the generated station Synth's mix, or the style nearest a crate", () => {
@@ -114,5 +112,12 @@ describe('lounge mood', () => {
 		expect(moodOf(undefined)).toBe('');
 		expect(moodOf({ mood: 'disco' })).toBe('');
 		expect(moodOf({ mood: 'snow' })).toBe('snow');
+	});
+
+	it('never names what plays: the room and the radio are two choices', () => {
+		for (const mood of Object.values(MOODS))
+			expect(Object.keys(mood).sort()).toEqual(
+				['fire', 'lampOff', 'name', 'sky', 'weather'].sort(),
+			);
 	});
 });

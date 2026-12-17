@@ -1,6 +1,8 @@
 /**
  * The lounge's colours (ADR-0094, amended by #4302): two hand-set rooms, one
- * per scheme, turned to the rider's theme. Every material is a ramp from its
+ * for the night and one for the day, turned to the rider's theme. The sky in
+ * the window picks between them, whatever the theme's scheme, so a sunny
+ * afternoon is a bright room and a rainy night a dark one. Every material is a ramp from its
  * shadow to its light (`woodDark`, `wood`, `woodLight`, `woodTop`), lit from
  * the top left, and outlined in `ink`. The walls, the sofa and the curtains
  * follow the theme's neon; wood, the floor and the rug stay warm against
@@ -148,6 +150,13 @@ const LIGHT: LoungeColours = {
 	cushionC: '#d0a040',
 	cushionD: '#8a68c8',
 	litFloor: '#e8c49a',
+	/** Outside by day: hills, a hazy town and fields, where the night has its grid. */
+	ground: '#7fae7c',
+	grid: '#93bf8b',
+	mountain: '#7d95c4',
+	city: '#62739f',
+	rain: '#7f95c8',
+	snow: '#ffffff',
 	glow: '#ffc27a',
 	moon: '#a8b4f0',
 	watt: '#e6247d',
@@ -193,12 +202,31 @@ const FIXED: readonly Name[] = [
 	'watt',
 ];
 
+/** What the day's window keeps as well: fields are green and hills are blue in every theme. */
+const FIXED_BY_DAY: readonly Name[] = [
+	'ground',
+	'grid',
+	'mountain',
+	'city',
+	'rain',
+	'snow',
+];
+
+/** A dark theme's day is a shade down, so the room does not glare out of the dark page round it. */
+const SOFT = '#4a2f52';
+const SOFT_BY = 0.16;
+
+/** How much daylight a dusk keeps. */
+const DUSK = 0.3;
+
 /** Five bands from the top of the sky to the horizon. */
-const BASE_SKIES = {
+export const BASE_SKIES = {
 	night: ['#0b0220', '#1a0646', '#2e0b66', '#4a1380', '#6b1f8f'],
 	dusk: ['#24095a', '#43127a', '#6a1f86', '#9a3a7e', '#d0705e'],
-	day: ['#3a3fb0', '#4f5cc4', '#7076d2', '#9a8fd8', '#cfa2d0'],
+	day: ['#4f93dc', '#6aa8e6', '#8abdee', '#add2f3', '#d6e8f4'],
 } as const;
+/** The day's sky under rain or snow: cloud, with no sun in it. */
+const OVERCAST = ['#8793ad', '#96a1b8', '#a6b0c4', '#b7bfd0', '#c9cfdb'];
 export type Sky = keyof typeof BASE_SKIES;
 
 /** The sun's upper and lower halves under each sky. */
@@ -216,6 +244,24 @@ export const SKIES: Record<Sky, string[]> = {
 	day: [...BASE_SKIES.day],
 };
 let applied = '';
+let lit: Sky = 'night';
+
+/** The window's bands: cloud instead of the blue on a day that is not clear. */
+export const skyBands = (sky: Sky, clear: boolean): readonly string[] =>
+	sky === 'day' && !clear ? OVERCAST : SKIES[sky];
+
+/** `a` taken `k` of the way to `b`. */
+export function mixed(a: string, b: string, k: number): string {
+	const at = (hex: string, i: number) =>
+		parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+	return `#${[0, 1, 2]
+		.map((i) =>
+			Math.round(at(a, i) + (at(b, i) - at(a, i)) * k)
+				.toString(16)
+				.padStart(2, '0'),
+		)
+		.join('')}`;
+}
 
 function turned(hex: string, by: number): string {
 	if (!by) return hex;
@@ -224,20 +270,35 @@ function turned(hex: string, by: number): string {
 }
 
 /**
- * Repaint the room for a theme. Returns whether anything changed, so the
+ * Repaint the room for a theme under a sky, the last one asked for when the
+ * caller has none of its own. Returns whether anything changed, so the
  * caller can drop what it cached under the old colours.
  */
-export function applyLoungeTheme(theme: Theme): boolean {
-	if (theme.id === applied) return false;
-	applied = theme.id;
-	const base = theme.family === 'light' ? LIGHT : DARK;
+export function applyLoungeTheme(theme: Theme, sky: Sky = lit): boolean {
+	const key = `${theme.id}:${sky}`;
+	if (key === applied) return false;
+	applied = key;
+	lit = sky;
+	const base = sky === 'day' ? LIGHT : DARK;
 	const by = hexToOklch(theme.tokens.neon).h - hexToOklch(base.frame).h;
-	for (const name of Object.keys(base) as Name[])
-		LOUNGE[name] = FIXED.includes(name) ? base[name] : turned(base[name], by);
+	for (const name of Object.keys(base) as Name[]) {
+		const keeps =
+			FIXED.includes(name) || (sky === 'day' && FIXED_BY_DAY.includes(name));
+		const own =
+			sky === 'dusk' && name !== 'ink' && !FIXED_BY_DAY.includes(name)
+				? mixed(base[name], LIGHT[name], DUSK)
+				: sky === 'day' && theme.family === 'dark' && name !== 'ink'
+					? mixed(base[name], SOFT, SOFT_BY)
+					: base[name];
+		LOUNGE[name] = keeps ? own : turned(own, by);
+	}
 	LOUNGE.frame = theme.tokens.neon;
 	LOUNGE.watt = theme.tokens.watt;
 	for (const kind of Object.keys(BASE_SKIES) as Sky[])
-		SKIES[kind] = BASE_SKIES[kind].map((c) => turned(c, by));
+		SKIES[kind] =
+			kind === 'day'
+				? [...BASE_SKIES.day]
+				: BASE_SKIES[kind].map((c) => turned(c, by));
 	return true;
 }
 

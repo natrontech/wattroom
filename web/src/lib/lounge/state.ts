@@ -79,8 +79,10 @@ export function skipShift(
 }
 
 /**
- * The hub's LoungeMoods and what each sets for everyone in one tap: the
- * window, the lamp, the stove, the radio, and the sky the window shows.
+ * The hub's LoungeMoods and what each sets for everyone in one tap: the sky
+ * and its weather, the lamp and the stove. Never the radio: the room's light
+ * and its music are two choices. The lamp, the stove and the weather can
+ * still be turned by hand under a mood, which keeps its sky.
  */
 export const MOODS = {
 	rainy: {
@@ -88,7 +90,6 @@ export const MOODS = {
 		weather: 'rain',
 		lampOff: false,
 		fire: true,
-		radio: '',
 		sky: 'night',
 	},
 	snow: {
@@ -96,7 +97,6 @@ export const MOODS = {
 		weather: 'snow',
 		lampOff: false,
 		fire: true,
-		radio: 'ambient',
 		sky: 'day',
 	},
 	sunny: {
@@ -104,15 +104,13 @@ export const MOODS = {
 		weather: 'clear',
 		lampOff: true,
 		fire: false,
-		radio: 'acoustic',
 		sky: 'day',
 	},
 	arcade: {
-		name: 'Arcade',
+		name: 'Neon night',
 		weather: 'clear',
 		lampOff: true,
 		fire: false,
-		radio: 'chip',
 		sky: 'night',
 	},
 } as const satisfies Record<
@@ -122,11 +120,13 @@ export const MOODS = {
 		weather: Weather;
 		lampOff: boolean;
 		fire: boolean;
-		radio: RadioPick;
 		sky: Sky;
 	}
 >;
 export type Mood = keyof typeof MOODS;
+
+/** No mood: the window at Zurich's hour, the lamp on, the stove out. The weather stays. */
+export const PLAIN = { mood: '', lampOff: false, fire: false } as const;
 
 /** The mood the channel picked; one this build does not know is none. */
 export function moodOf(state: LoungeState | undefined): Mood | '' {

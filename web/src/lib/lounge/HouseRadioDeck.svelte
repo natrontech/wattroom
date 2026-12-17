@@ -22,12 +22,7 @@
 		shelfOf,
 		type RecordPosition,
 	} from '#lib/lounge/records.ts';
-	import {
-		crateOf,
-		radioPickOf,
-		stationPick,
-		weatherOf,
-	} from '#lib/lounge/state.ts';
+	import { crateOf, radioPickOf, stationPick } from '#lib/lounge/state.ts';
 
 	/**
 	 * Records are mastered for a stream (-16 LUFS); this brings them down to
@@ -42,9 +37,8 @@
 	const station = $derived(conn?.address.crew ?? '');
 	const lounge = $derived(conn?.live.tick?.lounge);
 	const pick = $derived(radioPickOf(lounge));
-	/** The channel's skips (Next track), and the stove's slower tunes. */
+	/** The channel's skips (Next track). Nothing else in the room reaches the radio. */
 	const shift = $derived(lounge?.radioShiftMs ?? 0);
-	const slow = $derived(!!lounge?.fire);
 	const on = $derived(
 		!!deck?.current?.radio &&
 			deck.playing &&
@@ -82,9 +76,8 @@
 			radio?.setLevel(down ? ceiling * depth : ceiling, ms),
 		);
 	});
-	$effect(() => radio?.setRain(weatherOf(lounge) === 'rain'));
-	// The style anyone in the channel picked, their skips and the stove.
-	$effect(() => radio?.tune(stationPick(pick), shift, slow));
+	// The style anyone in the channel picked, and their skips.
+	$effect(() => radio?.tune(stationPick(pick), shift));
 	// A context made before any click or key starts suspended; the first one
 	// wakes it.
 	$effect(() => {

@@ -1,5 +1,5 @@
 /**
- * The disco ball, down from the ceiling while house radio is in a drop. Its
+ * The disco ball, down from the ceiling in the Neon night mood. Its
  * light is a few small spots drifting over the walls, never a change in the
  * room's brightness: nothing here can flash the view (WCAG 2.3.1).
  */
@@ -11,7 +11,7 @@ import { hash3 } from '#lib/lounge/hash.ts';
 const SPOTS = 18;
 
 export function drawDisco(g: Ctx, s: SceneInput) {
-	if (!s.disco) return;
+	if (!s.neon) return;
 	const cx = Math.floor(s.w / 2);
 	rect(g, cx, 0, 1, 12, C.cable);
 	disc(g, cx, 16, 5, C.ink);

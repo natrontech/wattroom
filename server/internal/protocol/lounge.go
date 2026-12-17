@@ -24,12 +24,12 @@ type LoungeState struct {
 	// together; it only ever grows, so a flip carrying an old value cannot
 	// play a skipped track again.
 	RadioShiftMs int64 `json:"radioShiftMs,omitempty"`
-	// The stove is lit: the room glows warm and the generated styles keep to
-	// their slowest tunes.
+	// The stove is lit and the room glows warm. It never changes what plays.
 	Fire bool `json:"fire,omitempty"`
-	// From LoungeMoods: the preset that set the window, lamp, fire and radio
-	// together, and the sky it shows. "" is none, the window at the viewer's
-	// own hour.
+	// From LoungeMoods: the preset that set the window, lamp and fire
+	// together, and the sky the room is lit by. The radio is never part of it,
+	// and a lamp, stove or weather changed by hand keeps it. "" is none, the
+	// window at Zurich's hour.
 	Mood string `json:"mood,omitempty"`
 	// The advent calendar's last door opened, by Zurich's date
 	// ("2026-12-04"): it and every door before it stand open. It never goes
@@ -49,7 +49,7 @@ type LoungeOp struct {
 	// From LoungeWeathers.
 	Weather *string `json:"weather,omitempty"`
 	Fire    *bool   `json:"fire,omitempty"`
-	// From LoungeMoods, or "" to leave the preset, as any flip by hand does.
+	// From LoungeMoods, or "" for none: the window at Zurich's hour.
 	Mood *string `json:"mood,omitempty"`
 	// From LoungeRadioStyles, or "" for records.
 	RadioStyle *string `json:"radioStyle,omitempty"`

@@ -70,7 +70,7 @@ describe('house radio', () => {
 	it('lays nothing while the context waits for a first click', () => {
 		ctx.state = 'suspended';
 		const radio = createHouseRadio('crew', () => server);
-		radio.tune('lofi', 0, false);
+		radio.tune('lofi', 0);
 		radio.start();
 		// The graph's own LFOs and rain loop start when it is built.
 		starts = [];
@@ -82,7 +82,7 @@ describe('house radio', () => {
 
 	it('never piles the music of a stalled audio clock onto one instant', () => {
 		const radio = createHouseRadio('crew', () => server);
-		radio.tune('lofi', 0, false);
+		radio.tune('lofi', 0);
 		radio.start();
 		starts = [];
 		const twoSeconds = run(2000, true);
@@ -96,11 +96,11 @@ describe('house radio', () => {
 
 	it('skips to the top of the next tune a second after Next, and lays nothing between', () => {
 		const radio = createHouseRadio('crew', () => server);
-		radio.tune('lofi', 0, false);
+		radio.tune('lofi', 0);
 		radio.start();
 		run(1000, true);
 		const skippedAt = ctx.currentTime;
-		radio.tune('lofi', skipShift('crew', 'mix', 0, server), false);
+		radio.tune('lofi', skipShift('crew', 'mix', 0, server));
 		const laid: number[] = [];
 		for (let i = 0; i < 80; i++) {
 			server += 25;

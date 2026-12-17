@@ -453,7 +453,7 @@
 				<PlanCard compact />
 			</div>
 			<div
-				class="bg-surface/85 pointer-events-auto ml-auto flex shrink-0 flex-wrap items-center gap-2 rounded px-1 py-0.5"
+				class="bg-surface/95 border-muted/20 pointer-events-auto ml-auto flex shrink-0 flex-wrap items-center gap-2 rounded-xl border p-1 shadow-lg"
 			>
 				{@render controls()}
 			</div>
