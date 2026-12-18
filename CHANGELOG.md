@@ -17,6 +17,19 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2026.12.8] - 2026-12-18
+
+### Added
+
+- The jukebox's add box now finds songs in the library of everyone in the voice channel, not only your own. A queued song has a Play next button, a skip can be undone, and you see who paused or skipped. On a phone the playing song is a line above the bar that opens the jukebox. The jukebox names the house radio record that plays and can skip to the next one, and the lounge's Radio panel can stop house radio. (#4720)
+- Plan is a row in the sidebar under You: the week you planned for yourself, one press away. (#4721)
+- Queue a song while house radio plays and it starts when the record on house radio ends, or at once on a skip. House radio comes back by itself when the queue is through, and its switch in the jukebox takes it off for good. (#4717)
+
+### Fixed
+
+- On an iPhone or iPad the music fader now changes how loud house radio and uploaded tracks play, and sliding it to zero and back no longer starts the music twice. A YouTube video's loudness is still the phone's own volume there; the fader at zero silences it. (#4719)
+- House radio's styles now play what their names say: records that sat in the wrong style moved or left, a distorted one is gone, and 90 new chiptune, ambient and synthwave records came in. (#4718)
+
 ## [2026.12.7] - 2026-12-18
 
 ### Fixed
@@ -4757,7 +4770,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.7...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.8...HEAD
+[2026.12.8]: https://github.com/natrontech/wattroom/compare/2026.12.7...2026.12.8
 [2026.12.7]: https://github.com/natrontech/wattroom/compare/2026.12.6...2026.12.7
 [2026.12.6]: https://github.com/natrontech/wattroom/compare/2026.12.5...2026.12.6
 [2026.12.5]: https://github.com/natrontech/wattroom/compare/2026.12.4...2026.12.5
