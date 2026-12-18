@@ -17,6 +17,12 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2026.12.7] - 2026-12-18
+
+### Fixed
+
+- In the jukebox, moving a song, saving it to a playlist and Undo no longer close the panel, and Move up and Move down work again. House radio is queued once however often it is switched on, the Radio panel says when it is waiting behind a song, and the jukebox says a song queued behind house radio needs a skip. (#4715)
+
 ## [2026.12.6] - 2026-12-18
 
 ### Added
@@ -4751,7 +4757,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.6...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.7...HEAD
+[2026.12.7]: https://github.com/natrontech/wattroom/compare/2026.12.6...2026.12.7
 [2026.12.6]: https://github.com/natrontech/wattroom/compare/2026.12.5...2026.12.6
 [2026.12.5]: https://github.com/natrontech/wattroom/compare/2026.12.4...2026.12.5
 [2026.12.4]: https://github.com/natrontech/wattroom/compare/2026.12.3...2026.12.4
