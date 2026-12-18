@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { EMAIL_IS_FOR } from '#lib/auth/address.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Logo from '#lib/brand/Logo.svelte';
@@ -13,6 +12,7 @@
 	import { lastProvider, rememberProvider } from '#lib/auth/last-provider.ts';
 	import { providerRow, signInWays } from '#lib/auth/providers.ts';
 	import Banner from '#lib/components/Banner.svelte';
+	import EmailSignIn from '#lib/auth/EmailSignIn.svelte';
 	import * as passkeys from '#lib/passkeys.ts';
 	import {
 		browserSignInUrl,
@@ -116,6 +116,13 @@
 		}
 		// The session cookie is set; let the store pick the account up and the
 		// effect below route on from there.
+		await account.load();
+	}
+
+	// The code is right and the cookie is set: the same deep link the
+	// passkey keeps, then the effect below routes on.
+	async function emailSignedIn() {
+		rememberNext(nextAfterSignIn());
 		await account.load();
 	}
 
@@ -270,8 +277,8 @@
 							Sign in with your browser
 						</button>
 						<p class="text-muted mt-2 text-xs leading-relaxed">
-							{signInWays(account.providers)} — in the browser you already use. Come
-							back here once it says you are signed in.
+							{signInWays(account.providers, account.mailAvailable)} — in the browser
+							you already use. Come back here once it says you are signed in.
 						</p>
 						{#if browserOpened}
 							<p class="text-muted mt-5 text-xs" aria-live="polite">
@@ -293,8 +300,23 @@
 						it.
 					</p>
 				{/if}
+				{#if account.mailAvailable}
+					<!-- The door for anyone without a provider account: an
+					     emailed code, and the first one makes the account. -->
+					<div class="mt-8"><EmailSignIn onsignedin={emailSignedIn} /></div>
+					{#if canPasskey || account.providers.length > 0}
+						<div
+							class="text-muted mt-6 flex items-center gap-3 text-[11px]"
+							aria-hidden="true"
+						>
+							<span class="bg-muted/20 h-px flex-1"></span>
+							or
+							<span class="bg-muted/20 h-px flex-1"></span>
+						</div>
+					{/if}
+				{/if}
 				{#if canPasskey}
-					<div class="mt-8">
+					<div class={account.mailAvailable ? 'mt-4' : 'mt-8'}>
 						<button
 							onclick={withPasskey}
 							disabled={passkeyBusy}
@@ -373,30 +395,10 @@
 						{/if}
 					{/each}
 				</div>
-				<p class="mt-6 text-[11px]">
-					<!-- The lockout door (#1822, ADR-0051): a rider whose passkey
-					     or provider is gone has nothing else on this screen to
-					     press. Hidden where mail is unconfigured, since nobody on
-					     such a server has a confirmed address to recover from. -->
-					{#if account.mailAvailable}
-						<a
-							href="/login/recover"
-							class="text-muted hover:text-ink underline"
-						>
-							Lost your passkey or sign-in?
-						</a>
-					{/if}
-				</p>
-				<p class="text-muted mt-3 text-[11px]">
-					No passwords — use an account you already have.
-					{#if account.mailAvailable}
-						<!-- The gate (ADR-0029) is the first screen after sign-in for a
-						     new account; say so here rather than let it be a surprise
-						     (audit 2026-09-09). -->
-						<span class="block">
-							New accounts confirm an email address. {EMAIL_IS_FOR}
-						</span>
-					{/if}
+				<p class="text-muted mt-6 text-[11px]">
+					No passwords. {account.mailAvailable
+						? 'A code by email, a passkey, or an account you already have.'
+						: 'A passkey, or an account you already have.'}
 				</p>
 			{:else if row === 'unreachable'}
 				<!-- Not "unconfigured": the question never reached the server. -->

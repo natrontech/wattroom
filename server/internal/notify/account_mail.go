@@ -72,6 +72,28 @@ happens until someone follows the link.`, link)
 	})
 }
 
+// SendSignInCode puts the six digits that sign a rider in in front of them.
+// From the alarm's sender for SendAccountRecovery's reason: it is the way in.
+func (s *Service) SendSignInCode(ctx context.Context, to, code string) error {
+	text := fmt.Sprintf(`Your WattRoom sign-in code:
+
+%s
+
+Type it where you asked for it. It works for ten minutes. If you did not ask
+to sign in to WattRoom, ignore this. Nothing happens without the code.`, code)
+	// No Lead: nothing in this mail is live data, so nothing in it glows.
+	return s.send(ctx, mail{
+		From: s.alertFrom,
+		To:   to, Subject: code + " is your WattRoom code",
+		Heading: code,
+		Body: []string{
+			"That is your WattRoom sign-in code. Type it where you asked for it. It works for ten minutes.",
+			"If you did not ask to sign in to WattRoom, ignore this. Nothing happens without the code.",
+		},
+		Text: text,
+	})
+}
+
 // AccountAlert mails a rider that a way into their account changed (#840,
 // ADR-0030). One template and one variable line across every trigger — a
 // passkey, a provider, the recovery address — because the moment there are two

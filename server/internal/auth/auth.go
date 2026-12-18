@@ -1,8 +1,8 @@
-// Package auth is OAuth sign-in (Google, GitHub, Strava) and sessions (#16).
+// Package auth is sign-in (an emailed code, passkeys, Google, GitHub, Strava)
+// and sessions (#16).
 //
 // golang.org/x/oauth2 and stdlib, no framework. There is deliberately no
-// password path anywhere in this package — the three providers are the entire
-// credential story (WATTROOM.md).
+// password path anywhere in this package (WATTROOM.md).
 //
 // Sessions are server-side rows: the cookie carries 32 random bytes, the
 // database only their SHA-256, so a leaked table cannot mint cookies and a
@@ -102,6 +102,10 @@ type Service struct {
 	// Recovery (#1822): one per client address, one per email address it is
 	// asked about. recover.go says why it takes both.
 	recoverDoor, recoverMail *budget.Budget[string]
+	// Sign-in by emailed code: the codes in flight, one ceiling per client
+	// address and one per inbox. email_code.go.
+	codes              *codeStore
+	codeDoor, codeMail *budget.Budget[string]
 	// Copies a sign-in provider's picture onto this origin (#2078). Required
 	// rather than settable: without it a provider's own URL would be what
 	// every roster renders, which is the leak the package exists to close.
@@ -130,6 +134,9 @@ func New(st *store.Store, log *slog.Logger, baseURL string, secure bool, keys *s
 		syntheticBudget: budget.New[string](syntheticPerWindow, loginWindow),
 		recoverDoor:     budget.New[string](recoverAsksPerWindow, loginWindow),
 		recoverMail:     budget.NewKeeping[string](recoverMailsPerWindow, recoverMailWindow),
+		codes:           newCodeStore(),
+		codeDoor:        budget.New[string](codeAsksPerWindow, loginWindow),
+		codeMail:        budget.NewKeeping[string](codeMailsPerHour, time.Hour),
 	}
 	if !keys.Enabled() {
 		for id, p := range svc.providers {
@@ -182,6 +189,9 @@ func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/auth/recover", s.handleRecover)
 	mux.HandleFunc("GET /api/auth/recover/finish", s.handleRecoverFinishForm)
 	mux.HandleFunc("POST /api/auth/recover/finish", s.handleRecoverFinish)
+	// Sign-in by emailed code: start mails it, finish spends it. email_code.go.
+	mux.HandleFunc("POST /api/auth/email/start", s.handleEmailCodeStart)
+	mux.HandleFunc("POST /api/auth/email/finish", s.handleEmailCodeFinish)
 	// The emailed confirm link (#781): GET renders the button, POST verifies.
 	mux.HandleFunc("GET /api/auth/verify-email", s.handleVerifyEmailForm)
 	mux.HandleFunc("POST /api/auth/verify-email", s.handleVerifyEmail)

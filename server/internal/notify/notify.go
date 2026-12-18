@@ -67,9 +67,15 @@ func Bare(st *store.Store, log *slog.Logger, baseURL string) *Service {
 	if alertFrom == "" {
 		alertFrom = from
 	}
+	// WATTROOM_RESEND_URL points the sender at a local sink, so a dev server
+	// can send the sign-in code without a real key.
+	apiURL := os.Getenv("WATTROOM_RESEND_URL")
+	if apiURL == "" {
+		apiURL = "https://api.resend.com/emails"
+	}
 	return &Service{
 		store: st, log: log, baseURL: baseURL, from: from, alertFrom: alertFrom,
-		apiURL:   "https://api.resend.com/emails",
+		apiURL:   apiURL,
 		httpc:    &http.Client{Timeout: 15 * time.Second},
 		sessions: budget.New[pgtype.UUID](sessionMailsPerWindow, sessionMailWindow),
 	}

@@ -811,6 +811,69 @@ func (q *Queries) SetUserLoungeLook(ctx context.Context, arg SetUserLoungeLookPa
 	return i, err
 }
 
+const setVerifiedEmail = `-- name: SetVerifiedEmail :one
+update users set email = $1::text, email_verified_at = now()
+where id = $2
+returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at
+`
+
+type SetVerifiedEmailParams struct {
+	Email string
+	ID    pgtype.UUID
+}
+
+// The address an emailed sign-in code just proved (email_code.go). Only for
+// the account that code made a moment ago, which has no address yet; the
+// unique index on verified addresses is what refuses a second account racing
+// for the same one.
+func (q *Queries) SetVerifiedEmail(ctx context.Context, arg SetVerifiedEmailParams) (User, error) {
+	row := q.db.QueryRow(ctx, setVerifiedEmail, arg.Email, arg.ID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.DisplayName,
+		&i.AvatarUrl,
+		&i.FtpWatts,
+		&i.WeightKg,
+		&i.CreatedAt,
+		&i.StravaUpload,
+		&i.Email,
+		&i.NotifyPlanned,
+		&i.UnsubToken,
+		&i.FriendCode,
+		&i.IcsToken,
+		&i.AccentPalette,
+		&i.ColorScheme,
+		&i.EmailVerifiedAt,
+		&i.EmailPending,
+		&i.EmailVerifyHash,
+		&i.EmailVerifyExpires,
+		&i.EmailRequired,
+		&i.Timezone,
+		&i.Lthr,
+		&i.FtpSource,
+		&i.WeightSource,
+		&i.RecoverHash,
+		&i.RecoverExpires,
+		&i.PendingCrewCode,
+		&i.HomeCrewID,
+		&i.StatusEmoji,
+		&i.StatusEmojiID,
+		&i.StatusText,
+		&i.StatusExpiresAt,
+		&i.Cheers,
+		&i.WeightChangedAt,
+		&i.WeightConfirmedAt,
+		&i.Build,
+		&i.HeightCm,
+		&i.Skin,
+		&i.FigureAskedAt,
+		&i.LoungeLook,
+		&i.LastActiveAt,
+	)
+	return i, err
+}
+
 const startAccountRecovery = `-- name: StartAccountRecovery :exec
 update users set recover_hash = $2, recover_expires = $3 where id = $1
 `

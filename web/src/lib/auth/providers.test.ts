@@ -23,6 +23,11 @@ describe('providerRow', () => {
 		).toBe('unreachable');
 		expect(providerRow({ ...ready, loaded: false }, false)).toBeNull();
 	});
+	it('counts an emailed code as a way in', () => {
+		expect(
+			providerRow({ ...ready, providers: [], mailAvailable: true }, false),
+		).toBe('providers');
+	});
 });
 
 // The shell's line named a fixed "GitHub or Strava" and left out Google,
@@ -34,5 +39,8 @@ describe('signInWays', () => {
 		);
 		expect(signInWays(['github'])).toBe('Your passkey or GitHub');
 		expect(signInWays([])).toBe('Your passkey');
+		expect(signInWays(['github'], true)).toBe(
+			'A code by email, your passkey or GitHub',
+		);
 	});
 });
