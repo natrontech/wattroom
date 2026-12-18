@@ -30,6 +30,9 @@ type fakeMailer struct {
 	recoveries   []recovery
 	recoverCalls int
 	recoverErr   error
+	// The sign-in codes this mailer would have sent, by address.
+	codes   map[string]string
+	codeErr error
 }
 
 // recovery is one SendAccountRecovery the code under test would have sent.
@@ -58,6 +61,19 @@ func (m *fakeMailer) SendAccountRecovery(_ context.Context, to, link string) err
 		return m.recoverErr
 	}
 	m.recoveries = append(m.recoveries, recovery{to: to, link: link})
+	return nil
+}
+
+func (m *fakeMailer) SendSignInCode(_ context.Context, to, code string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.codeErr != nil {
+		return m.codeErr
+	}
+	if m.codes == nil {
+		m.codes = map[string]string{}
+	}
+	m.codes[to] = code
 	return nil
 }
 

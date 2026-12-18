@@ -246,3 +246,12 @@ update users set last_active_at = date_bin('5 minutes', now(), timestamptz '2000
 where id = any(sqlc.arg(ids)::uuid[])
   and (last_active_at is null
        or last_active_at < date_bin('5 minutes', now(), timestamptz '2000-01-01'));
+
+-- name: SetVerifiedEmail :one
+-- The address an emailed sign-in code just proved (email_code.go). Only for
+-- the account that code made a moment ago, which has no address yet; the
+-- unique index on verified addresses is what refuses a second account racing
+-- for the same one.
+update users set email = @email::text, email_verified_at = now()
+where id = @id
+returning *;

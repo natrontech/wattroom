@@ -47,6 +47,9 @@ type Mailer interface {
 	// SendAccountRecovery is the way back in (#1822); recover.go is the only
 	// caller.
 	SendAccountRecovery(ctx context.Context, to, link string) error
+	// SendSignInCode mails the six digits that sign a rider in;
+	// email_code.go is the only caller.
+	SendSignInCode(ctx context.Context, to, code string) error
 	// AccountAlert is the security alarm (#840); alerts.go is the only caller.
 	AccountAlert(user db.User, heading, line string)
 }
