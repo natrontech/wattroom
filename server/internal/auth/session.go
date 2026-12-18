@@ -155,7 +155,7 @@ func (s *Service) endOtherSessions(ctx context.Context, userID pgtype.UUID, r *h
 }
 
 // endSessions ends every session of the account except the one `keep` hashes
-// to; a nil keep ends all of them, which is what recovery needs (#1822). The
+// to; a nil keep ends all of them. The
 // sessions' live sockets and calls end with them, once the rows are gone, so
 // the reconnect each one attempts is refused (#2807). Returns how many.
 func (s *Service) endSessions(ctx context.Context, userID pgtype.UUID, keep []byte) int64 {

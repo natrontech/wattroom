@@ -56,13 +56,13 @@
 			half. WattRoom has no passwords, ever — we never see or store one.
 		</li>
 		<li>
-			<strong class="text-ink font-medium">Email (optional).</strong> Only if you
-			type an address into your profile. It is used for three things: to confirm the
-			address itself, for reminders about planned sessions (off unless you switch
-			them on), and for account alerts — a passkey or sign-in provider added or removed,
-			the address replaced — which cannot be switched off, because the person who
-			should hear that a way into your account changed is you. Remove the address
-			and all of it stops.
+			<strong class="text-ink font-medium">Email.</strong> Only if you sign in with
+			a code by email or type an address into your profile. It is used for four things:
+			the sign-in code, confirming the address itself, reminders about planned sessions
+			(off unless you switch them on), and account alerts when a passkey, sign-in
+			provider or the address changes. The alerts cannot be switched off, because
+			the person who should hear that a way into your account changed is you. Remove
+			the address and all of it stops.
 		</li>
 		<li>
 			<strong class="text-ink font-medium">Rides.</strong> Power, cadence, speed and

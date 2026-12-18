@@ -37,8 +37,10 @@ delete from passkeys where credential_id = $1 and user_id = $2;
 select 1 from users where id = $1 for update;
 
 -- name: CountUserCredentials :one
--- Providers and passkeys together: what a rider can never take to zero
--- (ADR-0029). One query so the passkey and provider removal paths cannot
--- disagree about what "last credential" means.
+-- Providers, passkeys and a verified address (a code mailed to it signs in)
+-- together: what a rider can never take to zero (ADR-0029). One query so the
+-- passkey, provider and address removal paths cannot disagree about what
+-- "last credential" means.
 select (select count(*) from identities i where i.user_id = @user_id)
-     + (select count(*) from passkeys p where p.user_id = @user_id) as total;
+     + (select count(*) from passkeys p where p.user_id = @user_id)
+     + (select count(*) from users u where u.id = @user_id and u.email_verified_at is not null) as total;

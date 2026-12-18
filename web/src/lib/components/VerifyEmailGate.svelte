@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { EMAIL_IS_FOR } from '#lib/auth/address.ts';
-	// The address gate (#781, ADR-0029). An email is the account's recovery
-	// attribute — the way back in when every provider and passkey is gone — so
+	// The address gate (#781, ADR-0029). A code mailed to the address signs
+	// in, so it is the way back in when every provider and passkey is gone:
 	// a rider onboarded with the requirement confirms one before riding, and an
 	// account that predates it is asked again each session until it does.
 	//

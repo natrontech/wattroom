@@ -549,7 +549,7 @@ func TestAccountAlertOnlyReachesAVerifiedAddress(t *testing.T) {
 		{"address still unverified", db.User{Email: &pending}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			m, ok := alertMail(tc.user, "A passkey was added to your account", "line", "Check your account", "https://wattroom.example/profile", "https://wattroom.example/login/recover")
+			m, ok := alertMail(tc.user, "A passkey was added to your account", "line", "Check your account", "https://wattroom.example/profile", "https://wattroom.example/login")
 			if ok != tc.want {
 				t.Fatalf("sendable = %v, want %v", ok, tc.want)
 			}
@@ -566,29 +566,29 @@ func TestAccountAlertOnlyReachesAVerifiedAddress(t *testing.T) {
 	}
 }
 
-// Every alarm with a button also names the way back in (#1822). Without it
-// the mail says "a passkey was added to your account" and points at a page
-// behind the sign-in the rider reading it may have just lost — which is the
-// lockout this whole flow exists to end.
+// Every alarm with a button also names the way back in: a code mailed to the
+// address reading it. Without it the mail says "a passkey was added to your
+// account" and points at a page behind the sign-in the rider reading it may
+// have just lost.
 func TestAccountAlertCarriesTheWayBackIn(t *testing.T) {
-	const recover = "https://wattroom.example/login/recover"
+	const signIn = "https://wattroom.example/login"
 	m, ok := alertMail(verifiedUser("rider@example.test"), "A passkey was added to your account",
-		"line", "Check your account", "https://wattroom.example/settings/profile", recover)
+		"line", "Check your account", "https://wattroom.example/settings/profile", signIn)
 	if !ok {
 		t.Fatal("no alarm for a verified address")
 	}
-	if !strings.Contains(strings.Join(m.Body, "\n"), recover) {
+	if !strings.Contains(strings.Join(m.Body, "\n"), signIn) {
 		t.Fatalf("the alarm does not say how to get back in: %q", m.Body)
 	}
 	// And in the part a client that renders no HTML shows.
-	if !strings.Contains(m.Text, recover) {
+	if !strings.Contains(m.Text, signIn) {
 		t.Fatalf("the text part does not say how to get back in: %q", m.Text)
 	}
-	// The receipt is the exception: there is no account left to recover.
+	// The receipt is the exception: there is no account left to sign into.
 	receipt, _ := alertMail(verifiedUser("rider@example.test"), "Your WattRoom account was deleted",
 		"It is gone.", "", "", "")
-	if strings.Contains(strings.Join(receipt.Body, "\n")+receipt.Text, "recover") {
-		t.Fatalf("the purge receipt offers recovery: %q", receipt.Body)
+	if strings.Contains(strings.Join(receipt.Body, "\n")+receipt.Text, "/login") {
+		t.Fatalf("the purge receipt offers a sign-in: %q", receipt.Body)
 	}
 }
 

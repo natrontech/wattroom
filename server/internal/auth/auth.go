@@ -99,9 +99,6 @@ type Service struct {
 	verifyMail *mailBudget
 	// Per-address ceilings on the unauthenticated sign-in doors (#1606).
 	loginBudget, syntheticBudget *budget.Budget[string]
-	// Recovery (#1822): one per client address, one per email address it is
-	// asked about. recover.go says why it takes both.
-	recoverDoor, recoverMail *budget.Budget[string]
 	// Sign-in by emailed code: the codes in flight, one ceiling per client
 	// address and one per inbox. email_code.go.
 	codes              *codeStore
@@ -129,11 +126,9 @@ func New(st *store.Store, log *slog.Logger, baseURL string, secure bool, keys *s
 		// Always present, even where mail is not: the ceiling is cheap, and a
 		// nil one would be a panic waiting for the day a mailer appears.
 		verifyMail: newMailBudget(),
-		// The doors a stranger can knock on (#1606, #1822).
+		// The doors a stranger can knock on (#1606).
 		loginBudget:     budget.New[string](loginAttemptsPerWindow, loginWindow),
 		syntheticBudget: budget.New[string](syntheticPerWindow, loginWindow),
-		recoverDoor:     budget.New[string](recoverAsksPerWindow, loginWindow),
-		recoverMail:     budget.NewKeeping[string](recoverMailsPerWindow, recoverMailWindow),
 		codes:           newCodeStore(),
 		codeDoor:        budget.New[string](codeAsksPerWindow, loginWindow),
 		codeMail:        budget.NewKeeping[string](codeMailsPerHour, time.Hour),
@@ -184,11 +179,6 @@ func (s *Service) Register(mux *http.ServeMux) {
 	// Every other session of the account (#1607): the response to
 	// ADR-0030's "a passkey was added" alarm, and a settings button.
 	mux.HandleFunc("POST /api/auth/logout-everywhere", s.handleLogoutEverywhere)
-	// The way back in when every credential is gone (#1822, ADR-0051):
-	// recover mails the link, finish spends it. recover.go.
-	mux.HandleFunc("POST /api/auth/recover", s.handleRecover)
-	mux.HandleFunc("GET /api/auth/recover/finish", s.handleRecoverFinishForm)
-	mux.HandleFunc("POST /api/auth/recover/finish", s.handleRecoverFinish)
 	// Sign-in by emailed code: start mails it, finish spends it. email_code.go.
 	mux.HandleFunc("POST /api/auth/email/start", s.handleEmailCodeStart)
 	mux.HandleFunc("POST /api/auth/email/finish", s.handleEmailCodeFinish)
