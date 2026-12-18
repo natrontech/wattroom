@@ -1,4 +1,5 @@
 import CalendarClock from '@lucide/svelte/icons/calendar-clock';
+import CalendarDays from '@lucide/svelte/icons/calendar-days';
 import ChartColumn from '@lucide/svelte/icons/chart-column';
 import History from '@lucide/svelte/icons/history';
 import House from '@lucide/svelte/icons/house';
@@ -70,13 +71,14 @@ export const pages: {
 
 /**
  * What is yours (#4617, the sidebar's You mode only): a short group above
- * the rows you ride from. It holds a page once the page exists: Plan joins
- * with #4615, the garage once it opens between rides, not only inside one.
+ * the rows you ride from. It holds a page once the page exists: the garage
+ * joins once it opens between rides, not only inside one.
  * Medals stay on the rider page, which used to be reachable only from your
  * row's menu and Home's level tile.
  */
 export const youPages: typeof pages = [
 	{ href: '/u/me', label: 'Rider page', icon: User },
+	{ href: '/workouts/plan', label: 'Plan', icon: CalendarDays },
 ];
 
 /**
