@@ -917,6 +917,17 @@ field: Records (lofi hip hop, HoliznaCC0 and Loyalty Freak Music), 8-bit
 station stays as Synth, and as the fallback where a server has no shelf. The
 tarball is the `house-radio-2` release asset.
 
+**Sorted by track (2026-12-18).** Those crates were filled an album at a
+time, and a rider heard a folk record play as 8-bit and a crushed lo-fi
+master play as Ambient. `scripts/house-radio.py` now reads each track's own
+FMA genre tags and refuses one tagged for another style and not its own, and
+refuses a master louder than −8 LUFS, which is distortion that levelling
+cannot undo. 28 records left, 20 moved to the style their tags name, and 90
+came in: chiptunes (Zane Little, HoliznaCC0), ambient (Art Flower, Patrick
+Davies, HoliznaCC0) and synthwave (Soft and Furious). 232 records, 14.1 h,
+610 MB; the tarball is the `house-radio-3` release asset. Tags are the
+uploader's, so the sorting is read, not heard.
+
 ## 22. Why a call sounded bad, and what cleans it (research for the voice-quality reports; run of 2026-11-06)
 
 **Question.** Jan, 2026-11-06: voices sound bad, the gate is bugged, noise is not cancelled at all, and it should sound like a good TeamSpeak. Everything below was measured on an Apple M2 Pro in Chromium 156 or Chrome 157, or read where a link says so. Scripts: `web/e2e/voice-measure.spec.ts`, `scripts/voice-mixes.py`, `scripts/voice-measure.py`. Tier: **measured** on synthetic speech (macOS `say`, which stops at 11 kHz) over synthetic fan, drivetrain and breath noise. No real voice, and no real mic: the listening is Jan's.
