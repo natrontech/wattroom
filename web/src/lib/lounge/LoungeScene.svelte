@@ -210,6 +210,8 @@
 	const seed = $derived(fnv(station));
 
 	const onAir = $derived(!!deck?.current?.radio);
+	/** House radio waits in the queue, behind what the jukebox plays. */
+	const radioQueued = $derived(!!deck?.queue?.some((entry) => entry.radio));
 	/** House radio's style, picked in its crate for everyone; '' is records. */
 	const pick = $derived(radioPickOf(lounge));
 	/** How far the channel skipped house radio ahead. */
@@ -1621,6 +1623,7 @@
 		>
 			{#snippet radio()}<RadioPanel
 					{onAir}
+					queued={radioQueued}
 					{pick}
 					title={nowPlaying.title}
 					by={nowPlaying.by}
@@ -1628,7 +1631,7 @@
 					{next}
 					tune={(p) => {
 						if (p !== pick) retune(p);
-						if (!onAir) playRadio();
+						if (!onAir && !radioQueued) playRadio();
 					}}
 				/>{/snippet}
 			{#snippet room()}<RoomPanel

@@ -124,6 +124,32 @@ func TestHouseRadioQueuesLikeATrack(t *testing.T) {
 	}
 }
 
+// The jukebox and the lounge's Radio panel both switch house radio on, and a
+// style pick does too: a second "add" while it plays or waits is no change.
+func TestHouseRadioIsQueuedOnce(t *testing.T) {
+	radio := protocol.JukeboxCommand{Action: "add", Radio: true}
+	j := newJukebox()
+	add(j, "dQw4w9WgXcQ", jat(0))
+	if !accepted(j, radio, "r-jan", "jan", jat(1)) {
+		t.Fatal("house radio refused behind a song")
+	}
+	if accepted(j, radio, "r-ida", "ida", jat(2)) {
+		t.Error("a second house radio was queued while one waits")
+	}
+	if got := len(j.snapshot().Queue); got != 1 {
+		t.Fatalf("queue holds %d entries, want the one house radio", got)
+	}
+	accepted(j, protocol.JukeboxCommand{Action: "skip"}, "r-jan", "jan", jat(3))
+	if accepted(j, radio, "r-ida", "ida", jat(4)) {
+		t.Error("a second house radio was queued while one plays")
+	}
+	// Off the deck, it can go on again.
+	accepted(j, protocol.JukeboxCommand{Action: "skip"}, "r-jan", "jan", jat(5))
+	if !accepted(j, radio, "r-ida", "ida", jat(6)) {
+		t.Error("house radio refused on an empty deck")
+	}
+}
+
 // fakeLoungeKeeper is the channel row the keeper would hold.
 type fakeLoungeKeeper struct {
 	mu    sync.Mutex

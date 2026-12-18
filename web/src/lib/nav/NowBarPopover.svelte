@@ -20,8 +20,11 @@
 	let panel = $state<HTMLElement | null>(null);
 
 	function outside(event: PointerEvent) {
-		const target = event.target as Node;
+		const target = event.target as Element;
 		if (panel?.contains(target) || anchor?.contains(target)) return;
+		// A row's menu and a toast's Undo belong to what the panel just did:
+		// closing on them took the row away before its menu's verb could run.
+		if (target.closest?.('[role=menu], [data-toasts]')) return;
 		onclose();
 	}
 	$effect(() => {

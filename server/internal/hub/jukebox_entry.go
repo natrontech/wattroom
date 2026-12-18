@@ -237,3 +237,16 @@ func withIndex(entry protocol.JukeboxEntry, i int) protocol.JukeboxEntry {
 	entry.StartSec = 0
 	return entry
 }
+
+// hasRadio reports whether house radio is on the deck or in the queue.
+func (j *jukebox) hasRadio() bool {
+	if j.state.Current != nil && j.state.Current.Radio {
+		return true
+	}
+	for _, entry := range j.state.Queue {
+		if entry.Radio {
+			return true
+		}
+	}
+	return false
+}

@@ -200,7 +200,8 @@
 				onclick={onVote}
 				aria-pressed={mine}
 				aria-label={mine ? 'remove your vote' : 'vote for this track'}
-				class="flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded border {mine
+				title={mine ? 'Take your vote back' : 'Vote it up the queue'}
+				class="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded border {mine
 					? 'border-neon bg-neon/15 text-ink'
 					: 'border-muted/20 text-muted hover:border-muted/50'}"
 			>
@@ -215,6 +216,7 @@
 			<button
 				onclick={onRequeue}
 				aria-label="queue this again"
+				title="Queue it again"
 				class="text-muted hover:text-ink icon-btn"
 			>
 				<RotateCcw size={15} />
@@ -224,6 +226,7 @@
 			<button
 				onclick={onRemove}
 				aria-label="remove from the queue"
+				title="Remove from the queue"
 				class="text-muted hover:text-danger icon-btn"
 			>
 				<X size={15} />

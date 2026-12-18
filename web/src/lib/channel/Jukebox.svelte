@@ -199,6 +199,14 @@
 				<span>up next</span>
 				<span class="num">{queue.length}</span>
 			</p>
+			{#if cozyOn}
+				<!-- House radio never ends (ADR-0094): a song queued behind it
+				     waited for a skip nobody knew to press. -->
+				<p class="text-muted mt-1 text-[11px] leading-snug">
+					House radio plays until someone stops it. Skip it to start what is up
+					next.
+				</p>
+			{/if}
 			<ul class="mt-1.5 flex flex-col gap-1.5">
 				{#each queue.slice(0, showAllQueue ? queue.length : QUEUE_PEEK) as entry, i (entry.id)}
 					<JukeboxTrack

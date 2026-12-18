@@ -13,6 +13,12 @@ import (
 
 // onAdd is the "add" command.
 func (j *jukebox) onAdd(cmd protocol.JukeboxCommand, riderID, addedBy string, now time.Time) ([]protocol.ChannelEvent, bool, jukeboxRefusal) {
+	// House radio is one station: on the deck or waiting, a second "add" is
+	// the same wish. Two surfaces switch it on, and each press used to queue
+	// another copy.
+	if cmd.Radio && j.hasRadio() {
+		return nil, false, ""
+	}
 	entry, ok, refusal := j.newEntry(cmd, addedBy)
 	if !ok {
 		return nil, false, refusal

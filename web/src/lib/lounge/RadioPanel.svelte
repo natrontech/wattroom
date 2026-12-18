@@ -11,6 +11,7 @@
 
 	let {
 		onAir,
+		queued = false,
 		pick,
 		title,
 		by,
@@ -19,6 +20,8 @@
 		tune,
 	}: {
 		onAir: boolean;
+		/** House radio waits in the jukebox's queue, behind what plays. */
+		queued?: boolean;
 		pick: RadioPick;
 		/** The record or tune playing, and who made it or its key and tempo. */
 		title: string;
@@ -59,6 +62,16 @@
 				<SkipForward size={14} /> Next
 			</button>
 		</div>
+	{:else if queued}
+		<p class="bg-ink/5 mt-3 flex items-center gap-3 rounded-lg p-2.5 text-sm">
+			<Disc3 size={28} class="text-muted shrink-0" />
+			<span class="min-w-0">
+				<span class="block font-medium">House radio is next</span>
+				<span class="text-muted block text-xs">
+					It starts after the songs queued before it.
+				</span>
+			</span>
+		</p>
 	{:else}
 		<button type="button" onclick={play} class="btn btn-primary mt-3 w-full">
 			<Play size={15} /> Play house radio

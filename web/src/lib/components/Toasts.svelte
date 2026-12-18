@@ -31,6 +31,7 @@
      on the stack. -->
 <div
 	role="region"
+	data-toasts
 	aria-label="notifications"
 	aria-live="polite"
 	onmouseenter={() => toasts.hold()}
