@@ -16,6 +16,7 @@
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import { account, unchosen } from '#lib/account.svelte.ts';
 	import { EMAIL_IS_FOR } from '#lib/auth/address.ts';
+	import { isLastWayIn } from '#lib/auth/last-way-in.ts';
 	import { compressImage } from '#lib/chat/media.ts';
 	import { levelFromXp, levelProgress, xpForLevel } from '#lib/level.ts';
 	import ZoneDot from '#lib/components/ZoneDot.svelte';
@@ -89,14 +90,23 @@
 	async function save(nextFtp = ftp) {
 		ftp = nextFtp;
 		if (account.me) {
-			// An emptied field is not a tidy-up (#1828): it removes the only
-			// way back in and every account alarm, with no undo. The confirm
-			// deleting a channel and deleting the account get, in the same words.
+			// An emptied field is not a tidy-up (#1828): it removes a way in
+			// and every account alarm, with no undo. The last way in cannot go
+			// at all, and the server would refuse it: say so before asking.
 			const had = account.me.emailPending ?? account.me.email ?? '';
 			if (account.me.mailAvailable && had && email.trim() === '') {
+				if (account.me.emailVerified && isLastWayIn(account.me)) {
+					email = had;
+					saveError = {
+						message:
+							'This address is the only way into your account. Add a passkey or connect a sign-in provider first.',
+						field: 'email',
+					};
+					return;
+				}
 				const ok = await confirm({
-					title: 'Remove your recovery address?',
-					body: 'Without it there is no way back into this account if every passkey and sign-in provider is lost, and no more account alarms. Adding one again means confirming a new link.',
+					title: 'Remove your email address?',
+					body: 'A code sent to it will no longer sign you in, and account alarms stop. Adding one again means confirming a new link.',
 					action: 'Remove the address',
 				});
 				if (!ok) {
@@ -461,7 +471,7 @@
 								Save it and we send a link to confirm. {EMAIL_IS_FOR}
 							</span>
 						{/if}
-						<!-- What the address is used for beyond recovery lives with
+						<!-- What the address is used for beyond signing in lives with
 						     the other notifications (#1828), not in the profile form. -->
 						<span class="text-muted mt-1 block text-[11px]">
 							Whether a planned session mails you is on <a

@@ -44,9 +44,6 @@ const emailResendAfter = 2 * time.Minute
 // refuses the field (capability gating, AGENTS.md).
 type Mailer interface {
 	SendEmailVerification(ctx context.Context, to, link string) error
-	// SendAccountRecovery is the way back in (#1822); recover.go is the only
-	// caller.
-	SendAccountRecovery(ctx context.Context, to, link string) error
 	// SendSignInCode mails the six digits that sign a rider in;
 	// email_code.go is the only caller.
 	SendSignInCode(ctx context.Context, to, code string) error
@@ -251,21 +248,45 @@ func (s *Service) emailUpdate(ctx context.Context, w http.ResponseWriter, user d
 	return db.User{}, false
 }
 
+// errLastWayIn: the verified address is the account's only credential, and
+// removing it would leave no way to sign in again.
+var errLastWayIn = errors.New("the address is the last way in")
+
 // clearEmail drops the address and everything that vouched for it, then
 // tells that address (#1638): removal is the replacement alarm of ADR-0030
 // with the confirmation step removed, and without it a stolen session could
-// mute every later alarm and destroy recovery in one call. The alarm goes
-// AFTER the clear committed (#1828): the row read before it still names the
-// address, and a clear that failed used to alarm anyway — a 500, an address
-// still there, and a mail saying it was removed, on the one mail whose job
-// is to be believed.
+// mute every later alarm in one call. The alarm goes AFTER the clear
+// committed (#1828): a clear that failed used to alarm anyway.
+//
+// A verified address signs in with a code, so it is a credential, and the
+// last one cannot go: the count and the clear share the user lock the
+// passkey and provider removals take (#824).
 func (s *Service) clearEmail(ctx context.Context, w http.ResponseWriter, user db.User) (db.User, bool) {
-	updated, err := s.store.Queries.ClearUserEmail(ctx, user.ID)
+	var updated db.User
+	err := s.store.WithUserLocked(ctx, user.ID, func(q *db.Queries) error {
+		if user.EmailVerifiedAt.Valid {
+			total, err := q.CountUserCredentials(ctx, user.ID)
+			if err != nil {
+				return err
+			}
+			if total <= 1 {
+				return errLastWayIn
+			}
+		}
+		var err error
+		updated, err = q.ClearUserEmail(ctx, user.ID)
+		return err
+	})
+	if errors.Is(err, errLastWayIn) {
+		httpx.WriteFieldError(w, http.StatusConflict, "conflict",
+			"This address is the only way into your account. Add a passkey or connect a sign-in provider first.", "email")
+		return db.User{}, false
+	}
 	if err != nil {
 		httpx.Fail(w, s.log, "clearing email failed", err, "Your profile could not be saved. Try again.")
 		return db.User{}, false
 	}
 	s.alert(user, "The email address was removed from your account",
-		"The recovery address on your WattRoom account was removed. Without one there is no way back into the account if every passkey and sign-in provider is lost, and no more alarms like this one.")
+		"The email address on your WattRoom account was removed. A code sent to it no longer signs in, and alarms like this one stop.")
 	return updated, true
 }

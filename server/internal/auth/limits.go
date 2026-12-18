@@ -17,23 +17,13 @@ const (
 	loginAttemptsPerWindow = 30
 	loginWindow            = time.Minute
 	syntheticPerWindow     = 10
-	// Recovery (#1822) is two ceilings, because the two things worth
-	// bounding are different: how fast one caller may knock, and how much
-	// mail one inbox can be sent no matter how many callers do the knocking.
-	// Room for a rider mistyping their address a few times; nowhere near
-	// enough to walk a list of addresses or to bury someone in link mail.
-	recoverAsksPerWindow  = 5 // per client address, per loginWindow
-	recoverMailsPerWindow = 3 // per email address asked about
-	recoverMailWindow     = time.Hour
 )
 
 // throttle answers 429 and reports true when this client has spent its
 // window on `b`. A nil budget (a bare test service) never throttles.
 //
-// The message is the caller's, because "this address" means the network on
-// the sign-in doors and would mean the rider's email on the recovery one
-// (#1822) — a refusal aimed at the wrong input is a refusal a rider acts on
-// wrongly (AGENTS.md).
+// The message is the caller's: a refusal aimed at the wrong input is a
+// refusal a rider acts on wrongly (AGENTS.md).
 func (s *Service) throttle(w http.ResponseWriter, r *http.Request, b *budget.Budget[string], message string) bool {
 	if b == nil || b.Spend(httpx.ClientIP(r)) {
 		return false

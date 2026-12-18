@@ -164,9 +164,7 @@
 	});
 
 	// ADR-0009: everything behind sign-in. /login and what hangs off it are
-	// the only public routes — recovery (#1822) lives at /login/recover and
-	// is reached by definition without a session;
-	// /dev mocks stay open in dev builds (they 404 in production anyway).
+	// the only public routes; /dev mocks stay open in dev builds (they 404 in production anyway).
 	// '/' is the prerendered landing outside this shell (ADR-0061); /enter,
 	// where a signed-in '/' goes, sends a stale session back to it itself.
 	const publicPath = $derived(

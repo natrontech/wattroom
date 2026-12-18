@@ -81,7 +81,7 @@ export interface Me {
 	email?: string | null;
 	notifyPlanned?: boolean;
 	mailAvailable?: boolean;
-	/** The address as a recovery attribute (#781, ADR-0029). `emailVerified`
+	/** The address, which a mailed code signs in with (#781). `emailVerified`
 	 * is the only one that means "this rider can be reached"; `emailPending`
 	 * is an address waiting on its link; `emailRequired` marks an account
 	 * onboarded with the requirement. */

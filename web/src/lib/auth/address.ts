@@ -9,4 +9,4 @@
  * who turns that switch on, which is the one the promise was made to.
  */
 export const EMAIL_IS_FOR =
-	'It is how you get back into this account if you lose the way you sign in, and — if you switch that on — how a planned session reaches you. It is never shown to anyone.';
+	'A code sent to it signs you in, and, if you switch that on, a planned session reaches you there. It is never shown to anyone.';

@@ -1,7 +1,7 @@
 /**
  * Whether the address gate stands in front of the app (#781, ADR-0029).
  *
- * The address is the account's recovery attribute, so a rider onboarded with
+ * A code mailed to the address signs in, so a rider onboarded with
  * the requirement confirms one before riding; an account that predates it is
  * asked, and asked again next session. Servers that cannot send mail show none
  * of this — the flow would have no way to finish (capability gating).

@@ -13,12 +13,14 @@ import (
 
 const countUserCredentials = `-- name: CountUserCredentials :one
 select (select count(*) from identities i where i.user_id = $1)
-     + (select count(*) from passkeys p where p.user_id = $1) as total
+     + (select count(*) from passkeys p where p.user_id = $1)
+     + (select count(*) from users u where u.id = $1 and u.email_verified_at is not null) as total
 `
 
-// Providers and passkeys together: what a rider can never take to zero
-// (ADR-0029). One query so the passkey and provider removal paths cannot
-// disagree about what "last credential" means.
+// Providers, passkeys and a verified address (a code mailed to it signs in)
+// together: what a rider can never take to zero (ADR-0029). One query so the
+// passkey, provider and address removal paths cannot disagree about what
+// "last credential" means.
 func (q *Queries) CountUserCredentials(ctx context.Context, userID pgtype.UUID) (int32, error) {
 	row := q.db.QueryRow(ctx, countUserCredentials, userID)
 	var total int32

@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"github.com/natrontech/wattroom/server/internal/store/db"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -77,17 +78,17 @@ func TestDisconnectProviderAlertsTheRider(t *testing.T) {
 	}
 }
 
-// A refused removal is not a change, so it must not alarm — the rider who
-// tried to remove their last credential got an error, not an event.
+// A refused removal is not a change, so it must not alarm. A verified
+// address is a way in of its own (a code mailed to it signs in), so the last
+// provider is only refused on an account with an address still unconfirmed.
 func TestRefusedDisconnectDoesNotAlert(t *testing.T) {
 	s := testService(t)
 	mailer := &fakeMailer{}
 	s.SetMailer(mailer)
 	user := testUser(t, s)
 	if _, err := s.store.Pool.Exec(t.Context(),
-		"update users set email = $2, email_verified_at = now() where id = $1",
-		user.ID, "rider@example.test"); err != nil {
-		t.Fatalf("verify address: %v", err)
+		"update users set email = $2 where id = $1", user.ID, "rider@example.test"); err != nil {
+		t.Fatalf("set address: %v", err)
 	}
 	cookie := signedIn(t, s, user)
 	linkIdentity(t, s, user, "github", "only-credential")
@@ -109,15 +110,9 @@ func TestClearingTheAddressAlertsIt(t *testing.T) {
 	if w := confirm(t, s, mailer.token(t)); w.Code != http.StatusOK {
 		t.Fatalf("confirm = %d: %s", w.Code, w.Body.String())
 	}
-	rec := httptest.NewRecorder()
-	if err := s.startSession(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil), user.ID); err != nil {
-		t.Fatalf("start session: %v", err)
-	}
-	req := httptest.NewRequestWithContext(t.Context(), http.MethodPatch, "/api/me",
-		strings.NewReader(`{"displayName":"x","ftpWatts":250,"weightKg":80,"email":""}`))
-	req.AddCookie(rec.Result().Cookies()[0])
-	w := httptest.NewRecorder()
-	s.handleUpdateMe(w, req)
+	// Another way in, so the address is not the last one.
+	addPasskey(t, s, user, "clear-alert", "Laptop")
+	w := clearAddress(t, s, user)
 	if w.Code != http.StatusOK {
 		t.Fatalf("clear = %d: %s", w.Code, w.Body.String())
 	}
@@ -128,5 +123,41 @@ func TestClearingTheAddressAlertsIt(t *testing.T) {
 	after, err := s.store.Queries.GetUser(t.Context(), user.ID)
 	if err != nil || after.Email != nil {
 		t.Fatalf("the address should be gone after the alarm: %v %v", after.Email, err)
+	}
+}
+
+// clearAddress sends the profile save that empties the email field.
+func clearAddress(t *testing.T, s *Service, user db.User) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPatch, "/api/me",
+		strings.NewReader(`{"displayName":"x","ftpWatts":250,"weightKg":80,"email":""}`))
+	req.AddCookie(signedIn(t, s, user))
+	w := httptest.NewRecorder()
+	s.handleUpdateMe(w, req)
+	return w
+}
+
+// A verified address signs in with a code, so on an account with nothing
+// else it is the last way in, and removing it is refused before anything
+// changes or any alarm goes out.
+func TestClearingTheLastWayInIsRefused(t *testing.T) {
+	s := testService(t)
+	user, mailer := verifiable(t, s, fresh("only-way"))
+	if w := confirm(t, s, mailer.token(t)); w.Code != http.StatusOK {
+		t.Fatalf("confirm = %d: %s", w.Code, w.Body.String())
+	}
+	if total, _ := s.store.Queries.CountUserCredentials(t.Context(), user.ID); total != 1 {
+		t.Fatalf("a verified address should count as one credential, got %d", total)
+	}
+	w := clearAddress(t, s, user)
+	if w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), `"field":"email"`) {
+		t.Fatalf("clear = %d: %s, want a 409 on the email field", w.Code, w.Body.String())
+	}
+	if got := mailer.sent(t); len(got) != 0 {
+		t.Fatalf("a refused removal sent alerts: %+v", got)
+	}
+	after, err := s.store.Queries.GetUser(t.Context(), user.ID)
+	if err != nil || after.Email == nil || !after.EmailVerifiedAt.Valid {
+		t.Fatalf("the address should still be there: %v %v", after.Email, err)
 	}
 }

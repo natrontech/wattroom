@@ -30,75 +30,16 @@ func (q *Queries) ClearProviderAvatarURL(ctx context.Context, id pgtype.UUID) er
 const clearUserEmail = `-- name: ClearUserEmail :one
 update users
 set email = null, email_verified_at = null, email_pending = null,
-    email_verify_hash = null, email_verify_expires = null,
-    recover_hash = null, recover_expires = null, notify_planned = false
+    email_verify_hash = null, email_verify_expires = null, notify_planned = false
 where id = $1
 returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at
 `
 
-// Removing the address takes the verification and anything in flight with it
-// — the recovery token included (#1822), which is a live way into the
-// account sitting in an inbox the account no longer claims.
+// Removing the address takes the verification and anything in flight with
+// it. recover_hash and recover_expires are unused since the recovery link
+// went (sign-in by code replaced it); a later migration drops them.
 func (q *Queries) ClearUserEmail(ctx context.Context, id pgtype.UUID) (User, error) {
 	row := q.db.QueryRow(ctx, clearUserEmail, id)
-	var i User
-	err := row.Scan(
-		&i.ID,
-		&i.DisplayName,
-		&i.AvatarUrl,
-		&i.FtpWatts,
-		&i.WeightKg,
-		&i.CreatedAt,
-		&i.StravaUpload,
-		&i.Email,
-		&i.NotifyPlanned,
-		&i.UnsubToken,
-		&i.FriendCode,
-		&i.IcsToken,
-		&i.AccentPalette,
-		&i.ColorScheme,
-		&i.EmailVerifiedAt,
-		&i.EmailPending,
-		&i.EmailVerifyHash,
-		&i.EmailVerifyExpires,
-		&i.EmailRequired,
-		&i.Timezone,
-		&i.Lthr,
-		&i.FtpSource,
-		&i.WeightSource,
-		&i.RecoverHash,
-		&i.RecoverExpires,
-		&i.PendingCrewCode,
-		&i.HomeCrewID,
-		&i.StatusEmoji,
-		&i.StatusEmojiID,
-		&i.StatusText,
-		&i.StatusExpiresAt,
-		&i.Cheers,
-		&i.WeightChangedAt,
-		&i.WeightConfirmedAt,
-		&i.Build,
-		&i.HeightCm,
-		&i.Skin,
-		&i.FigureAskedAt,
-		&i.LoungeLook,
-		&i.LastActiveAt,
-	)
-	return i, err
-}
-
-const consumeAccountRecovery = `-- name: ConsumeAccountRecovery :one
-update users
-set recover_hash = null, recover_expires = null
-where recover_hash = $1 and recover_expires > now()
-returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at
-`
-
-// Single use and time-bounded, like VerifyEmail: the row that matches is the
-// row that clears the token, so the link that already minted a session mints
-// no second one.
-func (q *Queries) ConsumeAccountRecovery(ctx context.Context, recoverHash []byte) (User, error) {
-	row := q.db.QueryRow(ctx, consumeAccountRecovery, recoverHash)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -874,24 +815,6 @@ func (q *Queries) SetVerifiedEmail(ctx context.Context, arg SetVerifiedEmailPara
 	return i, err
 }
 
-const startAccountRecovery = `-- name: StartAccountRecovery :exec
-update users set recover_hash = $2, recover_expires = $3 where id = $1
-`
-
-type StartAccountRecoveryParams struct {
-	ID             pgtype.UUID
-	RecoverHash    []byte
-	RecoverExpires pgtype.Timestamptz
-}
-
-// Stores the hashed single-use recovery token, replacing any still in flight
-// — the same idiom as StartEmailVerification, on its own pair of columns
-// because the two ceremonies overlap in time and unlock different things.
-func (q *Queries) StartAccountRecovery(ctx context.Context, arg StartAccountRecoveryParams) error {
-	_, err := q.db.Exec(ctx, startAccountRecovery, arg.ID, arg.RecoverHash, arg.RecoverExpires)
-	return err
-}
-
 const startEmailVerification = `-- name: StartEmailVerification :one
 update users
 set email_pending = $2, email_verify_hash = $3, email_verify_expires = $4
@@ -1226,8 +1149,8 @@ select id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_up
 where lower(email) = lower($1::text) and email_verified_at is not null
 `
 
-// The account a recovery request is about (#1822). Only a verified address
-// answers: an unverified one is somebody's typo, and `users_email_verified`
+// The account an emailed sign-in code is for (email_code.go). Only a
+// verified address answers: an unverified one is somebody's typo, and `users_email_verified`
 // makes lower(email) unique across the verified ones, so this is at most one
 // row.
 func (q *Queries) UserByVerifiedEmail(ctx context.Context, email string) (User, error) {
@@ -1298,20 +1221,13 @@ set email = email_pending,
     email_verified_at = now(),
     email_pending = null,
     email_verify_hash = null,
-    email_verify_expires = null,
-    recover_hash = null,
-    recover_expires = null
+    email_verify_expires = null
 where email_verify_hash = $1 and email_verify_expires > now()
 returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at
 `
 
 // Single use and time-bounded: the row that matches is also the row that
 // clears the token, so a replayed link finds nothing.
-//
-// The recovery token goes with it (#1822): it was mailed to the address this
-// statement replaces, and a live one left behind would let the previous
-// inbox mint a session on the account long after it stopped being the
-// account's address.
 func (q *Queries) VerifyEmail(ctx context.Context, emailVerifyHash []byte) (User, error) {
 	row := q.db.QueryRow(ctx, verifyEmail, emailVerifyHash)
 	var i User
