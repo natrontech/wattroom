@@ -249,6 +249,93 @@ func (q *Queries) OrphanShasOfUser(ctx context.Context, uploadedBy pgtype.UUID) 
 	return items, nil
 }
 
+const searchChannelTracks = `-- name: SearchChannelTracks :many
+select t.id, t.sha256, t.uploaded_by, t.title, t.artist, t.album, t.duration_ms, t.size_bytes, t.bpm, t.created_at, t.search, t.tags, u.display_name as uploaded_by_name
+from tracks t
+join users u on u.id = t.uploaded_by
+where t.search @@ to_tsquery('simple', $1::text)
+  and exists (select 1 from visible_channels mine
+              where mine.channel_id = $2 and mine.user_id = $3)
+  and (t.uploaded_by = $3
+       or exists (select 1 from visible_channels theirs
+                  where theirs.channel_id = $2 and theirs.user_id = t.uploaded_by))
+order by
+    (t.uploaded_by = $3) desc,
+    ts_rank(t.search, to_tsquery('simple', $1::text)) desc,
+    t.created_at desc
+limit $4
+`
+
+type SearchChannelTracksParams struct {
+	Search    string
+	ChannelID pgtype.UUID
+	UserID    pgtype.UUID
+	Lim       int32
+}
+
+type SearchChannelTracksRow struct {
+	ID             pgtype.UUID
+	Sha256         string
+	UploadedBy     pgtype.UUID
+	Title          string
+	Artist         string
+	Album          string
+	DurationMs     int32
+	SizeBytes      int32
+	Bpm            *int16
+	CreatedAt      pgtype.Timestamptz
+	Search         interface{}
+	Tags           []string
+	UploadedByName string
+}
+
+// The jukebox's add box in a voice channel (#4711): a search finds the tracks
+// of everyone who may enter that channel, the asker's own first. Riders typed
+// a song a crew-mate had just played and were told it was not there.
+//
+// A search, never a listing: the query is required, so a crew-mate's shelf
+// still cannot be read end to end, and the tags, edit and delete stay with
+// the uploader. The asker must be able to enter the channel themself, which
+// is the rule TrackPlayableBy plays by: what this finds, the deck can play.
+func (q *Queries) SearchChannelTracks(ctx context.Context, arg SearchChannelTracksParams) ([]SearchChannelTracksRow, error) {
+	rows, err := q.db.Query(ctx, searchChannelTracks,
+		arg.Search,
+		arg.ChannelID,
+		arg.UserID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SearchChannelTracksRow
+	for rows.Next() {
+		var i SearchChannelTracksRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Sha256,
+			&i.UploadedBy,
+			&i.Title,
+			&i.Artist,
+			&i.Album,
+			&i.DurationMs,
+			&i.SizeBytes,
+			&i.Bpm,
+			&i.CreatedAt,
+			&i.Search,
+			&i.Tags,
+			&i.UploadedByName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const trackBySha = `-- name: TrackBySha :one
 select id, sha256, uploaded_by, title, artist, album, duration_ms, size_bytes, bpm, created_at, search, tags from tracks where uploaded_by = $1 and sha256 = $2
 `
@@ -310,7 +397,8 @@ type TrackPlayableByParams struct {
 // The line this draws is playing versus browsing: sharing a room already
 // means hearing what the others put on, and #1085 lets a member queue their
 // own track for the room by hand. It does NOT mean reading their library —
-// list, search, facets, edit and delete all stay on GetTrack, uploader-only.
+// list, facets, edit and delete all stay on GetTrack, uploader-only. A search
+// by name from a channel's add box is the one reach in (SearchChannelTracks).
 // A caller still needs the track's uuid, which only the deck hands out.
 //
 // "Shares a channel" is asked of visible_channels (ADR-0058, #2465): the pair

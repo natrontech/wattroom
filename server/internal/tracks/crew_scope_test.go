@@ -122,3 +122,36 @@ func TestAnotherCrewsTrackIsNotThere(t *testing.T) {
 		t.Errorf("audio: %d, want 404", code)
 	}
 }
+
+// The add box in a voice channel (#4711): a search finds a channel-mate's
+// track, a listing does not, and a rider who may not enter the channel finds
+// nothing through it.
+func TestAChannelSearchFindsAChannelMatesTrackAndListsNothing(t *testing.T) {
+	h := setup(t)
+	track := h.upload(t, "alice", song(44, 383), "Zanzibar.mp3")
+	id, _ := track["id"].(string)
+	crew := h.crewOf(t, "alice")
+	channel := testx.Voice(t, h.store, crew, "Party", false)
+	find := func(who, query string) bool {
+		t.Helper()
+		w := h.do(t, who, http.MethodGet, "/api/tracks?channel="+channel+query, nil)
+		if w.Code != http.StatusOK {
+			t.Fatalf("%s searching: %d", who, w.Code)
+		}
+		return strings.Contains(w.Body.String(), id)
+	}
+
+	if find("bob", "&q=zanz") {
+		t.Fatal("a rider outside the crew found the track through the channel")
+	}
+	h.member(t, crew, "bob")
+	if !find("bob", "&q=zanz") {
+		t.Error("a channel-mate searching by name did not find the track")
+	}
+	if find("bob", "") {
+		t.Error("the channel listed a channel-mate's shelf without a search")
+	}
+	if !find("alice", "&q=zanz") {
+		t.Error("the uploader did not find their own track in the channel")
+	}
+}

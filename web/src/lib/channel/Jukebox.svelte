@@ -180,8 +180,8 @@
 		<JukeboxDeck {jukebox} {current} {send} {riding} />
 	{:else}
 		<p class="text-muted text-xs leading-relaxed">
-			Nothing is playing. Search your library or paste a YouTube link, and
-			everyone hears it on the same second.
+			Nothing is playing. Type a song from anyone's library here or paste a
+			YouTube link, and everyone hears it on the same second.
 		</p>
 	{/if}
 
@@ -189,7 +189,7 @@
 </section>
 
 {#snippet below()}
-	<JukeboxAdd {send} {refusal} />
+	<JukeboxAdd {send} {refusal} channel={address.channel} />
 
 	{#if queue.length}
 		<div class="min-w-0">
@@ -202,7 +202,7 @@
 				     ends (#4708), which can be minutes away: say so, and how
 				     to have it now. -->
 				<p class="text-muted mt-1 text-[11px] leading-snug">
-					Starts when the record on house radio ends. Skip to start it now.
+					Starts when the record on house radio ends.
 				</p>
 			{/if}
 			<ul class="mt-1.5 flex flex-col gap-1.5">
@@ -214,6 +214,9 @@
 						onVote={() => send({ action: 'vote', entryId: entry.id })}
 						onMove={queue.length > 1
 							? (by) => move(entry.id, i, by)
+							: undefined}
+						onNext={i > 0
+							? () => send({ action: 'move', entryId: entry.id, index: 0 })
 							: undefined}
 						onRemove={() => removeEntry(entry)}
 						{saveTargets}

@@ -11,6 +11,7 @@
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import X from '@lucide/svelte/icons/x';
 	import ListMusic from '@lucide/svelte/icons/list-music';
+	import ListStart from '@lucide/svelte/icons/list-start';
 	import type { JukeboxEntry } from '#lib/protocol.ts';
 	import type { SaveTarget } from '#lib/channel/playlists.svelte.ts';
 	import { fitsCadence } from '#lib/channel/cadence-fit.ts';
@@ -24,6 +25,7 @@
 		myId,
 		onVote,
 		onMove,
+		onNext,
 		onRemove,
 		onRequeue,
 		saveTargets = [],
@@ -39,6 +41,9 @@
 		 *  is too narrow for bike-sized arrows beside a readable title, and
 		 *  the vote button is the one-tap way to float a track up. */
 		onMove?: (by: number) => void;
+		/** To the head of the queue (#4710): the one reorder with a button
+		 *  on the row. Absent on the row that is already next. */
+		onNext?: () => void;
 		onRemove?: () => void;
 		onRequeue?: () => void;
 		/** Where "Save to …" can put this entry (#1427): the crew's playlists
@@ -73,6 +78,8 @@
 			});
 		if (onVote)
 			entries.push({ label: 'Vote it up', icon: ThumbsUp, onSelect: onVote });
+		if (onNext)
+			entries.push({ label: 'Play next', icon: ListStart, onSelect: onNext });
 		if (onMove) {
 			entries.push(
 				{ label: 'Move up', icon: ArrowUp, onSelect: () => onMove(-1) },
@@ -207,6 +214,17 @@
 			>
 				<ChevronUp size={12} />
 				<span class="num text-[10px] leading-none">{votes}</span>
+			</button>
+		{/if}
+
+		{#if onNext}
+			<button
+				onclick={onNext}
+				aria-label="play this next"
+				title="Play next"
+				class="text-muted hover:text-ink icon-btn"
+			>
+				<ListStart size={15} />
 			</button>
 		{/if}
 

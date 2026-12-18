@@ -8,6 +8,7 @@
 	// is the stage's tiles and the sidebar's voice rows, the jukebox and the
 	// cheers open above this bar.
 	import { untrack } from 'svelte';
+	import ChevronUp from '@lucide/svelte/icons/chevron-up';
 	import { goto } from '$app/navigation';
 	import { nowPanel } from '#lib/nav/now-panel.svelte.ts';
 	import { rideBar } from '#lib/nav/ride-bar.svelte.ts';
@@ -417,6 +418,28 @@
 					</div>
 				{/if}
 			</div>
+		{/if}
+
+		<!-- A phone's bar has no room for the Music button (#4709): what plays
+		     is a line of its own above it, and a tap opens the jukebox. Not
+		     mid-ride, where a phone has no jukebox (#4347). -->
+		{#if conn && !rideBar.on}
+			<button
+				onclick={() => toggle('music')}
+				aria-expanded={nowPanel.open === 'music'}
+				aria-haspopup="dialog"
+				class="border-ink/10 bg-surface hover:bg-ink/5 flex min-h-11 w-full items-center gap-2 border-t px-4 text-left text-sm sm:hidden {nowPanel.open ===
+				'music'
+					? 'text-ink'
+					: 'text-muted'}"
+				aria-label={track ? `the jukebox, playing ${track}` : 'the jukebox'}
+			>
+				<Music size={16} class="shrink-0" />
+				<span class="min-w-0 flex-1 truncate">
+					{track || 'Music: nothing is playing'}
+				</span>
+				<ChevronUp size={16} class="shrink-0" />
+			</button>
 		{/if}
 
 		<!-- 4rem, the sidebar foot's height, so the two top borders meet. A

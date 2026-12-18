@@ -61,7 +61,8 @@ type ChannelEvent struct {
 	// replace the line in place.
 	ID   string `json:"id"`
 	Kind string `json:"kind"` // "jukebox" | "session" | "presence"
-	// jukebox: "queued" | "removed" | "skipped" | "playing" | "restored"
+	// jukebox: "queued" | "queuedPlaylist" | "removed" | "skipped" |
+	//          "skippedPlaylist" | "paused" | "resumed" | "playing" | "restored"
 	// session: "planned" | "moved" | "cancelled" | "started" | "ended" |
 	//          "won" | "gameEnded"
 	// presence: "joined" | "left" | "away" | "back"

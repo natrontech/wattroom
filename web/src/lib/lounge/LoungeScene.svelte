@@ -39,23 +39,17 @@
 	import RoomPanel from '#lib/lounge/RoomPanel.svelte';
 	import LookEditor from '#lib/lounge/LookEditor.svelte';
 	import { sceneLoop } from '#lib/lounge/scene-loop.ts';
-	import {
-		KEY_NAMES,
-		STYLE_NAMES,
-		drumsIn,
-		positionAt,
-	} from '#lib/lounge/station.ts';
+	import { drumsIn, positionAt } from '#lib/lounge/station.ts';
 	import {
 		MOODS,
 		moodOf,
 		crateOf,
 		radioPickOf,
-		skipShift,
 		stationPick,
 		weatherOf,
 		type RadioPick,
 	} from '#lib/lounge/state.ts';
-	import { recordAt, shelfOf } from '#lib/lounge/records.ts';
+	import { radioNow, radioRetune } from '#lib/lounge/radio-now.ts';
 	import { cooled, crewOf, newWalks, walk } from '#lib/lounge/figures.ts';
 	import {
 		ADVENT_GIFTS,
@@ -932,20 +926,8 @@
 			nowPlaying = { title: '', by: '' };
 			return;
 		}
-		const say = () => {
-			const at = (serverNow() + shift) / 1000;
-			const crate = crateOf(pick);
-			if (crate) {
-				const { record } = recordAt(station, at, shelfOf(crate));
-				nowPlaying = { title: record.title, by: record.artist };
-				return;
-			}
-			const p = positionAt(station, at, stationPick(pick));
-			nowPlaying = {
-				title: p.tune.name,
-				by: `${STYLE_NAMES[p.tune.style]} · ${KEY_NAMES[p.tune.key]} · ${p.tune.bpm} BPM`,
-			};
-		};
+		const say = () =>
+			(nowPlaying = radioNow(station, pick, shift, serverNow()));
 		say();
 		const every = setInterval(say, 1000);
 		return () => clearInterval(every);
@@ -1367,10 +1349,7 @@
 	 * Nothing here touches the room's mood or its lights.
 	 */
 	const retune = (style: RadioPick) =>
-		flip({
-			radioStyle: style,
-			radioShiftMs: skipShift(station, style, shift, serverNow()),
-		});
+		flip(radioRetune(station, lounge, style, serverNow()));
 
 	/**
 	 * A change to the room for everyone: only what it names, which the hub
@@ -1384,6 +1363,8 @@
 
 	/** House radio on the deck, as a song would go on. */
 	const playRadio = () => live?.jukebox({ action: 'add', radio: true });
+	/** Off the deck and out of the queue. */
+	const stopRadio = () => live?.jukebox({ action: 'radioOff' });
 
 	/** How tall a panel may stand under a picture on the wall: nothing lies on the player. */
 	const panelMost = $derived.by(() => {
@@ -1628,6 +1609,7 @@
 					title={nowPlaying.title}
 					by={nowPlaying.by}
 					play={playRadio}
+					stop={stopRadio}
 					{next}
 					tune={(p) => {
 						if (p !== pick) retune(p);
