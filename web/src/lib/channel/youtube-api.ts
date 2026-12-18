@@ -27,6 +27,8 @@ export interface YTPlayer {
 	getVideoData?: () => { isLive?: boolean } | undefined;
 	getVolume?: () => number;
 	setVolume?: (volume: number) => void;
+	mute?: () => void;
+	unMute?: () => void;
 	[key: string]: unknown;
 }
 

@@ -17,6 +17,7 @@
 	// keyframe and reads back stale; a media element seeks where you tell it.
 	import { mixer } from '#lib/sound/mixer.svelte.ts';
 	import { onDuck } from '#lib/sound/duck.ts';
+	import { release, setLevel } from '#lib/sound/media-level.ts';
 	import { playheadAt } from '#lib/channel/playhead.ts';
 	import { channelConnection } from '#lib/channel/connection.svelte.ts';
 	import { serverNow } from '#lib/server-clock.ts';
@@ -49,9 +50,11 @@
 		if (!el) return;
 		const ceiling = silent ? 0 : mixer.music / 100;
 		const depth = mixer.duck;
-		return onDuck(({ down }) => {
-			el.volume = Math.max(0, Math.min(1, down ? ceiling * depth : ceiling));
-		});
+		return onDuck(({ down }) => setLevel(el, down ? ceiling * depth : ceiling));
+	});
+	$effect(() => {
+		const el = audio;
+		if (el) return () => release(el);
 	});
 
 	// Chase on the tick: a media element needs no 250 ms timer of its own,

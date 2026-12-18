@@ -11,6 +11,7 @@
 	import { serverNow } from '#lib/server-clock.ts';
 	import { mixer } from '#lib/sound/mixer.svelte.ts';
 	import { onDuck } from '#lib/sound/duck.ts';
+	import { release, setLevel } from '#lib/sound/media-level.ts';
 	import {
 		createHouseRadio,
 		type HouseRadio,
@@ -153,9 +154,11 @@
 		if (!el) return;
 		const ceiling = (mixer.music / 100) * RECORD_LEVEL;
 		const depth = mixer.duck;
-		return onDuck(({ down }) => {
-			el.volume = Math.max(0, Math.min(1, down ? ceiling * depth : ceiling));
-		});
+		return onDuck(({ down }) => setLevel(el, down ? ceiling * depth : ceiling));
+	});
+	$effect(() => {
+		const el = audio;
+		if (el) return () => release(el);
 	});
 </script>
 

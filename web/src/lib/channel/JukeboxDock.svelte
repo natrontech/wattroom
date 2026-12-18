@@ -301,6 +301,10 @@
 		if (!playerReady) return;
 		const ceiling = mixer.muted ? 0 : mixer.music;
 		const depth = mixer.duck;
+		// An iPhone's player ignores `setVolume`; a fader at zero is at least
+		// silent there.
+		if (ceiling === 0) player?.mute?.();
+		else player?.unMute?.();
 		return onDuck(({ down, ms }) =>
 			ramp.to(Math.round(down ? ceiling * depth : ceiling), ms),
 		);
