@@ -72,6 +72,17 @@
 	const duration = $derived(deckDuration(current));
 	/** A livestream has no timeline to scrub — the deck rides the edge. */
 	const streaming = $derived(playerInfo.live);
+	/** Something to seek in: not a livestream, and not house radio. */
+	const timeline = $derived(!streaming && !current.radio);
+	// On house radio the same button ends it: the Radio panel's Next is the
+	// one that changes the record.
+	const skipLabel = $derived(
+		current.radio
+			? 'Stop house radio and play what is next'
+			: setTracks
+				? 'Skip to the next track in the playlist'
+				: 'Skip to the next track',
+	);
 	// Beside a roadside deck the rider is on the bike too (#4197): no watt,
 	// riding-size targets. The layout stays the desk's.
 	const onBike = $derived(riding || roadsideShown());
@@ -118,13 +129,21 @@
 				icon: playing ? Pause : Play,
 				onSelect: () => send({ action: playing ? 'pause' : 'play' }),
 			},
+			...(current.radio
+				? []
+				: [
+						{
+							label: 'Back',
+							icon: SkipBack,
+							onSelect: () => send({ action: 'back' }),
+						} satisfies MenuEntry,
+					]),
 			{
-				label: 'Back',
-				icon: SkipBack,
-				onSelect: () => send({ action: 'back' }),
-			},
-			{
-				label: setTracks ? 'Skip this track' : 'Skip',
+				label: current.radio
+					? 'Stop house radio'
+					: setTracks
+						? 'Skip this track'
+						: 'Skip',
 				icon: SkipForward,
 				onSelect: () => send({ action: 'skip' }),
 			},
@@ -183,12 +202,12 @@
 		</div>
 	{:else if current.radio}
 		<!-- House radio (ADR-0094) is made on each machine: no player and
-		     no file, so its mark holds the seat at the same height. -->
+		     no file. Its mark is a strip, not a seat: nothing is drawn in
+		     it, and a seat's height pushed the queue off the panel. -->
 		<div
-			class="bg-surface text-muted grid w-full place-items-center rounded-lg"
-			style="height: clamp(200px, 24vh, 240px)"
+			class="bg-surface text-muted grid h-14 w-full place-items-center rounded-lg"
 		>
-			<Disc3 size={28} />
+			<Disc3 size={24} />
 		</div>
 	{/if}
 	<!-- A YouTube track draws no picture here (#4347): this deck only ever
@@ -218,7 +237,11 @@
 			{current.title}
 		</p>
 		<p class="text-muted mt-0.5 truncate text-[11px]">
-			{setTracks ? 'playlist queued by' : 'queued by'}
+			{setTracks
+				? 'playlist queued by'
+				: current.radio
+					? 'switched on by'
+					: 'queued by'}
 			{current.addedBy}
 		</p>
 	</div>
@@ -238,7 +261,7 @@
 			></span>
 			live · playing at the stream edge
 		</p>
-	{:else}
+	{:else if !current.radio}
 		<div class="group min-w-0">
 			<button
 				onclick={(e) => {
@@ -275,20 +298,28 @@
 	     one filled control; the rest are quiet. Every button commands the
 	     ROOM — the deck is shared. -->
 	<div class="flex min-w-0 flex-wrap items-center justify-center gap-1">
-		<button
-			onclick={() => send({ action: 'back' })}
-			class="text-muted hover:text-ink icon-btn"
-			aria-label={setTracks
-				? 'start this track over, or step back through the playlist'
-				: 'start this track over'}
-		>
-			<SkipBack size={17} />
-		</button>
-		{#if !streaming}
+		<!-- House radio has no timeline (ADR-0094): each machine plays it
+		     off the clock, so there is nothing to start over or wind. -->
+		{#if !current.radio}
+			<button
+				onclick={() => send({ action: 'back' })}
+				class="text-muted hover:text-ink icon-btn"
+				aria-label={setTracks
+					? 'start this track over, or step back through the playlist'
+					: 'start this track over'}
+				title={setTracks
+					? 'Start this track over, or step back through the playlist'
+					: 'Start this track over, for everyone'}
+			>
+				<SkipBack size={17} />
+			</button>
+		{/if}
+		{#if timeline}
 			<button
 				onclick={() => seekTo(elapsed - 30)}
 				class="text-muted hover:text-ink icon-btn"
 				aria-label="back 30 seconds"
+				title="Back 30 seconds, for everyone"
 			>
 				<Rewind size={17} />
 			</button>
@@ -304,11 +335,12 @@
 					class="translate-x-px"
 				/>{/if}
 		</button>
-		{#if !streaming}
+		{#if timeline}
 			<button
 				onclick={() => seekTo(elapsed + 30)}
 				class="text-muted hover:text-ink icon-btn"
 				aria-label="forward 30 seconds"
+				title="Forward 30 seconds, for everyone"
 			>
 				<FastForward size={17} />
 			</button>
@@ -316,9 +348,8 @@
 		<button
 			onclick={() => send({ action: 'skip' })}
 			class="text-muted hover:text-ink icon-btn"
-			aria-label={setTracks
-				? 'skip to the next track in the playlist'
-				: 'skip to the next track'}
+			aria-label={skipLabel.toLowerCase()}
+			title="{skipLabel}, for everyone"
 		>
 			<SkipForward size={17} />
 		</button>
@@ -330,6 +361,7 @@
 				onclick={skipPlaylist}
 				class="text-muted hover:text-ink icon-btn"
 				aria-label="skip the whole playlist"
+				title="Skip the whole playlist, for everyone"
 			>
 				<ListX size={17} />
 			</button>
