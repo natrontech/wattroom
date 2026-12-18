@@ -17,6 +17,12 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2026.12.9] - 2026-12-18
+
+### Fixed
+
+- A confirmed email address now counts as a way into your account, since a code sent to it signs you in. You can remove your last passkey or sign-in provider while it is there, and you cannot remove the address while it is the only way in. The old recovery link is gone; old links to it open sign-in. (#4724)
+
 ## [2026.12.8] - 2026-12-18
 
 ### Added
@@ -4770,7 +4776,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.8...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.9...HEAD
+[2026.12.9]: https://github.com/natrontech/wattroom/compare/2026.12.8...2026.12.9
 [2026.12.8]: https://github.com/natrontech/wattroom/compare/2026.12.7...2026.12.8
 [2026.12.7]: https://github.com/natrontech/wattroom/compare/2026.12.6...2026.12.7
 [2026.12.6]: https://github.com/natrontech/wattroom/compare/2026.12.5...2026.12.6
