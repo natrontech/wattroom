@@ -44,12 +44,12 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
 # that tried them. Made here because the final stage has no shell to mkdir with.
 RUN mkdir -p /mountpoints/data/tracks /mountpoints/data/feedback
 
-# House radio's records (scripts/house-radio.py): 379 MB of CC0 tracks kept
+# House radio's records (scripts/house-radio.py): 610 MB of CC0 tracks kept
 # out of git as a release asset, pinned by checksum like every base image. A
 # stage of its own, so the layer stays cached until the records change.
 FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS radio
-ADD --checksum=sha256:b7888b95ea4c3141a0b5af8c135112bbf5dfbff301db4a8511cf30c0dc49da45 \
-    https://github.com/natrontech/wattroom/releases/download/house-radio-2/house-radio.tar /radio.tar
+ADD --checksum=sha256:af040f3e0750c82f3c3e97da16ed9b24e1947503915f009dc0e974cfaa653506 \
+    https://github.com/natrontech/wattroom/releases/download/house-radio-3/house-radio.tar /radio.tar
 RUN mkdir /radio && tar -xf /radio.tar -C /radio
 
 FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab

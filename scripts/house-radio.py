@@ -3,7 +3,7 @@
 
 Reads the Free Music Archive page of every entry in
 web/src/lib/lounge/records.json (each in its crate: a house radio style), refuses any track whose own licence field is
-not CC0 1.0, downloads it, evens its loudness, re-encodes it to 96 kbps MP3
+not CC0 1.0 or whose genre tags put it in another style, downloads it, evens its loudness, re-encodes it to 96 kbps MP3
 into server/radio/, and writes the title, artist, licence and measured length
 back into records.json. That file is the station's credits list.
 Then it packs server/radio/ into house-radio.tar for a GitHub release; the
@@ -29,6 +29,28 @@ TAR = ROOT / "house-radio.tar"
 CC0 = "https://creativecommons.org/publicdomain/zero/1.0/"
 # A radio under a lounge, not a club: a little below a streaming master.
 LUFS = -16
+CRUSHED_LUFS = -8
+# The FMA genre tags that name each style. Crates were once filled an album at
+# a time, and a folk album played as 8-bit: a record tagged for another style,
+# or for none of them, and not for its own, is refused. Tags are the
+# uploader's and loose, so a record with no telling tag passes on the
+# curator's word.
+STYLES = {
+    "lofi": {"Lo-fi Hip-Hop", "Hip-Hop Beats", "Hip-Hop", "hiphop", "Alternative Hip-Hop", "Trip-Hop"},
+    "chip": {"Chiptune", "Chip Music"},
+    "ambient": {"Ambient", "Ambient Electronic", "New Age", "Drone"},
+    "synthwave": {"Synth Pop", "Vaporwave", "Electronic", "Minimal Electronic", "Lo-fi Electronic", "Techno",
+                  "House", "Disco", "Dance"},
+    "acoustic": {"Folk", "Lo-fi Folk", "Acoustic", "Americana", "Jazz", "Modern Jazz", "Free-Jazz"},
+}
+NO_STYLE = {"Singer-Songwriter", "Rock", "Indie-Rock", "Lo-fi Rock", "Psych-Rock", "Space-Rock", "Classical"}
+
+
+def misfiled(crate: str, genres: set[str]) -> set[str]:
+    """The tags that say a record belongs outside its crate, if none says inside."""
+    if genres & STYLES[crate]:
+        return set()
+    return genres & NO_STYLE.union(*(tags for style, tags in STYLES.items() if style != crate))
 
 
 def get(url: str) -> bytes:
@@ -58,6 +80,13 @@ def main() -> None:
         licences = set(re.findall(r'rel="license"[^>]*href="([^"]+)"', page))
         if licences != {CC0}:
             raise SystemExit(f"{r['url']}: licence {licences}, not CC0")
+        crate = r.get("crate", "lofi")
+        genres = {
+            html.unescape(g)
+            for g in re.findall(r'href="https://freemusicarchive\.org/genre/[^"]+"[^>]*>\s*([^<]+?)\s*</a>', page)
+        }
+        if wrong := misfiled(crate, genres):
+            raise SystemExit(f"{r['url']}: in {crate}, tagged {sorted(wrong)}")
         title = title_of(info["title"])
         stem = re.sub(r"[^a-z0-9]+", "-", title.lower().replace("'", "")).strip("-")
         file, n = stem + ".mp3", 1
@@ -73,7 +102,7 @@ def main() -> None:
             check=True, capture_output=True, text=True,
         ).stdout
         r.update(file=file, title=title, artist=info["artistName"], licence="CC0 1.0", ms=round(float(sec) * 1000),
-                 crate=r.get("crate", "lofi"))
+                 crate=crate)
         print(f"{file}\t{r['ms'] / 1000:.1f} s", flush=True)
         # Written as it goes, so a run cut short picks up where it stopped.
         LIST.write_text(json.dumps(records, indent="\t") + "\n")
@@ -95,6 +124,10 @@ def encode(url: str, src: pathlib.Path, dst: pathlib.Path) -> None:
         check=True, capture_output=True, text=True,
     ).stderr
     m = json.loads(measured[measured.rindex("{") : measured.rindex("}") + 1])
+    # A master this loud is crushed into distortion, and turning it down
+    # leaves the distortion in: one such record hurt a rider's ears.
+    if float(m["input_i"]) > CRUSHED_LUFS:
+        raise SystemExit(f"{url}: master at {m['input_i']} LUFS, louder than {CRUSHED_LUFS}: crushed")
     norm += (f":measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
              f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
     # Into a part file first: a run cut short leaves no half record behind.
