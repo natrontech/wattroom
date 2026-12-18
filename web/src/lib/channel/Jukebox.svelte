@@ -59,7 +59,7 @@
 	const inSync = $derived(Math.abs(playerInfo.drift) <= IN_SYNC_SEC);
 
 	// House radio (ADR-0094, #4305): one switch queues it, as a song would
-	// be, and takes every copy off again.
+	// be, and takes it off again, from the deck or the queue.
 	const cozyOn = $derived(!!current?.radio);
 	const cozy = $derived(cozyOn || queue.some((e) => e.radio));
 	function toggleCozy() {
@@ -67,9 +67,7 @@
 			send({ action: 'add', radio: true });
 			return;
 		}
-		for (const entry of queue)
-			if (entry.radio) send({ action: 'remove', entryId: entry.id });
-		if (current?.radio) send({ action: 'skip' });
+		send({ action: 'radioOff' });
 	}
 
 	function move(entryId: string, from: number, by: number) {
@@ -173,7 +171,7 @@
 			{cozyOn
 				? 'House radio is on'
 				: cozy
-					? 'House radio is next'
+					? 'House radio plays after the queue'
 					: 'House radio'}
 		</button>
 	{/if}
@@ -200,11 +198,11 @@
 				<span class="num">{queue.length}</span>
 			</p>
 			{#if cozyOn}
-				<!-- House radio never ends (ADR-0094): a song queued behind it
-				     waited for a skip nobody knew to press. -->
+				<!-- House radio steps aside for a queued song when its record
+				     ends (#4708), which can be minutes away: say so, and how
+				     to have it now. -->
 				<p class="text-muted mt-1 text-[11px] leading-snug">
-					House radio plays until someone stops it. Skip it to start what is up
-					next.
+					Starts when the record on house radio ends. Skip to start it now.
 				</p>
 			{/if}
 			<ul class="mt-1.5 flex flex-col gap-1.5">

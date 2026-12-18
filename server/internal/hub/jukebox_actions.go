@@ -33,7 +33,7 @@ func (j *jukebox) onAdd(cmd protocol.JukeboxCommand, riderID, addedBy string, no
 		j.play(entry, now)
 		return []protocol.ChannelEvent{nowPlaying(*j.state.Current, now)}, true, ""
 	}
-	j.state.Queue = append(j.state.Queue, entry)
+	j.enqueue(entry)
 	if isPlaylist(entry) {
 		// A playlist earns one line naming the set, not fifty naming
 		// its tracks — the burst rule #321 already applies to adds.
@@ -206,6 +206,12 @@ func (j *jukebox) onSkip(cmd protocol.JukeboxCommand, riderID, addedBy string, n
 		return nil, false, ""
 	}
 	skipped := *j.state.Current
+	// House radio with songs waiting steps aside for them and comes back
+	// after: a skip there is "play my song now", not "radio off".
+	if skipped.Radio && len(j.state.Queue) > 0 {
+		j.giveWay(now)
+		return []protocol.ChannelEvent{nowPlaying(*j.state.Current, now)}, true, ""
+	}
 	// What left the deck, for the play log (#269, #1432): a library track by
 	// id, a video by id and title — a set's current track, never the set.
 	// House radio plays nothing the log could name (ADR-0094).
@@ -294,6 +300,16 @@ func (j *jukebox) onEnded(cmd protocol.JukeboxCommand, now time.Time, played boo
 		cmd.AnchorMs != j.state.AnchorMs {
 		return nil, false, ""
 	}
+	// House radio has no end of its own: what a client reports is the end
+	// of a record. With songs waiting it steps aside there; with none it
+	// plays on. No credit and no play-log line either way (ADR-0094).
+	if j.state.Current.Radio {
+		if !played || len(j.state.Queue) == 0 {
+			return nil, false, ""
+		}
+		j.giveWay(now)
+		return []protocol.ChannelEvent{nowPlaying(*j.state.Current, now)}, true, ""
+	}
 	// Played through, not skipped: the DJ's credit (#467). The anchor
 	// makes the ref unique to this play of this entry. "Played through" is
 	// the server's clock, not the report (#2931): a report alone, sent the
@@ -317,6 +333,33 @@ func (j *jukebox) onEnded(cmd protocol.JukeboxCommand, now time.Time, played boo
 	j.advance(now)
 	if j.state.Current == nil {
 		return nil, true, "" // the queue ran dry; silence says that already
+	}
+	return []protocol.ChannelEvent{nowPlaying(*j.state.Current, now)}, true, ""
+}
+
+// onRadioOff is the "radioOff" command: house radio off the deck and out of
+// the queue, in one step. A skip no longer does it while songs wait, and one
+// "remove" per queued copy ran into the deck's own throttle.
+func (j *jukebox) onRadioOff(now time.Time) ([]protocol.ChannelEvent, bool, jukeboxRefusal) {
+	if !j.hasRadio() {
+		return nil, false, ""
+	}
+	kept := make([]protocol.JukeboxEntry, 0, len(j.state.Queue))
+	for _, entry := range j.state.Queue {
+		if entry.Radio {
+			delete(j.owners, entry.ID)
+			continue
+		}
+		kept = append(kept, entry)
+	}
+	j.state.Queue = kept
+	if j.state.Current == nil || !j.state.Current.Radio {
+		return nil, true, ""
+	}
+	delete(j.owners, j.state.Current.ID)
+	j.advanceEntry(now)
+	if j.state.Current == nil {
+		return nil, true, ""
 	}
 	return []protocol.ChannelEvent{nowPlaying(*j.state.Current, now)}, true, ""
 }

@@ -4,7 +4,12 @@
  */
 import type { LoungeState } from '#lib/protocol.ts';
 import type { Sky } from '#lib/lounge/palette.ts';
-import { nextRecordAt, shelfOf, type Crate } from '#lib/lounge/records.ts';
+import {
+	nextRecordAt,
+	recordAt,
+	shelfOf,
+	type Crate,
+} from '#lib/lounge/records.ts';
 import { SLOT_SEC, type Style } from '#lib/lounge/station.ts';
 
 /** The hub's LoungeWeathers, read side by side in protocol/lounge_test.go. */
@@ -76,6 +81,22 @@ export function skipShift(
 		? nextRecordAt(station, at, shelfOf(crate))
 		: (Math.floor(at / SLOT_SEC) + 1) * SLOT_SEC;
 	return Math.round(next * 1000 - SKIP_LEAD_MS - nowMs);
+}
+
+/**
+ * A name for what house radio plays at server time `sec`: it changes when a
+ * record ends (the gap after it is not the record) and when a tune does.
+ * A queued song takes the deck at that change (#4708).
+ */
+export function radioSongAt(
+	station: string,
+	pick: RadioPick,
+	sec: number,
+): string {
+	const crate = crateOf(pick);
+	if (!crate) return `tune:${Math.floor(sec / SLOT_SEC)}`;
+	const { record, at } = recordAt(station, sec, shelfOf(crate));
+	return at * 1000 >= record.ms ? `${record.file}:after` : record.file;
 }
 
 /**

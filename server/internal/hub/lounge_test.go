@@ -150,6 +150,83 @@ func TestHouseRadioIsQueuedOnce(t *testing.T) {
 	}
 }
 
+// A song queued while house radio plays takes the deck when the record ends
+// (a client's "ended") or on a skip, and house radio comes back when the
+// queue is through (#4708).
+func TestHouseRadioGivesWayAndReturns(t *testing.T) {
+	radio := protocol.JukeboxCommand{Action: "add", Radio: true}
+	ended := func(j *jukebox) protocol.JukeboxCommand {
+		return protocol.JukeboxCommand{Action: "ended", AnchorMs: j.snapshot().AnchorMs}
+	}
+	j := newJukebox()
+	accepted(j, radio, "r-jan", "jan", jat(0))
+	if accepted(j, ended(j), "", "", jat(1)) {
+		t.Fatal("a record's end moved house radio off an empty queue")
+	}
+	add(j, "dQw4w9WgXcQ", jat(2))
+	if s := j.snapshot(); s.Current == nil || !s.Current.Radio {
+		t.Fatalf("the song did not wait for the record to end: %+v", s.Current)
+	}
+	if !accepted(j, ended(j), "", "", jat(3)) {
+		t.Fatal("the record's end was refused with a song waiting")
+	}
+	s := j.snapshot()
+	if s.Current == nil || s.Current.VideoID != "dQw4w9WgXcQ" {
+		t.Fatalf("the song did not take the deck: %+v", s.Current)
+	}
+	if len(s.Queue) != 1 || !s.Queue[0].Radio {
+		t.Fatalf("house radio does not wait behind the song: %+v", s.Queue)
+	}
+	if j.event != nil || j.finished != nil {
+		t.Errorf("house radio earned a play-log line or a credit: %+v %+v", j.event, j.finished)
+	}
+	// A song queued later still comes before house radio.
+	add(j, "abcdefghijk", jat(4))
+	if s = j.snapshot(); len(s.Queue) != 2 || s.Queue[0].VideoID != "abcdefghijk" || !s.Queue[1].Radio {
+		t.Fatalf("a later song went behind house radio: %+v", s.Queue)
+	}
+	accepted(j, protocol.JukeboxCommand{Action: "skip"}, "r-jan", "jan", jat(5))
+	accepted(j, protocol.JukeboxCommand{Action: "skip"}, "r-jan", "jan", jat(6))
+	if s = j.snapshot(); s.Current == nil || !s.Current.Radio || !s.Playing || len(s.Queue) != 0 {
+		t.Fatalf("house radio did not come back after the queue: %+v %+v", s.Current, s.Queue)
+	}
+	// A skip with a song waiting plays it and keeps house radio for after.
+	add(j, "dQw4w9WgXcQ", jat(7))
+	accepted(j, protocol.JukeboxCommand{Action: "skip"}, "r-jan", "jan", jat(8))
+	if s = j.snapshot(); s.Current.VideoID != "dQw4w9WgXcQ" || len(s.Queue) != 1 || !s.Queue[0].Radio {
+		t.Fatalf("a skip did not step house radio aside: %+v %+v", s.Current, s.Queue)
+	}
+}
+
+// "radioOff" takes house radio off wherever it is, and the deck moves on.
+func TestRadioOff(t *testing.T) {
+	radio := protocol.JukeboxCommand{Action: "add", Radio: true}
+	off := protocol.JukeboxCommand{Action: "radioOff"}
+	j := newJukebox()
+	if accepted(j, off, "r-jan", "jan", jat(0)) {
+		t.Error("radioOff changed a deck without house radio")
+	}
+	add(j, "dQw4w9WgXcQ", jat(1))
+	accepted(j, radio, "r-jan", "jan", jat(2))
+	accepted(j, off, "r-jan", "jan", jat(3))
+	if s := j.snapshot(); len(s.Queue) != 0 || s.Current == nil || s.Current.Radio {
+		t.Fatalf("queued house radio survived: %+v %+v", s.Current, s.Queue)
+	}
+	j = newJukebox()
+	accepted(j, radio, "r-jan", "jan", jat(0))
+	add(j, "dQw4w9WgXcQ", jat(1))
+	accepted(j, off, "r-jan", "jan", jat(2))
+	if s := j.snapshot(); s.Current == nil || s.Current.VideoID != "dQw4w9WgXcQ" || len(s.Queue) != 0 {
+		t.Fatalf("the deck did not move on to the song: %+v %+v", s.Current, s.Queue)
+	}
+	accepted(j, radio, "r-jan", "jan", jat(3))
+	accepted(j, protocol.JukeboxCommand{Action: "skip"}, "r-jan", "jan", jat(4))
+	accepted(j, off, "r-jan", "jan", jat(5))
+	if s := j.snapshot(); s.Current != nil || s.Playing {
+		t.Fatalf("house radio alone on the deck did not stop: %+v", s.Current)
+	}
+}
+
 // fakeLoungeKeeper is the channel row the keeper would hold.
 type fakeLoungeKeeper struct {
 	mu    sync.Mutex

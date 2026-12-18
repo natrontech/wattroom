@@ -74,11 +74,15 @@
 	const streaming = $derived(playerInfo.live);
 	/** Something to seek in: not a livestream, and not house radio. */
 	const timeline = $derived(!streaming && !current.radio);
-	// On house radio the same button ends it: the Radio panel's Next is the
-	// one that changes the record.
+	// On house radio the same button plays what waits, and house radio comes
+	// back after it (#4708); with nothing waiting it ends house radio. The
+	// Radio panel's Next is the one that changes the record.
+	const waiting = $derived(jukebox.queue.length > 0);
 	const skipLabel = $derived(
 		current.radio
-			? 'Stop house radio and play what is next'
+			? waiting
+				? 'Play what is up next now'
+				: 'Stop house radio'
 			: setTracks
 				? 'Skip to the next track in the playlist'
 				: 'Skip to the next track',
@@ -140,7 +144,7 @@
 					]),
 			{
 				label: current.radio
-					? 'Stop house radio'
+					? skipLabel
 					: setTracks
 						? 'Skip this track'
 						: 'Skip',

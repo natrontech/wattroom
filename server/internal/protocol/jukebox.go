@@ -5,7 +5,7 @@ package protocol
 type JukeboxCommand struct {
 	// "unplayable" is "ended" for a track nobody could play (#2834): the deck
 	// moves on, and it counts as a skip.
-	Action  string `json:"action"` // "add" | "remove" | "vote" | "move" | "play" | "pause" | "skip" | "back" | "skipPlaylist" | "seek" | "ended" | "unplayable" | "restore"
+	Action  string `json:"action"` // "add" | "remove" | "vote" | "move" | "play" | "pause" | "skip" | "back" | "skipPlaylist" | "seek" | "ended" | "unplayable" | "restore" | "radioOff"
 	VideoID string `json:"videoId,omitempty"`
 	Title   string `json:"title,omitempty"`
 	// For "add": queue a whole YouTube playlist as one entry (#615). The
@@ -20,7 +20,9 @@ type JukeboxCommand struct {
 	TrackID string `json:"trackId,omitempty"`
 	// House radio (ADR-0094): the crew's generated station queued as one
 	// entry, with no video and no track. Each client plays it from the
-	// crew and the server clock.
+	// crew and the server clock. "ended" on it is the end of a record:
+	// with songs waiting it steps aside for them and returns after, and
+	// "radioOff" is what takes it off.
 	Radio  bool   `json:"radio,omitempty"`
 	Artist string `json:"artist,omitempty"`
 	// The track's tempo, when its tags say (#1431): read off the library
@@ -96,7 +98,9 @@ type JukeboxEntry struct {
 	// which is the whole reason a pool track may be audio-only.
 	TrackID string `json:"trackId,omitempty"`
 	// House radio (ADR-0094): no video, no track, no end. It holds the
-	// deck until someone skips it, and never reaches the play log.
+	// deck while nothing else is queued, steps aside for a queued song at
+	// the end of its record or on a skip, and comes back when the queue is
+	// through. It never reaches the play log.
 	Radio bool `json:"radio,omitempty"`
 	// Display only, resolved by whoever queued it: the server holds no
 	// track metadata on the deck, the same way it holds no YouTube titles.

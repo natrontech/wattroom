@@ -88,7 +88,7 @@ It is not a training plan generator, not an open world, and not a content treadm
 - A YouTube playlist is one queue entry. A saved playlist is a saved queue. Uploaded MP3s join the crew's pool.
 - Spotify is a link out, never an API integration.
 - A soundboard clip is a file the channel fetches, not audio down the voice track.
-- A voice channel between sessions is the lounge: a pixel space of who is in the call. It stays through a camera, a shared screen, a video and your own ride: a picture hangs on its wall, and only the rider leaves it, for the tiles, per device. A ride can look at it too: 3D, Flat, Map or Lounge. House radio is one tap away on its record player.
+- A voice channel between sessions is the lounge: a pixel space of who is in the call. It stays through a camera, a shared screen, a video and your own ride: a picture hangs on its wall, and only the rider leaves it, for the tiles, per device. A ride can look at it too: 3D, Flat, Map or Lounge. House radio is one tap away on its record player. It plays while nothing else is queued: a queued song takes the deck when the record on house radio ends, or at once on a skip, and house radio comes back when the queue is through.
 - The server unfurls pasted links through a pinned-address fetch. The GIF picker (GIPHY) is proxied and posts a plain chat message.
 
 ## Data, privacy and competition
