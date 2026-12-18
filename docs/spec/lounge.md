@@ -30,7 +30,7 @@ The whole room shows, letterboxed by more wall and floor, never cut.
 
 ## Its light and its music
 
-Two choices that never touch each other, each with its own panel on the dock. **Radio** picks what plays; **Room** picks how the room looks. A style, a skip or a stop leaves the light as it was, and a mood, the lamp, the stove or the weather leaves the music playing.
+Two choices that never touch each other, each with its own panel on the dock. **Radio** picks what plays; **Room** picks how the room looks. A style, a skip or a stop leaves the light as it was, and a mood, the lamp, the stove or the weather leaves the music playing. The Radio panel and the jukebox's deck are two doors to the one house radio (#4713): both name the record that plays, both have its Next and both can stop it.
 
 | What                  | Number                                                                                                                              |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |

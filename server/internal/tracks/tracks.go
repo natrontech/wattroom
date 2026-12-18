@@ -190,9 +190,18 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request) {
 	if picked := normalizeTags([]string{r.URL.Query().Get("tag")}); len(picked) == 1 {
 		tag = picked[0]
 	}
+	search := searchQuery(r.URL.Query().Get("q"))
+	// Asked from a voice channel's add box (#4711): a search reaches the
+	// tracks of everyone who may enter that channel. Without a query it is
+	// the rider's own shelf, as ever: a crew-mate's library is found by
+	// name, never listed.
+	if channel, err := store.ParseUUID(r.URL.Query().Get("channel")); err == nil && search != "" {
+		s.listForChannel(w, r, me, channel, search, limit)
+		return
+	}
 	rows, err := s.store.Queries.ListTracks(r.Context(), db.ListTracksParams{
 		UploadedBy: me.ID,
-		Search:     searchQuery(r.URL.Query().Get("q")),
+		Search:     search,
 		Tag:        tag,
 		Lim:        int32(limit), Off: int32(offset), //nolint:gosec // limit and offset both clamped above
 	})
@@ -221,6 +230,40 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request) {
 		tags = append(tags, tagJSON{Tag: f.Tag, Tracks: f.Tracks})
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"tracks": out, "tags": tags})
+}
+
+// listForChannel answers a search from a voice channel: the asker's own
+// matches first, then their channel-mates'. A song two riders both uploaded
+// is one hit, the asker's copy when they have one.
+func (s *Service) listForChannel(w http.ResponseWriter, r *http.Request, me db.User, channel pgtype.UUID, search string, limit int) {
+	rows, err := s.store.Queries.SearchChannelTracks(r.Context(), db.SearchChannelTracksParams{
+		Search: search, ChannelID: channel, UserID: me.ID,
+		Lim: int32(limit), //nolint:gosec // clamped by the caller
+	})
+	if err != nil {
+		httpx.Fail(w, s.log, "channel track search", err, "The library could not be searched.")
+		return
+	}
+	out := make([]trackJSON, 0, len(rows))
+	seen := make(map[string]bool, len(rows))
+	for _, row := range rows {
+		if seen[row.Sha256] {
+			continue
+		}
+		seen[row.Sha256] = true
+		// Whose it is, only when it is somebody else's.
+		uploader := row.UploadedByName
+		if row.UploadedBy == me.ID {
+			uploader = ""
+		}
+		out = append(out, toJSON(db.Track{
+			ID: row.ID, Sha256: row.Sha256, UploadedBy: row.UploadedBy,
+			Title: row.Title, Artist: row.Artist, Album: row.Album,
+			DurationMs: row.DurationMs, SizeBytes: row.SizeBytes,
+			Bpm: row.Bpm, Tags: row.Tags, CreatedAt: row.CreatedAt,
+		}, uploader))
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"tracks": out, "tags": []tagJSON{}})
 }
 
 // handleAudio serves the file itself. http.ServeContent gives range requests,

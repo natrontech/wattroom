@@ -1,6 +1,7 @@
 <script lang="ts">
 	import FastForward from '@lucide/svelte/icons/fast-forward';
 	import Disc3 from '@lucide/svelte/icons/disc-3';
+	import ListStart from '@lucide/svelte/icons/list-start';
 	import ListX from '@lucide/svelte/icons/list-x';
 	import Pause from '@lucide/svelte/icons/pause';
 	import Play from '@lucide/svelte/icons/play';
@@ -29,6 +30,9 @@
 	import { listening } from '#lib/channel/listening.svelte.ts';
 	import { clampSeek, playheadAt } from '#lib/channel/playhead.ts';
 	import { serverNow } from '#lib/server-clock.ts';
+	import { channelConnection } from '#lib/channel/connection.svelte.ts';
+	import { radioNext, radioNow } from '#lib/lounge/radio-now.ts';
+	import { radioPickOf } from '#lib/lounge/state.ts';
 	import { roadsideShown } from '#lib/channel/RoadsideDeck.svelte';
 	import TrackWave from '#lib/channel/TrackWave.svelte';
 	import { MUSIC_FADER } from '#lib/sound/fader.ts';
@@ -74,15 +78,38 @@
 	const streaming = $derived(playerInfo.live);
 	/** Something to seek in: not a livestream, and not house radio. */
 	const timeline = $derived(!streaming && !current.radio);
-	// On house radio the same button plays what waits, and house radio comes
-	// back after it (#4708); with nothing waiting it ends house radio. The
-	// Radio panel's Next is the one that changes the record.
+	// House radio (#4713): the deck names the record that plays and its skip
+	// is the next record, as in the lounge's Radio panel. A queued song
+	// waits for the record's end (#4708), or for "Play the queue now".
 	const waiting = $derived(jukebox.queue.length > 0);
+	const call = $derived(channelConnection.call);
+	const station = $derived(call?.address.crew ?? '');
+	const lounge = $derived(call?.live.tick?.lounge);
+	const record = $derived(
+		current.radio && station
+			? radioNow(station, radioPickOf(lounge), lounge?.radioShiftMs ?? 0, nowMs)
+			: null,
+	);
+	function skip() {
+		if (current.radio && station)
+			call?.live.room({ lounge: radioNext(station, lounge, serverNow()) });
+		else {
+			const title = current.title;
+			// The last track of a playlist leaves the deck as a song does;
+			// earlier ones Back already returns to.
+			const leaves = !setTracks || setPosition === setTracks;
+			send({ action: 'skip' });
+			// Reversible, so at once with an undo (#4714): a skip by mistake
+			// used to lose the song.
+			if (leaves && !current.radio)
+				toasts.push(`Skipped “${title}”.`, {
+					undo: () => send({ action: 'restore' }),
+				});
+		}
+	}
 	const skipLabel = $derived(
 		current.radio
-			? waiting
-				? 'Play what is up next now'
-				: 'Stop house radio'
+			? 'Next record'
 			: setTracks
 				? 'Skip to the next track in the playlist'
 				: 'Skip to the next track',
@@ -149,8 +176,17 @@
 						? 'Skip this track'
 						: 'Skip',
 				icon: SkipForward,
-				onSelect: () => send({ action: 'skip' }),
+				onSelect: skip,
 			},
+			...(current.radio && waiting
+				? [
+						{
+							label: 'Play the queue now',
+							icon: ListStart,
+							onSelect: () => send({ action: 'skip' }),
+						} satisfies MenuEntry,
+					]
+				: []),
 			...(setTracks
 				? [
 						{
@@ -238,15 +274,19 @@
 			</div>
 		{/if}
 		<p class="truncate text-sm leading-tight font-medium">
-			{current.title}
+			{record?.title ?? current.title}
 		</p>
 		<p class="text-muted mt-0.5 truncate text-[11px]">
-			{setTracks
-				? 'playlist queued by'
-				: current.radio
-					? 'switched on by'
-					: 'queued by'}
-			{current.addedBy}
+			{#if record}
+				{record.by} · house radio
+			{:else}
+				{setTracks
+					? 'playlist queued by'
+					: current.radio
+						? 'switched on by'
+						: 'queued by'}
+				{current.addedBy}
+			{/if}
 		</p>
 	</div>
 	{@render controls()}
@@ -350,13 +390,22 @@
 			</button>
 		{/if}
 		<button
-			onclick={() => send({ action: 'skip' })}
+			onclick={skip}
 			class="text-muted hover:text-ink icon-btn"
 			aria-label={skipLabel.toLowerCase()}
 			title="{skipLabel}, for everyone"
 		>
 			<SkipForward size={17} />
 		</button>
+		{#if current.radio && waiting}
+			<button
+				onclick={() => send({ action: 'skip' })}
+				class="btn btn-secondary btn-xs min-h-10"
+				title="Play what is up next now, for everyone"
+			>
+				<ListStart size={14} /> Play the queue now
+			</button>
+		{/if}
 		{#if setTracks}
 			<!-- The escape hatch that makes a long playlist safe to queue:
 			     drop the rest of it and move the deck on. Only rendered

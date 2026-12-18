@@ -27,8 +27,12 @@
 		send,
 		refusal = null,
 		verb = 'Queued',
+		channel = '',
 	}: {
 		send: (command: JukeboxCommand) => void;
+		/** The voice channel this queues into: a search then reaches the
+		 *  library of everyone in it (#4711). Without one, your own. */
+		channel?: string;
 		refusal?: string | null;
 		verb?: 'Queued' | 'Saved';
 	} = $props();
@@ -67,11 +71,16 @@
 	}
 
 	async function find(q: string) {
-		const res = await listTracks(q);
+		const res = await listTracks(q, '', channel);
 		if (text.trim() !== q) return;
 		hits = res.ok ? res.data.tracks.slice(0, HITS) : [];
 		searched = q;
 	}
+
+	const nothing = (q: string) =>
+		channel
+			? `Nobody here has “${q}” in their library.`
+			: `Nothing in your library matches “${q}”.`;
 
 	function queueTrack(track: Track) {
 		send({
@@ -131,7 +140,7 @@
 				queueTrack(hits[0]);
 				reset();
 			} else {
-				addError = `Nothing in your library matches “${q}”. Paste a YouTube link to add anything else.`;
+				addError = `${nothing(q)} Paste a YouTube link to add anything else.`;
 			}
 			return;
 		}
@@ -193,9 +202,11 @@
 	<input
 		value={text}
 		oninput={(e) => search(e.currentTarget.value)}
-		placeholder="Search or paste a link…"
+		placeholder="Song or YouTube link…"
 		class="input input-xs min-w-0 flex-1"
-		aria-label="add music: search your library, or paste a YouTube link"
+		aria-label={channel
+			? 'add music: search the libraries of everyone here, or paste a YouTube link'
+			: 'add music: search your library, or paste a YouTube link'}
 	/>
 	<button
 		disabled={!text.trim() || busy}
@@ -216,6 +227,10 @@
 				<span class="min-w-0 flex-1 truncate text-[11px]">
 					{track.title}{#if track.artist}<span class="text-muted">
 							· {track.artist}
+						</span>{/if}{#if channel && track.uploadedBy}<span
+							class="text-muted"
+						>
+							· from {track.uploadedBy}
 						</span>{/if}
 				</span>
 				<span class="text-muted num shrink-0 text-[10px]">
@@ -233,8 +248,7 @@
 	</ul>
 {:else if searched}
 	<p class="text-muted text-[11px] leading-snug">
-		Nothing in your library matches “{searched}”. Paste a YouTube link to add
-		anything else.
+		{nothing(searched)} Paste a YouTube link to add anything else.
 	</p>
 {/if}
 

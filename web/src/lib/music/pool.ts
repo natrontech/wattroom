@@ -50,10 +50,15 @@ export function whyNotUploadable(file: File): string | null {
 	return null;
 }
 
-export function listTracks(query: string, tag = '') {
+/**
+ * Your shelf, or with `channel` a search of everyone's who may enter that
+ * voice channel (#4711): found by name, never listed.
+ */
+export function listTracks(query: string, tag = '', channel = '') {
 	const params = new URLSearchParams();
 	if (query.trim()) params.set('q', query.trim());
 	if (tag) params.set('tag', tag);
+	if (channel) params.set('channel', channel);
 	const qs = params.toString();
 	return api<{ tracks: Track[]; tags: PoolTag[] }>(
 		`/api/tracks${qs ? `?${qs}` : ''}`,

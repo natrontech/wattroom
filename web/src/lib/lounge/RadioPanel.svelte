@@ -5,6 +5,7 @@
 	import Disc3 from '@lucide/svelte/icons/disc-3';
 	import Play from '@lucide/svelte/icons/play';
 	import SkipForward from '@lucide/svelte/icons/skip-forward';
+	import Square from '@lucide/svelte/icons/square';
 	import { radioHeard } from '#lib/lounge/radio-heard.svelte.ts';
 	import { mixer } from '#lib/sound/mixer.svelte.ts';
 	import { RADIO_PICKS, type RadioPick } from '#lib/lounge/state.ts';
@@ -16,6 +17,7 @@
 		title,
 		by,
 		play,
+		stop,
 		next,
 		tune,
 	}: {
@@ -27,6 +29,8 @@
 		title: string;
 		by: string;
 		play: () => void;
+		/** Off the deck and out of the queue, for everyone. */
+		stop: () => void;
 		next: () => void;
 		tune: (pick: RadioPick) => void;
 	} = $props();
@@ -64,17 +68,33 @@
 			>
 				<SkipForward size={14} /> Next
 			</button>
+			<button
+				type="button"
+				onclick={stop}
+				title="Stop house radio, for everyone"
+				class="btn btn-secondary btn-xs min-h-10 shrink-0"
+			>
+				<Square size={13} /> Stop
+			</button>
 		</div>
 	{:else if queued}
-		<p class="bg-ink/5 mt-3 flex items-center gap-3 rounded-lg p-2.5 text-sm">
+		<div class="bg-ink/5 mt-3 flex items-center gap-3 rounded-lg p-2.5 text-sm">
 			<Disc3 size={28} class="text-muted shrink-0" />
-			<span class="min-w-0">
+			<p class="min-w-0 flex-1">
 				<span class="block font-medium">House radio is waiting</span>
 				<span class="text-muted block text-xs">
 					It plays again when the queued songs are through.
 				</span>
-			</span>
-		</p>
+			</p>
+			<button
+				type="button"
+				onclick={stop}
+				title="Take house radio out of the queue, for everyone"
+				class="btn btn-secondary btn-xs min-h-10 shrink-0"
+			>
+				<Square size={13} /> Stop
+			</button>
+		</div>
 	{:else}
 		<button type="button" onclick={play} class="btn btn-primary mt-3 w-full">
 			<Play size={15} /> Play house radio

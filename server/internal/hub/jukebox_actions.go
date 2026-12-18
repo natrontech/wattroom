@@ -84,7 +84,7 @@ func (j *jukebox) onRestore(cmd protocol.JukeboxCommand, riderID, addedBy string
 		}
 		return []protocol.ChannelEvent{deckLine("restored", addedBy, p.entry.Title, now)}, true, ""
 	}
-	// A skipped playlist: give the deck back what it was doing, and put
+	// A skipped song or playlist: give the deck back what it was doing, and put
 	// whatever took its place at the front of the queue rather than
 	// discarding it — the room only moved on a few seconds ago.
 	if j.state.Current != nil {
@@ -100,12 +100,16 @@ func (j *jukebox) onRestore(cmd protocol.JukeboxCommand, riderID, addedBy string
 	if p.ownerID != "" {
 		j.owners[restored.ID] = p.ownerID
 	}
-	// Undoes the remember() the skip earned — the playlist did not
-	// actually finish, so it should not sit in "just played".
+	// Undoes the remember() the skip earned — it did not actually finish,
+	// so it should not sit in "just played".
 	if len(j.state.History) > 0 {
 		j.state.History = j.state.History[1:]
 	}
-	return []protocol.ChannelEvent{deckLine("restored", addedBy, restored.PlaylistTitle, now)}, true, ""
+	title := restored.Title
+	if isPlaylist(restored) {
+		title = restored.PlaylistTitle
+	}
+	return []protocol.ChannelEvent{deckLine("restored", addedBy, title, now)}, true, ""
 }
 
 // onVote is the "vote" command.
@@ -173,7 +177,9 @@ func (j *jukebox) onPlay(cmd protocol.JukeboxCommand, riderID, addedBy string, n
 	j.state.Playing = true
 	j.state.AnchorMs = now.UnixMilli()
 	j.runningSince = now.UnixMilli()
-	return nil, true, ""
+	// Said to the channel (#4712): the music starting or stopping under
+	// everyone is somebody's doing, and the others read whose.
+	return []protocol.ChannelEvent{deckLine("resumed", addedBy, j.state.Current.Title, now)}, true, ""
 }
 
 // onPause is the "pause" command.
@@ -184,7 +190,7 @@ func (j *jukebox) onPause(cmd protocol.JukeboxCommand, riderID, addedBy string, 
 	j.state.PositionSec = j.positionAt(now)
 	j.playedMs += now.UnixMilli() - j.runningSince
 	j.state.Playing = false
-	return nil, true, ""
+	return []protocol.ChannelEvent{deckLine("paused", addedBy, j.state.Current.Title, now)}, true, ""
 }
 
 // onSeek is the "seek" command.
@@ -225,6 +231,16 @@ func (j *jukebox) onSkip(cmd protocol.JukeboxCommand, riderID, addedBy string, n
 	// so its owner outlives the track — dropping the credit here cost
 	// the DJ every track after the first (#467, #615).
 	if j.leavingEntry() {
+		// A song skipped by mistake comes back with "restore" (#4714),
+		// where it was. Inside a playlist Back already steps to it, and
+		// house radio has nothing to return to.
+		if !skipped.Radio {
+			j.pending = &pendingUndo{
+				entry: skipped, ownerID: j.owners[skipped.ID],
+				positionSec: j.positionAt(now), wasPlaying: j.state.Playing,
+				expiresAt: now.Add(undoWindow),
+			}
+		}
 		delete(j.owners, skipped.ID)
 	}
 	j.advance(now)

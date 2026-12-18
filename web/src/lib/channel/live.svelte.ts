@@ -31,6 +31,8 @@ import type { PlaceAddress } from '#lib/channel/address.ts';
 import { reconnectDelay } from '#lib/reconnect.ts';
 import { begin, endAfterFlush } from '#lib/perf/trace.ts';
 import { fillDeck, type DeckHeard } from '#lib/channel/deck-heard.ts';
+import { deckSays } from '#lib/channel/deck-says.ts';
+import { toasts } from '#lib/toast.svelte.ts';
 import { account } from '#lib/account.svelte.ts';
 import { deviceWord } from '#lib/device.svelte.ts';
 import { createVoiceSeat } from '#lib/channel/voice-seat.ts';
@@ -478,6 +480,10 @@ export function createChannelLive(address: PlaceAddress) {
 				}
 				deckHeard = fillDeck(msg.tick, deckHeard);
 				tick = msg.tick;
+				for (const event of msg.tick.events ?? []) {
+					const said = deckSays(event, account.me?.displayName ?? '');
+					if (said) toasts.push(said);
+				}
 				if (msg.tick.recap) recap = msg.tick.recap;
 				else if (isLivePhase(state?.phase)) recap = null;
 				// The ack before the session follows it: the closing tick's

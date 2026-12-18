@@ -30,7 +30,8 @@ select * from tracks where id = $1 and uploaded_by = $2;
 -- The line this draws is playing versus browsing: sharing a room already
 -- means hearing what the others put on, and #1085 lets a member queue their
 -- own track for the room by hand. It does NOT mean reading their library —
--- list, search, facets, edit and delete all stay on GetTrack, uploader-only.
+-- list, facets, edit and delete all stay on GetTrack, uploader-only. A search
+-- by name from a channel's add box is the one reach in (SearchChannelTracks).
 -- A caller still needs the track's uuid, which only the deck hands out.
 --
 -- "Shares a channel" is asked of visible_channels (ADR-0058, #2465): the pair
@@ -68,6 +69,30 @@ order by
     end desc,
     t.created_at desc
 limit sqlc.arg(lim) offset sqlc.arg(off);
+
+-- name: SearchChannelTracks :many
+-- The jukebox's add box in a voice channel (#4711): a search finds the tracks
+-- of everyone who may enter that channel, the asker's own first. Riders typed
+-- a song a crew-mate had just played and were told it was not there.
+--
+-- A search, never a listing: the query is required, so a crew-mate's shelf
+-- still cannot be read end to end, and the tags, edit and delete stay with
+-- the uploader. The asker must be able to enter the channel themself, which
+-- is the rule TrackPlayableBy plays by: what this finds, the deck can play.
+select t.*, u.display_name as uploaded_by_name
+from tracks t
+join users u on u.id = t.uploaded_by
+where t.search @@ to_tsquery('simple', sqlc.arg(search)::text)
+  and exists (select 1 from visible_channels mine
+              where mine.channel_id = sqlc.arg(channel_id) and mine.user_id = sqlc.arg(user_id))
+  and (t.uploaded_by = sqlc.arg(user_id)
+       or exists (select 1 from visible_channels theirs
+                  where theirs.channel_id = sqlc.arg(channel_id) and theirs.user_id = t.uploaded_by))
+order by
+    (t.uploaded_by = sqlc.arg(user_id)) desc,
+    ts_rank(t.search, to_tsquery('simple', sqlc.arg(search)::text)) desc,
+    t.created_at desc
+limit sqlc.arg(lim);
 
 -- name: TrackQuotaUsed :one
 -- What this rider's uploads take up. Summed over their own rows, which is

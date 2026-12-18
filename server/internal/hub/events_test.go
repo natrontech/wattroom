@@ -100,12 +100,10 @@ func TestQuietActionsWriteNoLine(t *testing.T) {
 	add(j, "dQw4w9WgXcQ", jat(0))
 	j.apply(protocol.JukeboxCommand{Action: "add", VideoID: "abcdefghijk", Title: "Sandstorm"}, "r-ada", "ada", jat(1))
 	entry := j.snapshot().Queue[0].ID
-	// Pausing, seeking, voting and reordering show themselves in the dock the
-	// instant they happen; only the queue changing under you does not.
+	// Seeking, voting and reordering show themselves in the dock the instant
+	// they happen. A seek stays quiet on purpose: a scrub is many of them.
 	quiet := []protocol.JukeboxCommand{
-		{Action: "pause"},
 		{Action: "seek", PositionSec: 30},
-		{Action: "play"},
 		{Action: "vote", EntryID: entry},
 		{Action: "move", EntryID: entry, Index: 0},
 		{Action: "add", VideoID: "'; drop--"}, // junk never reaches the timeline
@@ -114,6 +112,22 @@ func TestQuietActionsWriteNoLine(t *testing.T) {
 		if events, _ := j.apply(cmd, "r-jan", "jan", jat(3)); len(events) != 0 {
 			t.Fatalf("%s wrote a line: %+v", cmd.Action, events)
 		}
+	}
+}
+
+// The music stopping or starting under everyone names who did it (#4712).
+func TestPauseAndPlayNameWhoDidIt(t *testing.T) {
+	j := newJukebox()
+	add(j, "dQw4w9WgXcQ", jat(0))
+	for _, step := range []struct{ action, verb string }{{"pause", "paused"}, {"play", "resumed"}} {
+		events, _ := j.apply(protocol.JukeboxCommand{Action: step.action}, "r-jan", "jan", jat(3))
+		if len(events) != 1 || events[0].Verb != step.verb || events[0].Actor != "jan" {
+			t.Fatalf("%s line: %+v", step.action, events)
+		}
+	}
+	// Pressing play on a deck that already plays changes nothing, and says nothing.
+	if events, _ := j.apply(protocol.JukeboxCommand{Action: "play"}, "r-jan", "jan", jat(4)); len(events) != 0 {
+		t.Fatalf("a second play wrote a line: %+v", events)
 	}
 }
 
@@ -255,5 +269,36 @@ func TestPlanLineCarriesTheTimeItIsFor(t *testing.T) {
 	// A line about right now has no time of its own to render.
 	if got := sessionLine("cancelled", "Jan", "Recovery Spin", time.Time{}, now); got.When != 0 {
 		t.Fatalf("zero start leaked a time: %+v", got)
+	}
+}
+
+// A song skipped by mistake comes back where it was, and what took the deck
+// waits at the head of the queue (#4714).
+func TestASkippedSongComesBackOnRestore(t *testing.T) {
+	j := newJukebox()
+	add(j, "dQw4w9WgXcQ", jat(0))
+	j.apply(protocol.JukeboxCommand{Action: "add", VideoID: "abcdefghijk", Title: "Sandstorm"}, "r-ada", "ada", jat(1))
+	first := j.snapshot().Current.ID
+
+	j.apply(protocol.JukeboxCommand{Action: "skip"}, "r-jan", "jan", jat(40))
+	if got := j.snapshot().Current.Title; got != "Sandstorm" {
+		t.Fatalf("after the skip the deck plays %q", got)
+	}
+	events, ok := j.apply(protocol.JukeboxCommand{Action: "restore"}, "r-jan", "jan", jat(43))
+	state := j.snapshot()
+	if !ok || state.Current.ID != first {
+		t.Fatalf("restore did not bring the skipped song back: %+v", state.Current)
+	}
+	if state.PositionSec < 39 || state.PositionSec > 41 {
+		t.Errorf("it came back at %.0f s, not where it was skipped", state.PositionSec)
+	}
+	if len(state.Queue) != 1 || state.Queue[0].Title != "Sandstorm" {
+		t.Errorf("what took the deck is not next: %+v", state.Queue)
+	}
+	if len(state.History) != 0 {
+		t.Errorf("a song that came back still sits in just played: %+v", state.History)
+	}
+	if len(events) != 1 || events[0].Verb != "restored" || events[0].Track == "" {
+		t.Errorf("restored line: %+v", events)
 	}
 }
