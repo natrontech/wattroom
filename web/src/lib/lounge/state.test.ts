@@ -6,6 +6,7 @@ import {
 	moodOf,
 	nextWeather,
 	radioPickOf,
+	radioSongAt,
 	skipShift,
 	stationPick,
 	weatherOf,
@@ -119,5 +120,26 @@ describe('lounge mood', () => {
 			expect(Object.keys(mood).sort()).toEqual(
 				['fire', 'lampOff', 'name', 'sky', 'weather'].sort(),
 			);
+	});
+});
+
+describe('what house radio plays', () => {
+	it('keeps one name through a record and changes when it ends', () => {
+		const start = skipShift('crew', '', 0, 0) / 1000 + 1.002;
+		const { record } = recordAt('crew', start);
+		const playing = radioSongAt('crew', '', start);
+		expect(radioSongAt('crew', '', start + record.ms / 1000 - 1)).toBe(playing);
+		expect(radioSongAt('crew', '', start + record.ms / 1000 + 0.5)).not.toBe(
+			playing,
+		);
+	});
+
+	it('changes with the tune on a generated style', () => {
+		expect(radioSongAt('crew', 'mix', 10)).toBe(
+			radioSongAt('crew', 'mix', SLOT_SEC - 1),
+		);
+		expect(radioSongAt('crew', 'mix', SLOT_SEC + 1)).not.toBe(
+			radioSongAt('crew', 'mix', SLOT_SEC - 1),
+		);
 	});
 });

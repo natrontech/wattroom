@@ -289,7 +289,7 @@ export interface JukeboxCommand {
    * "unplayable" is "ended" for a track nobody could play (#2834): the deck
    * moves on, and it counts as a skip.
    */
-  action: string; // "add" | "remove" | "vote" | "move" | "play" | "pause" | "skip" | "back" | "skipPlaylist" | "seek" | "ended" | "unplayable" | "restore"
+  action: string; // "add" | "remove" | "vote" | "move" | "play" | "pause" | "skip" | "back" | "skipPlaylist" | "seek" | "ended" | "unplayable" | "restore" | "radioOff"
   videoId?: string;
   title?: string;
   /**
@@ -309,7 +309,9 @@ export interface JukeboxCommand {
   /**
    * House radio (ADR-0094): the crew's generated station queued as one
    * entry, with no video and no track. Each client plays it from the
-   * crew and the server clock.
+   * crew and the server clock. "ended" on it is the end of a record:
+   * with songs waiting it steps aside for them and returns after, and
+   * "radioOff" is what takes it off.
    */
   radio?: boolean;
   artist?: string;
@@ -410,7 +412,9 @@ export interface JukeboxEntry {
   trackId?: string;
   /**
    * House radio (ADR-0094): no video, no track, no end. It holds the
-   * deck until someone skips it, and never reaches the play log.
+   * deck while nothing else is queued, steps aside for a queued song at
+   * the end of its record or on a skip, and comes back when the queue is
+   * through. It never reaches the play log.
    */
   radio?: boolean;
   /**

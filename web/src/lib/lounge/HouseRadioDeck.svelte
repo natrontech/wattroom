@@ -22,7 +22,12 @@
 		shelfOf,
 		type RecordPosition,
 	} from '#lib/lounge/records.ts';
-	import { crateOf, radioPickOf, stationPick } from '#lib/lounge/state.ts';
+	import {
+		crateOf,
+		radioPickOf,
+		radioSongAt,
+		stationPick,
+	} from '#lib/lounge/state.ts';
 
 	/**
 	 * Records are mastered for a stream (-16 LUFS); this brings them down to
@@ -48,6 +53,28 @@
 			mixer.music > 0 &&
 			!!station,
 	);
+	// A queued song takes the deck when the record or tune on house radio
+	// ends (#4708). Only the clients know where that is, so each one says so,
+	// heard here or not, the way each reports a video's end: the anchor makes
+	// the first report move the deck and the rest no change.
+	const anchorMs = $derived(deck?.anchorMs ?? 0);
+	const waiting = $derived(
+		!!deck?.current?.radio && deck.playing && deck.queue.length > 0,
+	);
+	$effect(() => {
+		if (!waiting || !station) return;
+		const [style, ahead, anchor, live] = [pick, shift, anchorMs, conn?.live];
+		const song = () =>
+			radioSongAt(station, style, (serverNow() + ahead) / 1000);
+		const first = song();
+		const every = setInterval(() => {
+			if (song() === first) return;
+			clearInterval(every);
+			live?.jukebox({ action: 'ended', anchorMs: anchor });
+		}, 1000);
+		return () => clearInterval(every);
+	});
+
 	// A shelf this server cannot serve (a dev checkout without `make radio`)
 	// plays the mix here rather than nothing.
 	// ponytail: one failed load gives up on records until reload; ask with a

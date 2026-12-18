@@ -236,6 +236,8 @@ func (j *jukebox) applyWithRefusal(cmd protocol.JukeboxCommand, riderID, addedBy
 		return j.onBack(cmd, riderID, addedBy, now)
 	case "skipPlaylist":
 		return j.onSkipPlaylist(cmd, riderID, addedBy, now)
+	case "radioOff":
+		return j.onRadioOff(now)
 	case "ended":
 		return j.onEnded(cmd, now, true)
 	case "unplayable":

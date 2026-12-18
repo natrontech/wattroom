@@ -44,7 +44,10 @@
 <!-- Under a picture on the wall the dock lays its panel out wide (`group-data-wide`). -->
 <div class="group-data-wide:w-64 group-data-wide:shrink-0">
 	<h2 class="font-display font-bold">House radio</h2>
-	<p class="text-muted text-xs">Everyone in the channel hears the same.</p>
+	<p class="text-muted text-xs">
+		Everyone in the channel hears the same. A queued song takes over when the
+		record ends.
+	</p>
 
 	{#if onAir}
 		<div class="bg-ink/5 mt-3 flex items-center gap-3 rounded-lg p-2.5">
@@ -66,9 +69,9 @@
 		<p class="bg-ink/5 mt-3 flex items-center gap-3 rounded-lg p-2.5 text-sm">
 			<Disc3 size={28} class="text-muted shrink-0" />
 			<span class="min-w-0">
-				<span class="block font-medium">House radio is next</span>
+				<span class="block font-medium">House radio is waiting</span>
 				<span class="text-muted block text-xs">
-					It starts after the songs queued before it.
+					It plays again when the queued songs are through.
 				</span>
 			</span>
 		</p>

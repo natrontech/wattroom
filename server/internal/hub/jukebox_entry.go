@@ -3,6 +3,7 @@ package hub
 import (
 	"regexp"
 	"strconv"
+	"time"
 
 	"github.com/natrontech/wattroom/server/internal/protocol"
 	"github.com/natrontech/wattroom/server/internal/textx"
@@ -249,4 +250,35 @@ func (j *jukebox) hasRadio() bool {
 		}
 	}
 	return false
+}
+
+// enqueue puts an entry at the end of the queue, ahead of house radio when
+// that is what waits last: house radio is what plays when nothing else is
+// asked for, so a song queued later still comes before it.
+func (j *jukebox) enqueue(entry protocol.JukeboxEntry) {
+	last := len(j.state.Queue) - 1
+	if entry.Radio || last < 0 || !j.state.Queue[last].Radio {
+		j.state.Queue = append(j.state.Queue, entry)
+		return
+	}
+	// Rebuilt, never mutated in place: a snapshot may share the old array.
+	next := make([]protocol.JukeboxEntry, 0, len(j.state.Queue)+1)
+	next = append(next, j.state.Queue[:last]...)
+	next = append(next, entry, j.state.Queue[last])
+	j.state.Queue = next
+}
+
+// giveWay takes house radio off the deck for the next thing in the queue and
+// puts it back at the queue's end, so it returns when the songs are through.
+// The caller has checked that house radio is on and the queue is not empty.
+func (j *jukebox) giveWay(now time.Time) {
+	radio := *j.state.Current
+	next := j.state.Queue[0]
+	rest := make([]protocol.JukeboxEntry, 0, len(j.state.Queue))
+	rest = append(rest, j.state.Queue[1:]...)
+	if !next.Radio {
+		rest = append(rest, radio)
+	}
+	j.state.Queue = rest
+	j.play(next, now)
 }
