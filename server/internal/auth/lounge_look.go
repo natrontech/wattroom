@@ -15,7 +15,7 @@ import (
 
 // loungeLookShape is one base-36 character per part, with room for parts to
 // come. Rides every roster, so it stays this small.
-var loungeLookShape = regexp.MustCompile(`^[0-9a-z]{1,16}$`)
+var loungeLookShape = regexp.MustCompile(`^[0-9a-z]{1,32}$`)
 
 // handleSetLoungeLook stores the look, or clears it back to the seeded one
 // with "", and carries it to every voice channel the rider stands in.

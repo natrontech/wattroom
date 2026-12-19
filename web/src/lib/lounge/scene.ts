@@ -91,22 +91,29 @@ export interface Figure {
 	hairStyle: number;
 	shirt: string;
 	shirtShade: string;
-	/** look.ts's TOPS: a tee, a hoodie, a jersey, a sweater, a vest, a rain jacket; and whether it is striped. */
+	/** look.ts's TOPS: a tee, a hoodie, a jersey, a sweater, a vest, a rain jacket, overalls, a track top. */
 	top: number;
-	stripes: boolean;
+	/** look.ts's PATTERNS on the top, 0 plain, in `accent` or else ink or paper as reads on the top. */
+	pattern: number;
+	accent?: string;
 	pants: string;
 	pantsShade: string;
+	/** look.ts's LEGS: trousers, shorts, a skirt; absent is trousers. */
+	legs?: number;
 	shoes: string;
-	/** look.ts's GLASSES: none, round, shades. */
+	/** look.ts's GLASSES: none, round, shades, sport, hearts. */
 	glasses: number;
-	/** The cap's, the scarf's and the socks' colours, when they wear them. */
+	/** The hat's, the scarf's and the socks' colours, when they wear them. */
 	cap?: string;
 	scarf?: string;
 	socks?: string;
-	/** look.ts's BEARDS, BADGES and PETS: 0 is none. */
+	/** look.ts's HATS: what the hat is, when they wear one; absent is a cap. */
+	hat?: number;
+	/** look.ts's BEARDS, BADGES, PETS and CHEEKS: 0 is none. */
 	beard?: number;
 	badge?: number;
 	pet?: number;
+	cheeks?: number;
 	/** The cushion they sit on when the sofa is full. */
 	cushion: string;
 	speaking: boolean;

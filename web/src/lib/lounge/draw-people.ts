@@ -9,7 +9,7 @@
  * in the theme's watt hue, and the only thing that glows (ADR-0005).
  */
 import { PEDAL_FRAMES, drawCyclist } from '#lib/lounge/draw-rider.ts';
-import { LOUNGE as C, shadeOf } from '#lib/lounge/palette.ts';
+import { LOUNGE as C, mixed, shadeOf } from '#lib/lounge/palette.ts';
 import {
 	ellipse,
 	inkedSprite,
@@ -152,23 +152,66 @@ function blinking(s: SceneInput, n: number): boolean {
 	return !s.still && (s.t + n * 1.7) % 4.3 < 0.15;
 }
 
-const UNDER_A_CAP = [2, 4, 8, 11];
+/** A bun, a mohawk, an afro, a top knot and spikes: hair a hat cuts short. */
+const UNDER_A_CAP = [2, 4, 8, 11, 14];
+/** look.ts's HATS by name, as the drawing needs them. */
+export const HAT = { cap: 0, beanie: 1, headband: 2, bucket: 3, cycling: 4 };
+
+/** Whether their hair goes under their hat cut short: every hat but a headband. */
+export const hatCuts = (f: Figure): boolean =>
+	!!f.cap && f.hat !== HAT.headband && UNDER_A_CAP.includes(f.hairStyle);
+
+/** The band down a cycling cap: the top's pattern colour, or red. */
+export const capBand = (f: Figure): string =>
+	f.accent && f.accent !== f.cap ? f.accent : '#d8404a';
+
+/** A pom-pom's or a band's lighter colour on a hat. */
+const lit = (c: string) => mixed(c, '#ffffff', 0.45);
+
+/** Their hat from the front, over a head whose left edge is hx and top row ht. */
+function hatFront(f: Figure, hx: number, ht: number): Part[] {
+	const c = f.cap;
+	if (!c) return [];
+	const shade = shadeOf(c);
+	switch (f.hat) {
+		case HAT.beanie:
+			return [
+				[hx + 4, ht - 5, 2, 2, lit(c)],
+				[hx, ht - 3, 10, 1, c],
+				[hx - 1, ht - 2, 12, 3, c],
+				[hx - 1, ht + 1, 12, 2, shade],
+			];
+		case HAT.headband:
+			return [[hx - 1, ht + 1, 12, 2, c]];
+		case HAT.bucket:
+			return [
+				[hx, ht - 2, 10, 3, c],
+				[hx - 2, ht + 1, 14, 1, c],
+				[hx - 2, ht + 2, 14, 1, shade],
+			];
+		case HAT.cycling:
+			// A cotton cap: a band down the middle, the short peak flipped up.
+			return [
+				[hx + 3, ht - 3, 4, 2, shade],
+				[hx - 1, ht - 1, 12, 3, c],
+				[hx + 4, ht - 1, 2, 3, capBand(f)],
+				[hx - 1, ht + 2, 12, 1, shade],
+			];
+		default:
+			return [
+				[hx - 1, ht - 1, 12, 3, c],
+				[hx - 1, ht + 2, 12, 1, shade],
+			];
+	}
+}
 
 /**
  * Hair by style, over a head whose left edge is hx and top row ht, and the
- * cap over it. Under a cap a bun or a mohawk is cut to short hair.
+ * hat over it. Under a hat a bun or a mohawk is cut to short hair.
  */
 export function hair(f: Figure, hx: number, ht: number): Part[] {
-	// A bun, a mohawk, an afro and a top knot go under a cap cut short.
-	const h = f.hair;
-	const style = f.cap && UNDER_A_CAP.includes(f.hairStyle) ? 0 : f.hairStyle;
-	const cap: Part[] = f.cap
-		? [
-				[hx - 1, ht - 1, 12, 3, f.cap],
-				[hx - 1, ht + 2, 12, 1, shadeOf(f.cap)],
-			]
-		: [];
-	return [...locks(f, h, style, hx, ht), ...cap];
+	const style = hatCuts(f) ? 0 : f.hairStyle;
+	return [...locks(f, f.hair, style, hx, ht), ...hatFront(f, hx, ht)];
 }
 
 function locks(
@@ -242,6 +285,37 @@ function locks(
 				[hx, ht + 2, 1, 3, h],
 				[hx + 9, ht + 2, 1, 3, h],
 			];
+		case 12:
+			// A mullet: short on top, down to the shoulders behind the ears.
+			return [
+				[hx, ht, 10, 3, h],
+				[hx, ht + 3, 1, 2, h],
+				[hx + 9, ht + 3, 1, 2, h],
+				[hx - 1, ht + 5, 2, 6, h],
+				[hx + 9, ht + 5, 2, 6, h],
+			];
+		case 13:
+			// Pigtails out at both sides.
+			return [
+				[hx, ht, 10, 3, h],
+				[hx, ht + 3, 1, 2, h],
+				[hx + 9, ht + 3, 1, 2, h],
+				[hx - 2, ht + 2, 2, 2, h],
+				[hx - 3, ht + 4, 2, 4, h],
+				[hx + 10, ht + 2, 2, 2, h],
+				[hx + 11, ht + 4, 2, 4, h],
+			];
+		case 14:
+			// Spikes standing up off a short cut.
+			return [
+				[hx, ht - 2, 2, 2, h],
+				[hx + 3, ht - 3, 2, 3, h],
+				[hx + 6, ht - 2, 2, 2, h],
+				[hx + 8, ht - 3, 2, 3, h],
+				[hx, ht, 10, 2, h],
+				[hx, ht + 2, 1, 2, h],
+				[hx + 9, ht + 2, 1, 2, h],
+			];
 		default:
 			return [
 				[hx, ht, 10, 3, h],
@@ -298,19 +372,7 @@ function sitter(
 				: []),
 			[hx, ht, 10, 9, f.skin],
 			[x - 6, base - 10, 12, 7, f.shirt],
-			...(pose === 'sofa'
-				? ([
-						[x - 5, base - 4, 10, 4, f.pants],
-						[x - 4, base, 3, 6, f.pantsShade],
-						[x + 1, base, 3, 6, f.pantsShade],
-					] as Part[])
-				: pose === 'stand'
-					? ([
-							[x - 5, base - 4, 10, 4, f.pants],
-							[x - 4, base, 3, LEG - lift(-1), f.pantsShade],
-							[x + 1, base, 3, LEG - lift(1), f.pantsShade],
-						] as Part[])
-					: ([[x - 6, base - 4, 12, 4, f.pants]] as Part[])),
+			...legParts(f, x, base, pose, lift),
 			...(how.hold && face
 				? ([
 						[ax, base - 9, 4 + reach, 2, f.shirt],
@@ -330,11 +392,9 @@ function sitter(
 		// Shade on the right and under the chin; the top's own marks; the arms and hands.
 		rect(g, hx + 9, ht + 3, 1, 6, f.skinShade);
 		rect(g, hx + 1, ht + 8, 8, 1, f.skinShade);
-		if (f.stripes)
-			for (const y of [base - 8, base - 6])
-				rect(g, x - 6, y, 12, 1, stripeOn(f.shirt));
-		topMarks(g, f, x, base);
 		rect(g, x + 4, base - 10, 2, 7, f.shirtShade);
+		drawPattern(g, f, x - 6, base - 10, 12, 7);
+		topMarks(g, f, x, base);
 		// The scarf over all of the top, its end hanging down the front.
 		if (f.scarf)
 			outlined(
@@ -368,9 +428,9 @@ function sitter(
 			[right, x + 3, x + 3],
 		] as const) {
 			if (up || (how.hold && face)) continue;
-			rect(g, ax, base - 9, 1, 5, f.shirtShade);
+			rect(g, ax, base - 9, 1, 5, f.top === 7 ? C.paper : f.shirtShade);
 			// A tee's sleeves end at the elbow, and a vest has none.
-			if (f.top === 0 || f.top === 4) rect(g, ax, base - 6, 1, 2, f.skin);
+			if (shortSleeves(f)) rect(g, ax, base - 6, 1, 2, f.skin);
 			if (f.top === 4) rect(g, ax, base - 9, 1, 3, f.skin);
 			rect(g, hx2, base - 4, 2, 1, f.skin);
 		}
@@ -391,7 +451,9 @@ function sitter(
 			}
 		} else {
 			rect(g, x - 1, base - 4, 2, 1, f.pantsShade);
-			rect(g, x - 6, base - 1, 12, 1, f.pantsShade);
+			rect(g, x - 6, base - 1, 12, 1, f.legs ? f.skinShade : f.pantsShade);
+			// Bare shins across the cushion in shorts or a skirt.
+			if (f.legs) rect(g, x - 4, base - 2, 8, 1, f.skin);
 			rect(g, x - 6, base - 2, 2, 1, f.shoes);
 			rect(g, x + 4, base - 2, 2, 1, f.shoes);
 		}
@@ -406,6 +468,7 @@ function sitter(
 		rect(g, hx + 7 + lx, (shut ? ey + 1 : ey) + ly, 1, shut ? 1 : 2, C.ink);
 		const open = f.speaking && !s.still && Math.floor(s.t * 6 + n) % 2 === 0;
 		rect(g, hx + 4, ht + 7, 2, open ? 2 : 1, open ? C.ink : f.skinShade);
+		cheeks(g, f, hx, ht);
 		beard(g, f, hx, ht, open);
 		specs(g, f, hx, ey);
 		badge(g, f, x, base);
@@ -434,7 +497,6 @@ function sitter(
 		sprite(g, NOTE, f.speaking ? x - 8 : x + 6, base - 27, C.lilac);
 }
 
-/** Stripes that read on the top: dark on a light one, light on a dark one. */
 /** Stubble, a moustache or a beard, with the mouth left to move through it. */
 export function beard(
 	g: Ctx,
@@ -449,6 +511,36 @@ export function beard(
 	else if (f.beard === 3) {
 		rect(g, hx + 1, ht + 6, 8, 3, f.hair);
 		rect(g, hx + 3, ht + 7, 4, open ? 2 : 1, open ? C.ink : f.skinShade);
+	} else if (f.beard === 4) {
+		// A handlebar: out from under the nose, down, and curled up at the tips.
+		rect(g, hx + 3, ht + 6, 4, 1, f.hair);
+		rect(g, hx + 1, ht + 7, 2, 1, f.hair);
+		rect(g, hx + 7, ht + 7, 2, 1, f.hair);
+		rect(g, hx, ht + 6, 1, 1, f.hair);
+		rect(g, hx + 9, ht + 6, 1, 1, f.hair);
+	} else if (f.beard === 5) {
+		// A goatee: a moustache and the chin under the mouth.
+		rect(g, hx + 3, ht + 6, 4, 1, f.hair);
+		rect(g, hx + 3, ht + 8, 4, 1, f.hair);
+		rect(g, hx + 4, ht + 9, 2, 1, f.hair);
+	}
+}
+
+/** Blush on both cheeks, or freckles under the eyes. */
+export function cheeks(g: Ctx, f: Figure, hx: number, ht: number) {
+	if (f.cheeks === 1) {
+		const blush = mixed(f.skin, '#ff4f7a', 0.45);
+		rect(g, hx + 1, ht + 7, 2, 1, blush);
+		rect(g, hx + 7, ht + 7, 2, 1, blush);
+	} else if (f.cheeks === 2) {
+		const freckle = mixed(f.skin, '#8a3a1a', 0.55);
+		for (const [dx, dy] of [
+			[0, 6],
+			[1, 7],
+			[9, 6],
+			[8, 7],
+		])
+			rect(g, hx + dx, ht + dy, 1, 1, freckle);
 	}
 }
 
@@ -484,15 +576,54 @@ export function badge(g: Ctx, f: Figure, x: number, base: number) {
 		rect(g, bx + 1, by, 2, 1, C.amber);
 		rect(g, bx, by + 1, 3, 1, C.amber);
 		rect(g, bx, by + 2, 2, 1, C.amber);
+	} else if (f.badge === 4) {
+		// A race number pinned on the front: a 1 and a 7.
+		rect(g, x - 3, base - 9, 6, 4, C.paper);
+		rect(g, x - 2, base - 8, 1, 2, C.ink);
+		rect(g, x, base - 8, 2, 1, C.ink);
+		rect(g, x + 1, base - 7, 1, 1, C.ink);
+	} else if (f.badge === 5) {
+		rect(g, bx + 1, by, 1, 1, ROSE);
+		rect(g, bx, by + 1, 3, 1, ROSE);
+		rect(g, bx + 1, by + 2, 1, 1, ROSE);
+		rect(g, bx + 1, by + 1, 1, 1, C.amber);
 	}
 }
 
-/** Pets as rows of letters: b its body, k its eye and nose, t and r a parrot's. */
+const ROSE = '#e86aa8';
+
+/**
+ * Pets as rows of letters: b its body, k its eye and nose, t and r a
+ * parrot's, o a duck's beak, s and h a snail's shell.
+ */
 export const PET_ROWS: Record<number, readonly string[]> = {
 	1: ['.b..b....', '.bbbb...b', 'bkbkbbbbb', '.bbbbbbb.', '.b.b.b.b.'],
 	2: ['.tt.', 'tkt.', 'ttr.', '.tt.', '.t..'],
 	3: ['b..b', 'bbbb', 'kbkb', 'bbbb'],
+	4: ['.bb...', 'okb..b', '.bbbbb', '..bbb.'],
+	5: ['k...ss.', 'b..shhs', 'b..shss', 'bbbbbbb'],
 };
+/** Where a pet sits: at their feet, on a shoulder, or on top of the head. */
+export const PET_PLACE: Record<number, 'feet' | 'shoulder' | 'head'> = {
+	1: 'feet',
+	2: 'shoulder',
+	3: 'head',
+	4: 'head',
+	5: 'feet',
+};
+
+/** A pet's letters' colours. */
+export function petColours(pet: number): Record<string, string> {
+	return {
+		b: [C.woodLight, C.woodLight, C.teal, C.amber, C.bulb, C.leafLight][pet],
+		k: C.ink,
+		t: C.teal,
+		r: C.redLight,
+		o: '#ff8a6a',
+		s: C.amberDark,
+		h: C.amber,
+	};
+}
 
 /**
  * Their pet: a dog at their feet, a parrot on their shoulder, a hamster on
@@ -507,29 +638,36 @@ function drawPet(
 	pose: Pose,
 	n: number,
 ) {
-	if (!f.pet) return;
-	const rows = PET_ROWS[f.pet];
-	const body = f.pet === 3 ? C.amber : C.woodLight;
-	const colour: Record<string, string> = {
-		b: body,
-		k: C.ink,
-		t: C.teal,
-		r: C.redLight,
-	};
+	const rows = f.pet && PET_ROWS[f.pet];
+	if (!rows) return;
+	const colour = petColours(f.pet!);
+	const place = PET_PLACE[f.pet!];
 	const tick = s.still ? 0 : Math.floor(s.t * 3 + n) % 8;
+	// On the head it sits on whatever is highest there: hair, a hat or a pom-pom.
+	const top = Math.min(
+		...hair(f, x - 5, base - 19).map((p) => p[1]),
+		base - 19,
+	);
+	const w = Math.max(...rows.map((r) => r.length));
 	const px =
-		f.pet === 1 ? x + 7 : f.pet === 2 ? x + 6 + (tick === 0 ? 1 : 0) : x - 2;
+		place === 'feet'
+			? x + 7
+			: place === 'shoulder'
+				? x + 6 + (tick === 0 ? 1 : 0)
+				: x - Math.floor(w / 2);
 	const py =
-		f.pet === 1
-			? base + (pose === 'sofa' ? 12 : pose === 'stand' ? LEG - 4 : 2)
-			: f.pet === 2
+		place === 'feet'
+			? base +
+				(pose === 'sofa' ? 17 : pose === 'stand' ? LEG + 1 : 7) -
+				rows.length
+			: place === 'shoulder'
 				? base - 15
-				: base - 24;
+				: top - 1 - rows.length;
 	rows.forEach((row, j) => {
 		for (let i = 0; i < row.length; i++)
 			if (row[i] !== '.') rect(g, px + i, py + j, 1, 1, colour[row[i]]);
 	});
-	if (f.pet === 1 && !s.still && tick < 2) rect(g, px + 8, py, 1, 1, body);
+	if (f.pet === 1 && !s.still && tick < 2) rect(g, px + 8, py, 1, 1, colour.b);
 }
 
 /** What their hands are up to, over the figure. */
@@ -626,10 +764,107 @@ function raisedArm(
 		: left.map(([px, py, w, h, c]) => [2 * x - px - w, py, w, h, c] as Part);
 }
 
+/** Ink or paper, whichever reads on a colour: dark on a light one, light on a dark one. */
 export function stripeOn(shirt: string): string {
 	const n = parseInt(shirt.slice(1), 16);
 	const light = 0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255);
 	return light > 150 ? C.ink : C.paper;
+}
+
+/** The pattern's colour: theirs, or ink or paper as reads on the top. */
+export const accentOf = (f: Figure): string => f.accent ?? stripeOn(f.shirt);
+/** The world champion's bands, top to bottom. */
+export const RAINBOW_BANDS = [
+	'#3a6ee8',
+	'#d8404a',
+	'#1a1424',
+	'#ffd27a',
+	'#2a8a6a',
+];
+
+/** A tee's sleeves end at the elbow; overalls go over a tee. A vest has none. */
+export const shortSleeves = (f: Figure): boolean =>
+	f.top === 0 || f.top === 4 || f.top === 6;
+
+/**
+ * The top's pattern over the front of a torso w × h with its top left at
+ * (x0, y0), its right two columns in shadow like the top under it.
+ */
+export function drawPattern(
+	g: Ctx,
+	f: Figure,
+	x0: number,
+	y0: number,
+	w: number,
+	h: number,
+) {
+	if (!f.pattern) return;
+	const c = accentOf(f);
+	const dye = (x: number, y: number, n: number, colour = c) => {
+		for (let i = 0; i < n; i++)
+			if (x + i >= x0 && x + i < x0 + w)
+				rect(g, x + i, y, 1, 1, x + i >= x0 + w - 2 ? shadeOf(colour) : colour);
+	};
+	switch (f.pattern) {
+		case 1:
+			for (let r = 2; r < h - 1; r += h > 8 ? 3 : 2) dye(x0, y0 + r, w);
+			break;
+		case 2:
+			for (let r = 1; r < h - 1; r += 2)
+				for (let i = (r >> 1) % 2 ? 3 : 1; i < w; i += 4)
+					dye(x0 + i, y0 + r, 1);
+			break;
+		case 3:
+			for (let r = 0; r < h; r++)
+				dye(x0 + Math.round((r * (w - 3)) / (h - 1)), y0 + r, 3);
+			break;
+		case 4: {
+			const from = Math.max(0, Math.floor((h - RAINBOW_BANDS.length) / 2));
+			RAINBOW_BANDS.forEach((band, i) => dye(x0, y0 + from + i, w, band));
+			break;
+		}
+		case 5:
+			dye(x0, y0, w);
+			dye(x0, y0 + 1, w);
+			break;
+	}
+}
+
+/**
+ * The legs below a sitter's top: trousers, shorts or a skirt, sat on the
+ * sofa, standing, or crossed on a cushion.
+ */
+function legParts(
+	f: Figure,
+	x: number,
+	base: number,
+	pose: Pose,
+	lift: (side: number) => number,
+): Part[] {
+	if (pose === 'floor') return [[x - 6, base - 4, 12, 4, f.pants]];
+	const long = pose === 'sofa' ? 6 : LEG;
+	const shin = (side: number) => long - (pose === 'stand' ? lift(side) : 0);
+	const legs = (cover: number, c: string): Part[] => [
+		[x - 4, base, 3, Math.min(cover, shin(-1)), c],
+		[x + 1, base, 3, Math.min(cover, shin(1)), c],
+	];
+	const bare = (from: number): Part[] => [
+		[x - 4, base + from, 3, shin(-1) - from, f.skin],
+		[x + 1, base + from, 3, shin(1) - from, f.skin],
+	];
+	if (f.legs === 1)
+		return [
+			[x - 5, base - 4, 10, 4, f.pants],
+			...bare(pose === 'sofa' ? 1 : 3),
+			...legs(pose === 'sofa' ? 1 : 3, f.pantsShade),
+		];
+	if (f.legs === 2)
+		return [
+			...bare(2),
+			[x - 6, base - 4, 12, 4, f.pants],
+			[x - 6, base, 12, 2, f.pantsShade],
+		];
+	return [[x - 5, base - 4, 10, 4, f.pants], ...legs(long, f.pantsShade)];
 }
 
 /** What tells the tops apart: a hoodie's strings and pocket, a jersey's zip, a sweater's neck and hem. */
@@ -652,6 +887,18 @@ export function topMarks(g: Ctx, f: Figure, x: number, base: number) {
 		rect(g, x, base - 10, 1, 7, f.shirtShade);
 		rect(g, x - 6, base - 6, 12, 1, C.paper);
 		rect(g, x - 3, base - 11, 6, 1, f.shirtShade);
+	} else if (f.top === 6) {
+		// Overalls: a bib and its straps in the trousers' colour, two buttons.
+		rect(g, x - 4, base - 10, 1, 3, f.pants);
+		rect(g, x + 3, base - 10, 1, 3, f.pants);
+		rect(g, x - 4, base - 7, 8, 4, f.pants);
+		rect(g, x + 2, base - 7, 2, 4, f.pantsShade);
+		rect(g, x - 4, base - 7, 1, 1, C.amber);
+		rect(g, x + 3, base - 7, 1, 1, C.amber);
+	} else if (f.top === 7) {
+		// A track top: a high collar and a zip; its sleeves are striped below.
+		rect(g, x - 2, base - 10, 4, 1, f.shirtShade);
+		rect(g, x, base - 9, 1, 6, C.paper);
 	}
 }
 
@@ -668,17 +915,41 @@ export function specs(g: Ctx, f: Figure, hx: number, ey: number) {
 		rect(g, hx + 1, ey, 3, 2, C.ink);
 		rect(g, hx + 6, ey, 3, 2, C.ink);
 		rect(g, hx + 4, ey, 2, 1, C.ink);
+	} else if (f.glasses === 3) {
+		// Sport glasses: one mirrored lens wrapped round the face.
+		rect(g, hx, ey - 1, 10, 1, C.ink);
+		rect(g, hx, ey, 10, 2, C.teal);
+		rect(g, hx + 1, ey, 3, 1, C.tealLight);
+		rect(g, hx + 6, ey, 3, 1, C.tealLight);
+	} else if (f.glasses === 4) {
+		for (const lx of [hx + 1, hx + 6]) {
+			rect(g, lx, ey - 1, 1, 1, ROSE);
+			rect(g, lx + 2, ey - 1, 1, 1, ROSE);
+			rect(g, lx, ey, 3, 1, ROSE);
+			rect(g, lx + 1, ey + 1, 1, 1, ROSE);
+		}
+		rect(g, hx + 4, ey, 2, 1, C.ink);
 	}
 }
 
-/** One figure on its own, sitting with its seat at row base: the look editor's preview. */
-export function drawFigure(g: Ctx, f: Figure, x: number, base: number) {
+/**
+ * One figure on its own, its seat (or hips, standing) at row base: the look
+ * editor's preview. Given a clock it blinks and its pet moves.
+ */
+export function drawFigure(
+	g: Ctx,
+	f: Figure,
+	x: number,
+	base: number,
+	pose: Pose = 'sofa',
+	t?: number,
+) {
 	sitter(
 		g,
 		// Only what sitter reads; no club, so no crown on the preview.
 		{
-			t: 0,
-			still: true,
+			t: t ?? 0,
+			still: t === undefined,
 			waveAt: -Infinity,
 			club: { crowns: [] as string[] },
 		} as SceneInput,
@@ -686,7 +957,7 @@ export function drawFigure(g: Ctx, f: Figure, x: number, base: number) {
 		x,
 		base,
 		0,
-		'sofa',
+		pose,
 	);
 }
 
@@ -698,6 +969,31 @@ function bubble(g: Ctx, x: number, y: number, s: SceneInput) {
 }
 
 let drawn: HTMLCanvasElement | undefined;
+/** Everything of a figure its bike sprite shows. */
+const LOOK_KEYS = [
+	'skin',
+	'skinShade',
+	'hair',
+	'hairStyle',
+	'shirt',
+	'shirtShade',
+	'top',
+	'pattern',
+	'accent',
+	'pants',
+	'pantsShade',
+	'legs',
+	'shoes',
+	'socks',
+	'glasses',
+	'cap',
+	'hat',
+	'scarf',
+	'beard',
+	'badge',
+	'pet',
+	'cheeks',
+] as const satisfies readonly (keyof Figure)[];
 let ghost: HTMLCanvasElement | undefined;
 const FADE_W = 48;
 const FADE_H = 64;
@@ -776,24 +1072,7 @@ function bikeSprite(
 	stroke: number,
 	talking: boolean,
 ): HTMLCanvasElement {
-	const look = rider
-		? [
-				rider.skin,
-				rider.skinShade,
-				rider.hair,
-				rider.hairStyle,
-				rider.shirt,
-				rider.shirtShade,
-				rider.stripes,
-				rider.pants,
-				rider.pantsShade,
-				rider.shoes,
-				rider.glasses,
-				rider.cap,
-				rider.beard,
-				rider.pet,
-			].join()
-		: '';
+	const look = rider ? LOOK_KEYS.map((k) => rider[k]).join() : '';
 	const key = `${look}:${stroke}:${talking}`;
 	let made = bikes.get(key);
 	if (made) {

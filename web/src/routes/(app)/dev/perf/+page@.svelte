@@ -104,7 +104,7 @@
 		shirt: '#3de0d0',
 		shirtShade: '#2a9a90',
 		top: 1,
-		stripes: true,
+		pattern: 1,
 		pants: '#2b2350',
 		pantsShade: '#1b1638',
 		shoes: '#08010f',

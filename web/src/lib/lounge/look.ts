@@ -38,7 +38,12 @@ export const HAIR_NAMES = [
 	'Braids',
 	'Side part',
 	'Top knot',
+	'Mullet',
+	'Pigtails',
+	'Spiky',
 ] as const;
+/** The hair style 3 was before hats came: the editor turns it into a beanie (hairOutOfBeanie). */
+export const OLD_BEANIE = 3;
 export const TOPS = [
 	'Tee',
 	'Hoodie',
@@ -46,17 +51,61 @@ export const TOPS = [
 	'Sweater',
 	'Vest',
 	'Rain jacket',
+	'Overalls',
+	'Track top',
 ] as const;
-export const GLASSES = ['None', 'Round', 'Shades'] as const;
-export const BEARDS = ['None', 'Stubble', 'Moustache', 'Beard'] as const;
-export const BADGES = ['None', 'Star', 'Heart', 'Bolt'] as const;
-export const PETS = ['None', 'Dog', 'Parrot', 'Hamster'] as const;
+export const PATTERNS = [
+	'Plain',
+	'Stripes',
+	'Polka dots',
+	'Sash',
+	'Rainbow',
+	'Yoke',
+] as const;
+/** The pattern that brings its own colours, so it takes no accent. */
+export const RAINBOW = 4;
+export const GLASSES = ['None', 'Round', 'Shades', 'Sport', 'Hearts'] as const;
+export const BEARDS = [
+	'None',
+	'Stubble',
+	'Moustache',
+	'Beard',
+	'Handlebar',
+	'Goatee',
+] as const;
+export const BADGES = [
+	'None',
+	'Star',
+	'Heart',
+	'Bolt',
+	'Race bib',
+	'Flower',
+] as const;
+export const PETS = [
+	'None',
+	'Dog',
+	'Parrot',
+	'Hamster',
+	'Duck',
+	'Snail',
+] as const;
+/** What a hat is, worn when hatColour is not 0. */
+export const HATS = [
+	'Cap',
+	'Beanie',
+	'Headband',
+	'Bucket hat',
+	'Cycling cap',
+] as const;
+export const LEGS = ['Trousers', 'Shorts', 'Skirt'] as const;
+export const CHEEKS = ['None', 'Blush', 'Freckles'] as const;
 
 /**
  * Every part, in the order the string keeps them, and how many choices it
  * has. A dyed part's 0 is its default (the road jersey's colour, the room's
- * trousers, dark shoes, no cap, no scarf, no socks), then CLOTHES in order.
- * New parts go at the end: a string written before them still reads.
+ * trousers, dark shoes, no hat, no scarf, no socks, a pattern's own ink),
+ * then CLOTHES in order. New parts go at the end and new choices at the end
+ * of a part: a string written before them still reads the same.
  */
 export const PARTS = {
 	skin: SKINS.length,
@@ -64,16 +113,20 @@ export const PARTS = {
 	hairColour: HAIRS.length,
 	top: TOPS.length,
 	topColour: CLOTHES.length + 1,
-	stripes: 2,
+	pattern: PATTERNS.length,
 	trousers: CLOTHES.length + 1,
 	shoes: CLOTHES.length + 1,
 	glasses: GLASSES.length,
-	cap: CLOTHES.length + 1,
+	hatColour: CLOTHES.length + 1,
 	scarf: CLOTHES.length + 1,
 	beard: BEARDS.length,
 	badge: BADGES.length,
 	pet: PETS.length,
 	socks: CLOTHES.length + 1,
+	hat: HATS.length,
+	legs: LEGS.length,
+	cheeks: CHEEKS.length,
+	accent: CLOTHES.length + 1,
 } as const;
 export type Part = keyof typeof PARTS;
 export type Look = Record<Part, number>;
@@ -91,16 +144,20 @@ export function seededLook(id: string): Look {
 		hairColour: (seed >>> 8) % 6,
 		top: 2,
 		topColour: 0,
-		stripes: 0,
+		pattern: 0,
 		trousers: 0,
 		shoes: 0,
 		glasses: 0,
-		cap: 0,
+		hatColour: 0,
 		scarf: 0,
 		beard: 0,
 		badge: 0,
 		pet: 0,
 		socks: 0,
+		hat: 0,
+		legs: 0,
+		cheeks: 0,
+		accent: 0,
 	};
 }
 
@@ -127,3 +184,171 @@ export function shuffledLook(r: () => number = Math.random): Look {
 /** A dyed part's colour, or `fallback` for its 0. */
 export const dyed = (n: number, fallback: string): string =>
 	n > 0 ? CLOTHES[n - 1].hex : fallback;
+
+/** A dyed part's number for a CLOTHES colour. */
+const dye = (name: (typeof CLOTHES)[number]['name']): number =>
+	CLOTHES.findIndex((c) => c.name === name) + 1;
+
+/**
+ * A look whose hair is the beanie it had before hats came: short hair under
+ * a beanie, dyed as its top was or navy.
+ */
+export function hairOutOfBeanie(look: Look): Look {
+	if (look.hair !== OLD_BEANIE) return look;
+	return {
+		...look,
+		hair: 0,
+		hat: HATS.indexOf('Beanie'),
+		hatColour: look.hatColour || look.topColour || dye('Navy'),
+	};
+}
+
+/** The parts an outfit changes: clothes only, never the face, the hair or the pet. */
+export const OUTFIT_PARTS = [
+	'top',
+	'topColour',
+	'pattern',
+	'accent',
+	'legs',
+	'trousers',
+	'socks',
+	'shoes',
+	'hat',
+	'hatColour',
+	'scarf',
+] as const satisfies readonly Part[];
+
+/** Whole outfits to start from, each a nod to a kit or a day out. */
+export const OUTFITS: {
+	name: string;
+	look: Record<(typeof OUTFIT_PARTS)[number], number>;
+}[] = [
+	{
+		name: 'Climber',
+		look: {
+			top: 2,
+			topColour: dye('Cream'),
+			pattern: PATTERNS.indexOf('Polka dots'),
+			accent: dye('Red'),
+			legs: 1,
+			trousers: dye('Black'),
+			socks: dye('Cream'),
+			shoes: dye('Black'),
+			hat: 0,
+			hatColour: 0,
+			scarf: 0,
+		},
+	},
+	{
+		name: 'Leader',
+		look: {
+			top: 2,
+			topColour: dye('Sun'),
+			pattern: 0,
+			accent: 0,
+			legs: 1,
+			trousers: dye('Black'),
+			socks: dye('Cream'),
+			shoes: dye('Cream'),
+			hat: 0,
+			hatColour: 0,
+			scarf: 0,
+		},
+	},
+	{
+		name: 'Champion',
+		look: {
+			top: 2,
+			topColour: dye('Cream'),
+			pattern: RAINBOW,
+			accent: 0,
+			legs: 1,
+			trousers: dye('Black'),
+			socks: dye('Cream'),
+			shoes: dye('Black'),
+			hat: 0,
+			hatColour: 0,
+			scarf: 0,
+		},
+	},
+	{
+		name: 'Retro',
+		look: {
+			top: 2,
+			topColour: dye('Sky'),
+			pattern: PATTERNS.indexOf('Yoke'),
+			accent: dye('Navy'),
+			legs: 1,
+			trousers: dye('Black'),
+			socks: dye('Cream'),
+			shoes: dye('Black'),
+			hat: HATS.indexOf('Cycling cap'),
+			hatColour: dye('Cream'),
+			scarf: 0,
+		},
+	},
+	{
+		name: 'Cozy',
+		look: {
+			top: 3,
+			topColour: dye('Coral'),
+			pattern: 0,
+			accent: 0,
+			legs: 0,
+			trousers: dye('Grey'),
+			socks: dye('Rose'),
+			shoes: 0,
+			hat: HATS.indexOf('Beanie'),
+			hatColour: dye('Navy'),
+			scarf: dye('Sun'),
+		},
+	},
+	{
+		name: 'Rainy day',
+		look: {
+			top: 5,
+			topColour: dye('Sun'),
+			pattern: 0,
+			accent: 0,
+			legs: 0,
+			trousers: dye('Navy'),
+			socks: 0,
+			shoes: dye('Black'),
+			hat: HATS.indexOf('Bucket hat'),
+			hatColour: dye('Sun'),
+			scarf: 0,
+		},
+	},
+	{
+		name: 'Weekend',
+		look: {
+			top: 0,
+			topColour: dye('Teal'),
+			pattern: PATTERNS.indexOf('Stripes'),
+			accent: dye('Navy'),
+			legs: 1,
+			trousers: dye('Olive'),
+			socks: dye('Cream'),
+			shoes: dye('Cream'),
+			hat: 0,
+			hatColour: dye('Navy'),
+			scarf: 0,
+		},
+	},
+	{
+		name: 'Workshop',
+		look: {
+			top: TOPS.indexOf('Overalls'),
+			topColour: dye('Red'),
+			pattern: 0,
+			accent: 0,
+			legs: 0,
+			trousers: dye('Navy'),
+			socks: 0,
+			shoes: dye('Black'),
+			hat: 0,
+			hatColour: 0,
+			scarf: 0,
+		},
+	},
+];

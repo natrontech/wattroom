@@ -6,14 +6,23 @@
  * and every frame of the stroke agree. The room's trainers and the road draw
  * the same one. Facing left as drawn; the world mirrors it for the other way.
  */
-import { LOUNGE as C, shadeOf } from '#lib/lounge/palette.ts';
+import { LOUNGE as C, mixed, shadeOf } from '#lib/lounge/palette.ts';
 import { outlined, rect, type Ctx, type Part } from '#lib/lounge/pixel.ts';
 import {
+	HAT,
+	PET_PLACE,
 	PET_ROWS,
+	RAINBOW_BANDS,
+	accentOf,
 	beard,
+	capBand,
+	cheeks,
+	drawPattern,
 	hair,
+	hatCuts,
+	petColours,
+	shortSleeves,
 	specs,
-	stripeOn,
 } from '#lib/lounge/draw-people.ts';
 import type { Figure } from '#lib/lounge/scene.ts';
 
@@ -253,14 +262,49 @@ function kneeOf(hip: P, foot: P): number[] {
 	];
 }
 
-/** Hair and a cap in profile, facing left: the back of the head is the right. */
+/** A hat in profile, facing left: a brim reaches forward, a pom-pom sits back. */
+function profileHat(f: Figure, hx: number, ht: number): Part[] {
+	const c = f.cap;
+	if (!c) return [];
+	const shade = shadeOf(c);
+	switch (f.hat) {
+		case HAT.beanie:
+			return [
+				[hx + 5, ht - 5, 2, 2, mixed(c, '#ffffff', 0.45)],
+				[hx, ht - 3, 10, 1, c],
+				[hx - 1, ht - 2, 12, 3, c],
+				[hx - 1, ht + 1, 12, 2, shade],
+			];
+		case HAT.headband:
+			return [[hx - 1, ht + 1, 12, 2, c]];
+		case HAT.bucket:
+			return [
+				[hx, ht - 2, 10, 3, c],
+				[hx - 2, ht + 1, 14, 1, c],
+				[hx - 2, ht + 2, 14, 1, shade],
+			];
+		case HAT.cycling:
+			return [
+				[hx - 1, ht - 1, 11, 3, c],
+				[hx - 1, ht - 1, 11, 1, capBand(f)],
+				[hx - 3, ht - 2, 2, 3, shade],
+			];
+		default:
+			return [
+				[hx - 1, ht - 1, 11, 3, c],
+				[hx - 3, ht + 2, 5, 1, shade],
+			];
+	}
+}
+
+/** Hair and a hat in profile, facing left: the back of the head is the right. */
 function profileHair(f: Figure, hx: number, ht: number): Part[] {
 	const h = f.hair;
 	const short: Part[] = [
 		[hx, ht, 10, 3, h],
 		[hx + 6, ht + 3, 4, 3, h],
 	];
-	const style = f.hairStyle;
+	const style = hatCuts(f) ? 0 : f.hairStyle;
 	const shaped: Part[] =
 		style === 7
 			? []
@@ -301,15 +345,27 @@ function profileHair(f: Figure, hx: number, ht: number): Part[] {
 												[hx + 4, ht - 2, 2, 2, h],
 											] as Part[])
 										: []),
+									...(style === 12
+										? ([[hx + 7, ht + 5, 4, 6, h]] as Part[])
+										: []),
+									...(style === 13
+										? ([
+												[hx + 10, ht + 2, 2, 2, h],
+												[hx + 11, ht + 4, 2, 4, h],
+											] as Part[])
+										: []),
+									...(style === 14
+										? ([
+												[hx + 1, ht - 2, 2, 2, h],
+												[hx + 4, ht - 3, 2, 3, h],
+												[hx + 7, ht - 2, 3, 2, h],
+											] as Part[])
+										: []),
 								];
-	return f.cap
-		? [
-				...shaped.filter(() => style !== 8 && style !== 2),
-				[hx - 1, ht - 1, 11, 3, f.cap],
-				[hx - 3, ht + 2, 5, 1, shadeOf(f.cap)],
-			]
-		: shaped;
+	return [...shaped, ...profileHat(f, hx, ht)];
 }
+
+const ROSE = '#e86aa8';
 
 /** The head's top left on the page, for a head centred on (cx, cy). */
 const headCorner = (cx: number, cy: number) =>
@@ -331,7 +387,11 @@ function headParts(f: Figure, view: View, hx: number, ht: number): Part[] {
 					? [[hx + 4, ht + 2, 2, 7, f.hair]]
 					: [[hx, ht, 10, 7, f.hair]];
 		const tail: Part[] =
-			f.hairStyle === 6 ? [[hx + 4, ht + 6, 2, 8, f.hair]] : [];
+			f.hairStyle === 6
+				? [[hx + 4, ht + 6, 2, 8, f.hair]]
+				: f.hairStyle === 12
+					? [[hx + 1, ht + 6, 8, 5, f.hair]]
+					: [];
 		return [...skin, ...fill, ...tail, ...hair(f, hx, ht)];
 	}
 	return [...skin, ...hair(f, hx, ht)];
@@ -364,14 +424,31 @@ function head(
 		rect(g, hx + 1, ht + 8, 7, 1, f.skinShade);
 		rect(g, hx + 2, ht + 4, 1, 2, C.ink);
 		rect(g, hx + 1, ht + 7, 3, talking ? 2 : 1, talking ? C.ink : f.skinShade);
+		if (f.cheeks === 1)
+			rect(g, hx + 3, ht + 6, 2, 1, mixed(f.skin, '#ff4f7a', 0.45));
+		else if (f.cheeks === 2) {
+			const freckle = mixed(f.skin, '#8a3a1a', 0.55);
+			rect(g, hx + 3, ht + 6, 1, 1, freckle);
+			rect(g, hx + 4, ht + 5, 1, 1, freckle);
+		}
 		if (f.beard === 3) rect(g, hx, ht + 6, 6, 3, f.hair);
-		else if (f.beard === 2) rect(g, hx, ht + 6, 4, 1, f.hair);
+		else if (f.beard === 2 || f.beard === 4 || f.beard === 5)
+			rect(g, hx, ht + 6, 4, 1, f.hair);
 		else if (f.beard === 1)
 			for (let i = 0; i < 6; i += 2) rect(g, hx + i, ht + 8, 1, 1, f.skinShade);
+		if (f.beard === 4) rect(g, hx + 3, ht + 7, 1, 1, f.hair);
+		if (f.beard === 5) rect(g, hx, ht + 8, 3, 1, f.hair);
 		if (f.glasses === 1) {
 			rect(g, hx, ht + 3, 4, 1, C.ink);
 			rect(g, hx + 4, ht + 4, 4, 1, C.ink);
 		} else if (f.glasses === 2) rect(g, hx, ht + 4, 4, 2, C.ink);
+		else if (f.glasses === 3) {
+			rect(g, hx - 1, ht + 4, 7, 2, C.teal);
+			rect(g, hx, ht + 4, 3, 1, C.tealLight);
+		} else if (f.glasses === 4) {
+			rect(g, hx, ht + 4, 3, 1, ROSE);
+			rect(g, hx + 1, ht + 5, 1, 1, ROSE);
+		}
 		return;
 	}
 	if (view === 'back' || view === 'quarter') {
@@ -392,6 +469,7 @@ function head(
 		talking ? 2 : 1,
 		talking ? C.ink : f.skinShade,
 	);
+	if (view === 'front') cheeks(g, f, hx, ht);
 	beard(g, f, hx, ht, talking);
 	if (view === 'front') specs(g, f, hx, ht + 5);
 }
@@ -422,16 +500,17 @@ function petSpot(
 	faceLeft: boolean,
 	behind: boolean,
 ): PetSpot | null {
-	if (pet !== 2 && pet !== 3) return null;
+	const place = pet ? PET_PLACE[pet] : undefined;
+	if (!pet || !place || place === 'feet') return null;
 	const { w, h } = petSize(PET_ROWS[pet]);
-	if (pet === 3)
+	if (place === 'head')
 		return {
 			x: Math.round(skull.x + skull.w / 2 - w / 2),
 			// Its ink shares the skull's top row of ink.
 			y: skull.y - h,
 			w,
 			h,
-			mirror: false,
+			mirror: !faceLeft,
 			behind: false,
 		};
 	return {
@@ -447,12 +526,7 @@ function petSpot(
 
 /** A pet in the room's colours, inked round like everything on a bike so it reads against hair or sky. */
 function pet(g: Ctx, f: Figure, at: PetSpot) {
-	const colour: Record<string, string> = {
-		b: f.pet === 3 ? C.amber : C.woodLight,
-		k: C.ink,
-		t: C.teal,
-		r: C.redLight,
-	};
+	const colour = petColours(f.pet ?? 0);
 	const parts: Part[] = [];
 	for (const [i, row] of PET_ROWS[f.pet ?? 0].entries())
 		for (const [j, c] of [...row].entries())
@@ -531,8 +605,9 @@ export function riderHead(
 	const [cx, cy] = at([top[0], top[1] - across * 2.5, 0]);
 	const [hx, ht] = headCorner(cx, cy);
 	const box = inkBox(headParts(f, view, hx, ht));
-	// A cap's crown stands a pixel over the skull.
-	const skull = { x: hx - 1, y: ht - (f.cap ? 2 : 1), w: 12, h: 11 };
+	// A hat's crown stands over the skull: a pet sits on top of it.
+	const crown = Math.min(ht, ...profileHat(f, hx, ht).map((p) => p[1]));
+	const skull = { x: hx - 1, y: crown - 1, w: 12, h: 11 };
 	// The shoulder on the page's right, and the top of it a parrot's feet grip.
 	const side = cos >= 0 ? 1 : -1;
 	const sh = pose(SHOULDER);
@@ -659,16 +734,18 @@ export function drawCyclist(
 		const pants = near ? legible(rider.pants) : rider.pantsShade;
 		// Flat, so the near leg reads as one shape against the far one.
 		const shade = pants;
-		tube(pic, at(hip), at(knee), 4, 3.6, flat(pants, shade), 'pants');
+		// Shorts and a skirt leave the shin bare; a skirt is wider at the thigh.
+		const skin = near ? rider.skin : rider.skinShade;
+		const shin = rider.legs ? skin : pants;
+		const thigh = rider.legs === 2 ? 4.8 : 4;
+		tube(pic, at(hip), at(knee), thigh, 3.6, flat(pants, shade), 'pants');
 		tube(
 			pic,
 			at(knee),
 			at(ankle),
 			3.4,
 			3,
-			rider.socks
-				? (t, s) => (t > 0.55 ? rider.socks! : s ? shade : pants)
-				: flat(pants, shade),
+			rider.socks ? (t) => (t > 0.55 ? rider.socks! : shin) : flat(shin, shin),
 			'pants',
 		);
 		tube(
@@ -687,7 +764,7 @@ export function drawCyclist(
 		const hand = [BARS[0], BARS[1] + 1, side * 8];
 		const elbow = [(sh[0] + BARS[0]) / 2 + 0.5, BARS[1] + 3, side * 8.5];
 		// A tee's sleeves end at the elbow, and a vest has none.
-		const bare = rider.top === 0 || rider.top === 4;
+		const bare = shortSleeves(rider);
 		tube(
 			pic,
 			at(shoulder),
@@ -713,7 +790,8 @@ export function drawCyclist(
 		);
 	};
 	const torso = (rider: Figure) => {
-		const stripe = rider.stripes ? stripeOn(rider.shirt) : null;
+		const accent = accentOf(rider);
+		const pattern = rider.pattern;
 		// The box of the back: narrow at the hips, broad at the shoulders, as
 		// deep as a chest, across the line of the spine.
 		const hip = pose(HIP);
@@ -743,10 +821,19 @@ export function drawCyclist(
 			hull(box),
 			at(HIP),
 			at(SHOULDER),
-			(t, shaded) => {
-				if (t < 0.2) return shaded ? rider.pantsShade : legible(rider.pants);
-				if (stripe && Math.floor(t * 9) % 3 === 1) return stripe;
+			(t, shaded, x, y) => {
+				const lit = (c: string) => (shaded ? shadeOf(c) : c);
+				if (t < 0.2 || (rider.top === 6 && t < 0.55))
+					return shaded ? rider.pantsShade : legible(rider.pants);
+				if (pattern === 1 && Math.floor(t * 9) % 3 === 1) return lit(accent);
+				if (pattern === 2 && y % 2 === 0 && (x + y) % 4 === 0)
+					return lit(accent);
+				if (pattern === 3 && (((x + y) % 9) + 9) % 9 < 2) return lit(accent);
+				if (pattern === 4 && t >= 0.45 && t < 0.8)
+					return lit(RAINBOW_BANDS[Math.floor((t - 0.45) / 0.07)]);
+				if (pattern === 5 && t > 0.72) return lit(accent);
 				if (rider.top === 5 && t > 0.45 && t < 0.55) return C.paper;
+				if (rider.top === 7 && t > 0.45 && t < 0.52) return lit(C.paper);
 				if (rider.top === 2 && t < 0.36 && view === 'back')
 					return rider.shirtShade;
 				return shaded ? rider.shirtShade : rider.shirt;
@@ -830,11 +917,22 @@ export function drawWatcher(g: Ctx, f: Figure, frame: number) {
 	const shadow: Part[] = [];
 	for (let i = -6; i <= 6; i += 2) shadow.push([x + i, y, 1, 1, C.ink]);
 	for (const [px, py, w, h, c] of shadow) rect(g, px, py, w, h, c);
+	// Shorts and a skirt stop above the knee.
+	const cover = f.legs ? 4 : 9;
 	outlined(
 		g,
 		[
-			[x - 4, y - 9, 3, 9, f.pantsShade],
-			[x + 1, y - 9, 3, 9, f.pants],
+			[x - 4, y - 9, 3, 9, f.legs ? f.skinShade : f.pantsShade],
+			[x + 1, y - 9, 3, 9, f.legs ? f.skin : f.pants],
+			[x - 4, y - 9, 3, cover, f.pantsShade],
+			[x + 1, y - 9, 3, cover, f.pants],
+			...((f.legs === 2 ? [[x - 6, y - 9, 12, 3, f.pants]] : []) as Part[]),
+			...((f.socks
+				? [
+						[x - 4, y - 3, 3, 2, f.socks],
+						[x + 1, y - 3, 3, 2, f.socks],
+					]
+				: []) as Part[]),
 			[x - 5, y - 1, 4, 2, f.shoes],
 			[x + 1, y - 1, 4, 2, f.shoes],
 			[x - 6, y - 19, 12, 10, f.shirt],
@@ -856,8 +954,6 @@ export function drawWatcher(g: Ctx, f: Figure, frame: number) {
 		C.ink,
 	);
 	rect(g, x + 4, y - 19, 2, 10, f.shirtShade);
-	if (f.stripes)
-		for (const row of [y - 17, y - 14])
-			rect(g, x - 6, row, 12, 1, stripeOn(f.shirt));
+	drawPattern(g, f, x - 6, y - 19, 12, 10);
 	head(g, f, 'front', x, y - 24, false);
 }
