@@ -43,6 +43,7 @@
 	import { people as faces } from '#lib/people.svelte.ts';
 	import { createVoiceMover } from './voice-mover.svelte';
 	import VoiceOccupants from './VoiceOccupants.svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 
 	let { crew, pathname }: { crew: CrewRef; pathname: string } = $props();
 
@@ -78,9 +79,9 @@
 		else askVoice(key, here?.av, Date.now());
 	}
 
-	// Who is in a voice channel, spelled out (#2702): one channel open at a
-	// time, so the column never grows by more than one list.
-	let unfolded = $state<string | null>(null);
+	// Who is in a voice channel, spelled out (#2702): any number open at
+	// once, so a crew split across channels shows who is in which.
+	const unfolded = new SvelteSet<string>();
 
 	// Dragging a name onto another channel moves the rider (#2730, #2745).
 	const mover = createVoiceMover({ admin: () => admin, voices: () => voices });
@@ -280,7 +281,7 @@
 			{@const count = mover.occupants(c).length}
 			<!-- An empty channel unfolds too while it remembers who left it. -->
 			{@const unfoldable = count > 0 || !!c.left?.length}
-			{@const open = unfolded === c.id}
+			{@const open = unfolded.has(c.id)}
 			<!-- A place a dragged name can land (#2745): while one is in the air,
 			     every other channel shows a quiet dashed edge, and the one under
 			     the pointer fills in. -->
@@ -298,7 +299,8 @@
 					{#if unfoldable}
 						{@const who = count ? 'who is in' : 'who was in'}
 						<button
-							onclick={() => (unfolded = open ? null : c.id)}
+							onclick={() =>
+								open ? unfolded.delete(c.id) : unfolded.add(c.id)}
 							aria-expanded={open}
 							aria-label="{open ? 'Hide' : 'Show'} {who} {c.name}"
 							title="{open ? 'Hide' : 'Show'} {who} {c.name}"

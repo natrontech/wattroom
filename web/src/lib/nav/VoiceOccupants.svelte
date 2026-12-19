@@ -9,6 +9,7 @@
 	import StatusMark from '#lib/status-line/StatusMark.svelte';
 	import { AWAY_STATES } from '#lib/away.ts';
 	import Headphones from '@lucide/svelte/icons/headphones';
+	import LogOut from '@lucide/svelte/icons/log-out';
 	import Video from '@lucide/svelte/icons/video';
 	import { railPeople } from './rail-people';
 	import type { VoiceMover } from './voice-mover.svelte';
@@ -28,8 +29,11 @@
 	const inVoice = $derived(list.some((o) => o.voice));
 	const Away = AWAY_STATES[''].icon;
 	// Who was here and went, under who is (docs/spec/voice.md): the last three
-	// of the day, quieter than the names above them.
-	const left = $derived((channel.left ?? []).slice(0, 3));
+	// of the day, and only while fewer than three are in. A busy channel's
+	// list is long enough without them.
+	const left = $derived(
+		list.length < 3 ? (channel.left ?? []).slice(0, 3) : [],
+	);
 	const stay = (from: number | undefined, to: number) =>
 		from ? `${formatTime(from)}–${formatTime(to)}` : `left ${formatTime(to)}`;
 </script>
@@ -94,11 +98,14 @@
 		<ul aria-label="Who left {channel.name}" class="pb-1">
 			{#each left as d (d.id)}
 				{@const ago = agoShort(d.left, minuteClock.now)}
+				<!-- Gone, so it must not read as present: a way-out glyph in the
+				     gutter (the name stays aligned), smaller, dimmer and slanted. -->
 				<li
 					in:enter={{ axis: 'y' }}
-					class="text-muted-dim flex items-center gap-1.5 px-2 py-0.5 pl-8 text-xs"
+					class="text-muted-dim flex items-center gap-1.5 px-2 py-0.5 pl-8 text-[10px] italic opacity-70"
 					title="{d.name} was here {stay(d.joined, d.left)}"
 				>
+					<LogOut size={10} class="-ml-4 shrink-0" aria-hidden="true" />
 					<span class="min-w-0 flex-1 truncate">{d.name}</span>
 					{#if ago === 'now'}
 						<span class="shrink-0 text-[10px]">just left</span>
