@@ -17,6 +17,12 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2026.12.10] - 2026-12-19
+
+### Added
+
+- You can unfold every voice channel in the sidebar at once and see who is in which. Who left shows only while fewer than three riders are in, and is marked so it never looks like someone still there. (#4726)
+
 ## [2026.12.9] - 2026-12-18
 
 ### Fixed
@@ -4776,7 +4782,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.9...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.10...HEAD
+[2026.12.10]: https://github.com/natrontech/wattroom/compare/2026.12.9...2026.12.10
 [2026.12.9]: https://github.com/natrontech/wattroom/compare/2026.12.8...2026.12.9
 [2026.12.8]: https://github.com/natrontech/wattroom/compare/2026.12.7...2026.12.8
 [2026.12.7]: https://github.com/natrontech/wattroom/compare/2026.12.6...2026.12.7
