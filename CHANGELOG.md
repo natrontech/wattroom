@@ -17,6 +17,18 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2026.12.11] - 2026-12-20
+
+### Added
+
+- The lounge feels alive: people sit into the sofa, cross their legs on cushions, breathe, blink, look at whoever is talking, and squat down onto their cushion. Clicking a trainer in the lounge no longer starts a ride; use the Ride button. (#4729)
+- The lounge arcade has three new one-button games: hop the potholes on a farm road in Bunny hop, pump five tyres to the right pressure in Pump, and pedal on the beat in Cadence. Every game now calls out each hit and miss, shows a proper end card and draws crisp pixels on a phone, and the last tap of a run no longer starts a new one. (#4730)
+- The look editor is new: you see yourself in every choice, and there are hats, jersey patterns, shorts and skirts, new hair, glasses and pets, plus eight ready outfits. Your look shows in the lounge and on the road. (#4728)
+
+### Fixed
+
+- The phone remote always shows Resume once your ride is paused, even when you pause right after another tap. (#4731)
+
 ## [2026.12.10] - 2026-12-19
 
 ### Added
@@ -4782,7 +4794,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.10...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.11...HEAD
+[2026.12.11]: https://github.com/natrontech/wattroom/compare/2026.12.10...2026.12.11
 [2026.12.10]: https://github.com/natrontech/wattroom/compare/2026.12.9...2026.12.10
 [2026.12.9]: https://github.com/natrontech/wattroom/compare/2026.12.8...2026.12.9
 [2026.12.8]: https://github.com/natrontech/wattroom/compare/2026.12.7...2026.12.8
