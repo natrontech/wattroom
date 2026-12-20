@@ -8,6 +8,7 @@ import type {
 	SoloGameFrame,
 	ViewState,
 } from '#lib/protocol.ts';
+import { answerer } from '#lib/ride/answer-gap.ts';
 
 /**
  * The rider's own lane on the lobby socket (#4425): the phone remote of a ride
@@ -52,6 +53,10 @@ export function isLaneFrame(frame: LobbyLane): boolean {
 function say(msg: LobbyClientMessage) {
 	send?.(msg);
 }
+// The riding screen's answers, each past the hub's gap (answer-gap.ts).
+const answerGear = answerer((gear: GearState) => say({ gear }));
+const answerPause = answerer((pause: PauseState) => say({ pause }));
+const answerView = answerer((view: ViewState) => say({ view }));
 
 export const riderLane = {
 	/**
@@ -122,13 +127,13 @@ export const riderLane = {
 		return () => void listeners.delete(hear);
 	},
 	sendGear(state: GearState) {
-		say({ gear: state });
+		answerGear(state);
 	},
 	sendPause(state: PauseState) {
-		say({ pause: state });
+		answerPause(state);
 	},
 	sendView(state: ViewState) {
-		say({ view: state });
+		answerView(state);
 	},
 
 	// A game alone (#4539): the hub keeps its score on this lane, and answers
