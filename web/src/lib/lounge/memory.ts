@@ -8,6 +8,7 @@ import { api } from '#lib/api.ts';
 import type { SessionRecap } from '#lib/protocol.ts';
 import type { ShopItem } from '#lib/lounge/furnish.ts';
 import type { ArcadeRecord } from '#lib/lounge/scene.ts';
+import { GAMES } from '#lib/lounge/games/index.ts';
 
 export interface RoomMemory {
 	/** Sessions the crew has ridden together. */
@@ -107,8 +108,8 @@ const WEAR_HOURS = [5, 20, 50];
 export const wearStage = (togetherSec: number): number =>
 	WEAR_HOURS.filter((h) => togetherSec >= h * 3600).length;
 
-/** The cabinet's games in its order; games/index.ts holds how each plays. */
-const ARCADE_ORDER = ['bergpreis', 'feedzone', 'darts'] as const;
+/** The cabinet's games in its order. */
+const ARCADE_ORDER = GAMES.map((g) => g.id);
 
 /** A room forgets nothing it was told, but draws only this many polaroids. */
 const POLAROIDS = 3;

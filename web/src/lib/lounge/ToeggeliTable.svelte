@@ -10,6 +10,7 @@
 	import { play } from '#lib/sound/cues.ts';
 	import { SCREEN_H as H, SCREEN_W as W } from '#lib/lounge/games/game.ts';
 	import { drawTable, rodAt } from '#lib/lounge/games/toeggeli.ts';
+	import { wholeScale } from '#lib/lounge/games/cabinet.ts';
 
 	let {
 		table,
@@ -124,7 +125,7 @@
 	aria-label={playing
 		? 'The table: move to set your rods, press to kick'
 		: 'The table'}
-	class="mt-3 block w-full touch-none select-none"
+	class="-mx-5 mt-3 flex touch-none justify-center select-none sm:mx-0"
 	onpointermove={pointer}
 	onpointerdown={(e) => {
 		pointer(e);
@@ -138,7 +139,8 @@
 		width={W}
 		height={H}
 		{@attach canvasLoop}
-		class="w-full rounded [image-rendering:pixelated]"
+		{@attach wholeScale}
+		class="rounded [image-rendering:pixelated]"
 	></canvas>
 </div>
 <div class="mt-3 flex min-h-9 flex-wrap items-center gap-2">

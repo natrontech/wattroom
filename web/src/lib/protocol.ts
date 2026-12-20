@@ -1182,6 +1182,21 @@ export const ArcadeFeedZone = "feedzone";
  */
 export const ArcadeDarts = "darts";
 /**
+ * The arcade's games (docs/spec/lounge.md). The client keeps how each plays,
+ * in web/src/lib/lounge/games/.
+ */
+export const ArcadeBunnyHop = "bunnyhop";
+/**
+ * The arcade's games (docs/spec/lounge.md). The client keeps how each plays,
+ * in web/src/lib/lounge/games/.
+ */
+export const ArcadePump = "pump";
+/**
+ * The arcade's games (docs/spec/lounge.md). The client keeps how each plays,
+ * in web/src/lib/lounge/games/.
+ */
+export const ArcadeCadence = "cadence";
+/**
  * HouseRadioTitle is house radio's line on the deck and in the channel's
  * events: the station is generated, so it has no title of its own.
  */

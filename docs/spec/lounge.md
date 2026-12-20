@@ -149,7 +149,7 @@ A member pays from their own Batzen, and it goes up for the whole crew. What the
 
 ## The arcade
 
-The cabinet stands in the room's front row, and the room's bar opens it in any room. It holds three games, each on one button and a **160 × 90** screen. The device remembers the last one picked.
+The cabinet stands in the room's front row, and the room's bar opens it in any room. It holds six games, each on one button and a **160 × 90** screen drawn at a whole multiple of its pixels: **2×** on a phone, more on a desk. The device remembers the last one picked.
 
 | What          | Number                                                                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -162,9 +162,17 @@ The cabinet stands in the room's front row, and the room's bar opens it in any r
 
 A score is paint, like everything in the room: the client's word is enough, and it pays no XP and no Batzen.
 
+| The screen   | What it does                                                                                    |
+| ------------ | ----------------------------------------------------------------------------------------------- |
+| Before a run | a band asks for a tap or Space                                                                  |
+| A call-out   | the game's word for a moment (`+50`, `T20`, `PERFECT`, `MISS`) rises **8 px** over **0.8 s**    |
+| A miss       | the screen shakes **2 px** for **0.25 s**, as does a burst tyre                                 |
+| The end      | the game's word, the score and a blinking **New best** over the last frame                      |
+| Again        | a tap within **0.9 s** of the end does nothing, so the last press of a run never starts another |
+
 ### Bergpreis
 
-**30 s** up a hill. Ten points a metre, **9'999** the most the machine shows. A run with the needle always in the band scores well under that. The seed sets the two waves the band drifts on.
+**30 s** up a hill. Ten points a metre, **9'999** the most the machine shows. A run with the needle always in the band scores well under that. The seed sets the two waves the band drifts on. **5 s** in the band in a row is an attack: the rider stands on the pedals, the climb cue sounds, and five pips on the screen show the count toward it.
 
 ### Feed zone
 
@@ -172,7 +180,19 @@ A score is paint, like everything in the room: the client's word is enough, and 
 
 ### Darts
 
-Three darts at a dartboard on the corkboard, the standard board's numbers from 20 at the top. The aim sways **24 px**; holding the button steadies it by up to **75 %** over **0.9 s**, and past **1.8 s** the hand starts to shake. Letting go throws. Doubles on the outer ring, trebles on the inner one, **25** and **50** for the bull: **180** at most. A dart throws itself after **7 s**. The seed sets the sway and a draught of up to **3 px**.
+Three darts at a dartboard on the corkboard, the standard board's numbers from 20 at the top. The aim sways **24 px**; holding the button steadies it by up to **75 %** over **0.9 s**, and past **1.8 s** the hand starts to shake. Letting go throws. Doubles on the outer ring, trebles on the inner one, **25** and **50** for the bull: **180** at most. A dart throws itself after **7 s**. The seed sets the sway and a draught of up to **3 px**. A dart takes **0.12 s** to reach the board; it thuds and calls its bed (`T20`, `D16`, `25`, `BULL`, `MISS`) as it lands.
+
+### Bunny hop
+
+**30 s** down a farm road, the road going from **8** to **13 m/s**. Potholes (**1.5 m**), logs and cow pats (**1 m**) and cattle grids (**2.5 m**) lie **8** to **17 m** apart from **25 m** on. A tap hops for **0.55 s**, and the wheels need **0.3 s** on the ground before the next; a tap up to **0.12 s** early waits for them. Wheels low within **0.75 m** of a thing stumble: the speed drops to **3 m/s** and is back after **1.2 s**, and the streak breaks. Each thing cleared pays **20**, times one more for every four in a row, up to **×4**. The score is metres plus points, **9'999** the most the machine shows.
+
+### Pump
+
+Five tyres on the workshop's floor pump, each a road (**5.5** to **7.5 bar**, nearly half of them), gravel (**2.6** to **3.8**) or mountain bike tyre (**1.6** to **2.4**). Hold to pump, let go to stop: one hold a tyre. The needle climbs in surges, one a stroke of **0.36 s**, at **2.2**, **1.3** or **0.9 bar** a second on average. Right on the pressure pays **100**, each tenth of a bar off **12** less. **1.5 bar** over bursts the tyre for nothing, and a tyre left alone for **6 s** goes flat for nothing. **500** at most.
+
+### Cadence
+
+**30 s** on the velodrome's boards. Tap as each pedal passes the mark at the bottom of the crank; the cadence climbs from **60** to **120 rpm**, with a seeded surge of **±9 rpm** on top. Within **0.06 s** of the stroke is perfect (**50**), within **0.13 s** good (**20**); a stroke let go by or a tap on nothing breaks the streak. Every ten in a row add one to the multiplier, up to **×4**. **9'999** the most the machine shows.
 
 ### Töggeli
 

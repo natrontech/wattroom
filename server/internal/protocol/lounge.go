@@ -131,6 +131,9 @@ const (
 	ArcadeBergpreis = "bergpreis"
 	ArcadeFeedZone  = "feedzone"
 	ArcadeDarts     = "darts"
+	ArcadeBunnyHop  = "bunnyhop"
+	ArcadePump      = "pump"
+	ArcadeCadence   = "cadence"
 )
 
 // ArcadeMax is the closed set of the arcade's games, each with more than a
@@ -139,6 +142,9 @@ var ArcadeMax = map[string]int32{
 	ArcadeBergpreis: 9999,
 	ArcadeFeedZone:  9999,
 	ArcadeDarts:     180,
+	ArcadeBunnyHop:  9999,
+	ArcadePump:      500,
+	ArcadeCadence:   9999,
 	// Matches won in a day: the hub writes these, never a client.
 	ArcadeToeggeli: 1000,
 }

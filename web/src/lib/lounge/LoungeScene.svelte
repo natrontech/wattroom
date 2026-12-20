@@ -82,6 +82,7 @@
 	} from '#lib/lounge/today.ts';
 	import Album from '#lib/lounge/Album.svelte';
 	import ArcadeGame from '#lib/lounge/ArcadeGame.svelte';
+	import { GAMES } from '#lib/lounge/games/index.ts';
 	import Furnish from '#lib/lounge/Furnish.svelte';
 	import Logbook from '#lib/lounge/Logbook.svelte';
 	import NotebookPen from '@lucide/svelte/icons/notebook-pen';
@@ -550,11 +551,9 @@
 	});
 	/** The cabinet's games as the logbook lists your bests. */
 	const GAMES_LISTED = [
-		['bergpreis', 'Bergpreis'],
-		['feedzone', 'Feed zone'],
-		['darts', 'Darts'],
-		['toeggeli', 'Töggeli'],
-	] as const;
+		...GAMES.map((g) => [g.id, g.name] as const),
+		['toeggeli', 'Töggeli'] as const,
+	];
 	/** What the km stone says, on a hover and a tap. */
 	const stoneSays = $derived(
 		memory.boardMetres > 0
@@ -1460,7 +1459,7 @@
 					class="absolute bottom-0 left-0 block [image-rendering:pixelated]"
 					style:width="{roomW * scale}px"
 					style:height="{roomH * scale}px"
-					aria-label="The lounge: who is in the call, on the sofa, the cushions or a trainer. Click someone for a heart and more, yourself to wave or change your look, or a free place to sit there. The lamp and the stove change the room for everyone, and the window and the record player open the same panels as the Room and Radio buttons; the cat, the clock, the goldfish and the plant answer you. The logbook on the desk holds your own numbers, the km stone your crew's km, and the arcade cabinet three games and Töggeli."
+					aria-label="The lounge: who is in the call, on the sofa, the cushions or a trainer. Click someone for a heart and more, yourself to wave or change your look, or a free place to sit there. The lamp and the stove change the room for everyone, and the window and the record player open the same panels as the Room and Radio buttons; the cat, the clock, the goldfish and the plant answer you. The logbook on the desk holds your own numbers, the km stone your crew's km, and the arcade cabinet six games and Töggeli."
 				></canvas>
 				{#if cinema && screen}
 					{@const cloth = wallScreen(roomW, roomH)}
