@@ -26,7 +26,7 @@ func TestSetLoungeLook(t *testing.T) {
 	for _, tc := range []struct{ name, body string }{
 		{"upper case", `{"look":"3A21"}`},
 		{"a space", `{"look":"3a 21"}`},
-		{"too long", `{"look":"` + strings.Repeat("a", 17) + `"}`},
+		{"too long", `{"look":"` + strings.Repeat("a", 33) + `"}`},
 		{"markup", `{"look":"<b>"}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

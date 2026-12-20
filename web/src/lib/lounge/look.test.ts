@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+	HATS,
+	OLD_BEANIE,
 	PARTS,
 	encodeLook,
+	hairOutOfBeanie,
 	lookOf,
 	seededLook,
 	shuffledLook,
@@ -43,8 +46,17 @@ describe('the lounge look', () => {
 		expect(lookOf('jan', old)).toEqual({ ...seededLook('jan'), skin: 2 });
 	});
 
+	it('turns the old beanie hairstyle into a beanie over short hair', () => {
+		const old = { ...seededLook('jan'), hair: OLD_BEANIE, hatColour: 0 };
+		expect(hairOutOfBeanie(old)).toMatchObject({
+			hair: 0,
+			hat: HATS.indexOf('Beanie'),
+		});
+		expect(hairOutOfBeanie(old).hatColour).toBeGreaterThan(0);
+	});
+
 	it('fits the shape the server keeps', () => {
 		const text = encodeLook(shuffledLook());
-		expect(text).toMatch(/^[0-9a-z]{1,16}$/);
+		expect(text).toMatch(/^[0-9a-z]{1,32}$/);
 	});
 });
