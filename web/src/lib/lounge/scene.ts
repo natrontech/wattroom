@@ -748,7 +748,7 @@ export function hintOf(spot: Hotspot, s: HintState): string {
 				? 'Light the star on the tree'
 				: 'The plant grows with every session you ride together';
 		case 'arcade':
-			return 'The arcade: three games, Töggeli and your crew’s high scores';
+			return 'The arcade: six games, Töggeli and your crew’s high scores';
 		case 'toeggeli':
 			return s.match
 				? 'Watch the match at the Töggeli table'

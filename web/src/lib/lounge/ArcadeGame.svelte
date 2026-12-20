@@ -1,10 +1,13 @@
 <script lang="ts">
-	// The room's arcade cabinet (docs/spec/lounge.md): three games on one
+	// The room's arcade cabinet (docs/spec/lounge.md): six games on one
 	// button, today's course the same for every crew, Töggeli against someone
 	// in the voice channel, and the crew's boards.
 	import Crown from '@lucide/svelte/icons/crown';
+	import Gauge from '@lucide/svelte/icons/gauge';
 	import Goal from '@lucide/svelte/icons/goal';
+	import Metronome from '@lucide/svelte/icons/metronome';
 	import Mountain from '@lucide/svelte/icons/mountain';
+	import Rabbit from '@lucide/svelte/icons/rabbit';
 	import ShoppingBag from '@lucide/svelte/icons/shopping-bag';
 	import Target from '@lucide/svelte/icons/target';
 	import Trophy from '@lucide/svelte/icons/trophy';
@@ -20,6 +23,16 @@
 		type GameId,
 		type Sound,
 	} from '#lib/lounge/games/game.ts';
+	import {
+		POP_SEC,
+		SHAKE_SEC,
+		drawOver,
+		drawPops,
+		drawReady,
+		shakeAt,
+		wholeScale,
+		type Rising,
+	} from '#lib/lounge/games/cabinet.ts';
 	import type { ArcadeEntry, ArcadeView } from '#lib/lounge/memory.ts';
 	import { loadPref, savePref, type Tab } from '#lib/lounge/arcade-pick.ts';
 	import ToeggeliTable from '#lib/lounge/ToeggeliTable.svelte';
@@ -54,7 +67,19 @@
 		onToeggeli?: (cmd: ToeggeliCommand) => void;
 	} = $props();
 
-	const ICONS = { bergpreis: Mountain, feedzone: ShoppingBag, darts: Target };
+	const ICONS: Record<Tab, typeof Goal> = {
+		bergpreis: Mountain,
+		feedzone: ShoppingBag,
+		darts: Target,
+		bunnyhop: Rabbit,
+		pump: Gauge,
+		cadence: Metronome,
+		toeggeli: Goal,
+	};
+	const TABS: { id: Tab; name: string }[] = [
+		...GAMES.map((g) => ({ id: g.id, name: g.name })),
+		{ id: 'toeggeli', name: 'Töggeli' },
+	];
 	/** What each of a game's sounds plays on the cue bus. */
 	const CUE: Record<Sound, CueId> = {
 		grab: 'handup',
@@ -62,7 +87,13 @@
 		throw: 'whoosh',
 		hit: 'equip',
 		bull: 'cowbell',
+		hop: 'whoosh',
+		pump: 'shift-up',
+		burst: 'elimination',
+		attack: 'climb',
 	};
+	/** After a run ends, a press waits this long before it starts the next: a tap at the whistle is not a restart. */
+	const REST_MS = 900;
 
 	let view = $state<ArcadeView | undefined>();
 	let failed = $state(false);
@@ -78,6 +109,10 @@
 	let bestBefore = 0;
 	let beat = $state(false);
 	let held = false;
+	let endedAt = 0;
+	/** The call-outs rising over the screen, and what is left of a jolt. */
+	let pops: Rising[] = [];
+	let shake = 0;
 	let board = $state<'today' | 'top' | 'cup'>('today');
 
 	async function load() {
@@ -111,18 +146,44 @@
 	function canvasLoop(canvas: HTMLCanvasElement) {
 		const g = canvas.getContext('2d')!;
 		let last = performance.now();
+		let t = 0;
 		let frame = requestAnimationFrame(function tick(now) {
 			const dt = Math.min(0.1, (now - last) / 1000);
 			last = now;
+			t += dt;
 			const playing = gameOf(picked as GameId);
 			if (phase === 'playing') {
 				const before = run;
 				run = playing.step(run, dt, held);
 				const sound = playing.sound(before, run);
 				if (sound) play(CUE[sound]);
+				if (sound === 'miss' || sound === 'burst') shake = SHAKE_SEC;
+				const pop = playing.pop?.(before, run);
+				// A new call-out takes the place of one still rising where it rises.
+				if (pop)
+					pops = [
+						...pops.filter(
+							(q) => Math.abs(q.x - pop.x) > 24 || Math.abs(q.y - pop.y) > 8,
+						),
+						{ ...pop, age: 0 },
+					];
 				if (playing.over(run)) void finish();
 			}
+			for (const p of pops) p.age += dt;
+			pops = pops.filter((p) => p.age < POP_SEC);
+			shake = Math.max(0, shake - dt);
+			const [dx, dy] = shakeAt(shake);
+			if (dx || dy) {
+				g.fillStyle = '#000';
+				g.fillRect(0, 0, W, H);
+			}
+			g.setTransform(1, 0, 0, 1, dx, dy);
 			playing.draw(g, run);
+			g.setTransform(1, 0, 0, 1, 0, 0);
+			drawPops(g, pops);
+			if (phase === 'ready') drawReady(g, t);
+			else if (phase === 'done')
+				drawOver(g, playing.done, playing.score(run), beat, t);
 			frame = requestAnimationFrame(tick);
 		});
 		return () => cancelAnimationFrame(frame);
@@ -131,6 +192,7 @@
 	async function finish() {
 		phase = 'done';
 		held = false;
+		endedAt = performance.now();
 		const score = game.score(run);
 		beat = score > bestBefore && score > 0;
 		play(beat ? 'fanfare' : 'summit');
@@ -143,6 +205,9 @@
 	}
 
 	function begin() {
+		if (performance.now() - endedAt < REST_MS) return;
+		pops = [];
+		shake = 0;
 		bestBefore = mine?.best ?? 0;
 		beat = false;
 		run = game.start(seed);
@@ -185,31 +250,23 @@
 <svelte:window onkeydown={(e) => key(e, true)} onkeyup={(e) => key(e, false)} />
 
 <Modal label="The arcade" {onclose} class="max-w-xl">
-	<div class="flex flex-wrap gap-2" role="tablist" aria-label="Games">
-		{#each GAMES as g (g.id)}
-			{@const Icon = ICONS[g.id as GameId]}
+	<div class="grid grid-cols-4 gap-1" role="tablist" aria-label="Games">
+		{#each TABS as tab (tab.id)}
+			{@const Icon = ICONS[tab.id]}
 			<button
 				type="button"
 				role="tab"
-				aria-selected={picked === g.id}
+				aria-selected={picked === tab.id}
 				disabled={phase === 'playing'}
-				onclick={() => pick(g.id)}
-				class="btn {picked === g.id ? 'btn-primary' : 'btn-ghost'}"
+				onclick={() => pick(tab.id)}
+				class="btn btn-xs flex-col gap-1 px-1 {picked === tab.id
+					? 'btn-primary'
+					: 'btn-ghost'}"
 			>
-				<Icon size={16} />
-				{g.name}
+				<Icon size={18} />
+				{tab.name}
 			</button>
 		{/each}
-		<button
-			type="button"
-			role="tab"
-			aria-selected={picked === 'toeggeli'}
-			disabled={phase === 'playing'}
-			onclick={() => pick('toeggeli')}
-			class="btn {picked === 'toeggeli' ? 'btn-primary' : 'btn-ghost'}"
-		>
-			<Goal size={16} /> Töggeli
-		</button>
 	</div>
 	{#if !solo}
 		<ToeggeliTable
@@ -227,7 +284,7 @@
 		<button
 			type="button"
 			aria-label={game.button}
-			class="mt-3 block w-full touch-none select-none"
+			class="-mx-5 mt-3 flex w-[calc(100%+2.5rem)] touch-none justify-center select-none sm:mx-0 sm:w-full"
 			onpointerdown={() =>
 				phase === 'playing' ? (held = true) : (view || failed) && begin()}
 			onpointerup={() => (held = false)}
@@ -238,7 +295,8 @@
 				width={W}
 				height={H}
 				{@attach canvasLoop}
-				class="w-full rounded [image-rendering:pixelated]"
+				{@attach wholeScale}
+				class="rounded [image-rendering:pixelated]"
 			></canvas>
 		</button>
 		<div class="mt-3 flex min-h-9 flex-wrap items-center gap-3">

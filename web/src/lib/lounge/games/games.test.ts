@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ArcadeBergpreis, ArcadeDarts, ArcadeFeedZone } from '#lib/protocol.ts';
+import {
+	ArcadeBergpreis,
+	ArcadeBunnyHop,
+	ArcadeCadence,
+	ArcadeDarts,
+	ArcadeFeedZone,
+	ArcadePump,
+} from '#lib/protocol.ts';
 import { GAMES } from './index';
 import {
 	type Run as FeedRun,
@@ -13,18 +20,48 @@ import {
 	CX,
 	CY,
 	DARTS,
+	DARTS_GAME,
 	aimOf,
+	labelAt,
 	newRun as dartsRun,
 	pointsAt,
 	step as dartsStep,
 } from './darts';
+import {
+	type Run as HopRun,
+	BUNNY_HOP,
+	LAND_SEC,
+	newRun as hopRun,
+	speedOf,
+	step as hopStep,
+} from './bunnyhop';
+import {
+	BURST_BAR,
+	PUMP,
+	newRun as pumpRun,
+	pointsOf,
+	step as pumpStep,
+} from './pump';
+import {
+	CADENCE,
+	newRun as cadenceRun,
+	rateAt,
+	step as cadenceStep,
+} from './cadence';
 
 const DT = 1 / 60;
 
 describe('the cabinet', () => {
 	it('plays every game the server keeps a board for', () => {
 		expect(GAMES.map((g) => g.id).sort()).toEqual(
-			[ArcadeBergpreis, ArcadeDarts, ArcadeFeedZone].sort(),
+			[
+				ArcadeBergpreis,
+				ArcadeBunnyHop,
+				ArcadeCadence,
+				ArcadeDarts,
+				ArcadeFeedZone,
+				ArcadePump,
+			].sort(),
 		);
 	});
 
@@ -173,5 +210,149 @@ describe('Darts', () => {
 			for (let i = 0; i < 60; i++) r = dartsStep(r, DT, false);
 		}
 		expect(r.darts.every((d) => d.points >= 0 && d.points <= 60)).toBe(true);
+	});
+
+	it('calls a dart by its bed', () => {
+		expect(labelAt(CX, CY)).toBe('BULL');
+		expect(labelAt(CX + 3, CY)).toBe('25');
+		expect(labelAt(CX, CY - 10)).toBe('20');
+		expect(labelAt(CX, CY - 19)).toBe('T20');
+		expect(labelAt(CX, CY - 32)).toBe('D20');
+		expect(labelAt(CX, CY - 40)).toBe('MISS');
+	});
+
+	it('thuds once, when the dart reaches the board', () => {
+		let r = dartsRun(9);
+		for (let i = 0; i < 50; i++) r = dartsStep(r, DT, true);
+		const sounds: (string | undefined)[] = [];
+		for (let i = 0; i < 30; i++) {
+			const next = dartsStep(r, DT, false);
+			sounds.push(DARTS_GAME.sound(r, next));
+			r = next;
+		}
+		expect(sounds[0]).toBeUndefined();
+		expect(sounds.filter(Boolean)).toHaveLength(1);
+	});
+});
+
+describe('Bunny hop', () => {
+	/** Hops at the first moment a hop would carry the wheels over the next thing. */
+	function perfect(seed: number) {
+		const clears = (r: HopRun, i: number) => {
+			for (let n = 0; n < 120 && !r.bumps[i].done; n++)
+				r = hopStep(r, DT, false);
+			return r.bumps[i].done === 'clean';
+		};
+		let r = hopRun(seed);
+		while (!BUNNY_HOP.over(r)) {
+			const i = r.bumps.findIndex((b) => !b.done);
+			const press =
+				!r.wasHeld &&
+				i >= 0 &&
+				r.bumps[i].at - r.metres < 6 &&
+				clears(hopStep(r, DT, true), i);
+			r = hopStep(r, DT, press);
+		}
+		return r;
+	}
+
+	it('pays clean hops far more than mashing the button', () => {
+		const good = perfect(3);
+		let mash = hopRun(3);
+		for (let i = 0; !BUNNY_HOP.over(mash); i++)
+			mash = hopStep(mash, DT, i % 30 < 5);
+		expect(BUNNY_HOP.score(good)).toBeGreaterThan(BUNNY_HOP.score(mash) * 1.5);
+		expect(good.best).toBeGreaterThan(10);
+	});
+
+	it('stays on the machine however well you hop', () => {
+		for (const seed of [1, 2, 3, 20399, 20400])
+			expect(BUNNY_HOP.score(perfect(seed))).toBeLessThan(BUNNY_HOP.most);
+	});
+
+	it('stumbles over a thing it rides into', () => {
+		let r = hopRun(1);
+		while (!r.bumps[0].done) r = hopStep(r, DT, false);
+		expect(r.bumps[0].done).toBe('hit');
+		expect(speedOf(r)).toBeLessThan(speedOf({ ...r, stumble: 0 }));
+	});
+
+	it('keeps a press made just before the wheels are ready', () => {
+		let r: HopRun = { ...hopRun(1), bumps: [], down: LAND_SEC - 0.05 };
+		r = hopStep(r, DT, true);
+		expect(r.air).toBe(-1);
+		for (let i = 0; i < 5; i++) r = hopStep(r, DT, false);
+		expect(r.air).toBeGreaterThanOrEqual(0);
+	});
+});
+
+describe('Pump', () => {
+	/** Holds each tyre until the needle is `short` under its pressure, then lets go. */
+	function pump(seed: number, short: number) {
+		let r = pumpRun(seed);
+		while (!PUMP.over(r)) {
+			const t = r.tyres[r.i];
+			const held =
+				t.points === undefined &&
+				(r.pumping ? t.bar < t.want - short : !r.wasHeld);
+			r = pumpStep(r, DT, held);
+		}
+		return r;
+	}
+
+	it('pays a tyre right on its pressure in full, and less a tenth off', () => {
+		expect(pointsOf(4.2, 4.2)).toBe(100);
+		expect(pointsOf(4.3, 4.2)).toBe(88);
+		expect(pointsOf(8, 4.2)).toBe(0);
+	});
+
+	it('pays a steady hand well and stays on the machine', () => {
+		for (const seed of [1, 2, 3, 20399, 20400]) {
+			const r = pump(seed, 0.02);
+			expect(r.tyres.every((t) => (t.points ?? 0) >= 85)).toBe(true);
+			expect(PUMP.score(r)).toBeLessThanOrEqual(PUMP.most);
+		}
+	});
+
+	it('bursts a tyre pumped far past its pressure', () => {
+		const r = pump(1, -BURST_BAR - 1);
+		expect(r.tyres.every((t) => t.burst && t.points === 0)).toBe(true);
+	});
+});
+
+describe('Cadence', () => {
+	/** Taps each stroke `late` seconds after it passes the mark. */
+	function ride(seed: number, late: number) {
+		let r = cadenceRun(seed);
+		while (!CADENCE.over(r)) {
+			const due = (r.revs - r.next) / rateAt(r.t, seed) >= late;
+			r = cadenceStep(r, DT, due && !r.wasHeld);
+		}
+		return r;
+	}
+
+	it('pays strokes right on the mark more than near it', () => {
+		const right = ride(3, 0);
+		const near = ride(3, 0.1);
+		expect(right.points).toBeGreaterThan(near.points * 2);
+		expect(right.best).toBeGreaterThan(40);
+	});
+
+	it('stays on the machine however well you pedal', () => {
+		for (const seed of [1, 2, 3, 20399, 20400])
+			expect(ride(seed, 0).points).toBeLessThan(CADENCE.most);
+	});
+
+	it('breaks the streak on a tap between strokes', () => {
+		const r = cadenceStep({ ...cadenceRun(1), streak: 5 }, DT, true);
+		expect(r.streak).toBe(0);
+		expect(r.call).toBe('miss');
+	});
+
+	it('breaks the streak on a stroke let go by', () => {
+		let r = { ...cadenceRun(1), streak: 5 };
+		for (let i = 0; i < 90; i++) r = cadenceStep(r, DT, false);
+		expect(r.streak).toBe(0);
+		expect(r.points).toBe(0);
 	});
 });

@@ -8,15 +8,9 @@
  */
 import { hash3 } from '#lib/lounge/hash.ts';
 import { LOUNGE as C, SKIES } from '#lib/lounge/palette.ts';
-import {
-	disc,
-	rect,
-	ring,
-	text,
-	textWidth,
-	type Ctx,
-} from '#lib/lounge/pixel.ts';
-import { SCREEN_W as W, type Game, type Sound } from './game';
+import { disc, rect, text, textWidth, type Ctx } from '#lib/lounge/pixel.ts';
+import { SCREEN_W as W, type Game, type Pop, type Sound } from './game';
+import { drawRacer } from './racer';
 
 export const RUN_SEC = 30;
 /** Metres a second at the start and at the end. */
@@ -184,6 +178,7 @@ function draw(g: Ctx, r: Run) {
 	// A summer day in five bands, two clouds drifting, a far line of trees,
 	// then the field, the crowd barrier, the road and its line.
 	SKIES.day.forEach((c, i) => rect(g, 0, i * 8, W, 8, c));
+	rect(g, 0, 40, W, 6, SKIES.day[4]);
 	for (const [at, y, w] of [
 		[30, 8, 18],
 		[110, 14, 24],
@@ -212,21 +207,8 @@ function draw(g: Ctx, r: Run) {
 		const x = screenX(r, s.at);
 		if (x > -12 && x < W + 12) person(g, x, s, r.t);
 	}
-	// The rider, an arm out while reaching.
-	const y = 82;
-	const spin = Math.floor(r.metres * 2) % 2;
-	ring(g, RIDER_X - 6, y - 4, 4, C.ink);
-	ring(g, RIDER_X + 6, y - 4, 4, C.ink);
-	rect(g, RIDER_X - 6 + spin, y - 4, 1, 1, C.paper);
-	rect(g, RIDER_X + 6 - spin, y - 4, 1, 1, C.paper);
-	rect(g, RIDER_X - 6, y - 8, 12, 1, C.teal);
-	rect(g, RIDER_X - 2, y - 15, 6, 7, C.heart);
-	rect(g, RIDER_X - 2, y - 15, 6, 2, C.red);
-	disc(g, RIDER_X + 2, y - 18, 2, C.heart);
-	rect(g, RIDER_X, y - 21, 5, 2, C.amber);
-	rect(g, RIDER_X + 3, y - 18, 1, 1, C.ink);
-	if (r.reach > 0) rect(g, RIDER_X + 4, y - 22, 1, 8, C.heart);
-	else rect(g, RIDER_X + 4, y - 13, 4, 1, C.heart);
+	// The rider, an arm up while reaching.
+	drawRacer(g, RIDER_X, 84, { crank: r.metres * 0.9, reach: r.reach > 0 });
 	const score = String(r.points);
 	text(g, score, W - textWidth(score) - 3, 3, C.amber);
 	text(g, String(Math.ceil(RUN_SEC - r.t)), 3, 3, C.paper);
@@ -236,16 +218,26 @@ function draw(g: Ctx, r: Run) {
 	}
 }
 
+/** A grab's points or a miss, called out over the rider's hand. */
+function pop(before: Run, after: Run): Pop | undefined {
+	const at = { x: RIDER_X + 7, y: 52 };
+	if (after.points > before.points)
+		return { ...at, text: `+${after.points - before.points}` };
+	if (after.last === 'miss') return { ...at, text: 'MISS', bad: true };
+}
+
 export const FEED_ZONE: Game<Run> = {
 	id: 'feedzone',
 	name: 'Feed zone',
 	how: 'Thirty seconds past the soigneurs. Tap to grab a bidon or a musette as you pass, and leave the flags alone.',
 	most: 9999,
 	button: 'Tap to grab',
+	done: 'FINISH',
 	start: newRun,
 	step,
 	over,
 	score: scoreOf,
 	sound: (_before, after) => after.last,
+	pop,
 	draw,
 };

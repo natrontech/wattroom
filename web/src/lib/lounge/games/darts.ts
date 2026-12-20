@@ -15,7 +15,13 @@ import {
 	textWidth,
 	type Ctx,
 } from '#lib/lounge/pixel.ts';
-import { SCREEN_H as H, SCREEN_W as W, type Game, type Sound } from './game';
+import {
+	SCREEN_H as H,
+	SCREEN_W as W,
+	type Game,
+	type Pop,
+	type Sound,
+} from './game';
 
 export const DARTS = 3;
 /** The board's middle and its rings' radii, in screen pixels. */
@@ -52,7 +58,6 @@ export interface Run {
 	wasHeld: boolean;
 	darts: Dart[];
 	seed: number;
-	last?: Sound;
 }
 
 export const newRun = (seed = 0): Run => ({
@@ -79,6 +84,21 @@ export function pointsAt(x: number, y: number): number {
 	if (r >= TREBLE[0] && r <= TREBLE[1]) return n * 3;
 	return n;
 }
+
+/** What a dart landing at a pixel is called: T20, D16, BULL, 25, a number, or MISS. */
+export function labelAt(x: number, y: number): string {
+	const points = pointsAt(x, y);
+	const r = Math.hypot(x - CX, y - CY);
+	if (points === 0) return 'MISS';
+	if (r <= BULL) return 'BULL';
+	if (r <= OUTER_BULL) return '25';
+	if (r >= DOUBLE[0]) return `D${points / 2}`;
+	if (r >= TREBLE[0] && r <= TREBLE[1]) return `T${points / 3}`;
+	return String(points);
+}
+
+/** How long a thrown dart takes to reach the board. */
+const FLY_SEC = 0.12;
 
 /** Where the aim is: a slow sway, steadied while held, shaking held too long. */
 export function aimOf(r: Run): { x: number; y: number } {
@@ -116,7 +136,6 @@ export function step(r: Run, dt: number, held: boolean): Run {
 		t: r.t + dt,
 		since: r.since + dt,
 		wasHeld: held,
-		last: undefined,
 	};
 	if (!throwing(r)) return next;
 	// The pause after a dart: the next one waits for the button to come up.
@@ -132,7 +151,6 @@ export function step(r: Run, dt: number, held: boolean): Run {
 		next.darts = [...r.darts, { x, y, points }];
 		next.since = 0;
 		next.holding = 0;
-		next.last = points === 50 ? 'bull' : points > 0 ? 'hit' : 'miss';
 	}
 	return next;
 }
@@ -211,7 +229,12 @@ function draw(g: Ctx, r: Run) {
 		rect(g, x + w / 2 - 1, y - 1, 2, 2, pin);
 	}
 	g.drawImage(boardOf(g), 0, 0);
-	for (const d of r.darts) dart(g, d.x, d.y);
+	// The newest dart flies in from the thrower's hand, low and to the right.
+	r.darts.forEach((d, i) => {
+		const flying = i === r.darts.length - 1 && r.since < FLY_SEC;
+		const k = flying ? 1 - r.since / FLY_SEC : 0;
+		dart(g, d.x + Math.round(k * 30), d.y + Math.round(k * 40));
+	});
 	if (throwing(r) && (r.darts.length === 0 || r.since >= PAUSE_SEC)) {
 		const aim = aimOf(r);
 		const x = Math.round(aim.x);
@@ -234,11 +257,25 @@ function draw(g: Ctx, r: Run) {
 	text(g, score, W - textWidth(score) - 3, 3, C.ink);
 	for (let i = 0; i < DARTS - r.darts.length; i++)
 		rect(g, 3 + i * 5, 3, 3, 5, C.amber);
-	const last = r.darts.at(-1);
-	if (last && r.since < PAUSE_SEC) {
-		const said = String(last.points);
-		text(g, said, Math.round((W - textWidth(said)) / 2), 84, C.ink);
-	}
+}
+
+/** The dart that hit the board in this step, once its flight is over. */
+function landed(before: Run, after: Run): Dart | undefined {
+	if (after.darts.length !== before.darts.length) return;
+	if (before.since >= FLY_SEC || after.since < FLY_SEC) return;
+	return after.darts.at(-1);
+}
+
+const soundOf = (before: Run, after: Run): Sound | undefined => {
+	const d = landed(before, after);
+	if (d) return d.points === 50 ? 'bull' : d.points > 0 ? 'hit' : 'miss';
+};
+
+/** A dart's call, over where it landed. */
+function pop(before: Run, after: Run): Pop | undefined {
+	const d = landed(before, after);
+	if (d)
+		return { x: d.x, y: d.y - 12, text: labelAt(d.x, d.y), bad: !d.points };
 }
 
 export const DARTS_GAME: Game<Run> = {
@@ -247,10 +284,12 @@ export const DARTS_GAME: Game<Run> = {
 	how: 'Three darts at the corkboard. Hold to steady your aim, let go to throw, and don’t hold so long your hand shakes.',
 	most: 180,
 	button: 'Hold to aim, let go to throw',
+	done: 'TOTAL',
 	start: newRun,
 	step,
 	over,
 	score: scoreOf,
-	sound: (_before, after) => after.last,
+	sound: soundOf,
+	pop,
 	draw,
 };

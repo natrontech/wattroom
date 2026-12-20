@@ -6,15 +6,9 @@
  */
 import { hash3 } from '#lib/lounge/hash.ts';
 import { LOUNGE as C, SKIES, SUNS } from '#lib/lounge/palette.ts';
-import {
-	disc,
-	rect,
-	ring,
-	text,
-	textWidth,
-	type Ctx,
-} from '#lib/lounge/pixel.ts';
-import { SCREEN_H as H, SCREEN_W as W, type Game } from './game';
+import { disc, rect, text, textWidth, type Ctx } from '#lib/lounge/pixel.ts';
+import { SCREEN_H as H, SCREEN_W as W, type Game, type Sound } from './game';
+import { drawRacer } from './racer';
 
 export const RUN_SEC = 30;
 /** The band's width, of a meter that runs 0 to 1. */
@@ -118,38 +112,60 @@ function draw(g: Ctx, run: Run) {
 		rect(g, x, y - 7, 1, 7, C.paper);
 		rect(g, x, y - 7, 1, 2, C.red);
 	}
-	// The rider: two wheels, a frame, someone on it, legs turning.
-	const rx = 56;
-	const ry = roadY(rx) - 1;
-	const turn = Math.floor(run.metres * 1.5) % 4;
-	ring(g, rx - 5, ry - 3, 3, C.ink);
-	ring(g, rx + 5, ry - 5, 3, C.ink);
-	rect(g, rx - 5, ry - 6, 10, 1, C.teal);
-	rect(g, rx - 1, ry - 13, 5, 6, C.heart);
-	rect(g, rx - 1, ry - 13, 5, 2, C.red);
-	disc(g, rx + 3, ry - 16, 2, C.heart);
-	rect(g, rx + 1, ry - 19, 5, 2, C.amber);
-	rect(g, rx + 4, ry - 16, 1, 1, C.ink);
-	const knee = [0, 1, 0, -1][turn];
-	rect(g, rx, ry - 7 + knee, 2, 3, C.pants);
-	// The meter: the band drifting, the needle held up by the button.
+	// The rider, out of the saddle and in the wind once the streak is full. At
+	// this column the rider's shear rounds as the road does, so both wheels sit
+	// on it.
+	const rx = 58;
+	const attacking = run.streak >= STREAK_SEC;
+	const hit = inBand(run);
+	if (attacking) {
+		const off = Math.floor(run.metres * 3) % 6;
+		for (const [dx, dy] of [
+			[-16, -14],
+			[-20, -9],
+			[-14, -5],
+		])
+			rect(g, rx + dx - off, roadY(rx) + dy, 4, 1, C.lilac);
+	}
+	drawRacer(g, rx, roadY(rx) + 1, {
+		crank: run.metres * 0.9,
+		attack: attacking,
+		tilt: 0.2,
+	});
+	// The meter: the band drifting, lit while the needle is in it.
 	rect(g, 4, 6, 8, 78, C.ink);
 	const y = (v: number) => 83 - Math.round(v * 76);
 	const mid = bandAt(run.t, run.seed);
-	const hit = inBand(run);
 	rect(
 		g,
 		5,
 		y(mid + BAND / 2),
 		6,
 		Math.round(BAND * 76),
-		hit ? C.teal : C.leaf,
+		hit ? C.teal : C.cable,
 	);
-	rect(g, 3, y(run.power), 10, 2, C.paper);
-	if (run.streak >= STREAK_SEC) rect(g, 3, 4, 10, 1, C.amber);
+	if (hit) rect(g, 5, y(mid + BAND / 2), 6, 1, C.tealLight);
+	rect(g, 2, y(run.power) - 1, 12, 4, C.ink);
+	rect(g, 3, y(run.power), 10, 2, attacking ? C.amber : C.paper);
+	// The streak: a pip for every second in the band, all five for the attack.
+	for (let i = 0; i < 5; i++)
+		rect(
+			g,
+			18 + i * 4,
+			10,
+			3,
+			2,
+			run.streak >= ((i + 1) * STREAK_SEC) / 5 ? C.amber : C.ink,
+		);
 	const score = String(scoreOf(run));
 	text(g, score, W - textWidth(score) - 3, 3, C.amber);
 	text(g, String(Math.ceil(RUN_SEC - run.t)), 18, 3, C.paper);
+}
+
+/** The attack's sound: in when the streak fills, out when it breaks. */
+function sound(before: Run, after: Run): Sound | undefined {
+	if (before.streak < STREAK_SEC && after.streak >= STREAK_SEC) return 'attack';
+	if (before.streak >= STREAK_SEC && after.streak === 0) return 'miss';
 }
 
 export const BERGPREIS: Game<Run> = {
@@ -158,10 +174,15 @@ export const BERGPREIS: Game<Run> = {
 	how: 'Thirty seconds up the hill. Hold to push, let go to ease off, and keep the needle in the band.',
 	most: 9999,
 	button: 'Hold to push',
+	done: 'SUMMIT',
 	start: newRun,
 	step,
 	over,
 	score: scoreOf,
-	sound: () => undefined,
+	sound,
+	pop: (before, after) =>
+		sound(before, after) === 'attack'
+			? { x: 62, y: roadY(58) - 30, text: 'ATTACK' }
+			: undefined,
 	draw,
 };
