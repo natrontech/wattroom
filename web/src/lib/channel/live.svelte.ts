@@ -29,6 +29,7 @@ import {
 } from '#lib/protocol.ts';
 import type { PlaceAddress } from '#lib/channel/address.ts';
 import { reconnectDelay } from '#lib/reconnect.ts';
+import { answerer } from '#lib/ride/answer-gap.ts';
 import { begin, endAfterFlush } from '#lib/perf/trace.ts';
 import { fillDeck, type DeckHeard } from '#lib/channel/deck-heard.ts';
 import { deckSays } from '#lib/channel/deck-says.ts';
@@ -624,6 +625,10 @@ export function createChannelLive(address: PlaceAddress) {
 		if (pending.length >= PENDING_LIMIT) return;
 		pending.push(message);
 	}
+	// The holder's answers, each past the hub's gap (answer-gap.ts).
+	const answerPause = answerer((pause: PauseState) => send({ pause }));
+	const answerGear = answerer((gear: GearState) => send({ gear }));
+	const answerView = answerer((view: ViewState) => send({ view }));
 
 	return {
 		get status() {
@@ -714,11 +719,11 @@ export function createChannelLive(address: PlaceAddress) {
 			return pause;
 		},
 		sendPause(state: PauseState) {
-			send({ pause: state });
+			answerPause(state);
 		},
 		/** The holder's gear, for the rider's other screens. */
 		sendGear(state: GearState) {
-			send({ gear: state });
+			answerGear(state);
 		},
 		/** The holding tab's page and view (#4223), or null before it has said. */
 		get view() {
@@ -726,7 +731,7 @@ export function createChannelLive(address: PlaceAddress) {
 		},
 		/** The holder's page and view, for the rider's other screens. */
 		sendView(state: ViewState) {
-			send({ view: state });
+			answerView(state);
 		},
 		/** Hear every remote press addressed to this tab; returns the way out. */
 		onRemote(hear: (cmd: RemoteCommand) => void) {

@@ -1,7 +1,17 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from 'vitest';
 import { flushSync } from 'svelte';
 import type { LobbyClientMessage } from '#lib/protocol.ts';
+import { ANSWER_GAP_MS } from '#lib/ride/answer-gap.ts';
 
 vi.mock('#lib/sound/cues.ts', () => ({ play: () => {} }));
 const world = vi.hoisted(() => ({ camera: vi.fn(), photo: vi.fn() }));
@@ -52,6 +62,9 @@ describe('the phone remote of a ride alone (#4425)', () => {
 	});
 	let dispose: () => void;
 
+	// One clock for the file: the lane's answers remember their last send.
+	beforeAll(() => void vi.useFakeTimers());
+	afterAll(() => void vi.useRealTimers());
 	beforeEach(() => {
 		sent = [];
 		held.session = null;
@@ -71,9 +84,11 @@ describe('the phone remote of a ride alone (#4425)', () => {
 	});
 
 	const claims = () => sent.filter((m) => m.ride).map((m) => m.ride!.riding);
+	// A press, and its answers once the hub's gap has passed (answer-gap.ts).
 	const hear = (action: string) => {
 		riderLane.heard({ remote: { action } });
 		flushSync();
+		vi.advanceTimersByTime(ANSWER_GAP_MS);
 	};
 
 	it('claims the lane while the ride runs and lets go at its summary', async () => {
