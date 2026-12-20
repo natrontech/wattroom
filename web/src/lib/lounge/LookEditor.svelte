@@ -230,7 +230,7 @@
 					rect(g, x, 23, 8, 2, C.sofaTop);
 					rect(g, x, 43, 8, 2, C.sofaDark);
 				}
-				drawFigure(g, f, SW / 2, 34, 'sofa', t);
+				drawFigure(g, f, SW / 2, 36, 'sofa', t);
 			} else if (where === 'stand') {
 				drawFigure(g, f, SW / 2, FLOOR + 2 - LEG, 'stand', t);
 			} else {

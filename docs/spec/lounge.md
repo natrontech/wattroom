@@ -77,6 +77,12 @@ Neon night lights the room violet and teal and lets the disco ball down.
 | Nobody walks            | for whoever is there in the room's first **2 s**, after a resize or a hidden tab, or back within **10 s** |
 | Who is drawn            | everyone in the channel, in voice or not, as the sidebar lists them                                       |
 | A visitor               | idle riders turn their eyes to the window while it stays                                                  |
+| Down onto a cushion     | a squat of **6** rows over the walk's last **0.25 s**, and up off it the same way                         |
+| Landing in a place      | sunk a row into the seat for **0.12 s**                                                                   |
+| A breath                | the chest and head up a row for 2 in 5 of every **3.4 s**, each on their own beat; a nap breathes slower  |
+| A blink                 | once in every **3.2 s** or so at an uneven moment, now and then twice                                     |
+| Someone talking         | the others look their way about 4 times in 5; reading or on the phone, eyes down                          |
+| An idle stretch         | arms up **2.2 s** in every **9 s**                                                                        |
 
 ## Your numbers
 

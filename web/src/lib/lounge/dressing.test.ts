@@ -106,8 +106,6 @@ describe("the plant's hint", () => {
 		fire: false,
 		onAir: false,
 		running: false,
-		riding: false,
-		spectator: false,
 	};
 
 	it('talks about the tree while the tree stands where the plant does', () => {

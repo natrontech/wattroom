@@ -9,6 +9,7 @@
  * in the theme's watt hue, and the only thing that glows (ADR-0005).
  */
 import { PEDAL_FRAMES, drawCyclist } from '#lib/lounge/draw-rider.ts';
+import { hash3 } from '#lib/lounge/hash.ts';
 import { LOUNGE as C, mixed, shadeOf } from '#lib/lounge/palette.ts';
 import {
 	ellipse,
@@ -70,6 +71,8 @@ export interface Stance {
 	hold?: boolean;
 	/** The hands pushed a pixel further: a kick. */
 	kick?: boolean;
+	/** Rows into a squat: the legs fold, the feet stay. */
+	crouch?: number;
 }
 
 /** Seat n of the sofa, or a cushion: everyone sits facing the room. */
@@ -119,13 +122,20 @@ export function drawFloorCrew(g: Ctx, s: SceneInput) {
 				}),
 		}),
 	);
-	(s.crew.walking ?? []).forEach(({ f, x, y, face, step }, i) =>
+	(s.crew.walking ?? []).forEach(({ f, x, y, face, step, crouch }, i) =>
 		items.push({
 			y,
 			draw: () =>
-				sitter(g, s, f, x, y - LEG, n0 + 80 + i, 'stand', { face, step }),
+				sitter(g, s, f, x, y - LEG, n0 + 80 + i, 'stand', {
+					face,
+					step,
+					crouch,
+				}),
 		}),
 	);
+	// A cushion waits for whoever walks to it, under them when they get there.
+	for (const c of s.crew.cushions ?? [])
+		items.push({ y: c.y - 0.5, draw: () => cushion(g, c.colour, c.x, c.y) });
 	for (const b of s.crew.bikes)
 		items.push({ y: b.y, draw: () => bike(g, s, b) });
 	items.sort((a, b) => a.y - b.y);
@@ -147,9 +157,17 @@ function waving(s: SceneInput, n: number): boolean {
 	return !s.still && into >= 0 && into < 0.6;
 }
 
-/** A blink every few seconds, each figure on its own beat. */
+/** Seconds between blinks, give or take: each one comes at an uneven moment in its slot. */
+const BLINK_SEC = 3.2;
+
+/** A blink every few seconds on an uneven beat, now and then a double. */
 function blinking(s: SceneInput, n: number): boolean {
-	return !s.still && (s.t + n * 1.7) % 4.3 < 0.15;
+	if (s.still) return false;
+	const t = s.t + n * 1.37;
+	const slot = Math.floor(t / BLINK_SEC);
+	const into = t - slot * BLINK_SEC - hash3(n, slot, 7) * (BLINK_SEC - 0.6);
+	const twice = hash3(n, slot, 11) < 0.2;
+	return (into >= 0 && into < 0.12) || (twice && into >= 0.3 && into < 0.42);
 }
 
 /** A bun, a mohawk, an afro, a top knot and spikes: hair a hat cuts short. */
@@ -327,7 +345,8 @@ function locks(
 
 /**
  * Someone sitting, centred at x, their seat at row base: a 12 × 19 figure
- * outlined in ink, lit from the top left.
+ * outlined in ink, lit from the top left. Above the hips they breathe: the
+ * chest and head rise a row on each breath in, on their own beat.
  */
 function sitter(
 	g: Ctx,
@@ -340,16 +359,22 @@ function sitter(
 	how: Stance = {},
 ) {
 	const face = how.face ?? 0;
+	const walking = how.step !== undefined;
+	const crouch = how.crouch ?? 0;
+	const up = breathing(s, f, n, walking || crouch > 0);
 	const draw = (g: Ctx, x: number, base: number) => {
+		// Hips down stays at base; the chest and the head ride the breath.
+		const top = base - up;
 		const hx = x - 5;
-		const ht = base - 19;
+		const ht = top - 19 + (f.doing === 'nap' ? 1 : 0);
+		const leg = LEG - crouch;
 		// Arms up go out in a V and end in open hands, never straight up as
 		// sticks: a 2-pixel arm with a skin tip read as a finger. A wave and a
 		// toast raise one arm; the crew's wave, a stretch and the beat raise both.
 		const both =
 			waving(s, n) ||
 			f.emote === 'stretch' ||
-			f.doing === 'stretch' ||
+			(f.doing === 'stretch' && stretching(s, n)) ||
 			(f.emote === 'dance' && Math.floor(s.t * 4 + n) % 4 === 0);
 		const right =
 			!how.hold && (both || f.emote === 'wave' || f.emote === 'cheers');
@@ -368,19 +393,19 @@ function sitter(
 		const parts: Part[] = [
 			// A hood lies on the shoulders, behind the head.
 			...(f.top === 1
-				? ([[x - 6, base - 12, 12, 3, f.shirtShade]] as Part[])
+				? ([[x - 6, top - 12, 12, 3, f.shirtShade]] as Part[])
 				: []),
 			[hx, ht, 10, 9, f.skin],
-			[x - 6, base - 10, 12, 7, f.shirt],
-			...legParts(f, x, base, pose, lift),
+			[x - 6, top - 10, 12, 7 + up, f.shirt],
+			...legParts(f, x, base, pose, lift, leg),
 			...(how.hold && face
 				? ([
-						[ax, base - 9, 4 + reach, 2, f.shirt],
-						[ax, base - 6, 4 + reach, 2, f.shirtShade],
+						[ax, top - 9, 4 + reach, 2, f.shirt],
+						[ax, top - 6, 4 + reach, 2, f.shirtShade],
 					] as Part[])
 				: []),
-			...(left ? raisedArm(x, base, -1, 0, f) : []),
-			...(right ? raisedArm(x, base, 1, sway, f) : []),
+			...(left ? raisedArm(x, top, -1, 0, f) : []),
+			...(right ? raisedArm(x, top, 1, sway, f) : []),
 			...hair(f, hx, ht),
 		];
 		if (f.muted)
@@ -392,16 +417,16 @@ function sitter(
 		// Shade on the right and under the chin; the top's own marks; the arms and hands.
 		rect(g, hx + 9, ht + 3, 1, 6, f.skinShade);
 		rect(g, hx + 1, ht + 8, 8, 1, f.skinShade);
-		rect(g, x + 4, base - 10, 2, 7, f.shirtShade);
-		drawPattern(g, f, x - 6, base - 10, 12, 7);
-		topMarks(g, f, x, base);
+		rect(g, x + 4, top - 10, 2, 7 + up, f.shirtShade);
+		drawPattern(g, f, x - 6, top - 10, 12, 7);
+		topMarks(g, f, x, top);
 		// The scarf over all of the top, its end hanging down the front.
 		if (f.scarf)
 			outlined(
 				g,
 				[
-					[x - 5, base - 11, 10, 2, f.scarf],
-					[x + 1, base - 9, 2, 4, f.scarf],
+					[x - 5, top - 11, 10, 2, f.scarf],
+					[x + 1, top - 9, 2, 4, f.scarf],
 				],
 				C.ink,
 			);
@@ -410,29 +435,31 @@ function sitter(
 			outlined(
 				g,
 				[
-					[x - 5, base - 11, 10, 2, C.paper],
-					[x - 4, base - 9, 2, 3, C.paper],
-					[x + 2, base - 9, 2, 3, C.paper],
+					[x - 5, top - 11, 10, 2, C.paper],
+					[x - 4, top - 9, 2, 3, C.paper],
+					[x + 2, top - 9, 2, 3, C.paper],
 				],
 				C.ink,
 			);
 		// Hands at the sleeves' ends, on the rods.
 		if (how.hold && face) {
 			const hand = face > 0 ? ax + 4 + reach : ax - 2;
-			rect(g, hand, base - 9, 2, 2, f.skin);
-			rect(g, hand, base - 6, 2, 2, f.skinShade);
+			rect(g, hand, top - 9, 2, 2, f.skin);
+			rect(g, hand, top - 6, 2, 2, f.skinShade);
 		}
-		// The arms that stay down, each on its own side.
-		for (const [up, ax, hx2] of [
-			[left, x - 4, x - 5],
-			[right, x + 3, x + 3],
+		// The arms that stay down, each on its own side. Walking, the hands
+		// swing against the feet: forward with the other side's step.
+		const swing = how.step === 1 ? 1 : how.step === 3 ? -1 : 0;
+		for (const [raised, ax, hx2, side] of [
+			[left, x - 4, x - 5, -1],
+			[right, x + 3, x + 3, 1],
 		] as const) {
-			if (up || (how.hold && face)) continue;
-			rect(g, ax, base - 9, 1, 5, f.top === 7 ? C.paper : f.shirtShade);
+			if (raised || (how.hold && face)) continue;
+			rect(g, ax, top - 9, 1, 5, f.top === 7 ? C.paper : f.shirtShade);
 			// A tee's sleeves end at the elbow, and a vest has none.
-			if (shortSleeves(f)) rect(g, ax, base - 6, 1, 2, f.skin);
-			if (f.top === 4) rect(g, ax, base - 9, 1, 3, f.skin);
-			rect(g, hx2, base - 4, 2, 1, f.skin);
+			if (shortSleeves(f)) rect(g, ax, top - 6, 1, 2, f.skin);
+			if (f.top === 4) rect(g, ax, top - 9, 1, 3, f.skin);
+			rect(g, hx2 + swing * side * (face || 1), top - 4, 2, 1, f.skin);
 		}
 		if (pose === 'sofa') {
 			if (f.socks) {
@@ -441,37 +468,53 @@ function sitter(
 			}
 			rect(g, x - 4, base + 5, 3, 1, f.shoes);
 			rect(g, x + 1, base + 5, 3, 1, f.shoes);
+			lap(g, f, x, base - 3, 12);
 		} else if (pose === 'stand') {
 			for (const side of [-1, 1]) {
 				const lx = side < 0 ? x - 4 : x + 1;
-				const sole = base + LEG - 1 - lift(side);
-				if (f.socks) rect(g, lx, sole - 2, 3, 2, f.socks);
-				// A shoe points the way they face, a pixel past the leg.
-				rect(g, face < 0 ? lx - 1 : lx, sole, face ? 4 : 3, 1, f.shoes);
+				const sole = base + leg - 1 - lift(side);
+				if (f.socks && leg > 3) rect(g, lx, sole - 2, 3, 2, f.socks);
+				// A shoe points the way they face, a pixel past the leg; a
+				// squat spreads them a pixel each way.
+				const out = leg <= LEG - 3 ? side : 0;
+				rect(g, (face < 0 ? lx - 1 : lx) + out, sole, face ? 4 : 3, 1, f.shoes);
 			}
 		} else {
-			rect(g, x - 1, base - 4, 2, 1, f.pantsShade);
-			rect(g, x - 6, base - 1, 12, 1, f.legs ? f.skinShade : f.pantsShade);
-			// Bare shins across the cushion in shorts or a skirt.
-			if (f.legs) rect(g, x - 4, base - 2, 8, 1, f.skin);
-			rect(g, x - 6, base - 2, 2, 1, f.shoes);
-			rect(g, x + 4, base - 2, 2, 1, f.shoes);
+			// Cross-legged: the knees out past the hips, each foot tucked
+			// under the other knee, the shins crossed between.
+			lap(g, f, x, base - 3, 14);
+			rect(g, x - 5, base - 1, 10, 1, f.legs ? f.skin : f.pantsShade);
+			if (f.legs) rect(g, x - 4, base - 1, 8, 1, f.skinShade);
+			rect(g, x - 6, base - 1, 2, 1, f.shoes);
+			rect(g, x + 4, base - 1, 2, 1, f.shoes);
 		}
 		// Eyes, a blink now and then, and a mouth that moves while they talk.
 		const ey = ht + 5;
 		const shut = blinking(s, n) || f.doing === 'nap';
-		// A visitor at the window: whoever is idle looks up at it.
-		const look = !face && s.looking && !f.emote && !f.speaking && !shut;
-		const lx = face || (look ? Math.sign(160 - x) : 0);
-		const ly = look ? -1 : 0;
-		rect(g, hx + 2 + lx, (shut ? ey + 1 : ey) + ly, 1, shut ? 1 : 2, C.ink);
-		rect(g, hx + 7 + lx, (shut ? ey + 1 : ey) + ly, 1, shut ? 1 : 2, C.ink);
-		const open = f.speaking && !s.still && Math.floor(s.t * 6 + n) % 2 === 0;
-		rect(g, hx + 4, ht + 7, 2, open ? 2 : 1, open ? C.ink : f.skinShade);
+		const [lx, ly] = shut ? [0, 0] : gaze(s, f, x, n, face);
+		rect(
+			g,
+			hx + 2 + lx,
+			(shut ? ey + 1 : ey) + ly,
+			1,
+			shut ? 1 : 2 - ly,
+			C.ink,
+		);
+		rect(
+			g,
+			hx + 7 + lx,
+			(shut ? ey + 1 : ey) + ly,
+			1,
+			shut ? 1 : 2 - ly,
+			C.ink,
+		);
+		const open = talking(s, f, n);
+		rect(g, hx + 4, ht + 7, 2, open, open ? C.ink : f.skinShade);
+		if (!open) rect(g, hx + 4, ht + 7, 2, 1, f.skinShade);
 		cheeks(g, f, hx, ht);
-		beard(g, f, hx, ht, open);
+		beard(g, f, hx, ht, open > 0);
 		specs(g, f, hx, ey);
-		badge(g, f, x, base);
+		badge(g, f, x, top);
 		if (f.muted) {
 			rect(g, hx - 1, ht - 2, 12, 1, C.cable);
 			rect(g, hx - 2, ht - 1, 1, 4, C.cable);
@@ -479,22 +522,118 @@ function sitter(
 		}
 		if (s.club.crowns.includes(f.id)) crown(g, hx, f.muted ? ht - 3 : ht);
 	};
-	// Dancing steps side to side on the beat; nodding along dips with the kick.
+	// Dancing steps side to side on the beat; nodding along dips with the kick;
+	// a walk rises a row as each foot passes; landing on a seat sinks a row.
 	const dancing = f.emote === 'dance' && !s.still;
 	const dx = dancing ? (Math.floor(s.t * 2 + n) % 2 ? 1 : -1) : 0;
 	const dy =
 		(dancing && Math.floor(s.t * 4 + n) % 2 ? 1 : 0) +
-		(f.doing === 'nod' && !s.still && pulseOf(s) > 0.6 ? -1 : 0);
-	if (f.faded) faded(g, x, base, draw);
-	else draw(g, x + dx, base - dy);
-	drawDoing(g, s, f, x + dx, base - dy, n);
-	drawPet(g, s, f, x + dx, base - dy, pose, n);
+		(f.doing === 'nod' && !s.still && pulseOf(s) > 0.6 ? -1 : 0) +
+		(walking && how.step! % 2 === 1 ? 1 : 0) -
+		(f.plop ? 1 : 0);
+	// Feet on the floor cast a little shadow there, whatever the body does.
+	if (pose === 'stand') ground(g, x, base + LEG);
+	if (pose === 'sofa') ground(g, x, base - 2, 7);
+	const at = base - dy + crouch;
+	if (f.faded) faded(g, x, at, draw);
+	else draw(g, x + dx, at);
+	drawDoing(g, s, f, x + dx, at - up, n);
+	drawPet(g, s, f, x + dx, at, pose, n, up);
 	// Just off the bike, a drop of sweat runs now and then; the towel says the rest.
 	if (f.cooling && !s.still && Math.floor(s.t + n) % 4 === 0)
-		rect(g, x - 7, base - 16 + Math.floor((s.t % 1) * 6), 1, 1, C.tealLight);
-	if (f.speaking) bubble(g, x + 4, base - 29, s);
+		rect(g, x - 7, at - up - 16 + Math.floor((s.t % 1) * 6), 1, 1, C.tealLight);
+	if (f.speaking) bubble(g, x + 4, at - up - 29, s);
 	if (f.sounding)
-		sprite(g, NOTE, f.speaking ? x - 8 : x + 6, base - 27, C.lilac);
+		sprite(g, NOTE, f.speaking ? x - 8 : x + 6, at - up - 27, C.lilac);
+}
+
+/**
+ * Thighs seen from the front, row y down: as wide as the hips on the sofa,
+ * out past them cross-legged. Their tops catch the light, the knees part.
+ */
+function lap(g: Ctx, f: Figure, x: number, y: number, w: number) {
+	rect(g, x - w / 2, y, w, 1, mixed(f.pants, C.paper, 0.18));
+	if (f.legs !== 2) rect(g, x - 1, y + 1, 2, 1, f.pantsShade);
+}
+
+/** A soft shadow on whatever is under someone: the floor, or the sofa's seat. */
+function ground(g: Ctx, x: number, y: number, rx = 5) {
+	g.globalAlpha = 0.28;
+	ellipse(g, x, y, rx, 1, C.ink);
+	g.globalAlpha = 1;
+}
+
+/** Idle stretching: arms up for a couple of seconds, then down a while. */
+function stretching(s: SceneInput, n: number): boolean {
+	return s.still || (s.t + n * 2.3) % 9 < 2.2;
+}
+
+/** Seconds a breath takes, in and out; a nap breathes slower. */
+const BREATH_SEC = 3.4;
+
+/**
+ * Whether their chest is up a row: in on about two fifths of each breath,
+ * each figure on its own beat. Talking, the head bobs with the words
+ * instead; walking and a squat leave it alone.
+ */
+function breathing(s: SceneInput, f: Figure, n: number, busy: boolean): number {
+	if (s.still || busy || f.faded) return 0;
+	if (f.speaking) return hash3(n, Math.floor(s.t * 2.5), 3) < 0.4 ? 1 : 0;
+	const sec = f.doing === 'nap' ? BREATH_SEC * 1.6 : BREATH_SEC;
+	return (s.t + n * 0.83) % sec < sec * 0.4 ? 1 : 0;
+}
+
+/** How many rows their mouth is open: talking runs in uneven syllables. */
+function talking(s: SceneInput, f: Figure, n: number): number {
+	if (!f.speaking || s.still) return 0;
+	const h = hash3(n, Math.floor(s.t * 7), 5);
+	return h < 0.35 ? 0 : h < 0.85 ? 1 : 2;
+}
+
+/**
+ * Where their eyes go, as a column and row off straight ahead: the way they
+ * walk or play; at the window's visitor; down at a book or a phone; at
+ * whoever talks, most of the time; and now and then off to one side.
+ */
+function gaze(
+	s: SceneInput,
+	f: Figure,
+	x: number,
+	n: number,
+	face: number,
+): [number, number] {
+	if (face) return [face, 0];
+	if (s.still) return [0, 0];
+	if (s.looking && !f.emote && !f.speaking) return [Math.sign(160 - x), -1];
+	if (f.doing && ['read', 'phone', 'type', 'play'].includes(f.doing))
+		return [0, 1];
+	const slot = Math.floor((s.t + n * 0.7) / 2.4);
+	const near = f.speaking ? undefined : nearestTalker(s, x);
+	if (near !== undefined && hash3(n, slot, 13) < 0.8)
+		return [Math.abs(near - x) < 3 ? 0 : Math.sign(near - x), 0];
+	const h = hash3(n, slot, 17);
+	return [h < 0.15 ? -1 : h > 0.85 ? 1 : 0, 0];
+}
+
+const talkers = new WeakMap<SceneInput, number[]>();
+
+/** The nearest other person talking, by column, within a sofa's width or so. */
+function nearestTalker(s: SceneInput, x: number): number | undefined {
+	let xs = talkers.get(s);
+	if (!xs) {
+		xs = [
+			...s.crew.seated.flatMap((f, i) => (f?.speaking ? [SEAT_XS[i]] : [])),
+			...[...s.crew.floor, ...s.crew.placed, ...(s.crew.standing ?? [])]
+				.filter((p) => p.f.speaking)
+				.map((p) => p.x),
+		];
+		talkers.set(s, xs);
+	}
+	let best: number | undefined;
+	for (const t of xs)
+		if (t !== x && Math.abs(t - x) < 90)
+			if (best === undefined || Math.abs(t - x) < Math.abs(best - x)) best = t;
+	return best;
 }
 
 /** Stubble, a moustache or a beard, with the mouth left to move through it. */
@@ -637,6 +776,7 @@ function drawPet(
 	base: number,
 	pose: Pose,
 	n: number,
+	up = 0,
 ) {
 	const rows = f.pet && PET_ROWS[f.pet];
 	if (!rows) return;
@@ -645,8 +785,8 @@ function drawPet(
 	const tick = s.still ? 0 : Math.floor(s.t * 3 + n) % 8;
 	// On the head it sits on whatever is highest there: hair, a hat or a pom-pom.
 	const top = Math.min(
-		...hair(f, x - 5, base - 19).map((p) => p[1]),
-		base - 19,
+		...hair(f, x - 5, base - up - 19).map((p) => p[1]),
+		base - up - 19,
 	);
 	const w = Math.max(...rows.map((r) => r.length));
 	const px =
@@ -661,7 +801,7 @@ function drawPet(
 				(pose === 'sofa' ? 17 : pose === 'stand' ? LEG + 1 : 7) -
 				rows.length
 			: place === 'shoulder'
-				? base - 15
+				? base - up - 15
 				: top - 1 - rows.length;
 	rows.forEach((row, j) => {
 		for (let i = 0; i < row.length; i++)
@@ -840,31 +980,41 @@ function legParts(
 	base: number,
 	pose: Pose,
 	lift: (side: number) => number,
+	leg = LEG,
 ): Part[] {
-	if (pose === 'floor') return [[x - 6, base - 4, 12, 4, f.pants]];
-	const long = pose === 'sofa' ? 6 : LEG;
-	const shin = (side: number) => long - (pose === 'stand' ? lift(side) : 0);
+	// Cross-legged: thighs out to the knees, the crossed shins under them.
+	if (pose === 'floor')
+		return [
+			[x - 7, base - 3, 14, 2, f.pants],
+			[x - 6, base - 1, 12, 1, f.pantsShade],
+		];
+	const sofa = pose === 'sofa';
+	const long = sofa ? 6 : leg;
+	const shin = (side: number) => long - (sofa ? 0 : lift(side));
+	// Deep in a squat the knees go out a pixel each way.
+	const out = !sofa && leg <= LEG - 3 ? 1 : 0;
 	const legs = (cover: number, c: string): Part[] => [
-		[x - 4, base, 3, Math.min(cover, shin(-1)), c],
-		[x + 1, base, 3, Math.min(cover, shin(1)), c],
+		[x - 4 - out, base, 3, Math.min(cover, shin(-1)), c],
+		[x + 1 + out, base, 3, Math.min(cover, shin(1)), c],
 	];
 	const bare = (from: number): Part[] => [
-		[x - 4, base + from, 3, shin(-1) - from, f.skin],
-		[x + 1, base + from, 3, shin(1) - from, f.skin],
+		[x - 4 - out, base + from, 3, Math.max(0, shin(-1) - from), f.skin],
+		[x + 1 + out, base + from, 3, Math.max(0, shin(1) - from), f.skin],
 	];
+	// Standing, the hips; sitting, a lap as wide as the chest, the thighs
+	// coming at you.
+	const hips: Part = sofa
+		? [x - 6, base - 3, 12, 3, f.pants]
+		: [x - 5 - out, base - 4, 10 + 2 * out, 4, f.pants];
 	if (f.legs === 1)
-		return [
-			[x - 5, base - 4, 10, 4, f.pants],
-			...bare(pose === 'sofa' ? 1 : 3),
-			...legs(pose === 'sofa' ? 1 : 3, f.pantsShade),
-		];
+		return [hips, ...bare(sofa ? 1 : 3), ...legs(sofa ? 1 : 3, f.pantsShade)];
 	if (f.legs === 2)
 		return [
 			...bare(2),
 			[x - 6, base - 4, 12, 4, f.pants],
 			[x - 6, base, 12, 2, f.pantsShade],
 		];
-	return [[x - 5, base - 4, 10, 4, f.pants], ...legs(long, f.pantsShade)];
+	return [hips, ...legs(long, f.pantsShade)];
 }
 
 /** What tells the tops apart: a hoodie's strings and pocket, a jersey's zip, a sweater's neck and hem. */
@@ -952,7 +1102,8 @@ export function drawFigure(
 			still: t === undefined,
 			waveAt: -Infinity,
 			club: { crowns: [] as string[] },
-		} as SceneInput,
+			crew: { seated: [], floor: [], placed: [], bikes: [], more: 0 },
+		} as unknown as SceneInput,
 		f,
 		x,
 		base,

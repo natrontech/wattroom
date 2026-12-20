@@ -49,7 +49,7 @@ export const SAFE_W = 296;
 export const FLOOR_Y = 80;
 /** The sofa's seats: their centres, and the row a sitter's seat is on. */
 export const SEAT_XS = [125, 148, 171, 194];
-export const SEAT_BASE = 75;
+export const SEAT_BASE = 77;
 export const SEATS = SEAT_XS.length;
 /** A floor spot's grid: rows this far apart, so a name fits under each figure. */
 export const SPOT_DX = 26;
@@ -127,6 +127,8 @@ export interface Figure {
 	faded: boolean;
 	/** Just off the bike: a towel round the neck and a bottle in hand. */
 	cooling?: boolean;
+	/** Just sat down: sunk a row into the seat for a moment (figures.ts's walk). */
+	plop?: boolean;
 	/** The place they took (PLACES, or the sofa's 1 to 4); absent is wherever. */
 	seat?: number;
 	/** What they are doing for a moment, from the hub's LoungeEmotes. */
@@ -289,9 +291,17 @@ export interface Crew {
 	/** Who stands: the two at the Töggeli table, facing it (1 is to the right). */
 	standing?: ({ f: Figure; face: number } & Spot)[];
 	/** Who is on the way to their place (figures.ts's walk): `step` 0 to 3. */
-	walking?: ({ f: Figure; face: number; step: number } & Spot)[];
+	walking?: ({
+		f: Figure;
+		face: number;
+		step: number;
+		/** Rows into a squat, getting up off the floor or down onto it. */
+		crouch?: number;
+	} & Spot)[];
 	/** Someone is stepping in: the door stands open. */
 	door?: boolean;
+	/** Cushions with nobody on them yet, or any more: a walk's ends. */
+	cushions?: ({ colour: string } & Spot)[];
 	/** In the call with no spot left: counted beside the last one. */
 	more: number;
 }
@@ -691,7 +701,6 @@ export type Hotspot =
 	| 'cork'
 	| 'laptop'
 	| 'logbook'
-	| 'bike'
 	| 'stone'
 	| 'table'
 	| 'advent'
@@ -705,10 +714,6 @@ export interface HintState {
 	onAir: boolean;
 	/** The crew has a session running to join. */
 	running: boolean;
-	/** The bike takes you back to your ride, not to a new one. */
-	riding: boolean;
-	/** A spectator's screen cannot ride. */
-	spectator: boolean;
 	/** In December the tree stands where the plant does. */
 	season?: Season;
 	/** What the table offers a click. */
@@ -763,8 +768,6 @@ export function hintOf(spot: Hotspot, s: HintState): string {
 				: 'No session running. Start one on the crew page';
 		case 'logbook':
 			return 'Your logbook: your level, streak and hours, for you alone';
-		case 'bike':
-			return s.riding ? 'Back to your ride' : s.spectator ? '' : 'Start riding';
 		case 'stone':
 			return 'The km your crew rode together, by the riders on its weekly board';
 		case 'table':
@@ -789,7 +792,7 @@ export const acts = (spot: Hotspot, s: HintState): boolean =>
 
 /** What takes you to another page: a touch screen says so first and asks for a second tap. */
 export const leaves = (spot: Hotspot): boolean =>
-	spot === 'board' || spot === 'cork' || spot === 'laptop' || spot === 'bike';
+	spot === 'board' || spot === 'cork' || spot === 'laptop';
 
 const SPOTS: { spot: Hotspot; x: number; y: number; w: number; h: number }[] = [
 	{ spot: 'logbook', x: 28, y: 52, w: 15, h: 10 },
@@ -803,8 +806,6 @@ const SPOTS: { spot: Hotspot; x: number; y: number; w: number; h: number }[] = [
 	{ spot: 'board', x: 62, y: 10, w: 42, h: 25 },
 	{ spot: 'cork', x: 242, y: 10, w: 30, h: 28 },
 	{ spot: 'laptop', x: 44, y: 44, w: 28, h: 18 },
-	{ spot: 'bike', x: BIKE_XS[1] - 20, y: 100, w: 40, h: 40 },
-	{ spot: 'bike', x: BIKE_XS[0] - 20, y: 100, w: 40, h: 40 },
 	{ spot: 'stone', x: STONE_X - 2, y: STONE_Y - 16, w: 14, h: 18 },
 ];
 /** What only some days put up: the advent calendar ahead of the window, the table's offer. */

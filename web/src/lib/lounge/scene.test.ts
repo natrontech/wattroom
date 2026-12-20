@@ -19,8 +19,6 @@ describe('what a thing in the room says it does', () => {
 		fire: false,
 		onAir: false,
 		running: false,
-		riding: false,
-		spectator: false,
 	};
 
 	it('says what a click does now, not what it did once', () => {
@@ -36,7 +34,6 @@ describe('what a thing in the room says it does', () => {
 		expect(acts('laptop', room)).toBe(false);
 		expect(hintOf('laptop', room)).toMatch(/No session running/);
 		expect(acts('laptop', { ...room, running: true })).toBe(true);
-		expect(acts('bike', { ...room, spectator: true })).toBe(false);
 		expect(acts('lamp', room)).toBe(true);
 	});
 });
@@ -59,7 +56,6 @@ describe('what a pointer marks', () => {
 
 	it('says which things take you to another page', () => {
 		expect(leaves('board')).toBe(true);
-		expect(leaves('bike')).toBe(true);
 		expect(leaves('deck')).toBe(false);
 		expect(leaves('window')).toBe(false);
 	});

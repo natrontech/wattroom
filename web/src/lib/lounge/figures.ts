@@ -25,6 +25,7 @@ import {
 	PLACES,
 	SCENE_W,
 	SEATS,
+	SEAT_BASE,
 	SEAT_XS,
 	hasFront,
 	SPOT_DX,
@@ -362,8 +363,17 @@ export const WALK_MAX_SEC = 5;
 export const LANE_Y = 90;
 /** Where the door on the left wall lets someone in. */
 export const DOOR_SPOT: Spot = { x: DOOR_X, y: FLOOR_Y + 6 };
-/** Where someone steps off the sofa or onto it, in front of their seat. */
-const SOFA_FRONT_Y = 88;
+/**
+ * Where someone steps off the sofa or onto it, in front of their seat: just
+ * where their head stands as high as it sits, so sitting down folds the legs.
+ */
+export const SOFA_FRONT_Y = SEAT_BASE + 9; // draw-people's LEG
+/** How long getting down onto a cushion or up off it takes, a squat. */
+export const SQUAT_SEC = 0.25;
+/** How deep the squat goes, in rows. */
+const SQUAT = 6;
+/** How long landing in a place sinks the sitter a row. */
+const PLOP_SEC = 0.12;
 /** How long the door stands open behind someone stepping in. */
 const DOOR_OPEN_SEC = 0.8;
 /** Who is in the room when it opens, after it resizes or after a hidden tab, is simply there. */
@@ -378,6 +388,12 @@ interface Leg {
 	len: number;
 	start: number;
 	sec: number;
+	/** Getting up off the floor at the start, down onto it at the end. */
+	up: boolean;
+	down: boolean;
+	/** The cushions at either end, by colour: they stay put while someone walks. */
+	cushionFrom?: string;
+	cushionTo?: string;
 }
 
 /** Who walks where, kept by the screen from frame to frame as crewOf's `kept` is. */
@@ -389,15 +405,18 @@ export interface Walks {
 	/** The last frame's clock. */
 	last?: number;
 	/** Each rider's place last frame, and when they were last in the room. */
-	at: Map<string, Spot & { seen: number }>;
+	at: Map<string, Spot & { seen: number; low?: boolean; cushion?: string }>;
 	/** Who is under way. */
 	on: Map<string, Leg>;
+	/** When each walk ended in its place. */
+	landed: Map<string, number>;
 }
 
 export const newWalks = (): Walks => ({
 	room: '',
 	at: new Map(),
 	on: new Map(),
+	landed: new Map(),
 });
 
 /** From a to b: to the lane, along it, then to the place. */
@@ -430,14 +449,30 @@ function along(w: Leg, t: number): Spot & { face: number } {
 	return { ...w.path[0], face: 0 };
 }
 
-/** Where each rider is to be: a sofa seat counts from the floor in front of it. */
+/** How deep a walker is squatting: getting up off the floor, or down onto it. */
+function squat(w: Leg, t: number): number {
+	const from = w.up ? t - w.start : Infinity;
+	const to = w.down ? w.start + w.sec - t : Infinity;
+	const k = Math.min(from, to) / SQUAT_SEC;
+	return k < 1 ? Math.round(SQUAT * (1 - k)) : 0;
+}
+
+/**
+ * Where each rider is to be: a sofa seat counts from the floor in front of
+ * it; a cushion or a place on the floor is squatted down to (`low`).
+ */
 function goalsOf(crew: Crew) {
-	const goals = new Map<string, { f: Figure; jump?: boolean } & Spot>();
+	const goals = new Map<
+		string,
+		{ f: Figure; jump?: boolean; low?: boolean; cushion?: string } & Spot
+	>();
 	crew.seated.forEach(
 		(f, i) => f && goals.set(f.id, { f, x: SEAT_XS[i], y: SOFA_FRONT_Y }),
 	);
-	for (const p of [...crew.floor, ...crew.placed, ...(crew.standing ?? [])])
-		goals.set(p.f.id, p);
+	for (const p of crew.floor)
+		goals.set(p.f.id, { ...p, low: true, cushion: p.f.cushion });
+	for (const p of crew.placed) goals.set(p.f.id, { ...p, low: true });
+	for (const p of crew.standing ?? []) goals.set(p.f.id, p);
 	// A trainer is jumped onto; getting off it walks from it.
 	for (const b of crew.bikes)
 		if (b.rider)
@@ -458,6 +493,7 @@ export function walk(crew: Crew, walks: Walks, t: number, room: string): Crew {
 		walks.since = undefined;
 		walks.at.clear();
 		walks.on.clear();
+		walks.landed.clear();
 	}
 	if (walks.last !== undefined && t - walks.last > GAP_SEC)
 		walks.since = undefined;
@@ -467,7 +503,13 @@ export function walk(crew: Crew, walks: Walks, t: number, room: string): Crew {
 	const settled = walks.since !== undefined && t - walks.since >= SETTLE_SEC;
 	for (const [id, to] of goals) {
 		const was = walks.at.get(id);
-		walks.at.set(id, { x: to.x, y: to.y, seen: t });
+		walks.at.set(id, {
+			x: to.x,
+			y: to.y,
+			seen: t,
+			low: to.low,
+			cushion: to.cushion,
+		});
 		if (was && was.x === to.x && was.y === to.y) continue;
 		const going = walks.on.get(id);
 		walks.on.delete(id);
@@ -483,19 +525,32 @@ export function walk(crew: Crew, walks: Walks, t: number, room: string): Crew {
 			len,
 			start: t,
 			sec: Math.min(WALK_MAX_SEC, len / WALK_SPEED),
+			// Off a cushion, not out of a moving walk or in by the door.
+			up: !going && !!was?.low,
+			down: !!to.low,
+			cushionFrom: going ? undefined : was?.cushion,
+			cushionTo: to.cushion,
 		});
 	}
 	for (const [id, at] of walks.at)
 		if (!goals.has(id) && t - at.seen > GONE_SEC) walks.at.delete(id);
 	for (const [id, w] of walks.on)
-		if (!goals.has(id) || t - w.start >= w.sec) walks.on.delete(id);
-	if (!walks.on.size) return crew;
+		if (!goals.has(id) || t - w.start >= w.sec) {
+			walks.on.delete(id);
+			if (goals.has(id)) walks.landed.set(id, t);
+		}
+	for (const [id, at] of walks.landed)
+		if (t - at >= PLOP_SEC) walks.landed.delete(id);
+	if (!walks.on.size && !walks.landed.size) return crew;
 	const on = (f: Figure | null) => !!f && walks.on.has(f.id);
+	// Just there: sunk a row into the seat for a moment.
+	const sat = <T extends Figure | null>(f: T): T =>
+		f && walks.landed.has(f.id) ? { ...f, plop: true } : f;
 	const off = <T extends { f: Figure }>(list: T[] = []) =>
-		list.filter((p) => !on(p.f));
+		list.filter((p) => !on(p.f)).map((p) => ({ ...p, f: sat(p.f) }));
 	return {
 		...crew,
-		seated: crew.seated.map((f) => (on(f) ? null : f)),
+		seated: crew.seated.map((f) => (on(f) ? null : sat(f))),
 		floor: off(crew.floor),
 		placed: off(crew.placed),
 		standing: off(crew.standing),
@@ -503,7 +558,16 @@ export function walk(crew: Crew, walks: Walks, t: number, room: string): Crew {
 			f: { ...goals.get(id)!.f, doing: '' },
 			...along(w, t),
 			step: Math.floor((t - w.start) * 8) % 4,
+			crouch: squat(w, t),
 		})),
+		cushions: [...walks.on.values()].flatMap((w) => [
+			...(w.cushionFrom && t - w.start < SQUAT_SEC
+				? [{ ...w.path[0], colour: w.cushionFrom }]
+				: []),
+			...(w.cushionTo
+				? [{ ...w.path[w.path.length - 1], colour: w.cushionTo }]
+				: []),
+		]),
 		door: [...walks.on.values()].some(
 			(w) =>
 				w.path[0].x === DOOR_SPOT.x &&
