@@ -4,6 +4,7 @@ import {
 	COOLING_SEC,
 	DOOR_SPOT,
 	LANE_Y,
+	SOFA_FRONT_Y,
 	WALK_MAX_SEC,
 	cooled,
 	crewOf,
@@ -436,13 +437,42 @@ describe('walking to a place', () => {
 		expect(sitting(there).sort()).toEqual(['a', 'b', 'c']);
 	});
 
+	it('squats onto a cushion that waits for them, and sinks into it on landing', () => {
+		const frame = room();
+		const five = ['a', 'b', 'c', 'd', 'e'].map((id) => rider(id));
+		for (const t of [0, 3]) frame(five, t);
+		const six = [...five, rider('f')];
+		const set = frame(six, 4);
+		expect(set.walking).toMatchObject([{ crouch: 0 }]);
+		const [cushion] = set.cushions ?? [];
+		let t = 4;
+		let last = set;
+		let there = set;
+		for (; t < 5 + WALK_MAX_SEC; t += 0.05) {
+			there = frame(six, t);
+			if (!there.walking?.length) break;
+			last = there;
+		}
+		expect(last.walking![0].crouch).toBeGreaterThan(0);
+		const sat = there.floor.find((p) => p.f.id === 'f');
+		expect(sat).toMatchObject({
+			x: cushion.x,
+			y: cushion.y,
+			f: { plop: true },
+		});
+		const later = frame(six, t + 1).floor.find((p) => p.f.id === 'f');
+		expect(later?.f.plop).toBeUndefined();
+	});
+
 	it('walks a changed place from the old one, and jumps onto a trainer', () => {
 		const frame = room();
 		const settled = frame([rider('a'), rider('b')], 0);
 		frame([rider('a'), rider('b')], 3);
 		const seat = settled.seated.findIndex((f) => f?.id === 'a');
 		const moved = frame([rider('a', { seat: 6 }), rider('b')], 4);
-		expect(moved.walking).toMatchObject([{ x: SEAT_XS[seat], y: LANE_Y - 2 }]);
+		expect(moved.walking).toMatchObject([
+			{ x: SEAT_XS[seat], y: SOFA_FRONT_Y },
+		]);
 		expect(moved.placed).toEqual([]);
 		expect(
 			walkers(frame([rider('a', { seat: 6 }), rider('b')], 4 + WALK_MAX_SEC)),

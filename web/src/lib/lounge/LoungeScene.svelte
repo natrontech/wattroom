@@ -7,7 +7,6 @@
 	// across it. House radio is queued on the deck like a track and
 	// HouseRadioDeck plays it.
 	import { tick, untrack, type Snippet } from 'svelte';
-	import { rideRoom } from '#lib/channel/ride-room.svelte.ts';
 	import Bike from '@lucide/svelte/icons/bike';
 	import Drum from '@lucide/svelte/icons/drum';
 	import MicOff from '@lucide/svelte/icons/mic-off';
@@ -27,7 +26,6 @@
 	import type { LoungeOp } from '#lib/protocol.ts';
 	import { goto } from '$app/navigation';
 	import { sessionPath } from '#lib/channel/address.ts';
-	import { device } from '#lib/device.svelte.ts';
 	import { crewLive } from '#lib/nav/crew-live.svelte.ts';
 	import { fetchPins } from '#lib/pins/pins.ts';
 	import { presence } from '#lib/presence.svelte.ts';
@@ -1209,8 +1207,6 @@
 		fire,
 		onAir,
 		running: !!running,
-		riding: rideRoom.on,
-		spectator: device.spectator,
 		season: seasonOf(new Date()),
 		match: !!table && table.phase !== 'over',
 	});
@@ -1337,9 +1333,6 @@
 		else if (spot === 'logbook') reading = true;
 		else if (spot === 'laptop' && running)
 			void goto(sessionPath(station, running.id));
-		else if (spot === 'bike' && rideRoom.on) rideRoom.on = false;
-		else if (spot === 'bike' && !device.spectator)
-			void goto(channel.address.training);
 	}
 
 	/**
