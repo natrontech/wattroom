@@ -21,7 +21,11 @@
 	import { leadsWithJoining } from '#lib/nav/crews.ts';
 	import { levelFromXp, levelProgress, xpForLevel } from '#lib/level.ts';
 	import ProgressBar from '#lib/components/ProgressBar.svelte';
-	import { fetchProgression, type LoadSummary } from '#lib/progression.ts';
+	import {
+		fetchProgression,
+		FORM_SENTENCES,
+		type LoadSummary,
+	} from '#lib/progression.ts';
 	import Banner from '#lib/components/Banner.svelte';
 	import RecoveredNotice from '#lib/ride/RecoveredNotice.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
@@ -282,9 +286,17 @@
 			<!-- Where a missing trainer stops the ride: said under Ride, one
 			     click from pairing, before the rider finds out on /ride. -->
 			{#if myDevices.canPair && (myDevices.trainer === 'idle' || myDevices.trainer === 'failed')}
-				<p class="text-muted -mt-1 text-xs" data-testid="home-pair">
+				<p
+					class="text-muted -mt-1 text-xs pointer-coarse:-my-2.5"
+					data-testid="home-pair"
+				>
 					No trainer paired.
-					<a href="/settings/equipment" class="btn-link">Pair it</a>
+					<a
+						href="/settings/equipment"
+						class="btn-link link-standalone pointer-coarse:min-h-11"
+					>
+						Pair it
+					</a>
 				</p>
 			{/if}
 			<div class="flex flex-wrap items-center gap-2">
@@ -385,7 +397,7 @@
 	     rider's own, the rest from the first ride on. -->
 	{#if ftpTile || counted}
 		<section
-			class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4"
+			class="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4"
 			data-testid="home-tiles"
 		>
 			{#if ftpTile}
@@ -450,7 +462,9 @@
 								%
 							</span>
 						</p>
-						<p class="text-muted text-[11px]">{form.zone}</p>
+						<p class="text-muted text-[11px]">
+							{FORM_SENTENCES[form.zone] ?? form.zone}
+						</p>
 					{:else}
 						<p class="font-display text-muted text-2xl font-bold">–</p>
 						<p class="text-muted text-[11px]">shows after your first month</p>

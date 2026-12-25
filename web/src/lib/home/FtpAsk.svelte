@@ -54,28 +54,28 @@
 	</p>
 	<div class="mt-3 flex flex-wrap items-end gap-3">
 		<label class="block">
-			<span class="eyebrow">FTP (W)</span>
+			<span class="eyebrow block">FTP (W)</span>
 			<input
 				type="number"
 				bind:value={ftp}
 				min={PROFILE_LIMITS.minFtp}
 				max={PROFILE_LIMITS.maxFtp}
 				aria-invalid={error?.field === 'ftpWatts' ? 'true' : undefined}
-				class="input num mt-1 w-24"
+				class="input num mt-1 block w-24"
 			/>
 		</label>
 		<label class="block">
-			<span class="eyebrow">weight (kg)</span>
+			<span class="eyebrow block">weight (kg)</span>
 			<input
 				type="number"
 				bind:value={kg}
 				min={PROFILE_LIMITS.minKg}
 				max={PROFILE_LIMITS.maxKg}
 				aria-invalid={error?.field === 'weightKg' ? 'true' : undefined}
-				class="input num mt-1 w-24"
+				class="input num mt-1 block w-24"
 			/>
 		</label>
-		<button onclick={save} disabled={saving} class="btn btn-primary mb-0.5">
+		<button onclick={save} disabled={saving} class="btn btn-primary">
 			Save
 		</button>
 	</div>

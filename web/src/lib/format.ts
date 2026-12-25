@@ -28,7 +28,8 @@ export function formatDuration(seconds: number): string {
 
 /**
  * Session times: "Today 18:30", "Tomorrow 18:30", else "Thu 18:30" — with
- * day/month when the date matters. The picker teaches Today and Tomorrow,
+ * day/month when the date matters, and always a week or more away, where a
+ * bare weekday names the wrong one. The picker teaches Today and Tomorrow,
  * so the row that follows says them back rather than "Tue 09/09".
  */
 export function formatWhen(
@@ -46,7 +47,9 @@ export function formatWhen(
 	if (daysAway === 1) return `Tomorrow ${time}`;
 	return then.toLocaleString(undefined, {
 		weekday: 'short',
-		...(withDate ? { day: '2-digit', month: '2-digit' } : {}),
+		...(withDate || Math.abs(daysAway) > 6
+			? { day: '2-digit', month: '2-digit' }
+			: {}),
 		hour: '2-digit',
 		minute: '2-digit',
 	});

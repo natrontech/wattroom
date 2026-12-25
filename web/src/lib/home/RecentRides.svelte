@@ -30,7 +30,10 @@
 	<section>
 		<div class="flex items-baseline gap-3">
 			<h2 class="eyebrow">Recent rides</h2>
-			<a href="/history" class="btn-link link-standalone ml-auto text-xs">
+			<a
+				href="/history"
+				class="btn-link link-standalone ml-auto text-xs pointer-coarse:-my-2.5 pointer-coarse:min-h-11"
+			>
 				All rides →
 			</a>
 		</div>
@@ -45,15 +48,19 @@
 				>
 					<a
 						href="/history/{ride.id}"
-						class="hover:bg-surface flex items-center gap-3 px-4 py-2.5 text-sm transition-colors"
+						class="hover:bg-surface flex flex-wrap items-center gap-x-3 px-4 py-2.5 text-sm transition-colors sm:flex-nowrap"
 					>
-						<span class="text-muted w-24 shrink-0 text-xs">
+						<span class="text-muted shrink-0 text-xs sm:w-36">
 							{formatWhen(ride.startedAt)}
 						</span>
-						<span class="font-display min-w-0 flex-1 truncate font-bold">
+						<!-- On a phone the name has the line to itself: beside the day
+						     and the numbers a dozen letters of it were left. -->
+						<span
+							class="font-display min-w-0 flex-1 truncate font-bold max-sm:-order-1 max-sm:basis-full"
+						>
 							{rideTitle(ride)}
 						</span>
-						<span class="text-muted shrink-0 text-xs tabular-nums">
+						<span class="text-muted ml-auto shrink-0 text-xs tabular-nums">
 							{Math.round(ride.seconds / 60)} min · {Math.round(
 								ride.kj,
 							).toLocaleString()} kJ
