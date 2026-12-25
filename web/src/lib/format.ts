@@ -96,17 +96,22 @@ export function formatTime(ms: number): string {
 /**
  * The day a chat line was written, for the divider above a day's first line:
  * "Today", "Yesterday", else "Monday 21 September" — the year only once it is
- * not this one. `formatTime` beside the line says the rest.
+ * not this one. `formatTime` beside the line says the rest. Short, "Mon 21
+ * Sep", for a row with more to say than its day.
  */
-export function formatDay(ms: number, now = Date.now()): string {
+export function formatDay(
+	ms: number,
+	now = Date.now(),
+	width: 'long' | 'short' = 'long',
+): string {
 	const then = new Date(ms);
 	const ago = -calendarDaysApart(new Date(now), then);
 	if (ago === 0) return 'Today';
 	if (ago === 1) return 'Yesterday';
 	return then.toLocaleDateString(undefined, {
-		weekday: 'long',
+		weekday: width,
 		day: 'numeric',
-		month: 'long',
+		month: width,
 		...(then.getFullYear() === new Date(now).getFullYear()
 			? {}
 			: { year: 'numeric' }),
