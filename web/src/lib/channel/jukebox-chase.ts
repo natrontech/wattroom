@@ -3,7 +3,7 @@ import { playerInfo } from '#lib/channel/jukebox-player.svelte.ts';
 import {
 	listening,
 	playerAction,
-	type Play,
+	playOf,
 } from '#lib/channel/listening.svelte.ts';
 import { chase, pausedChase, playheadAt } from '#lib/channel/playhead.ts';
 import { serverNow } from '#lib/server-clock.ts';
@@ -32,6 +32,9 @@ import { mixer } from '#lib/sound/mixer.svelte.ts';
  * dependency of the component that hosts the player, and re-run a quarter of
  * a second's worth of player calls whenever any of them moved.
  */
+
+/** What an "ended" is reported against: the hub takes the first per (video, anchor). */
+export type Play = { videoId: string; anchorMs: number };
 
 /** A seek reads back stale while it buffers; measuring through one turned a correction into a storm. */
 const SETTLE_MS = 1_200;
@@ -136,23 +139,19 @@ export function createJukeboxChase(host: ChaseHost): JukeboxChase {
 			return;
 		}
 
-		const nowPlay: Play | null = deck.current
-			? { videoId: deck.current.videoId, anchorMs: deck.anchorMs }
-			: null;
 		// ── Sitting out (#989) ───────────────────────────────────────────────
 		// A second local reason to take this client out while the deck plays
 		// on — the same shape as `hidden()` above, except the player UNLOADS
 		// rather than pausing: a rider who is not listening should not be
 		// streaming. Away (#875) routes through the same door, so coming back
 		// rejoins by itself.
-		listening.sees(nowPlay);
 		const action = playerAction(listening.out || mixer.muted, !!loadedVideo);
 		if (action !== 'chase') {
 			if (action === 'unload') unload(player);
 			// Only clients know how long a track is, so the length dies with
 			// the player: keep it for the play we measured and admit to
 			// knowing nothing about the next one.
-			playerInfo.duration = listening.durationOf(nowPlay);
+			playerInfo.duration = listening.durationOf(playOf(deck.current));
 			return;
 		}
 

@@ -3,13 +3,13 @@ import {
 	backIn,
 	listening,
 	playerAction,
-	type Play,
+	playOf,
 } from '#lib/channel/listening.svelte.ts';
 
-const A: Play = { videoId: 'aaa', anchorMs: 1_000 };
-const B: Play = { videoId: 'bbb', anchorMs: 9_000 };
+const A = playOf({ id: '1', videoId: 'aaa' });
+const B = playOf({ id: '2', videoId: 'bbb' });
 /** The same video queued again — a new play, not the one we walked out on. */
-const AGAIN: Play = { videoId: 'aaa', anchorMs: 7_000 };
+const AGAIN = playOf({ id: '3', videoId: 'aaa' });
 
 describe("sitting out the channel's music (#989)", () => {
 	beforeEach(() => listening.rejoin());
@@ -35,6 +35,22 @@ describe("sitting out the channel's music (#989)", () => {
 	it('counts a repeat of the same video as the deck moving on', () => {
 		listening.stepOut('skip', A, 300);
 		listening.sees(AGAIN);
+		expect(listening.out).toBe(false);
+	});
+
+	it('knows a restarted deck, whose entries count from 1 again', () => {
+		listening.stepOut('skip', A, 300);
+		listening.sees(playOf({ id: '1', videoId: 'bbb' }));
+		expect(listening.out).toBe(false);
+	});
+
+	it('counts the next track of a playlist as the deck moving on', () => {
+		listening.stepOut(
+			'skip',
+			playOf({ id: '1', index: 3, videoId: 'aaa' }),
+			300,
+		);
+		listening.sees(playOf({ id: '1', index: 4, videoId: 'aaa' }));
 		expect(listening.out).toBe(false);
 	});
 

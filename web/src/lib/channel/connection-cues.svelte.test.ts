@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tick } from 'svelte';
-import { channelAddress } from '#lib/channel/address.ts';
+import { channelAddress, crewSessionAddress } from '#lib/channel/address.ts';
 
 const played: string[] = [];
 vi.mock('#lib/sound/cues.ts', async (importOriginal) => ({
@@ -16,6 +16,7 @@ const signedIn = vi.hoisted(() => ({ me: null as null | { id: string } }));
 vi.mock('#lib/account.svelte.ts', () => ({ account: signedIn }));
 
 import { connectionCues } from '#lib/channel/connection-cues.svelte.ts';
+import { listening, playOf } from '#lib/channel/listening.svelte.ts';
 import { toasts } from '#lib/toast.svelte.ts';
 
 // A hand-driven tick: the roster is what these cues are about. $state, so an
@@ -40,10 +41,10 @@ const av = {
 };
 
 let stop = () => {};
-function listen() {
+function listen(address = channelAddress('c', 'lounge', 'Lounge')) {
 	stop = $effect.root(() =>
 		connectionCues({
-			address: channelAddress('c', 'lounge', 'Lounge'),
+			address,
 			live: live as never,
 			av: av as never,
 		}),
@@ -58,6 +59,7 @@ describe('connectionCues', () => {
 		fakeTick = null;
 		fakePoke = null;
 		signedIn.me = null;
+		listening.rejoin();
 	});
 
 	// Every tick carries one; the roster is what these two are about.
@@ -128,5 +130,41 @@ describe('connectionCues', () => {
 		};
 		await tick();
 		expect(played).toEqual(['join']);
+	});
+
+	// A library song on the deck, no YouTube player anywhere: the player used
+	// to be the only thing that ended a skip.
+	it('sits out the song a rider skipped for themselves, and only that one', async () => {
+		const song = { id: '1', videoId: '', trackId: 't1' };
+		const on = (current: unknown, anchorMs: number) => ({
+			state: idle,
+			roster: [],
+			jukebox: { current, anchorMs, playing: true, queue: [], history: [] },
+		});
+		listen();
+		fakeTick = on(song, 1_000);
+		await tick();
+		listening.stepOut('skip', playOf(song));
+
+		// Somebody seeks, or pauses and plays on: the same song.
+		fakeTick = on(song, 9_000);
+		await tick();
+		expect(listening.out).toBe(true);
+
+		fakeTick = on({ id: '2', videoId: '', trackId: 't2' }, 20_000);
+		await tick();
+		expect(listening.out).toBe(false);
+	});
+
+	it('ends no skip from a crew session, which has no deck', async () => {
+		listen(crewSessionAddress('c', 's1', 'Ride'));
+		listening.stepOut('skip', playOf({ id: '1', videoId: 'aaa' }));
+		fakeTick = {
+			state: idle,
+			roster: [],
+			jukebox: { playing: false, queue: [], history: [] },
+		};
+		await tick();
+		expect(listening.out).toBe(true);
 	});
 });

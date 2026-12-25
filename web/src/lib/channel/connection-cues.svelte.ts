@@ -2,6 +2,7 @@ import { account } from '#lib/account.svelte.ts';
 import { ridePath, type PlaceAddress } from '#lib/channel/address.ts';
 import type { createChannelAv } from '#lib/channel/av.svelte.ts';
 import { comingsAndGoings } from '#lib/channel/comings-and-goings.ts';
+import { listening, playOf } from '#lib/channel/listening.svelte.ts';
 import type { createChannelLive } from '#lib/channel/live.svelte.ts';
 import { screenShareChanges } from '#lib/channel/screen-shares.ts';
 import { announce, divertWhileRiding } from '#lib/messages/announce.ts';
@@ -232,6 +233,14 @@ export function connectionCues({
 	// voice — wherever in the app you are standing.
 	$effect(() => {
 		av.setDeckPlaying(!!live.tick?.jukebox?.playing);
+	});
+	// "Skip this one for me" ends when the deck moves on. Here and not in a
+	// player: the YouTube one exists only while a video is queued, and a
+	// rider who skipped a library song was never let back in. Only the call
+	// has a deck, so a crew session's empty one ends nothing.
+	$effect(() => {
+		const deck = live.tick?.jukebox;
+		if (address.avToken && deck) listening.sees(playOf(deck.current));
 	});
 	// The one caller (#988): the duck follows the CONNECTION, not whichever
 	// page is mounted, and both the cue bus and the jukebox subscribe to

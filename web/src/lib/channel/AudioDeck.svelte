@@ -21,7 +21,7 @@
 	import { playheadAt } from '#lib/channel/playhead.ts';
 	import { channelConnection } from '#lib/channel/connection.svelte.ts';
 	import { serverNow } from '#lib/server-clock.ts';
-	import { listening } from '#lib/channel/listening.svelte.ts';
+	import { listening, playOf } from '#lib/channel/listening.svelte.ts';
 	import {
 		deckDuration,
 		playerInfo,
@@ -162,13 +162,8 @@
 		toasts.push(
 			`“${title}” could not be played here — it plays on for everyone else; you are back in on the next track.`,
 		);
-		const now = deck;
-		if (now?.current)
-			listening.stepOut(
-				'skip',
-				{ videoId: now.current.videoId, anchorMs: now.anchorMs },
-				audio?.duration ?? 0,
-			);
+		if (deck?.current)
+			listening.stepOut('skip', playOf(deck.current), audio?.duration ?? 0);
 	}
 </script>
 
