@@ -114,6 +114,7 @@ type pendingUndo struct {
 	// doing, so restore resumes rather than restarts.
 	positionSec float64
 	wasPlaying  bool
+	playID      string // its row in "just played", which restore takes back
 }
 
 // playedTrack is a track that reached its natural end (#467): who queued it
@@ -278,6 +279,20 @@ func (j *jukebox) play(entry protocol.JukeboxEntry, now time.Time) {
 	j.playedMs, j.runningSince = 0, now.UnixMilli()
 }
 
+// playID names this play of the track on the deck in "just played".
+func (j *jukebox) playID() string {
+	cur := j.state.Current
+	if !isPlaylist(*cur) {
+		return cur.ID
+	}
+	// Unique per PLAY, not per track: stepping back and playing track 4
+	// again put a second row under the same id, and the keyed history
+	// list threw rather than rendering it. The anchor is what the DJ
+	// credit already uses to tell two plays of one entry apart.
+	return cur.ID + "#" + strconv.Itoa(cur.Index) +
+		"@" + strconv.FormatInt(j.state.AnchorMs, 10)
+}
+
 // remember puts what the deck just played at the head of the short history.
 // TRACKS, never playlists: "just played" is there so somebody can put a song
 // on again, and a playlist's name was never a song.
@@ -289,13 +304,8 @@ func (j *jukebox) remember() {
 	}
 	played := *cur
 	if isPlaylist(*cur) {
-		// Unique per PLAY, not per track: stepping back and playing track 4
-		// again put a second row under the same id, and the keyed history
-		// list threw rather than rendering it. The anchor is what the DJ
-		// credit already uses to tell two plays of one entry apart.
 		played = protocol.JukeboxEntry{
-			ID: cur.ID + "#" + strconv.Itoa(cur.Index) +
-				"@" + strconv.FormatInt(j.state.AnchorMs, 10),
+			ID:      j.playID(),
 			VideoID: cur.VideoID, Title: cur.Title, AddedBy: cur.AddedBy,
 		}
 	}
