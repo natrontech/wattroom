@@ -13,6 +13,7 @@ const served = vi.hoisted(() => ({
 		xp?: number;
 	}[],
 	medals: {} as Record<string, { kind: string }[]>,
+	samples: {} as Record<string, { watts: number }[]>,
 	/** The rides read refuses, as a server having a moment does. */
 	refuse: false,
 }));
@@ -26,6 +27,7 @@ vi.mock('#lib/api.ts', () => ({
 						ok: true,
 						data: {
 							medals: served.medals[path.replace('/api/rides/', '')] ?? [],
+							samples: served.samples[path.replace('/api/rides/', '')] ?? [],
 						},
 					},
 }));
@@ -246,6 +248,36 @@ describe('the summary card outlives the next pick (#2603)', () => {
 		t.summary.dismiss();
 		expect(t.summary.card).toBeNull();
 		t.off();
+	});
+});
+
+// A reload mid-session starts this page's recording again. The card drew only
+// the part after it, and nothing at all when that was under a minute.
+describe('a page reloaded mid-session closes on the whole ride', () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+		served.medals = {};
+	});
+
+	it.each([
+		['with over a minute ridden since', MinRideSamples + 5, 600],
+		['with under a minute ridden since', 20, 600],
+		['but never on less than this page saw', 90, 80],
+	])('%s', async (_, here, saved) => {
+		const start = 4_000_000;
+		vi.setSystemTime(start + 600_000);
+		served.rides = [
+			{ id: 'r4', startedAt: new Date(start).toISOString(), inSession: true },
+		];
+		served.samples = { r4: Array(saved).fill({ watts: 180 }) };
+		const t = await setup(() => start);
+		await t.go('running');
+		ride(t.recording, here);
+		await t.go('done');
+		await vi.advanceTimersByTimeAsync(3_000);
+		expect(t.summary.card?.samples).toHaveLength(Math.max(here, saved));
+		t.off();
+		vi.useRealTimers();
 	});
 });
 
