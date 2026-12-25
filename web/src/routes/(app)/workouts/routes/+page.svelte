@@ -152,7 +152,7 @@
 	});
 
 	const chip = (on: boolean) =>
-		`btn btn-xs rounded-full border ${on ? 'border-neon text-ink' : 'border-muted/30 hover:border-muted/60'}`;
+		`btn btn-xs max-sm:px-1 rounded-full border ${on ? 'border-neon text-ink' : 'border-muted/30 hover:border-muted/60'}`;
 	const groups = $derived([
 		{
 			key: 'km' as const,
@@ -195,7 +195,10 @@
 			<Banner tone="error">
 				{error}
 				{#snippet action()}
-					<button onclick={() => void load()} class="btn-link text-xs">
+					<button
+						onclick={() => void load()}
+						class="btn-link link-standalone text-xs pointer-coarse:min-h-11"
+					>
 						Retry
 					</button>
 				{/snippet}
@@ -233,10 +236,12 @@
 			</p>
 		{/if}
 
-		<div class="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+		<!-- A phone gives each group one line: wrapped, three groups took five,
+		     and the first road started halfway down the screen. -->
+		<div class="mt-4 flex flex-col gap-x-6 gap-y-2 sm:flex-row sm:flex-wrap">
 			{#each groups as g (g.key)}
 				<div
-					class="flex flex-wrap items-center gap-2"
+					class="grid grid-cols-[4rem_repeat(3,minmax(0,1fr))] items-center gap-2 sm:flex"
 					role="group"
 					aria-label={g.label}
 				>
@@ -287,6 +292,12 @@
 					{:else}
 						<li class="text-muted px-3 py-4 text-xs">
 							No route fits those bounds.
+							<button
+								onclick={() => (bounds = { km: null, up: null, hours: null })}
+								class="btn btn-secondary btn-xs text-ink mt-2 flex"
+							>
+								Show every route
+							</button>
 						</li>
 					{/each}
 				</ul>
@@ -298,7 +309,11 @@
 						: 'border-muted/25 hover:border-muted/60'}"
 				>
 					<FileUp size={16} class="shrink-0" />
-					Drop a GPX, TCX or FIT
+					<!-- Nothing to drag under a finger. -->
+					<span class="pointer-coarse:hidden">Drop a GPX, TCX or FIT</span>
+					<span class="hidden pointer-coarse:inline">
+						Import a GPX, TCX or FIT
+					</span>
 				</a>
 				<p class="text-muted text-xs">{routePrivacyLine}</p>
 			</div>
