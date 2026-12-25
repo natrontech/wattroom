@@ -57,7 +57,7 @@
 		<p class="sr-only" role="status">
 			Starting {title || 'the session'} in a moment
 		</p>
-		<div class="text-center">
+		<div class="px-4 text-center">
 			<p class="eyebrow">starting</p>
 			<p
 				aria-hidden="true"

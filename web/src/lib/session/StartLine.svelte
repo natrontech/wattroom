@@ -55,6 +55,7 @@
 			tick?.state.totalSeconds ?? 0,
 		);
 	});
+	const canLeave = $derived(!device.spectator && !!view?.youOn);
 	const unpaired = $derived(needsTrainer(channel.trainer, channel.pairing));
 
 	function start() {
@@ -146,44 +147,31 @@
 			</p>
 		{/if}
 
-		<div class="mt-3 flex flex-wrap items-center gap-2">
-			{#if channel.canDrive}
-				<button
-					onclick={start}
-					disabled={!!view.wait}
-					class="btn btn-primary btn-lg"
-				>
-					Start the ride
-				</button>
-			{/if}
-			{#if device.spectator}
-				<p class="text-muted text-sm">{spectatorRideLine}</p>
-			{:else if view.youOn}
-				{#if unpaired}<TrainerOverview compact />{/if}
-				<button
-					onclick={() => channel.control('leave')}
-					class="btn btn-secondary btn-lg"
-				>
-					Leave the start line
-				</button>
-			{:else}
-				<button
-					onclick={() => channel.control('join')}
-					class="btn btn-accent btn-lg"
-				>
-					Join the start line
-				</button>
-			{/if}
-			{#if channel.canDrive}
-				<!-- The coach's way out before the count-in (#4562): nothing is ridden yet, so it goes at once. -->
-				<button
-					onclick={() => cancelSession(channel)}
-					class="btn btn-danger btn-lg ml-auto"
-				>
-					Cancel session
-				</button>
-			{/if}
-		</div>
+		{#if channel.canDrive || !canLeave || unpaired}
+			<div class="mt-3 flex flex-wrap items-center gap-2">
+				{#if channel.canDrive}
+					<button
+						onclick={start}
+						disabled={!!view.wait}
+						class="btn btn-primary btn-lg"
+					>
+						Start the ride
+					</button>
+				{/if}
+				{#if device.spectator}
+					<p class="text-muted text-sm">{spectatorRideLine}</p>
+				{:else if view.youOn}
+					{#if unpaired}<TrainerOverview compact />{/if}
+				{:else}
+					<button
+						onclick={() => channel.control('join')}
+						class="btn btn-accent btn-lg"
+					>
+						Join the start line
+					</button>
+				{/if}
+			</div>
+		{/if}
 		{#if channel.canDrive && view.wait}
 			<p class="text-muted mt-2 text-sm">{view.wait}</p>
 		{:else if !channel.canControl}
@@ -194,6 +182,29 @@
 					? 'starts the ride once a rider on the line has a trainer paired.'
 					: 'starts the ride from here.'}
 			</p>
+		{/if}
+		{#if canLeave || channel.canDrive}
+			<!-- The ways out, on a row of their own: beside the ways in they
+			     wrapped, and Cancel stood alone on a second line. -->
+			<div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+				{#if canLeave}
+					<button
+						onclick={() => channel.control('leave')}
+						class="btn btn-secondary btn-lg max-sm:px-4"
+					>
+						Leave the start line
+					</button>
+				{/if}
+				{#if channel.canDrive}
+					<!-- The coach's, before the count-in (#4562): nothing is ridden yet, so it goes at once. -->
+					<button
+						onclick={() => cancelSession(channel)}
+						class="btn btn-danger btn-lg ml-auto max-sm:px-4"
+					>
+						Cancel session
+					</button>
+				{/if}
+			</div>
 		{/if}
 	</section>
 {/if}
