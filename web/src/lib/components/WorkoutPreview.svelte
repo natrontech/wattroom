@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { segmentsDuration } from '#lib/workout/engine.ts';
 	import type { Segment } from '#lib/workout/types.ts';
 	import IntervalGraph from './IntervalGraph.svelte';
@@ -17,6 +18,7 @@
 		compact = false,
 		names = true,
 		legendClass = '',
+		actions,
 	}: {
 		segments: Segment[];
 		ftp: number;
@@ -24,6 +26,8 @@
 		names?: boolean;
 		/** Padding for the text row: the graph itself is often bled to a card edge. */
 		legendClass?: string;
+		/** What can be done with it, on the zones' own line where there is room. */
+		actions?: Snippet;
 	} = $props();
 
 	const total = $derived(segmentsDuration(segments));
@@ -31,5 +35,6 @@
 
 <div class={legendClass}>
 	<ZoneLegend seconds={plannedZoneSeconds(segments, ftp)} {names} />
+	{@render actions?.()}
 </div>
 <IntervalGraph {segments} {total} elapsed={0} {ftp} trace={[]} {compact} />
