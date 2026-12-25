@@ -2,7 +2,7 @@
 	// Home's last three rides (#1333 split it out for size): each opens the
 	// ride's own page (#1331), and the list links to the rest.
 	import { contextMenu, MENU_HINT } from '#lib/context-menu.svelte.ts';
-	import { formatWhen } from '#lib/format.ts';
+	import { formatDay, formatDuration, formatTime } from '#lib/format.ts';
 	import { NO_RIDES_YET, rideTitle, type ServerRide } from '#lib/ride/list.ts';
 	import { rideRowMenu } from '#lib/ride/row-menu.ts';
 
@@ -51,7 +51,9 @@
 						class="hover:bg-surface flex flex-wrap items-center gap-x-3 px-4 py-2.5 text-sm transition-colors sm:flex-nowrap"
 					>
 						<span class="text-muted shrink-0 text-xs sm:w-36">
-							{formatWhen(ride.startedAt)}
+							{formatDay(Date.parse(ride.startedAt), undefined, 'short')}, {formatTime(
+								Date.parse(ride.startedAt),
+							)}
 						</span>
 						<!-- On a phone the name has the line to itself: beside the day
 						     and the numbers a dozen letters of it were left. -->
@@ -61,7 +63,7 @@
 							{rideTitle(ride)}
 						</span>
 						<span class="text-muted ml-auto shrink-0 text-xs tabular-nums">
-							{Math.round(ride.seconds / 60)} min · {Math.round(
+							{formatDuration(ride.seconds)} · {Math.round(
 								ride.kj,
 							).toLocaleString()} kJ
 						</span>

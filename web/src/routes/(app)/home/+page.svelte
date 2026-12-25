@@ -8,6 +8,7 @@
 	import { friends, friendsAround } from '#lib/friends/friends.svelte.ts';
 	import FriendsAround from '#lib/friends/FriendsAround.svelte';
 	import { aroundNow, namedInCards } from '#lib/home/around-now.ts';
+	import { formatDuration } from '#lib/format.ts';
 	import { weekTotals } from '#lib/ride/week.ts';
 	import { page } from '$app/state';
 	import StartOrJoin from '#lib/home/StartOrJoin.svelte';
@@ -397,7 +398,7 @@
 	     rider's own, the rest from the first ride on. -->
 	{#if ftpTile || counted}
 		<section
-			class="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4"
+			class="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4 max-lg:[&>:last-child:nth-child(odd)]:col-span-2"
 			data-testid="home-tiles"
 		>
 			{#if ftpTile}
@@ -445,7 +446,7 @@
 							</span>
 						</p>
 						<p class="text-muted text-[11px] tabular-nums">
-							{week.minutes} min · {week.kj.toLocaleString()} kJ
+							{formatDuration(week.minutes * 60)} · {week.kj.toLocaleString()} kJ
 						</p>
 					{/if}
 				</div>
