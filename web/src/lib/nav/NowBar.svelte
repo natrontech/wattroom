@@ -66,6 +66,13 @@
 	const showAv = $derived(!!account.me?.avEnabled && !!conn);
 	const voiceDown = $derived(!voiceUp(account.me));
 	const onPlace = $derived(channelConnection.onPlacePath(pathname));
+	// A crew session rides on while you look at another page, and no dock says
+	// so: the bar holds the way back on all of them. Not on the ride itself.
+	const canGoBack = $derived(
+		(riding || !!channelConnection.session?.riding()) &&
+			!rideBar.on &&
+			pathname !== rideDock.screen,
+	);
 	// On a desk the sidebar's foot carries voice, Away and Leave (YouPanel).
 	const docked = $derived(!riding && !device.narrow);
 
@@ -552,7 +559,16 @@
 			{/if}
 
 			{#if place}<div class="ml-auto flex shrink-0 items-center gap-1">
-					{#if conn && !riding && !device.spectator && pathname !== conn.address.training}
+					{#if canGoBack}
+						<a
+							href={rideDock.screen}
+							data-testid="back-to-ride"
+							class="btn btn-secondary min-h-11"
+						>
+							<Bike size={14} />
+							<span class="max-md:sr-only">Back to ride</span>
+						</a>
+					{:else if conn && !riding && !device.spectator && pathname !== conn.address.training}
 						<div class="flex">
 							<button
 								onclick={() => askRide()}
@@ -563,14 +579,6 @@
 								<span class="max-md:sr-only">Ride</span>
 							</button>
 						</div>
-					{:else if riding && !rideBar.on}
-						<a
-							href={rideDock.screen}
-							data-testid="back-to-ride"
-							class="btn btn-secondary min-h-11"
-						>
-							<Bike size={14} /> Back to ride
-						</a>
 					{/if}
 					<!-- No jukebox mid-ride on a phone (#4347), on its side too:
 					     a 390 px tall screen has no room for the pop-up and the

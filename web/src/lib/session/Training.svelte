@@ -260,13 +260,13 @@
 			     pulled in by someone else's start pairs during the count-in
 			     rather than during the first interval. -->
 			<div class="flex flex-wrap items-center justify-center gap-3">
-				{#if !channel.trainer || targetsNote}<TrainerOverview compact />{/if}
 				{#if mayJoin}
 					<button onclick={joinRide} class="btn btn-accent btn-lg">
 						Join the ride
 					</button>
 				{/if}
-				<SessionControls compact />
+				{#if !channel.trainer || targetsNote}<TrainerOverview compact />{/if}
+				<SessionControls />
 			</div>
 		{/snippet}
 	</CountdownScreen>

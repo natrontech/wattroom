@@ -23,7 +23,10 @@ const inChannel = () =>
  */
 export const rideDock = {
 	get screen() {
-		return dockScreen(screen, channelConnection.current?.address.training);
+		// A crew session's ride is on its own page: /ride would send you Home.
+		const { session, current } = channelConnection;
+		if (session?.riding()) return session.address.training;
+		return dockScreen(screen, current?.address.training);
 	},
 	/** A page the rider opened: a riding screen drawing the live ride is the one to go back to. */
 	saw(pathname: string) {
