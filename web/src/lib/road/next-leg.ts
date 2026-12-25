@@ -84,6 +84,9 @@ export async function loadNextLeg(
 			};
 }
 
-/** Next week, at the time this session started. */
-export const nextLegAt = (ended: LostRoad) =>
-	new Date(ended.startedAt + 7 * 24 * 3600 * 1000);
+/** Next week, at the time of day this session started, clock change or not. */
+export function nextLegAt(ended: LostRoad): Date {
+	const at = new Date(ended.startedAt);
+	at.setDate(at.getDate() + 7);
+	return at;
+}

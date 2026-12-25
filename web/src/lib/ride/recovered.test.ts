@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
 	canSave,
 	exportFilename,
@@ -116,6 +116,13 @@ describe('canSave', () => {
 describe('exportFilename', () => {
 	it('names the file for the day the ride happened', () => {
 		expect(exportFilename(ride())).toBe('wattroom-recovered-2026-03-14.fit');
+	});
+
+	it('takes the day where the rider is', () => {
+		vi.stubEnv('TZ', 'America/Los_Angeles');
+		const evening = ride({ startedAt: Date.UTC(2026, 2, 15, 2, 0) });
+		expect(exportFilename(evening)).toBe('wattroom-recovered-2026-03-14.fit');
+		vi.unstubAllEnvs();
 	});
 });
 

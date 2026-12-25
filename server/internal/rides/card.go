@@ -70,7 +70,7 @@ func (s *Service) handleCard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "image/png")
-	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", cardFilename(row.StartedAt.Time, card.WorkoutName)))
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", cardFilename(row.StartedAt.Time.In(stats.Zone(user.Timezone)), card.WorkoutName)))
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "private, no-store")
 	if _, err := w.Write(png); err != nil { //nolint:gosec // G705: a PNG og drew, sent as image/png with nosniff, never markup
@@ -264,5 +264,5 @@ func ridden(samples []protocol.RiderMetrics) (lengthM, gainM float64) {
 }
 
 func cardFilename(startedAt time.Time, workout string) string {
-	return fmt.Sprintf("wattroom-%s-%s.png", startedAt.UTC().Format("2006-01-02"), workoutSlug(workout))
+	return fmt.Sprintf("wattroom-%s-%s.png", startedAt.Format(time.DateOnly), workoutSlug(workout))
 }

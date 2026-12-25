@@ -5,11 +5,12 @@
  * doing the timezone-offset shuffle by hand.
  */
 export function toLocalInput(when: Date): string {
-	const t = new Date(when);
 	// toISOString is UTC; shifting by the offset first makes the slice read
-	// as local wall-clock, which is what the input expects.
-	t.setMinutes(t.getMinutes() - t.getTimezoneOffset());
-	return t.toISOString().slice(0, 16);
+	// as local wall-clock, which is what the input expects. In milliseconds:
+	// shifting local minutes lost an hour across a clock change.
+	return new Date(when.getTime() - when.getTimezoneOffset() * 60_000)
+		.toISOString()
+		.slice(0, 16);
 }
 
 /** What a plan defaults to: the next full hour. */

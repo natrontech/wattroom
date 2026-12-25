@@ -2,11 +2,13 @@ package rides
 
 import (
 	"bytes"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/muktihari/fit/decoder"
 	"github.com/muktihari/fit/profile/filedef"
@@ -63,6 +65,30 @@ func TestExportOwnerGetsValidFIT(t *testing.T) {
 	}
 	if records[0].Power != 200 || records[0].Cadence != 90 || records[0].HeartRate != 150 {
 		t.Fatalf("first record = %+v", records[0])
+	}
+}
+
+// A download is named by the rider's own day (#2063): an evening ride in Los
+// Angeles is already tomorrow in UTC, and its files carried tomorrow's date.
+func TestDownloadsAreNamedByTheRidersDay(t *testing.T) {
+	h := setup(t)
+	alice, zone := h.users.ByToken["alice"], "America/Los_Angeles"
+	alice.Timezone = &zone
+	h.users.ByToken["alice"] = alice
+	start := time.Now().UTC().Truncate(24*time.Hour).AddDate(0, 0, -2).Add(3 * time.Hour)
+	status, body := call(t, h.mux, "alice", http.MethodPost, "/api/rides", rideBodyAt(120, 200, start))
+	if status != http.StatusCreated {
+		t.Fatalf("create: %d %v", status, body)
+	}
+	want := "wattroom-" + start.AddDate(0, 0, -1).Format(time.DateOnly) + "-"
+	for _, file := range []string{"export", "card.png"} {
+		r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, fmt.Sprintf("/api/rides/%v/%s", body["id"], file), nil)
+		r.Header.Set("X-Test-User", "alice")
+		w := httptest.NewRecorder()
+		h.mux.ServeHTTP(w, r)
+		if cd := w.Header().Get("Content-Disposition"); w.Code != http.StatusOK || !strings.Contains(cd, want) {
+			t.Errorf("%s: %d %q, want %s", file, w.Code, cd, want)
+		}
 	}
 }
 
