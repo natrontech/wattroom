@@ -30,6 +30,7 @@
 		customWorkouts,
 		type CustomWorkout,
 	} from '#lib/workout/custom.svelte.ts';
+	import { workoutFound } from '#lib/workout/search.ts';
 	import type { Workout } from '#lib/workout/types.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { RAMP_TAKES } from '#lib/workout/ramp.ts';
@@ -155,23 +156,20 @@
 	// Find it by name or by what it trains — the picker had this and the
 	// page did not (#1713): your own shelf is the one list with no ceiling.
 	let query = $state('');
-	const matches = (name: string, ...more: (string | undefined)[]) => {
-		const q = query.trim().toLowerCase();
-		return (
-			!q || [name, ...more].some((s) => (s ?? '').toLowerCase().includes(q))
-		);
-	};
-	const shown = $derived(
-		(active === 'All'
+	const inLibrary = (focus: Focus | 'All') =>
+		(focus === 'All'
 			? [...library].sort(
 					(a, b) => durationSeconds(a.workout) - durationSeconds(b.workout),
 				)
-			: byFocus(active)
-		).filter((e) => matches(e.workout.name, e.focus, e.summary)),
-	);
+			: byFocus(focus)
+		).filter((e) => workoutFound(query, e.workout.name, e.focus, e.summary));
+	const shown = $derived(inLibrary(active));
 	const shownCustom = $derived(
-		custom.all.filter((e) => matches(e.workout.name)),
+		custom.all.filter((e) => workoutFound(query, e.workout.name)),
 	);
+	// A search is for a workout: what is not one steps aside, or on a phone it
+	// stands between the field and the answers.
+	const searching = $derived(!!query.trim());
 </script>
 
 <svelte:head><title>Workouts · WattRoom</title></svelte:head>
@@ -225,7 +223,7 @@
 
 	<!-- The rider's own week (#4615) above the shelf it is planned from;
 	     absent until the shelf holds something to plan. -->
-	{#if custom.loaded && custom.all.length > 0}
+	{#if custom.loaded && custom.all.length > 0 && !searching}
 		<YourWeek />
 	{/if}
 
@@ -313,22 +311,24 @@
 	<!-- /ramp retires here (ADR-0020): a ramp test is a workout you start, not
 	     a destination. It keeps its own ride screen — it writes your FTP — but
 	     it is reached from the shelf. -->
-	<div class="mt-8 flex min-h-7 items-center">
-		<h2 class="eyebrow">measure</h2>
-	</div>
-	<ul class="mt-2">
-		<li class="panel panel-lg flex flex-wrap items-center gap-x-4 gap-y-2">
-			<Gauge size={16} class="text-muted shrink-0" />
-			<div class="min-w-0 flex-1">
-				<p class="font-display truncate text-base font-bold">Ramp test</p>
-				<p class="text-muted mt-0.5 text-xs">
-					Takes {RAMP_TAKES}. Sets your FTP, and suggests an LTHR from how it
-					ended.
-				</p>
-			</div>
-			<a href="/ramp" class="btn btn-accent btn-xs shrink-0">Start</a>
-		</li>
-	</ul>
+	{#if workoutFound(query, 'Ramp test', 'FTP test')}
+		<div class="mt-8 flex min-h-7 items-center">
+			<h2 class="eyebrow">measure</h2>
+		</div>
+		<ul class="mt-2">
+			<li class="panel panel-lg flex flex-wrap items-center gap-x-4 gap-y-2">
+				<Gauge size={16} class="text-muted shrink-0" />
+				<div class="min-w-0 flex-1">
+					<p class="font-display truncate text-base font-bold">Ramp test</p>
+					<p class="text-muted mt-0.5 text-xs">
+						Takes {RAMP_TAKES}. Sets your FTP, and suggests an LTHR from how it
+						ended.
+					</p>
+				</div>
+				<a href="/ramp" class="btn btn-accent btn-xs shrink-0">Start</a>
+			</li>
+		</ul>
+	{/if}
 
 	<div class="mt-8 flex min-h-7 items-center">
 		<h2 class="eyebrow">curated</h2>
@@ -344,6 +344,7 @@
 		{#each ['All', ...focuses] as option (option)}
 			<button
 				onclick={() => (active = option as Focus | 'All')}
+				aria-pressed={active === option}
 				class="rounded px-3 py-1.5 text-xs pointer-coarse:min-h-11 {active ===
 				option
 					? 'bg-surface-raised text-ink'
@@ -356,7 +357,17 @@
 
 	{#if shown.length === 0}
 		<p class="text-muted mt-4 text-sm">
-			No curated workout matches “{query.trim()}”.
+			No curated workout matches “{query.trim()}”{active === 'All'
+				? '.'
+				: ` in ${active}.`}
+			{#if active !== 'All' && inLibrary('All').length > 0}
+				<button
+					onclick={() => (active = 'All')}
+					class="btn-link pointer-coarse:min-h-11"
+				>
+					Look in all of them
+				</button>
+			{/if}
 		</p>
 	{/if}
 	<ul class="mt-4 grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
@@ -405,7 +416,7 @@
 	{#if on}
 		<button
 			onclick={() => (routeFor = { id, workout })}
-			class="btn btn-primary btn-xs ml-auto"
+			class="btn btn-primary btn-xs"
 		>
 			Ride
 		</button>
@@ -414,7 +425,7 @@
 		<a
 			href="/ride?w={id}"
 			onclick={(e) => rideClick(e, { pick: id })}
-			class="btn btn-primary btn-xs ml-auto"
+			class="btn btn-primary btn-xs"
 		>
 			Ride
 		</a>

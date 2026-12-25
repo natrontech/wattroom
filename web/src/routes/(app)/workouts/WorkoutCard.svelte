@@ -25,7 +25,7 @@
 		summary,
 		menu,
 		badge,
-		actions,
+		actions: verbs,
 		onopen,
 	}: {
 		workout: Workout;
@@ -64,32 +64,30 @@
 	{/if}
 	<!-- mt-auto: the graph is the bottom of every card whatever the description
 	     does above it, so a row of cards can be read across (#1525). -->
-	<!-- A ghost button's own padding sits inside the row, so its first and last
-	     are pulled out by it: the words, not the box, meet the card's text
-	     edges (#3802). The hit box keeps its size. -->
-	<div
-		class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 px-5 pt-3 [&>.btn-ghost:first-child]:-ml-3 [&>.btn-ghost:last-child]:-mr-3"
-	>
-		{@render actions()}
-		<!-- One Ride on the card; everything else is this menu, the same one a
-		     right-click opens. -->
-		<button
-			onclick={(event) => {
-				const box = event.currentTarget.getBoundingClientRect();
-				openMenu(menu(), box.right, box.bottom, event.currentTarget);
-			}}
-			class="icon-btn text-muted hover:text-ink -mr-2"
-			aria-label="More for {workout.name}"
-			aria-haspopup="menu"
-		>
-			<Ellipsis size={16} />
-		</button>
-	</div>
 	<WorkoutPreview
 		segments={flatten(workout)}
 		{ftp}
 		compact
 		names={false}
-		legendClass="px-5 pt-2 pb-1.5"
-	/>
+		legendClass="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 px-5 pt-2 pb-1.5"
+	>
+		{#snippet actions()}
+			<div class="ml-auto flex items-center gap-x-3">
+				{@render verbs()}
+				<!-- One Ride on the card; everything else is this menu, the same one a
+				     right-click opens. -->
+				<button
+					onclick={(event) => {
+						const box = event.currentTarget.getBoundingClientRect();
+						openMenu(menu(), box.right, box.bottom, event.currentTarget);
+					}}
+					class="icon-btn text-muted hover:text-ink -mr-2"
+					aria-label="More for {workout.name}"
+					aria-haspopup="menu"
+				>
+					<Ellipsis size={16} />
+				</button>
+			</div>
+		{/snippet}
+	</WorkoutPreview>
 </li>

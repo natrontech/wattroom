@@ -23,6 +23,7 @@
 	import { lengthLabel } from '#lib/workout/road-workout.ts';
 	import type { ShelfEntry } from '#lib/workout/shelf.ts';
 	import type { Workout } from '#lib/workout/types.ts';
+	import { workoutFound } from '#lib/workout/search.ts';
 	import { api } from '#lib/api.ts';
 	import { page } from '$app/state';
 	import { buildFromPicker } from './doors';
@@ -132,15 +133,9 @@
 	// Find it by name or by what it trains — a shelf of 27 is a list, not a
 	// menu (#115 feedback).
 	let query = $state('');
-	const shown = $derived.by(() => {
-		const q = query.trim().toLowerCase();
-		if (!q) return shelf;
-		return shelf.filter(
-			(e) =>
-				e.workout.name.toLowerCase().includes(q) ||
-				(e.focus ?? '').toLowerCase().includes(q),
-		);
-	});
+	const shown = $derived(
+		shelf.filter((e) => workoutFound(query, e.workout.name, e.focus)),
+	);
 	// Grouped the way a rider thinks: what I rode lately, what today calls
 	// for, what I built, then the library. A flat list of 27 sorted by a
 	// recency number nobody can see reads as random.
