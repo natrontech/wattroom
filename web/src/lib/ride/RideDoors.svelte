@@ -118,19 +118,23 @@
 			</p>
 		{/if}
 	{:else}
+		<!-- On a phone the place goes under the button: beside it the button's
+		     two words were left 76 px and broke over two lines. -->
 		<div class="flex flex-wrap items-stretch gap-2">
 			<button
 				onclick={go}
-				class="btn {skin(true)} btn-lg min-w-0 flex-1 justify-center"
+				class="btn {skin(
+					true,
+				)} btn-lg min-w-0 flex-1 justify-center max-sm:basis-full"
 				data-testid="ride-start"
 			>
 				<Bike size={18} />
 				{where === 'alone' ? 'Ride alone' : `Ride in ${room.name}`}
 			</button>
-			<label class="flex items-center gap-2">
+			<label class="flex min-w-0 items-center gap-2 max-sm:w-full">
 				<span class="eyebrow">where</span>
 				<select
-					class="input min-h-11 w-auto max-w-64"
+					class="input min-h-11 w-auto min-w-0 max-sm:flex-1 sm:max-w-64"
 					value={where === 'alone' ? 'alone' : crew.id}
 					onchange={(e) => choose(e.currentTarget.value)}
 				>
