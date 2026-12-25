@@ -3,12 +3,8 @@
 	import { channelConnection } from '#lib/channel/connection.svelte.ts';
 	import { playheadAt } from '#lib/channel/playhead.ts';
 	import { playerInfo } from '#lib/channel/jukebox-player.svelte.ts';
-	import {
-		backIn,
-		listening,
-		type Play,
-	} from '#lib/channel/listening.svelte.ts';
-	import { createJukeboxChase } from '#lib/channel/jukebox-chase.ts';
+	import { backIn, listening, playOf } from '#lib/channel/listening.svelte.ts';
+	import { createJukeboxChase, type Play } from '#lib/channel/jukebox-chase.ts';
 	import { createMusicRamp } from '#lib/channel/music-ramp.ts';
 	import { resetServerClock, serverNow } from '#lib/server-clock.ts';
 	import {
@@ -57,11 +53,7 @@
 	// called chase.tick() on the flag would drag every read in the chase into
 	// the effect graph (#494), and a quarter second of music is not worth it.
 	let outNow = $state(0);
-	const play = $derived<Play | null>(
-		jukebox?.current
-			? { videoId: jukebox.current.videoId, anchorMs: jukebox.anchorMs }
-			: null,
-	);
+	const play = $derived(playOf(jukebox?.current));
 	const backInSec = $derived(
 		jukebox
 			? backIn(listening.durationOf(play), playheadAt(jukebox, outNow))

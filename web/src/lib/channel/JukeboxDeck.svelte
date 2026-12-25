@@ -27,7 +27,7 @@
 		deckDuration,
 		playerInfo,
 	} from '#lib/channel/jukebox-player.svelte.ts';
-	import { listening } from '#lib/channel/listening.svelte.ts';
+	import { listening, playOf } from '#lib/channel/listening.svelte.ts';
 	import { clampSeek, playheadAt } from '#lib/channel/playhead.ts';
 	import { serverNow } from '#lib/server-clock.ts';
 	import { channelConnection } from '#lib/channel/connection.svelte.ts';
@@ -143,11 +143,7 @@
 	// sent. `stepOut` is handed the play and the length THIS client measured,
 	// because the server holds an anchor and never a timeline.
 	function stepOut(kind: 'skip' | 'stop') {
-		listening.stepOut(
-			kind,
-			{ videoId: current.videoId, anchorMs: jukebox.anchorMs },
-			duration,
-		);
+		listening.stepOut(kind, playOf(current), duration);
 	}
 
 	// The deck's own transport, as a menu (#486) — every verb still has its

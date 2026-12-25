@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { JukeboxEntry, JukeboxState } from '#lib/protocol.ts';
-import { createJukeboxChase, type ChaseHost } from './jukebox-chase';
+import { createJukeboxChase, type ChaseHost, type Play } from './jukebox-chase';
 import { playerInfo } from './jukebox-player.svelte';
-import { listening, type Play } from './listening.svelte';
+import { listening, playOf } from './listening.svelte';
 import { BUFFERING, PAUSED, PLAYING, UNSTARTED } from './youtube-api';
 
 // The tiers themselves are playhead.test.ts's (#286). These cover what the
@@ -268,7 +268,7 @@ describe('the jukebox chase (#286)', () => {
 		pass(2_000);
 		chase.tick();
 		calls = [];
-		listening.stepOut('stop', { videoId: 'vid1', anchorMs: ANCHOR }, 210);
+		listening.stepOut('stop', playOf(track()), 210);
 		chase.tick();
 		expect(calls).toEqual(['stop']);
 		expect(playerInfo.duration).toBe(210);

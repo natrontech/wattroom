@@ -10,22 +10,31 @@
  * this sitting, not how they like their mix. A reload puts them back in.
  */
 
-/** A play, not a video: a repeat of the same track carries a new anchor (#286). */
-export type Play = { videoId: string; anchorMs: number };
+/**
+ * A play, not a song: the same one queued again is a new entry. Never the
+ * anchor, which a seek or a resume moves under the song that is still on. The
+ * song is in it because a restarted server counts its entries from 1 again.
+ */
+export function playOf(
+	entry:
+		| { id: string; index?: number; videoId: string; trackId?: string }
+		| null
+		| undefined,
+): string | null {
+	return entry
+		? [entry.id, entry.index ?? 0, entry.trackId || entry.videoId].join('#')
+		: null;
+}
 
 let mode = $state<'skip' | 'stop' | null>(null);
 /** The play we walked out on — what a skip is waiting to see change. */
-let leftOn = $state<Play | null>(null);
+let leftOn = $state<string | null>(null);
 /**
  * Its length, in seconds, as this client measured it before unloading. Only
  * clients ever know a duration (the server holds an anchor, not a timeline),
  * so it is 0 for a livestream and for a rider who joined already stopped.
  */
 let leftDuration = $state(0);
-
-function samePlay(a: Play | null, b: Play | null): boolean {
-	return !!a && !!b && a.videoId === b.videoId && a.anchorMs === b.anchorMs;
-}
 
 export const listening = {
 	get out(): boolean {
@@ -35,7 +44,7 @@ export const listening = {
 		return mode;
 	},
 	/** Out now. `on` is what the deck is running, `durationSec` its length. */
-	stepOut(kind: 'skip' | 'stop', on: Play | null, durationSec = 0) {
+	stepOut(kind: 'skip' | 'stop', on: string | null, durationSec = 0) {
 		mode = kind;
 		leftOn = on;
 		leftDuration = durationSec > 0 ? durationSec : 0;
@@ -46,21 +55,21 @@ export const listening = {
 		leftDuration = 0;
 	},
 	/**
-	 * The deck's current play, read on every chase tick. A skip ends as soon
-	 * as it differs from the one we left on — including the deck stopping
-	 * altogether. A stop ignores it and waits for Rejoin.
+	 * The deck's current play, told by the connection (connection-cues), so it
+	 * holds whichever player the deck is on. A skip ends as soon as it differs
+	 * from the one we left on — including the deck stopping altogether. A stop
+	 * ignores it and waits for Rejoin.
 	 */
-	sees(now: Play | null) {
-		if (mode !== 'skip') return;
-		if (!samePlay(now, leftOn)) this.rejoin();
+	sees(now: string | null) {
+		if (mode === 'skip' && now !== leftOn) this.rejoin();
 	},
 	/**
 	 * How long the deck's current play is, when this client is the one that
 	 * measured it. The next track is a length we never saw, and inventing it
 	 * is what the countdown must never do.
 	 */
-	durationOf(now: Play | null): number {
-		return samePlay(now, leftOn) ? leftDuration : 0;
+	durationOf(now: string | null): number {
+		return now !== null && now === leftOn ? leftDuration : 0;
 	},
 };
 
