@@ -28,12 +28,12 @@
 				: `${medalTotal} from group sessions`}
 		</span>
 	</div>
-	<ul class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+	<ul class="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
 		{#each MEDAL_KINDS as kind (kind)}
 			{@const n = trophies.medals[MEDAL_COUNT_KEY[kind]]}
 			<li class="panel">
 				<p class="eyebrow flex items-center gap-1">
-					<Award size={11} />
+					<Award size={11} class="shrink-0" />
 					{MEDAL_META[kind].name}
 				</p>
 				<!-- None yet reads in the count, not a faded card (#2888). -->

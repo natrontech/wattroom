@@ -20,6 +20,7 @@
 		dismissRequest,
 		withdrawRequest,
 	} from '#lib/friends/actions.ts';
+	import { formatDay } from '#lib/format.ts';
 	import { levelFromXp, levelProgress, xpForLevel } from '#lib/level.ts';
 	import { medalName } from '#lib/medals.ts';
 	import { presence } from '#lib/presence.svelte.ts';
@@ -291,7 +292,7 @@
 				<Skeleton class="mt-4 h-4 w-72" />
 			</div>
 		</div>
-		<div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+		<div class="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
 			<Skeleton class="h-20" rows={4} />
 		</div>
 	{:else}
@@ -309,12 +310,19 @@
 						<StatusMark {line} size={16} text />
 					</p>
 				{/if}
-				<p class="text-muted mt-0.5 flex flex-wrap items-center gap-2 text-sm">
+				<!-- Two lines on a phone or a tablet, where one rarely fits both and
+				     the dot was left hanging at the end of the first. -->
+				<p
+					class="text-muted mt-0.5 flex flex-wrap items-center gap-x-2 text-sm max-lg:flex-col max-lg:items-start"
+				>
 					{#if place}
-						{#if rider.presence.riding}<RidingBars size={11} />{/if}
-						{place} <span class="text-muted-dim">·</span>
+						<span class="flex items-center gap-2">
+							{#if rider.presence.riding}<RidingBars size={11} />{/if}
+							{place}
+						</span>
+						<span class="text-muted-dim max-lg:hidden">·</span>
 					{/if}
-					riding here since {since}
+					<span>riding here since {since}</span>
 				</p>
 				<div class="mt-3 flex flex-wrap items-center gap-3">
 					<span class="font-display text-lg font-bold tabular-nums">
@@ -329,11 +337,13 @@
 					</span>
 				</div>
 			</div>
-			<!-- A row of their own below sm (#2183, the crew header's lesson in
+			<!-- A row of their own below lg (#2183, the crew header's lesson in
 			     #2175): wrapping is not enough, because a flex item shrinks
 			     before it wraps — side by side the name column was ~90 px, so
 			     "Ben Okri" broke in two and the presence line ran to four. -->
-			<div class="flex shrink-0 basis-full flex-col gap-2 sm:basis-auto">
+			<div
+				class="flex shrink-0 basis-full flex-wrap items-center gap-2 max-lg:*:flex-auto lg:basis-auto lg:flex-col lg:items-stretch"
+			>
 				{#if rider.friend === 'self'}
 					<!-- Your own page is where you look for your trophies (#575);
 					     Home's level tile was the only way in. -->
@@ -413,7 +423,7 @@
 
 		<div class="mt-6 grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
 			<div class="min-w-0 space-y-8">
-				<section class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+				<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 					{#each stats as s (s.label)}
 						<div class="panel">
 							<p class="eyebrow">{s.label}</p>
@@ -472,9 +482,11 @@
 												{ride.title || ride.workoutName}
 											</span>
 											<span class="text-muted text-xs">
-												{ridePlace(ride)} · {new Date(
-													ride.startedAt,
-												).toLocaleDateString()}
+												{ridePlace(ride)} · {formatDay(
+													Date.parse(ride.startedAt),
+													undefined,
+													'short',
+												)}
 											</span>
 											{#if ride.medals?.length}
 												<span
@@ -547,11 +559,13 @@
 				{/if}
 
 				<section>
-					<h2 class="eyebrow">Crews in common</h2>
+					<h2 class="eyebrow">
+						{rider.friend === 'self' ? 'Your crews' : 'Crews in common'}
+					</h2>
 					{#if rider.crewsInCommon.length === 0}
 						<p class="text-muted mt-3 text-xs">
 							{rider.friend === 'self'
-								? 'Every crew you are in.'
+								? 'You are not in a crew yet.'
 								: 'None — you know each other as friends.'}
 						</p>
 					{:else}
@@ -560,7 +574,7 @@
 								<li>
 									<a
 										href="/crew/{crew.id}"
-										class="panel hover:border-muted/40 flex items-center gap-2 px-3 py-2 text-sm transition-colors"
+										class="panel hover:border-muted/40 flex min-h-11 items-center gap-2 px-3 py-2 text-sm transition-colors"
 									>
 										<Users size={14} class="text-muted" />
 										{crew.name}

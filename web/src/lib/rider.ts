@@ -73,14 +73,14 @@ export function fetchRider(id: string, fetcher?: typeof fetch) {
 	return fetcher ? loadApi<Rider>(fetcher, path) : api<Rider>(path);
 }
 
-/** "48 min · 612 kJ · 96% on target" — one line per shared ride. */
+/** "48 min · 612 kJ · 96% execution" — one line per shared ride. */
 export function rideLine(
 	ride: Pick<SharedRide, 'seconds' | 'kj' | 'execution' | 'executionScored'>,
 ): string {
 	const head = `${formatDuration(ride.seconds)} · ${ride.kj.toLocaleString()} kJ`;
-	// A workout with nothing to score is not "0 % on target" (#1143).
+	// A workout with nothing to score is not "0% execution" (#1143).
 	if (ride.executionScored === false) return head;
-	return `${head} · ${Math.round(ride.execution * 100)}% on target`;
+	return `${head} · ${Math.round(ride.execution * 100)}% execution`;
 }
 
 /** "9 h 40 · 6,810 kJ" — the month tile's hint. */
