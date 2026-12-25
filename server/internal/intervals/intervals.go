@@ -31,6 +31,7 @@ import (
 
 	"github.com/natrontech/wattroom/server/internal/budget"
 	"github.com/natrontech/wattroom/server/internal/httpx"
+	"github.com/natrontech/wattroom/server/internal/stats"
 	"github.com/natrontech/wattroom/server/internal/store/db"
 )
 
@@ -193,7 +194,7 @@ func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, importPage+"busy", http.StatusFound)
 		return
 	}
-	workouts, skipped, err := s.fetch(r.Context(), query.Get("code"))
+	workouts, skipped, err := s.fetch(r.Context(), query.Get("code"), s.now().In(stats.Zone(user.Timezone)))
 	if err != nil {
 		// Warn: a callback with a made-up code lands here too, so a failure
 		// is a stranger's doing as often as intervals.icu's.
@@ -244,15 +245,15 @@ func (s *Service) keep(id string, p pulled) {
 }
 
 // fetch exchanges the code and reads the week's planned workouts as .zwo.
-// The token is a local: when this returns, nothing holds it.
-func (s *Service) fetch(ctx context.Context, code string) ([]Planned, int, error) {
+// The token is a local: when this returns, nothing holds it. today is the
+// rider's, as intervals.icu keeps its calendar in the athlete's own days.
+func (s *Service) fetch(ctx context.Context, code string, today time.Time) ([]Planned, int, error) {
 	ctx, cancel := context.WithTimeout(ctx, callTimeout)
 	defer cancel()
 	tok, err := s.cfg.Exchange(context.WithValue(ctx, oauth2.HTTPClient, s.client), code)
 	if err != nil {
 		return nil, 0, fmt.Errorf("intervals: exchange: %w", err)
 	}
-	today := s.now()
 	query := url.Values{
 		"category": {"WORKOUT"},
 		"ext":      {"zwo"},

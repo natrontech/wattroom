@@ -149,6 +149,44 @@ func landing(t *testing.T, rec *httptest.ResponseRecorder) string {
 	return strings.TrimPrefix(where, importPage)
 }
 
+// zoned is users with a time zone on the account.
+type zoned struct {
+	users
+	zone string
+}
+
+func (z zoned) RequireUser(w http.ResponseWriter, r *http.Request, msg string) (db.User, bool) {
+	user, ok := z.users.RequireUser(w, r, msg)
+	user.Timezone = &z.zone
+	return user, ok
+}
+
+// The week starts on the rider's day: at 18:00 in Los Angeles the server's
+// clock is on tomorrow, and tonight's workout was missing from the pull.
+func TestPullStartsOnTheRidersDay(t *testing.T) {
+	for _, tt := range []struct{ zone, now, oldest, newest string }{
+		{"America/Los_Angeles", "2026-10-01T01:00:00Z", "2026-09-30", "2026-10-06"},
+		{"Pacific/Auckland", "2026-09-30T18:00:00Z", "2026-10-01", "2026-10-07"},
+		{"Europe/Zurich", "2026-09-30T08:00:00Z", "2026-09-30", "2026-10-06"},
+	} {
+		t.Run(tt.zone, func(t *testing.T) {
+			mux, fake, s := setup(t, true)
+			fake.events = "[]"
+			s.users = zoned{zone: tt.zone}
+			now, err := time.Parse(time.RFC3339, tt.now)
+			if err != nil {
+				t.Fatal(err)
+			}
+			s.now = func() time.Time { return now }
+			state := start(t, mux, "ana")
+			landing(t, get(mux, "/api/intervals/callback?code=the-code&state="+state.Value, "ana", state))
+			if oldest, newest := fake.asked.Get("oldest"), fake.asked.Get("newest"); oldest != tt.oldest || newest != tt.newest {
+				t.Errorf("asked for %s to %s, want %s to %s", oldest, newest, tt.oldest, tt.newest)
+			}
+		})
+	}
+}
+
 func TestPullReadsTheWeekOnceAndKeepsNoToken(t *testing.T) {
 	mux, fake, s := setup(t, true)
 	b64 := base64.StdEncoding.EncodeToString([]byte(zwo))

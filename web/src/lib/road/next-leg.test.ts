@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { LostRoad } from '#lib/channel/lost-road.ts';
 import { nextLeg, nextLegAt } from './next-leg';
 import { crewFromM, ownerFromM } from './ride-together';
@@ -60,8 +60,15 @@ describe('nextLeg', () => {
 	});
 
 	it('is planned a week on, at the time the session started', () => {
-		expect(nextLegAt(ended('{}', 0)).toISOString()).toBe(
-			'2026-10-06T17:00:00.000Z',
-		);
+		// Zurich's clocks go back in between: 19:00 stays 19:00.
+		vi.stubEnv('TZ', 'Europe/Zurich');
+		const at = (iso: string) =>
+			nextLegAt({
+				...ended('{}', 0),
+				startedAt: Date.parse(iso),
+			}).toISOString();
+		expect(at('2026-09-29T17:00:00Z')).toBe('2026-10-06T17:00:00.000Z');
+		expect(at('2026-10-20T17:00:00Z')).toBe('2026-10-27T18:00:00.000Z');
+		vi.unstubAllEnvs();
 	});
 });

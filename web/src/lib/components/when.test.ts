@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { nextHourInput, toLocalInput } from './when';
 
 // Asserted as a round trip, not against a fixed string: the helper's whole job
@@ -15,6 +15,18 @@ describe('toLocalInput', () => {
 
 	it('formats exactly as datetime-local wants it', () => {
 		expect(toLocalInput(new Date(2026, 0, 5, 7, 4))).toBe('2026-01-05T07:04');
+	});
+
+	it.each([
+		// The clocks go forward at 02:00 that Sunday, back at 03:00 in Zurich.
+		['America/Los_Angeles', '2026-03-08T16:00:00Z', '2026-03-08T09:00'],
+		['America/New_York', '2026-03-08T09:00:00Z', '2026-03-08T05:00'],
+		['Europe/Zurich', '2026-10-24T23:30:00Z', '2026-10-25T01:30'],
+		['Asia/Kolkata', '2026-03-08T16:00:00Z', '2026-03-08T21:30'],
+	])('keeps the hour near a clock change in %s', (zone, iso, wall) => {
+		vi.stubEnv('TZ', zone);
+		expect(toLocalInput(new Date(iso))).toBe(wall);
+		vi.unstubAllEnvs();
 	});
 
 	it('does not mutate the date it is given', () => {

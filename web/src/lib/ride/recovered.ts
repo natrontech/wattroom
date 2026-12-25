@@ -9,6 +9,7 @@
  * nothing checking them.
  */
 import { confirm } from '#lib/confirm.svelte.ts';
+import { toLocalInput } from '#lib/components/when.ts';
 import { MaxRoadStepM, MaxRouteMeters } from '#lib/protocol.ts';
 import type { BufferedSample, RideMeta } from './buffer';
 
@@ -119,7 +120,7 @@ export function resumeAt(
 
 /** The filename a rider gets: the day the ride happened, not the day they saved it. */
 export function exportFilename(ride: RecoveredRide): string {
-	const day = new Date(ride.startedAt).toISOString().slice(0, 10);
+	const day = toLocalInput(new Date(ride.startedAt)).slice(0, 10);
 	return `wattroom-recovered-${day}.fit`;
 }
 
