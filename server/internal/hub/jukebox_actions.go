@@ -87,8 +87,13 @@ func (j *jukebox) onRestore(cmd protocol.JukeboxCommand, riderID, addedBy string
 	// A skipped song or playlist: give the deck back what it was doing, and put
 	// whatever took its place at the front of the queue rather than
 	// discarding it — the room only moved on a few seconds ago.
-	if j.state.Current != nil {
-		j.state.Queue = append([]protocol.JukeboxEntry{*j.state.Current}, j.state.Queue...)
+	// House radio waits last, as it does everywhere else (#4737).
+	switch cur := j.state.Current; {
+	case cur == nil:
+	case cur.Radio:
+		j.enqueue(*cur)
+	default:
+		j.state.Queue = append([]protocol.JukeboxEntry{*cur}, j.state.Queue...)
 	}
 	restored := p.entry
 	j.state.Current = &restored

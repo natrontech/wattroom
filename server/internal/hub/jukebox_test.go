@@ -179,6 +179,27 @@ func TestRestoreUndoesARemoval(t *testing.T) {
 	}
 }
 
+// A skip that let house radio on, a song queued meanwhile, then the undo: the
+// radio is what plays when nothing else is asked for, so it waits last (#4737).
+func TestRestoreKeepsHouseRadioLast(t *testing.T) {
+	j := newJukebox()
+	add(j, "aaaaaaaaaaa", jat(0))
+	accepted(j, protocol.JukeboxCommand{Action: "add", Radio: true}, "r-jan", "jan", jat(1))
+	accepted(j, protocol.JukeboxCommand{Action: "skip"}, "r-jan", "jan", jat(2))
+	add(j, "bbbbbbbbbbb", jat(3))
+
+	if !accepted(j, protocol.JukeboxCommand{Action: "restore"}, "r-jan", "jan", jat(4)) {
+		t.Fatal("restore refused within the grace window")
+	}
+	s := j.snapshot()
+	if s.Current == nil || s.Current.VideoID != "aaaaaaaaaaa" {
+		t.Fatalf("restore did not bring the skipped song back: %+v", s.Current)
+	}
+	if len(s.Queue) != 2 || s.Queue[0].VideoID != "bbbbbbbbbbb" || !s.Queue[1].Radio {
+		t.Fatalf("queue after restore = %+v, want the song, then house radio", s.Queue)
+	}
+}
+
 func TestRestoreExpiresAfterTheGraceWindow(t *testing.T) {
 	j := newJukebox()
 	add(j, "dQw4w9WgXcQ", jat(0))
