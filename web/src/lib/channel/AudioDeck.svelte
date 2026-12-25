@@ -27,7 +27,7 @@
 		playerInfo,
 	} from '#lib/channel/jukebox-player.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
-	import { trackFailureIsGlobal } from '#lib/channel/playback-failure.ts';
+	import { trackFailure } from '#lib/channel/playback-failure.ts';
 
 	/** Past this, assign rather than let it ride. SPEC's in-sync bar is 0.6 s. */
 	const DRIFT_SEC = 0.6;
@@ -149,21 +149,31 @@
 	// first an echo.
 	async function failed() {
 		const title = deck?.current?.title ?? 'That track';
+		const on = playOf(deck?.current);
+		const el = audio;
 		// Gone for everyone, or this browser's own trouble (#1896)? One HEAD
 		// says which; a network that cannot even answer is the latter.
 		const status = await fetch(audioSrc(track), { method: 'HEAD' })
 			.then((res) => res.status)
 			.catch(() => 0);
-		if (trackFailureIsGlobal(status)) {
+		// The answer is about the song that failed: by now the deck may be on
+		// the next one, which plays fine (#4735).
+		const answer = trackFailure(
+			status,
+			on !== null && playOf(deck?.current) === on,
+			audio === el,
+		);
+		if (!deck) return; // left the channel meanwhile
+		if (answer.gone) {
 			toasts.push(`“${title}” could not be played here — skipped.`);
-			reportEnded('unplayable');
+			if (answer.act) reportEnded('unplayable');
 			return;
 		}
+		if (!answer.act) return;
 		toasts.push(
 			`“${title}” could not be played here — it plays on for everyone else; you are back in on the next track.`,
 		);
-		if (deck?.current)
-			listening.stepOut('skip', playOf(deck.current), audio?.duration ?? 0);
+		listening.stepOut('skip', on, el?.duration ?? 0);
 	}
 </script>
 

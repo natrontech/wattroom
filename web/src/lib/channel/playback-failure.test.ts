@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	trackFailure,
 	trackFailureIsGlobal,
 	youtubeFailureIsGlobal,
 } from './playback-failure';
@@ -16,5 +17,23 @@ describe('whose playback failure it is (#1896)', () => {
 		expect(trackFailureIsGlobal(410)).toBe(true);
 		for (const status of [200, 206, 500, 502, 0])
 			expect(trackFailureIsGlobal(status)).toBe(false);
+	});
+});
+
+describe('a track failure answered late (#4735)', () => {
+	it('skips a song that is gone while it is still on', () => {
+		expect(trackFailure(404, true, true)).toEqual({ gone: true, act: true });
+		// Sitting out changes nothing for the others: the deck still needs it.
+		expect(trackFailure(404, true, false)).toEqual({ gone: true, act: true });
+	});
+
+	it('leaves the next song alone', () => {
+		expect(trackFailure(404, false, true).act).toBe(false);
+		expect(trackFailure(0, false, true).act).toBe(false);
+	});
+
+	it('sits only this rider out, and only while the player that failed is on', () => {
+		expect(trackFailure(0, true, true)).toEqual({ gone: false, act: true });
+		expect(trackFailure(0, true, false).act).toBe(false);
 	});
 });
