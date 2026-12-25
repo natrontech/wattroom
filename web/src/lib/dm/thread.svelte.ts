@@ -53,6 +53,8 @@ export function createDmThread(peerId: string, peerName: () => string) {
 	let myReacts = $state<Record<string, boolean>>({});
 	let timer: ReturnType<typeof setInterval> | null = null;
 	let closed = false;
+	// The newest line the server knows this rider has read.
+	let markedId: string | undefined;
 
 	function toTimelineMessage(m: DmLine): TimelineMessage {
 		return {
@@ -128,23 +130,26 @@ export function createDmThread(peerId: string, peerName: () => string) {
 					: m,
 			);
 		}
-		if (raw.length > 0 && (fresh.length > 0 || !after)) {
-			// Read only when you could actually have seen it — a thread left
-			// open in a hidden tab must keep the badge (audit #219).
-			if (!document.hidden) void markRead();
-		}
+		// Read only when you could actually have seen it — a thread left open
+		// in a hidden tab must keep the badge (audit #219), and loses it on
+		// the first poll after you are back, with nothing new in it.
+		if (raw.length > 0 && raw.at(-1)?.id !== markedId && !document.hidden)
+			void markRead();
 	}
 
 	async function markRead() {
 		// Up to the newest line on screen, not "now" (#2750): one that landed
 		// after this fetch stays unread until a poll shows it.
+		const upTo = raw.at(-1)?.id;
 		const res = await api(`/api/dms/${peerId}/read`, {
 			method: 'POST',
-			json: { upTo: raw.at(-1)?.id },
+			json: { upTo },
 		});
 		// The badge comes off the heads: ask for them again, or a dot sits on
 		// the thread you are reading until the next poll.
-		if (res.ok) dmHeads.refresh();
+		if (!res.ok) return;
+		markedId = upTo;
+		dmHeads.refresh();
 	}
 
 	/**
