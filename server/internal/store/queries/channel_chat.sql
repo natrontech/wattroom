@@ -135,29 +135,33 @@ select read_at from channel_reads where channel_id = $1 and user_id = $2;
 -- this channel's; 0 rows is the 404.
 update channels c set announcement_id = @message_id
 where c.id = @channel_id and c.kind = 'text'
-  and exists (select 1 from chat_messages m where m.id = @message_id and m.channel_id = @channel_id);
+  and exists (select 1 from chat_messages m where m.id = @message_id and m.channel_id = @channel_id
+              and (m.expires_at is null or m.expires_at > now()));
 
 -- name: ClearChannelAnnouncement :exec
 update channels set announcement_id = null where id = $1;
 
 -- name: GetChannelAnnouncement :one
--- The author is the message's, not whoever marked it.
-select m.id, m.text, u.display_name as from_name, u.id as from_id, m.created_at
+-- The author is the message's, not whoever marked it. A temporary line stops
+-- being announced when its timer runs out (#2644), not at the next sweep.
+select m.id, m.text, u.display_name as from_name, u.id as from_id, m.created_at, m.expires_at
 from channels c
 join chat_messages m on m.id = c.announcement_id
 join users u on u.id = m.user_id
-where c.id = $1;
+where c.id = $1
+  and (m.expires_at is null or m.expires_at > now());
 
 -- name: NewestCrewAnnouncement :one
 -- What the crew's Board leads with (ADR-0058): the newest announcement across
 -- its text channels — of those the viewer may enter, `channels.mayEnter`'s
 -- rule restated because it filters rows. The handler has proved the viewer
 -- an unbanned member; `admin` is the owner or an admin.
-select c.id as channel_id, c.name as channel_name, m.id, m.text, u.display_name as from_name, u.id as from_id, m.created_at
+select c.id as channel_id, c.name as channel_name, m.id, m.text, u.display_name as from_name, u.id as from_id, m.created_at, m.expires_at
 from channels c
 join chat_messages m on m.id = c.announcement_id
 join users u on u.id = m.user_id
 where c.crew_id = @crew_id and c.kind = 'text'
+  and (m.expires_at is null or m.expires_at > now())
   and (@admin::boolean or not c.private
        or exists (select 1 from channel_members cm where cm.channel_id = c.id and cm.user_id = @viewer))
 order by m.created_at desc

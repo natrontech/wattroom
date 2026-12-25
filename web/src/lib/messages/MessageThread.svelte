@@ -12,7 +12,7 @@
 	import RotateCw from '@lucide/svelte/icons/rotate-cw';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import SmilePlus from '@lucide/svelte/icons/smile-plus';
-	import { type Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import { people } from '#lib/people.svelte.ts';
 	import { hoverCard } from '#lib/rider-card/rider-card.svelte.ts';
@@ -33,6 +33,7 @@
 	import { account } from '#lib/account.svelte.ts';
 	import { goto } from '$app/navigation';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import { personMenu } from '#lib/person-menu.ts';
 	import {
 		contextMenu,
@@ -201,6 +202,32 @@
 		return () => node.removeEventListener('wattroom-follow', on);
 	});
 
+	// Earlier lines go in above the reader, who stays on the line they were
+	// reading: the browser does not hold a log that sits at its very top. They
+	// are not "new" either, so they join what the reader has seen.
+	let askedFrom = $state<string | null>(null);
+	let fromEnd = 0;
+	function showEarlier() {
+		askedFrom = timeline[0]?.key ?? null;
+		source.earlier?.();
+	}
+	$effect.pre(() => {
+		void timeline;
+		if (askedFrom && log) fromEnd = log.scrollHeight - log.scrollTop;
+	});
+	$effect(() => {
+		const from = askedFrom;
+		if (!from || !log) return;
+		const added = timeline.findIndex((entry) => entry.key === from);
+		if (added === 0 && source.earlier) return;
+		if (added > 0) {
+			log.scrollTop = log.scrollHeight - fromEnd;
+			const older = timeline.slice(0, added).map((entry) => entry.key);
+			seen = new Set([...untrack(() => seen), ...older]);
+		}
+		askedFrom = null;
+	});
+
 	function messageMenu(message: ThreadMessage): MenuEntry[] {
 		const items: MenuEntry[] = [];
 		// Nothing is left to do to a deleted line (#2418) — no edit, no copy,
@@ -310,6 +337,19 @@
 			{:else if timeline.length === 0}
 				{@render emptyState()}
 			{:else}
+				{#if source.earlier}
+					{@const waiting = askedFrom !== null && !source.error}
+					<div class="flex justify-center pb-2">
+						<button
+							onclick={showEarlier}
+							disabled={waiting}
+							class="btn btn-secondary btn-xs"
+						>
+							<ArrowUp size={12} />
+							{waiting ? 'Loading…' : 'Earlier messages'}
+						</button>
+					</div>
+				{/if}
 				{#each timeline as entry, i (entry.key)}
 					{@const message = entry.message}
 					{@const prev = timeline[i - 1]}
@@ -335,7 +375,9 @@
 					{#if startsNew}
 						<div class="flex items-center gap-3 py-1" role="separator">
 							<span class="bg-neon/60 h-px flex-1"></span>
-							<span class="eyebrow">{newCount} new</span>
+							<span class="eyebrow">
+								{newCount}{source.earlier && i === 0 ? '+' : ''} new
+							</span>
 							<span class="bg-neon/60 h-px flex-1"></span>
 						</div>
 					{/if}
