@@ -189,3 +189,15 @@ describe('redo invalidation and reset', () => {
 		expect(history.undo()).toBeNull();
 	});
 });
+
+describe('which saved workout the sheet is', () => {
+	it('comes back with an undone load, so Save updates it instead of adding one', () => {
+		const history = createHistory({ ...snap(sheet()), editingId: 'w1' }, now);
+		history.record({
+			...snap({ ...sheet(), name: 'Openers (copy)' }),
+			editingId: null,
+		});
+		expect(history.undo()?.editingId).toBe('w1');
+		expect(history.redo()?.editingId).toBeNull();
+	});
+});

@@ -82,11 +82,15 @@
 		const saved = editingId ? custom.byId(editingId)?.workout : undefined;
 		if (saved) {
 			workout = $state.snapshot(saved) as Workout;
-			history.reset({ workout: $state.snapshot(workout) as Workout, selected });
 		} else {
 			status = 'That saved workout was not found — this starts fresh.';
 			editingId = null;
 		}
+		history.reset({
+			workout: $state.snapshot(workout) as Workout,
+			selected,
+			editingId,
+		});
 		hydrated = true;
 	});
 	// Selection is a path into the step tree: [i] top-level, [i, j] inside a
@@ -105,19 +109,24 @@
 	// untracked: the seed is deliberately the sheet as it is right now — the
 	// starting point undo walks back to, not a value that follows edits.
 	const history = untrack(() =>
-		createHistory({ workout: $state.snapshot(workout) as Workout, selected }),
+		createHistory({
+			workout: $state.snapshot(workout) as Workout,
+			selected,
+			editingId,
+		}),
 	);
 	$effect(() => {
 		const sheet = $state.snapshot(workout) as Workout;
 		// untracked: moving the selection is not an edit, and record() writes
 		// state this effect must not then re-read.
-		untrack(() => history.record({ workout: sheet, selected }));
+		untrack(() => history.record({ workout: sheet, selected, editingId }));
 	});
 
 	function apply(entry: Snapshot | null) {
 		if (!entry) return;
 		workout = entry.workout;
 		selected = entry.selected;
+		editingId = entry.editingId ?? null;
 	}
 
 	function keys(event: KeyboardEvent) {
@@ -197,13 +206,18 @@
 	// errors.md says not to render the button that will fail. Editing one
 	// that is already saved is never refused, so only a new one is gated.
 	const shelfFull = $derived(!editingId && custom.full);
+	// One save at a time: a second tap on a slow connection saved it twice.
+	let saving = $state(false);
 	async function save() {
+		if (saving) return;
+		saving = true;
 		const result = await custom.save(
 			$state.snapshot(workout) as Workout,
 			editingId ?? undefined,
 		);
 		if (result.error) {
 			saveError = result.error;
+			saving = false;
 			return;
 		}
 		saveError = null;
@@ -265,7 +279,7 @@
 			<a href={back ?? '/workouts'} class="btn btn-ghost">Discard</a>
 			<button
 				onclick={save}
-				disabled={!check.ok || !hydrated || shelfFull}
+				disabled={!check.ok || !hydrated || shelfFull || saving}
 				class="btn btn-primary"
 			>
 				Save

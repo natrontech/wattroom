@@ -13,6 +13,8 @@ export interface Snapshot {
 	workout: Workout;
 	/** Selection travels with the sheet, so undoing a delete reselects what came back. */
 	selected: number[] | null;
+	/** The saved workout the sheet is, so undoing a load saves over it again. */
+	editingId?: string | null;
 }
 
 // ponytail: 100 whole snapshots of a workout is well under a megabyte and
@@ -26,6 +28,7 @@ const COALESCE_MS = 600;
 const copy = (snapshot: Snapshot): Snapshot => ({
 	workout: JSON.parse(JSON.stringify(snapshot.workout)) as Workout,
 	selected: snapshot.selected ? [...snapshot.selected] : null,
+	editingId: snapshot.editingId,
 });
 
 /**
