@@ -5,6 +5,7 @@
 package hub
 
 import (
+	"slices"
 	"strconv"
 	"time"
 
@@ -106,10 +107,11 @@ func (j *jukebox) onRestore(cmd protocol.JukeboxCommand, riderID, addedBy string
 		j.owners[restored.ID] = p.ownerID
 	}
 	// Undoes the remember() the skip earned — it did not actually finish,
-	// so it should not sit in "just played".
-	if len(j.state.History) > 0 {
-		j.state.History = j.state.History[1:]
-	}
+	// so it should not sit in "just played". By its id: the deck may have
+	// moved on by itself since, and the newest row is then another song's.
+	j.state.History = slices.DeleteFunc(j.state.History, func(e protocol.JukeboxEntry) bool {
+		return e.ID == p.playID
+	})
 	title := restored.Title
 	if isPlaylist(restored) {
 		title = restored.PlaylistTitle
@@ -242,7 +244,7 @@ func (j *jukebox) onSkip(cmd protocol.JukeboxCommand, riderID, addedBy string, n
 		if !skipped.Radio {
 			j.pending = &pendingUndo{
 				entry: skipped, ownerID: j.owners[skipped.ID],
-				positionSec: j.positionAt(now), wasPlaying: j.state.Playing,
+				positionSec: j.positionAt(now), wasPlaying: j.state.Playing, playID: j.playID(),
 				expiresAt: now.Add(undoWindow),
 			}
 		}
@@ -290,7 +292,7 @@ func (j *jukebox) onSkipPlaylist(cmd protocol.JukeboxCommand, riderID, addedBy s
 	delete(j.owners, skipped.ID)
 	j.pending = &pendingUndo{
 		entry: skipped, ownerID: owner,
-		positionSec: j.positionAt(now), wasPlaying: j.state.Playing,
+		positionSec: j.positionAt(now), wasPlaying: j.state.Playing, playID: j.playID(),
 		expiresAt: now.Add(undoWindow),
 	}
 	j.remember()

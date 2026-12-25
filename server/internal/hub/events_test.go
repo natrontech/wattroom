@@ -302,3 +302,38 @@ func TestASkippedSongComesBackOnRestore(t *testing.T) {
 		t.Errorf("restored line: %+v", events)
 	}
 }
+
+// The deck can move on by itself before the undo: the song that took over is
+// removed from YouTube, or ends. Undo takes back the skipped song's own row in
+// "just played", not the newest one. Left there, the song got a second row
+// under the same id when it ended.
+func TestRestoreTakesBackItsOwnJustPlayedRow(t *testing.T) {
+	for name, tc := range map[string]struct {
+		queue func(j *jukebox)
+		skip  string
+	}{
+		"a song":     {func(j *jukebox) { add(j, "dQw4w9WgXcQ", jat(0)) }, "skip"},
+		"a playlist": {func(j *jukebox) { addPlaylist(j, 4, jat(0)) }, "skipPlaylist"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			j := newJukebox()
+			tc.queue(j)
+			add(j, "bbbbbbbbbbb", jat(1))
+			add(j, "ccccccccccc", jat(2))
+
+			j.apply(protocol.JukeboxCommand{Action: tc.skip}, "r-jan", "jan", jat(40))
+			if got := j.snapshot().History; len(got) != 1 {
+				t.Fatalf("just played after the skip: %+v", got)
+			}
+			j.apply(protocol.JukeboxCommand{
+				Action: "unplayable", VideoID: "bbbbbbbbbbb", AnchorMs: j.snapshot().AnchorMs,
+			}, "r-jan", "jan", jat(41))
+			if _, ok := j.apply(protocol.JukeboxCommand{Action: "restore"}, "r-jan", "jan", jat(43)); !ok {
+				t.Fatal("restore was refused")
+			}
+			if got := j.snapshot().History; len(got) != 1 || got[0].VideoID != "bbbbbbbbbbb" {
+				t.Errorf("just played after the undo: %+v, want only the song that did leave the deck", got)
+			}
+		})
+	}
+}
