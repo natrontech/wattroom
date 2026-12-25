@@ -20,6 +20,7 @@ import (
 	"github.com/natrontech/wattroom/server/internal/httpx"
 	"github.com/natrontech/wattroom/server/internal/store"
 	"github.com/natrontech/wattroom/server/internal/store/db"
+	"github.com/natrontech/wattroom/server/internal/textx"
 )
 
 // Report is what the client submits. Validated at the boundary; the payload
@@ -252,10 +253,7 @@ func firstLine(candidates ...string) string {
 			if i := strings.IndexByte(c, '\n'); i >= 0 {
 				c = c[:i]
 			}
-			if len(c) > 80 {
-				c = c[:80]
-			}
-			return c
+			return textx.Clip(c, 80)
 		}
 	}
 	return "mid-ride flag"
