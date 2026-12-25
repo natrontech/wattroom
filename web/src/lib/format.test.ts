@@ -91,6 +91,14 @@ describe('formatDay', () => {
 		expect(formatDay(new Date(2026, 0, 3).getTime(), now)).not.toMatch(/2026/);
 		expect(formatDay(new Date(2025, 11, 30).getTime(), now)).toMatch(/2025/);
 	});
+	it('has a short form for a row, with the same Today and year rule', () => {
+		const short = (y: number, m: number, d: number) =>
+			formatDay(new Date(y, m, d, 12).getTime(), now, 'short');
+		expect(short(2026, 8, 24)).toBe('Today');
+		expect(short(2026, 8, 7)).toMatch(/Mon/);
+		expect(short(2026, 8, 7)).not.toMatch(/Monday|September|2026/);
+		expect(short(2025, 8, 7)).toMatch(/2025/);
+	});
 	it('groups by local day', () => {
 		expect(
 			sameDay(
