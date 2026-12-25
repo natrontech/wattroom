@@ -236,7 +236,7 @@ export async function commandFromLink(
 						tracks: resolved.tracks,
 					},
 					note: resolved.truncated
-						? `Saved the first ${resolved.tracks.length} tracks — the player reads no further into a playlist.`
+						? `Saved the first ${resolved.tracks.length} tracks — a playlist brings in no more than that.`
 						: undefined,
 				};
 			} catch {

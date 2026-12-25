@@ -12,7 +12,7 @@ import { withYouTubeApi, type YTPlayer } from '#lib/channel/youtube-api.ts';
  * stays the documented upgrade if this ever proves flaky (ADR-0026).
  */
 
-/** The player loads at most this many of a playlist's videos. */
+/** We take at most this many of a playlist's videos; the player lists them all. */
 const PLAYLIST_LIMIT = 50;
 
 /** Titles cost a request each, so nothing is ever asked for twice. */
@@ -22,17 +22,20 @@ const titles = new Map<string, string>();
 export async function titleFor(videoId: string): Promise<string> {
 	const cached = titles.get(videoId);
 	if (cached) return cached;
-	let title = videoId;
 	try {
 		const res = await fetch(
 			`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`,
 		);
-		if (res.ok) title = (await res.json()).title || videoId;
+		const title = res.ok ? (await res.json()).title : '';
+		if (title) {
+			titles.set(videoId, title);
+			return title;
+		}
 	} catch {
-		/* the id is a workable label */
+		/* not kept: the next add asks again */
 	}
-	titles.set(videoId, title);
-	return title;
+	// The id is a workable label.
+	return videoId;
 }
 
 /** The playlist's own name, for the row the queue shows. */
@@ -79,6 +82,8 @@ function playlistIds(playlistId: string): Promise<string[]> {
 		const timeout = setTimeout(() => finish(null, 'timeout'), 8_000);
 
 		withYouTubeApi(() => {
+			// Given up while the script was still on its way.
+			if (done) return;
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
 			player = new (window as any).YT.Player(host, {
 				width: 200,
@@ -98,7 +103,7 @@ function playlistIds(playlistId: string): Promise<string[]> {
 							const ids = player?.getPlaylist?.();
 							if (ids?.length) {
 								clearTimeout(timeout);
-								finish(ids.slice(0, PLAYLIST_LIMIT));
+								finish(ids);
 							}
 						}, 150);
 					},
@@ -116,7 +121,7 @@ export interface ResolvedPlaylist {
 	playlistId: string;
 	playlistTitle: string;
 	tracks: JukeboxTrack[];
-	/** Set when YouTube held more than the player would load. */
+	/** Set when the playlist holds more than `tracks` does. */
 	truncated: boolean;
 }
 
@@ -128,7 +133,8 @@ export interface ResolvedPlaylist {
 export async function resolvePlaylist(
 	playlistId: string,
 ): Promise<ResolvedPlaylist> {
-	const ids = await playlistIds(playlistId);
+	const all = await playlistIds(playlistId);
+	const ids = all.slice(0, PLAYLIST_LIMIT);
 	const [playlistTitle, ...names] = await Promise.all([
 		playlistTitleFor(playlistId),
 		...ids.map(titleFor),
@@ -137,6 +143,6 @@ export async function resolvePlaylist(
 		playlistId,
 		playlistTitle,
 		tracks: ids.map((videoId, i) => ({ videoId, title: names[i] ?? videoId })),
-		truncated: ids.length >= PLAYLIST_LIMIT,
+		truncated: all.length > PLAYLIST_LIMIT,
 	};
 }

@@ -59,6 +59,9 @@ export function withYouTubeApi(cb: () => void) {
 	if (!document.querySelector('script[src*="iframe_api"]')) {
 		const tag = document.createElement('script');
 		tag.src = 'https://www.youtube.com/iframe_api';
+		// Out of the way after a failed load, so the next caller asks again:
+		// everyone still waiting is on the chain above and is called then too.
+		tag.onerror = () => tag.remove();
 		document.head.appendChild(tag);
 	}
 }
