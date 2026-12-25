@@ -8,8 +8,10 @@ import type { ImportOutcome } from './types';
  * An .erg is a header and a list of `<minutes> <value>` rows: each pair of
  * consecutive rows is one block, and a pair sharing a timestamp is how the
  * format writes a step change rather than a block of no length. The header's
- * `MINUTES WATTS` / `MINUTES PERCENT` line says which unit the second column
- * is in — the file's own declaration, never guessed from the numbers.
+ * `MINUTES WATTS` / `MINUTES PERCENT` line (`MINUTES FTP` to some writers)
+ * says which unit the second column is in — the file's own declaration, never
+ * guessed from the numbers. A `<minutes> LAP` row between them marks a lap and
+ * holds no power; GoldenCheetah writes them.
  *
  * Plain text, so there is no parser to attack; every number is checked finite
  * here and every bound comes from `validateWorkout`, which the editor and the
@@ -31,9 +33,9 @@ interface Header {
 function parseHeader(lines: string[]): Header {
 	const header: Header = { fields: new Map() };
 	for (const line of lines) {
-		const unit = /^MINUTES\s+(WATTS|PERCENT)$/i.exec(line);
+		const unit = /^MINUTES\s+(WATTS|PERCENT|FTP)\b/i.exec(line);
 		if (unit) {
-			header.unit = unit[1].toLowerCase() as 'watts' | 'percent';
+			header.unit = unit[1].toUpperCase() === 'WATTS' ? 'watts' : 'percent';
 			continue;
 		}
 		const at = line.indexOf('=');
@@ -46,19 +48,30 @@ function parseHeader(lines: string[]): Header {
 	return header;
 }
 
-function parseRows(lines: string[]): Row[] | string {
+function parseRows(
+	lines: string[],
+	unit: Header['unit'],
+): { rows: Row[]; laps: number } | string {
 	const rows: Row[] = [];
+	let laps = 0;
 	for (const line of lines) {
+		if (/^[\d.]+\s*LAP\b/i.test(line)) {
+			laps++;
+			continue;
+		}
 		const parts = line.split(/\s+/);
 		if (parts.length < 2)
 			return `That .erg has a course-data line this reader cannot make sense of: “${line.slice(0, 40)}”. Every line holds a time and a value.`;
 		const minutes = Number(parts[0]);
-		const value = Number(parts[1]);
+		// A percent file may sign each value too; in a watts one it is no number.
+		const value = Number(
+			unit === 'percent' ? parts[1].replace(/%$/, '') : parts[1],
+		);
 		if (!Number.isFinite(minutes) || !Number.isFinite(value) || minutes < 0)
 			return `That .erg has a course-data line this reader cannot make sense of: “${line.slice(0, 40)}”. Every line holds a time and a value.`;
 		rows.push({ at: Math.round(minutes * 60), value });
 	}
-	return rows;
+	return { rows, laps };
 }
 
 /**
@@ -114,8 +127,9 @@ export function parseErg(
 		};
 
 	const header = parseHeader(headerLines);
-	const rows = parseRows(dataLines);
-	if (typeof rows === 'string') return { ok: false, error: rows };
+	const course = parseRows(dataLines, header.unit);
+	if (typeof course === 'string') return { ok: false, error: course };
+	const { rows, laps } = course;
 	if (rows.length < 2)
 		return {
 			ok: false,
@@ -182,6 +196,10 @@ export function parseErg(
 				: `The file's ramps are written in watts and WattRoom ramps in % of FTP, so they were converted at your ${rampFtp} W FTP. Change your FTP later and those ramps move with it; the steady blocks hold their watts.`,
 		);
 	}
+	if (laps > 0)
+		notes.push(
+			`${laps === 1 ? 'One lap marker was' : `${laps} lap markers were`} left out — a WattRoom workout has no laps to mark.`,
+		);
 	if (header.fields.get('DESCRIPTION'))
 		notes.push(
 			'The file’s description was left out — a WattRoom workout has a name and its steps, nothing else.',
