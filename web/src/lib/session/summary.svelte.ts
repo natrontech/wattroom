@@ -145,12 +145,16 @@ export function createSummary(deps: {
 			roadSamples = samples.some((s) => (s.m ?? 0) > 0)
 				? samples.map(({ watts, m, alt }) => ({ watts, m, alt }))
 				: null;
+			// A page reloaded mid-session recorded only what came after: the
+			// card then draws the ride the server saved, which has all of it.
+			if (card && samples.length > card.samples.length)
+				card.samples = samples.map(({ watts }) => ({ watts }));
 		}
 		const won = res.ok ? res.data.medals?.[0] : undefined;
 		if (!won) return;
 		const meta = MEDAL_META[won.kind];
 		const kjTotal = Math.round(
-			deps.recording.samples.reduce((sum, s) => sum + s.watts, 0) / 1000,
+			(card?.samples ?? []).reduce((sum, s) => sum + s.watts, 0) / 1000,
 		);
 		// The big number is the medal's own metric or nothing (#1412): only
 		// Metronome is an execution score; Diesel is variability, Hammer 5 s
@@ -191,8 +195,7 @@ export function createSummary(deps: {
 			rideLate = false;
 			sessionStart = deps.startedAt() ?? Date.now();
 		}
-		if (phase !== 'done' || deps.recording.samples.length < MinRideSamples)
-			return;
+		if (phase !== 'done' || deps.recording.samples.length === 0) return;
 		// Taken the first time the close is seen, not only on the edge into
 		// it: a page that remounts after the close (#2600) sees it done.
 		if (!card)
@@ -258,9 +261,10 @@ export function createSummary(deps: {
 		},
 		/** The card, from the close until it is dismissed or the next session
 		 *  runs — whatever the phase does in between. Null with nothing worth
-		 *  showing (under a minute of riding). */
+		 *  showing (under a minute of riding, here and in the saved ride). */
 		get card() {
-			if (dismissed || !card) return null;
+			if (dismissed || !card || card.samples.length < MinRideSamples)
+				return null;
 			return dismissedCloses.has(card.sessionId) ? null : card;
 		},
 	};
