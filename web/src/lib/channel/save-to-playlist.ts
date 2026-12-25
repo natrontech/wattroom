@@ -57,7 +57,7 @@ function todaysName(): string {
 /**
  * The deck and everything behind it, as a new playlist. Entries the server
  * refuses — somebody else's library track — are counted and said, not
- * silently dropped.
+ * silently dropped, and so is one that failed, with the reason.
  */
 export async function saveQueueAsPlaylist(
 	store: PlaylistStore,
@@ -71,15 +71,22 @@ export async function saveQueueAsPlaylist(
 		return;
 	}
 	let saved = 0;
+	let theirs = 0;
+	let refusal = '';
 	for (const entry of entries) {
 		const res = await store.addTrack(created.data!.id, commandFromEntry(entry));
 		if (res.ok) saved++;
+		// The server's one answer for a library track that is not yours.
+		else if (entry.trackId && res.error.error === 'validation_error') theirs++;
+		else refusal = res.error.message;
 	}
-	const left = entries.length - saved;
+	const failed = entries.length - saved - theirs;
 	toasts.push(
 		`Saved ${saved} track${saved === 1 ? '' : 's'} to “${name}”.` +
-			(left
-				? ` ${left} ${left === 1 ? 'was' : 'were'} somebody else's music and stayed out.`
-				: ''),
+			(theirs
+				? ` ${theirs} ${theirs === 1 ? 'was' : 'were'} somebody else's music and stayed out.`
+				: '') +
+			(failed ? ` ${failed} could not be saved: ${refusal}` : ''),
+		failed ? { tone: 'error' } : undefined,
 	);
 }
