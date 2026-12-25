@@ -72,6 +72,9 @@ type channelState struct {
 	// First-seen order this session — the SPEC medal tie-break.
 	seenOrder []string
 	saved     bool
+	// Closed once the rides the last close handed the saver are saved; nil
+	// when it handed over none, and nothing is there to amend.
+	ridesSaved chan struct{}
 	// What the close handed the saver, for a backfill that arrives after it (#1536).
 	savedMeta  protocol.SessionState
 	savedStart time.Time

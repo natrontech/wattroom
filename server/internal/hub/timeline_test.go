@@ -128,6 +128,7 @@ func TestAnAmendmentKeepsTheStartTheCloseSaved(t *testing.T) {
 		t.Fatalf("the close saved a start of %v, want %v", saved, want)
 	}
 	saver := &amendingSaver{saverFunc: func(time.Time, []RiderRecord) {}, amended: make(chan RiderRecord, 1)}
+	rm.handOff(slog.New(slog.DiscardHandler), rm.now, saver, end)
 	rm.backfill(ana, []protocol.RiderMetrics{{Watts: 140, Seq: 20, Clock: 19}, {Watts: 141, Seq: 21, Clock: 20}}, slog.New(slog.DiscardHandler), saver)
 	select {
 	case whole := <-saver.amended:

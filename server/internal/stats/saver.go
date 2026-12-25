@@ -466,9 +466,12 @@ func (s *Saver) AmendRide(
 		defer func() { _ = tx.Rollback(ctx) }()
 		q := s.store.Queries.WithTx(tx)
 		existing, err := q.FindRideAt(ctx, db.FindRideAtParams{UserID: row.UserID, StartedAt: row.StartedAt})
-		if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
 			s.log.Info("no ride to amend", "channel", channel, "rider", rider.Rider.ID)
 			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("stats: ride to amend: %w", err)
 		}
 		// The ride is already in the table, so the streak is read without it.
 		row.Xp += streakXPExcept(ctx, q, row.UserID, start, existing)
