@@ -257,6 +257,38 @@ describe('createDmThread reactions (#777)', () => {
 		vi.useRealTimers();
 	});
 
+	it('marks what arrived behind a hidden tab as read once you are back', async () => {
+		vi.useFakeTimers();
+		const page = (...ids: string[]) => ({
+			ok: true,
+			data: {
+				messages: ids.map((id, at) => ({
+					id,
+					mine: false,
+					text: id,
+					at: at + 1,
+				})),
+			},
+		});
+		const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+		responses.push(page('a'), page(), page(), page());
+		const thread = createDmThread('sven', () => 'Sven');
+		thread.start();
+		await vi.advanceTimersByTimeAsync(POLL_MS);
+		expect(reads).toEqual([]);
+
+		// Back, with nothing new since: the badge has to go all the same.
+		hidden.mockReturnValue(false);
+		await vi.advanceTimersByTimeAsync(POLL_MS);
+		expect(reads.map((r) => r.json)).toEqual([{ upTo: 'a' }]);
+		// Once: the next quiet poll has nothing to say.
+		await vi.advanceTimersByTimeAsync(POLL_MS);
+		expect(reads).toHaveLength(1);
+		thread.close();
+		hidden.mockRestore();
+		vi.useRealTimers();
+	});
+
 	it('edit() PATCHes the message and shows the new words at once', async () => {
 		responses.push({
 			ok: true,

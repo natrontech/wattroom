@@ -252,29 +252,33 @@
 	</span>
 </header>
 
-<MessageThread
-	{source}
-	imageSrc={(imageId) => `/api/dms/images/${imageId}`}
-	composerPlaceholder={poking
-		? `Poke ${peerName} — add a message…`
-		: `Message ${peerName}…`}
-	composerLock={lock}
-	composerPoke={{ on: poking, toggle: () => setPoking(!poking) }}
-	editHint="Escape cancels · they see the change"
-	lineGapMs={0}
->
-	{#snippet emptyState()}
-		<div class="mb-4 text-center">
-			<Avatar
-				name={peerName}
-				avatarUrl={head?.peerAvatarUrl}
-				xp={head?.peerTotalXp}
-				size={48}
-			/>
-			<p class="font-display mt-2 text-base font-bold">{peerName}</p>
-			<p class="text-muted mt-0.5 text-xs">
-				Just you two — messages stay between friends, last 500 kept.
-			</p>
-		</div>
-	{/snippet}
-</MessageThread>
+<!-- Keyed, as a chat channel is: another friend is a new thread, never this
+     one's half-written line, picture or timer with their name above it. -->
+{#key peerId}
+	<MessageThread
+		{source}
+		imageSrc={(imageId) => `/api/dms/images/${imageId}`}
+		composerPlaceholder={poking
+			? `Poke ${peerName} — add a message…`
+			: `Message ${peerName}…`}
+		composerLock={lock}
+		composerPoke={{ on: poking, toggle: () => setPoking(!poking) }}
+		editHint="Escape cancels · they see the change"
+		lineGapMs={0}
+	>
+		{#snippet emptyState()}
+			<div class="mb-4 text-center">
+				<Avatar
+					name={peerName}
+					avatarUrl={head?.peerAvatarUrl}
+					xp={head?.peerTotalXp}
+					size={48}
+				/>
+				<p class="font-display mt-2 text-base font-bold">{peerName}</p>
+				<p class="text-muted mt-0.5 text-xs">
+					Just you two — messages stay between friends, last 500 kept.
+				</p>
+			</div>
+		{/snippet}
+	</MessageThread>
+{/key}

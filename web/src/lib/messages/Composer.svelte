@@ -122,6 +122,9 @@
 	// caller's (#1819): a DM and a text channel have no such rule, and a GIF
 	// is a line like any other.
 	let lastSentAt = 0;
+	// The picture on its way up: its chip stays until it went, and a second
+	// Enter meanwhile — impatience, or the next line — must not send it again.
+	let uploading: Blob | undefined;
 	function tooSoon(): boolean {
 		if (Date.now() - lastSentAt >= lineGapMs) return false;
 		sendError = 'One line a second — a moment, then send it again.';
@@ -129,20 +132,24 @@
 	}
 	async function send() {
 		const text = draft.trim();
-		const image = pending.current?.blob;
+		const held = pending.current?.blob;
+		const image = held === uploading ? undefined : held;
 		if (!text && !image) return;
 		if (tooSoon()) return;
 		draft = '';
 		sending = true;
+		if (image) uploading = image;
 		const refused = await deliver(text, image, expiresIn || undefined);
+		if (uploading === image) uploading = undefined;
 		sending = false;
 		sendError = refused;
 		// A refused message is not a deleted one — nor is its picture: the
 		// blob used to be taken and revoked before the send resolved (#1762).
-		if (refused) draft = text;
+		// What was typed since keeps its place after it.
+		if (refused) draft = [text, draft].filter(Boolean).join('\n');
 		else {
 			lastSentAt = Date.now();
-			pending.clear();
+			if (image && pending.current?.blob === image) pending.clear();
 		}
 	}
 
