@@ -122,7 +122,7 @@
 	function queueSet(resolved: ResolvedPlaylist) {
 		queueResolvedPlaylist(resolved, send);
 		addNote = resolved.truncated
-			? `${verb} the first ${resolved.tracks.length} tracks — the player reads no further into a playlist.`
+			? `${verb} the first ${resolved.tracks.length} tracks — a playlist brings in no more than that.`
 			: null;
 		reset();
 	}
