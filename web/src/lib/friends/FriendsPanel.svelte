@@ -15,6 +15,7 @@
 	import { hoverCard } from '#lib/rider-card/rider-card.svelte.ts';
 	import StatusMark from '#lib/status-line/StatusMark.svelte';
 	import Banner from '#lib/components/Banner.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
 	import {
 		contextMenu,
 		MENU_HINT,
@@ -144,7 +145,7 @@
 					{#snippet action()}
 						<button
 							onclick={() => void friends.reload()}
-							class="btn-link text-xs"
+							class="btn-link link-standalone text-xs pointer-coarse:min-h-11"
 						>
 							Retry
 						</button>
@@ -171,10 +172,10 @@
 				     not the kit's square one (#2170). -->
 				<button
 					onclick={() => void copyText(friends.code, 'Friend code copied.')}
-					class="text-muted hover:text-ink -my-1 flex items-center gap-2 py-1 text-xs"
+					class="text-muted hover:text-ink -my-1 flex items-center gap-2 py-1 text-xs pointer-coarse:min-h-11"
 					title="copy your friend code"
 				>
-					your code
+					Your code
 					<span class="font-display text-ink text-sm font-bold tracking-widest">
 						{friends.code}
 					</span>
@@ -184,46 +185,68 @@
 			<form onsubmit={addByCode} class="flex items-center gap-2">
 				<input
 					bind:value={codeInput}
-					class="input w-36 uppercase"
-					placeholder="friend code"
+					oninput={() => (codeError = null)}
+					class="input w-36 uppercase placeholder:normal-case"
+					placeholder="Friend code"
 					maxlength={FriendCodeLen}
 					aria-label="add a friend by code"
+					aria-invalid={codeError ? 'true' : undefined}
+					aria-describedby={codeError ? 'friend-code-error' : undefined}
 				/>
-				<button class="btn btn-xs" disabled={!codeInput.trim()}>Add</button>
+				<button class="btn btn-secondary" disabled={!codeInput.trim()}>
+					Add
+				</button>
 			</form>
 		</div>
 		{#if codeError}
-			<p class="text-danger mt-2 text-xs">{codeError}</p>
+			<p id="friend-code-error" role="alert" class="text-danger mt-2 text-xs">
+				{codeError}
+			</p>
 		{/if}
 
 		{#if list.length === 0}
 			<!-- Nobody yet: teach the formation rule (ADR-0012 amendment). -->
-			<p class="text-muted mt-3 text-sm">
-				Friends are made by trading codes — share yours above, or enter theirs,
-				to see when they're around.
-			</p>
+			<div class="mt-6">
+				<EmptyState>
+					No friends yet. Send your code to someone you ride with, or enter
+					theirs above.
+					{#snippet cta()}
+						<button
+							onclick={() => void copyText(friends.code, 'Friend code copied.')}
+							disabled={!friends.code}
+							class="btn btn-primary"
+						>
+							<Copy size={14} /> Copy your code
+						</button>
+					{/snippet}
+				</EmptyState>
+			</div>
 		{:else}
 			{#if incoming.length > 0}
 				<!-- Above the lists, because it is the only part of this page
 				     that is waiting on you. Only the add-by-code row is higher
 				     (#1017), and that is the thing a rider arrives here to
 				     use — it is not a list of people to read past. -->
-				<div class="eyebrow mt-3 px-1 pb-1">wants to be friends</div>
+				<div class="eyebrow mt-6 px-1 pb-2">wants to be friends</div>
 				<div class="panel panel-flush">
 					{#each incoming as friend (friend.id)}
 						{@render friendRow(friend, incomingActions)}
 					{/each}
 				</div>
-				<div class="eyebrow mt-4 px-1 pb-1">your friends</div>
 			{/if}
-			<div class="panel panel-flush mt-3">
-				{#each accepted as friend (friend.id)}
-					{@render friendRow(friend, friendActions)}
-				{/each}
-				{#each outgoing as friend (friend.id)}
-					{@render friendRow(friend, outgoingActions)}
-				{/each}
-			</div>
+			{#if accepted.length + outgoing.length > 0}
+				{#if incoming.length > 0}
+					<div class="eyebrow mt-6 px-1 pb-2">your friends</div>
+				{/if}
+				<div class="panel panel-flush" class:mt-6={incoming.length === 0}>
+					{#each accepted as friend (friend.id)}
+						{@render friendRow(friend, friendActions)}
+					{/each}
+					{#each outgoing as friend (friend.id)}
+						{@render friendRow(friend, outgoingActions)}
+					{/each}
+				</div>
+			{/if}
 		{/if}
 	{/if}
 </section>
@@ -252,8 +275,14 @@
 			ring="var(--color-surface-raised)"
 			size={30}
 		/>
-		<span class="min-w-0 flex-1">
-			<span class="flex min-w-0 items-center gap-1.5 text-sm font-medium">
+		<!-- Phone and tablet: the place goes under the name. Beside it, the
+		     two shared what the buttons left, and the name was two letters. -->
+		<span
+			class="flex min-w-0 flex-1 flex-col lg:flex-row lg:items-center lg:gap-3"
+		>
+			<span
+				class="flex min-w-0 items-center gap-1.5 text-sm font-medium lg:flex-1"
+			>
 				<!-- Their page (ADR-0024): shared rides, medals, the month —
 				     and, for a request, who is asking before you answer. -->
 				<!-- docs/SPEC.md allows 60 characters, and three controls hold
@@ -267,23 +296,25 @@
 				</a>
 				<StatusMark line={friend.statusLine} size={13} />
 				<!-- Lifetime level is friend-visible identity (#253); watts are
-				     not (ADR-0012). -->
-				<span class="text-muted-dim text-[10px] font-normal">
+				     not (ADR-0012). The avatar's badge says it where room is short. -->
+				<span
+					class="text-muted-dim hidden shrink-0 text-[10px] font-normal lg:inline"
+				>
 					lv {levelFromXp(friend.totalXp ?? 0)}
 				</span>
 			</span>
+			<span class="text-muted min-w-0 truncate text-xs">
+				{#if friend.status === 'pending_out'}
+					asked — waiting on them
+				{:else}
+					<!-- One sentence, one place (ADR-0012, #1743, #2516): the crew
+					     and voice channel for a viewer who may enter it, "riding
+					     elsewhere" for everyone else. -->
+					{friendPlace(friend)}
+				{/if}
+			</span>
 		</span>
-		<span class="text-muted min-w-0 shrink truncate text-xs">
-			{#if friend.status === 'pending_out'}
-				asked — waiting on them
-			{:else}
-				<!-- One sentence, one place (ADR-0012, #1743, #2516): the crew
-				     and voice channel for a viewer who may enter it, "riding
-				     elsewhere" for everyone else. -->
-				{friendPlace(friend)}
-			{/if}
-		</span>
-		<span class="ml-auto flex shrink-0 items-center gap-3">
+		<span class="flex shrink-0 items-center gap-1 lg:gap-3">
 			{@render actions(friend)}
 		</span>
 	</div>
@@ -319,13 +350,15 @@
 	<a
 		href="/messages/dm/{friend.id}"
 		onclick={() => dm.show(friend.id, friend.name)}
-		class="icon-btn icon-btn-sm text-muted hover:text-ink relative"
+		class="icon-btn icon-btn-sm text-muted hover:text-ink relative pointer-coarse:h-11 pointer-coarse:w-11"
 		title="message {friend.name}"
 		aria-label="message {friend.name}"
 	>
 		<MessageCircle size={15} />
 		{#if dmHeads.unread(friend.id)}
-			<span class="{UNREAD_DOT} absolute -top-0.5 -right-0.5"></span>
+			<span
+				class="{UNREAD_DOT} absolute -top-0.5 -right-0.5 pointer-coarse:top-1.5 pointer-coarse:right-1.5"
+			></span>
 		{/if}
 	</a>
 	{#if friend.channel}
