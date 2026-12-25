@@ -11,6 +11,19 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const closePlaylistGaps = `-- name: ClosePlaylistGaps :exec
+update playlist_tracks t set position = o.n
+from (select pt.id, row_number() over (order by pt.position) - 1 as n
+      from playlist_tracks pt where pt.playlist_id = $1) o
+where t.id = o.id
+`
+
+// After ShiftPlaylistPositions: every row back to 0, 1, 2… in the order it had.
+func (q *Queries) ClosePlaylistGaps(ctx context.Context, playlistID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, closePlaylistGaps, playlistID)
+	return err
+}
+
 const createPlaylist = `-- name: CreatePlaylist :one
 insert into playlists (user_id, crew_id, name)
 values ($1, $2, $3)
@@ -304,6 +317,17 @@ func (q *Queries) ListUserPlaylists(ctx context.Context, userID pgtype.UUID) ([]
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockPlaylist = `-- name: LockPlaylist :exec
+select id from playlists where id = $1 for update
+`
+
+// Taken first by whatever renumbers a playlist: two at once would otherwise
+// wait on each other's rows.
+func (q *Queries) LockPlaylist(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, lockPlaylist, id)
+	return err
 }
 
 const nextTrackPosition = `-- name: NextTrackPosition :one
