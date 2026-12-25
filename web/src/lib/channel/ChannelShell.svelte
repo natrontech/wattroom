@@ -240,6 +240,10 @@
 	// metrics, media lives in the panel/dock, and tapping a tile spotlights
 	// that rider. Ephemeral by design — a focus is a glance, not a preference.
 	let focusId = $state<string | null>(null);
+	// The music is the call's, on a crew session's page too: a session has no
+	// deck of its own (docs/SESSIONS.md).
+	const music = $derived(channelConnection.call);
+	const deck = $derived(music?.live.tick?.jukebox);
 	// The stage's menu, named (#280): av knows the tracks, only this page
 	// knows whose they are.
 	// The jukebox video is a stage source, and it leads (#316): what everyone
@@ -250,7 +254,7 @@
 	// The player in its corner needs the place to stop short of it. A seat
 	// changing hands is a frame without one: acting on that frame shrank the
 	// room, which moved the picture, which freed the seat again.
-	const noSeat = $derived(!!live.tick?.jukebox?.current && !stageSlot.seated);
+	const noSeat = $derived(!!deck?.current && !stageSlot.seated);
 	let cornered = $state(false);
 	$effect(() => {
 		if (!noSeat) {
@@ -262,13 +266,13 @@
 	});
 
 	const stageSources = $derived([
-		...(live.tick?.jukebox?.current?.videoId
+		...(deck?.current?.videoId
 			? [
 					{
 						key: 'jukebox',
 						kind: 'jukebox' as const,
-						gen: live.tick.jukebox.current.videoId,
-						label: live.tick.jukebox.current.title || 'the jukebox',
+						gen: deck.current.videoId,
+						label: deck.current.title || 'the jukebox',
 					},
 				]
 			: []),
@@ -448,7 +452,7 @@
 	</main>
 </div>
 
-{#if nowPanel.open === 'music'}
+{#if nowPanel.open === 'music' && music}
 	<NowBarPopover
 		label="The jukebox"
 		anchor={nowPanel.music}
@@ -456,10 +460,10 @@
 	>
 		<div class="p-3">
 			<Jukebox
-				jukebox={live.tick?.jukebox}
-				send={live.jukebox}
-				refusal={live.jukeboxRefusal}
-				address={props.address}
+				jukebox={deck}
+				send={music.live.jukebox}
+				refusal={music.live.jukeboxRefusal}
+				address={music.address}
 				targetRpm={live.tick?.state?.targetRpm ?? 0}
 				riding={connection.riding()}
 			/>

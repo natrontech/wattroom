@@ -247,7 +247,10 @@ export function connectionCues({
 	// what it decides. Nothing here holds a timer — the hold and the
 	// release live in the controller, where an effect re-running cannot
 	// cancel them.
+	// A crew session has no voice to duck for, and beside a call it let the
+	// music back up over whoever was talking there.
 	$effect(() => {
+		if (!address.avToken) return;
 		setDucking(shouldDuck(av.speaking, account.me?.id, mixer.duckSelf));
 		// Leaving mid-sentence must not park the mix ducked forever.
 		return () => setDucking(false);

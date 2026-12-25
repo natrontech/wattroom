@@ -67,12 +67,18 @@
 
 <div class="bg-surface flex h-full flex-col p-[3vh]">
 	{#if status}
-		<div class="shrink-0 pb-[1.5vh] {seated ? 'pr-[27vw]' : ''}">
+		<div
+			class="shrink-0 pb-[1.5vh] {seated
+				? 'pr-[calc(max(24vw,240px)+3vw)]'
+				: ''}"
+		>
 			{@render status()}
 		</div>
 	{/if}
 	{#if !live || !you}
-		<div class="flex justify-end {seated ? 'pr-[27vw]' : ''}">
+		<div
+			class="flex justify-end {seated ? 'pr-[calc(max(24vw,240px)+3vw)]' : ''}"
+		>
 			{@render exit?.()}
 		</div>
 		<!-- Idle lounge: no HUD of glowing zeros (glow marks LIVE data,
@@ -106,7 +112,7 @@
 		     and the crew beside it, no panels. -->
 		<div
 			class="flex items-center justify-end gap-[1.5vw] {seated
-				? 'pr-[27vw]'
+				? 'pr-[calc(max(24vw,240px)+3vw)]'
 				: ''}"
 		>
 			{#if placeName || workoutName}<p class="{TV_LABEL} max-w-[24vw] truncate">
@@ -114,7 +120,7 @@
 				</p>{/if}
 			{@render exit?.()}
 		</div>
-		<div class={seated ? 'pr-[27vw]' : ''}>
+		<div class={seated ? 'pr-[calc(max(24vw,240px)+3vw)]' : ''}>
 			<RideRail
 				watts={stats?.seconds ? stats.power3 : you.watts}
 				stale={you.stale || idle}

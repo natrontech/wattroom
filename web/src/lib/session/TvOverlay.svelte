@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { channelConnection } from '#lib/channel/connection.svelte.ts';
+	import { mixer } from '#lib/sound/mixer.svelte.ts';
 	import SprintMoment from '#lib/session/SprintMoment.svelte';
 	import GamePanel from '#lib/session/GamePanel.svelte';
 	import TvMode from '#lib/session/TvMode.svelte';
@@ -34,7 +36,6 @@
 		code = '',
 		live = false,
 		workoutName = '',
-		playing = false,
 		sprint = null,
 		game = null,
 		countdown,
@@ -57,8 +58,6 @@
 		/** The session is running — TvMode draws live numbers rather than a lounge. */
 		live?: boolean;
 		workoutName?: string;
-		/** Something is on the deck, so the dock needs somewhere to land. */
-		playing?: boolean;
 		/** The armed sprint, drawn over the numbers — the TV had none. */
 		sprint?: SprintState | null;
 		/** The running game (#1589): a session on the TV sees the HUD through it. */
@@ -83,6 +82,14 @@
 		/** Your LTHR, the graph's heart line's anchor (#4426). */
 		lthr?: number;
 	} = $props();
+
+	// A video on the call's deck takes a seat here, whichever ride drew the
+	// overlay: it was a prop, and the rides that left it out had the player
+	// over their numbers.
+	const playing = $derived(
+		!!channelConnection.call?.live.tick?.jukebox?.current?.videoId &&
+			!mixer.muted,
+	);
 
 	const you = $derived(riders.find((r) => r.you));
 
@@ -145,7 +152,12 @@
 		</div>
 	{/if}
 	{#if sprint}
-		<div class="absolute inset-x-[12vw] top-[14vh] z-10">
+		<!-- Beside the player's seat, or under it where the window is narrow. -->
+		<div
+			class="absolute inset-x-[12vw] z-10 {playing
+				? 'top-[calc(3vh+216px)] md:top-[14vh] md:right-[calc(max(24vw,240px)+5vw)]'
+				: 'top-[14vh]'}"
+		>
 			<SprintMoment {sprint} myWatts={you?.watts ?? 0} roster={riders} />
 		</div>
 	{:else if game}

@@ -17,6 +17,7 @@ vi.mock('#lib/account.svelte.ts', () => ({ account: signedIn }));
 
 import { connectionCues } from '#lib/channel/connection-cues.svelte.ts';
 import { listening, playOf } from '#lib/channel/listening.svelte.ts';
+import { ducking, resetDucking, setDucking } from '#lib/sound/duck.ts';
 import { toasts } from '#lib/toast.svelte.ts';
 
 // A hand-driven tick: the roster is what these cues are about. $state, so an
@@ -166,5 +167,19 @@ describe('connectionCues', () => {
 		};
 		await tick();
 		expect(listening.out).toBe(true);
+	});
+
+	// #4734: the music is the call's, and so is the voice it dips under.
+	it('leaves the duck to the call when a crew session opens beside it', async () => {
+		vi.useFakeTimers();
+		setDucking(true);
+		listen(crewSessionAddress('c', 's1', 'Ride'));
+		await tick();
+		vi.advanceTimersByTime(5_000);
+		stop();
+		vi.advanceTimersByTime(5_000);
+		expect(ducking()).toBe(true);
+		resetDucking();
+		vi.useRealTimers();
 	});
 });
