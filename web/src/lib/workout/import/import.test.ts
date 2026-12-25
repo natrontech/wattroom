@@ -352,6 +352,37 @@ describe('.erg', () => {
 		).toContain('set your FTP in Settings');
 	});
 
+	it('reads percent from the header’s other spelling and from the rows’ own sign', () => {
+		for (const [data, header] of [
+			['0.00\t75\n20.00\t75', 'MINUTES FTP'],
+			['0.00\t75\n20.00\t75', 'MINUTES PERCENT FTP'],
+			['0.00\t75%\n20.00\t75%', 'MINUTES PERCENT'],
+		]) {
+			const { workout, notes } = ok('pct.erg', erg(data, header));
+			expect(workout.steps).toEqual([
+				{ type: 'steady', seconds: 1200, target: 0.75 },
+			]);
+			expect(notes).toEqual([]);
+		}
+	});
+
+	it('rides on past a lap marker, named or not, and says it left them out', () => {
+		const { workout, notes } = ok(
+			'laps.erg',
+			erg(`0.00\t150
+10.00\t150
+10.00\tLAP
+10.00\t250
+12.50\tlap Second half
+15.00\t250`),
+		);
+		expect(workout.steps).toEqual([
+			{ type: 'steady', seconds: 600, watts: 150 },
+			{ type: 'steady', seconds: 300, watts: 250 },
+		]);
+		expect(notes).toEqual([expect.stringContaining('2 lap markers')]);
+	});
+
 	it('says it assumed watts when the header names no unit', () => {
 		const { notes } = ok(
 			'nounit.erg',
