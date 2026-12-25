@@ -52,7 +52,7 @@
 				<span class="min-w-0 flex-1">
 					<span class="flex items-baseline justify-between gap-2">
 						<span class="text-sm font-medium">{meta.name}</span>
-						<span class="text-muted-dim text-[10px] tabular-nums">
+						<span class="text-muted-dim shrink-0 text-[10px] tabular-nums">
 							{meta.xp} XP
 						</span>
 					</span>

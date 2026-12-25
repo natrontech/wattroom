@@ -4,7 +4,7 @@ import { medalTotal, monthLine, ridePlace, rideLine } from './rider';
 describe("a rider's page prose", () => {
 	it('reads a shared ride as duration, energy and execution', () => {
 		expect(rideLine({ seconds: 48 * 60, kj: 612, execution: 0.957 })).toBe(
-			'48 min · 612 kJ · 96% on target',
+			'48 min · 612 kJ · 96% execution',
 		);
 	});
 
