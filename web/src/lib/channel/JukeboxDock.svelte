@@ -43,7 +43,7 @@
 	// shared playhead is `jukebox-chase.ts` and arriving at a volume is
 	// `music-ramp.ts` — both outside the effect graph on purpose (#494).
 
-	const conn = $derived(channelConnection.current);
+	const conn = $derived(channelConnection.call);
 	const jukebox = $derived(conn?.live.tick?.jukebox);
 	let container = $state<HTMLDivElement | null>(null);
 	let shell = $state<HTMLDivElement | null>(null);

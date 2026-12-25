@@ -32,7 +32,7 @@
 	/** Past this, assign rather than let it ride. SPEC's in-sync bar is 0.6 s. */
 	const DRIFT_SEC = 0.6;
 
-	const conn = $derived(channelConnection.current);
+	const conn = $derived(channelConnection.call);
 	const deck = $derived(conn?.live.tick?.jukebox);
 	const track = $derived(deck?.current?.trackId ?? '');
 

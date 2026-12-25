@@ -294,7 +294,6 @@
 			{code}
 			live={phase === 'live'}
 			workoutName={shared?.workoutName ?? ''}
-			playing={!!live.tick?.jukebox?.current}
 			sprint={live.tick?.sprint ?? connection.ride.blockSprint}
 			stats={connection.recording.live}
 			lthr={connection.profile.current.lthr}
