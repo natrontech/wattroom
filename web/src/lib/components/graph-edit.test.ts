@@ -183,3 +183,15 @@ describe('applying an edit', () => {
 		expect(JSON.stringify(w)).toBe(before);
 	});
 });
+
+describe('a sprint on the graph', () => {
+	it('takes a new length and never a target', () => {
+		const workout: Workout = {
+			name: 'Sprint',
+			steps: [{ type: 'sprint', seconds: 15 }],
+		};
+		applyEdit(workout, { kind: 'seconds', path: [0], seconds: 30 }, 250);
+		applyEdit(workout, { kind: 'target', path: [0], fraction: 1 }, 250);
+		expect(workout.steps).toEqual([{ type: 'sprint', seconds: 30 }]);
+	});
+});

@@ -133,3 +133,56 @@ describe('the saved-workout shelf', () => {
 		expect(fetcher.mock.calls.length).toBe(before);
 	});
 });
+
+describe('saving a workout on a road', () => {
+	const steady = { type: 'steady' as const, seconds: 100, target: 0.7 };
+	const road = {
+		routeId: '00000000-0000-0000-0000-000000000001',
+		fromM: 0,
+		toM: 2000,
+		stepEndM: [800, 2000],
+		// Attached by the server on read, and refused if it comes back.
+		profile: 'AAAA',
+		originM: 0,
+		loop: true,
+	};
+	const { routeId, fromM, toM, stepEndM } = road;
+	const long = { ...steady, seconds: 600 };
+	/** The road a save sends, with `steady, long` on the shelf on that road. */
+	const sentRoad = async (steps: (typeof steady)[], id?: string) => {
+		const saved = { name: 'Hills', steps: [steady, long], road };
+		const fetcher = vi.fn(
+			async (_: string, _init?: RequestInit) =>
+				new Response(
+					JSON.stringify({ workouts: [{ id: 'w1', workout: saved }] }),
+					{ headers: { 'content-type': 'application/json' } },
+				),
+		);
+		vi.stubGlobal('fetch', fetcher);
+		const store = await settled(createCustomStore());
+		fetcher.mockClear();
+		await store.save({ ...saved, steps }, id);
+		const body = String(fetcher.mock.calls[0][1]?.body);
+		return JSON.parse(body).workout.road;
+	};
+
+	it('sends the reference alone, block ends included', async () => {
+		const harder = [{ ...steady, target: 0.9 }, long];
+		expect(await sentRoad(harder, 'w1')).toEqual({
+			routeId,
+			fromM,
+			toM,
+			stepEndM,
+		});
+	});
+
+	it.each([
+		['a step added', [steady, long, steady]],
+		['two steps swapped', [long, steady]],
+		['a step made longer', [long, long]],
+	])('leaves the block ends behind after %s', async (_, steps) => {
+		const clock = { routeId, fromM, toM };
+		expect(await sentRoad(steps, 'w1')).toEqual(clock);
+		expect(await sentRoad(steps)).toEqual(clock); // a copy of it
+	});
+});

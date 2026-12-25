@@ -1,4 +1,6 @@
 import { api } from '#lib/api.ts';
+import { flatten } from './engine';
+import { byReference } from './road-workout';
 import type { Workout } from './types';
 import { validateWorkout } from './validate';
 
@@ -35,6 +37,28 @@ function parseEntry(value: unknown): CustomWorkout | null {
 		savedAt: typeof savedAt === 'number' ? savedAt : 0,
 		...(typeof coach === 'string' && coach ? { coach } : {}),
 	};
+}
+
+/** How long each block is, in order: what a road's pins were placed for. */
+const blockLengths = (workout: Workout): string =>
+	flatten(workout)
+		.map((block) => block.seconds)
+		.join();
+
+/**
+ * What goes up: the road by reference, as the server asks (#3051). Its pins
+ * say where each block ends, so they stay only while the blocks are as long,
+ * in the same order, as in the saved workout they came from. Without them the
+ * blocks end by the clock.
+ */
+function forShelf(workout: Workout, shelf: CustomWorkout[]): Workout {
+	const sent = byReference(workout);
+	const pins = sent.road?.stepEndM?.join();
+	if (!sent.road || !pins) return sent;
+	const source = shelf.find((e) => e.workout.road?.stepEndM?.join() === pins);
+	if (!source || blockLengths(source.workout) === blockLengths(workout))
+		return sent;
+	return { ...sent, road: { ...sent.road, stepEndM: undefined } };
 }
 
 /** The pre-account localStorage shelf, validated; junk entries dropped. */
@@ -207,7 +231,10 @@ export function createCustomStore() {
 			if (!result.ok) return { id: id ?? '', error: result.error };
 			const res = await api<{ id: string }>(
 				id ? `/api/workouts/${id}` : '/api/workouts',
-				{ method: id ? 'PUT' : 'POST', json: { workout: result.workout } },
+				{
+					method: id ? 'PUT' : 'POST',
+					json: { workout: forShelf(result.workout, entries) },
+				},
 			);
 			if (!res.ok) return { id: id ?? '', error: res.error.message };
 			await reread();

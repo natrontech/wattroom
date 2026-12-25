@@ -114,17 +114,12 @@ export function applyEdit(
 		return;
 	}
 	const step = stepAt(workout, edit.path);
-	if (
-		!step ||
-		step.type === 'repeat' ||
-		step.type === 'sprint' ||
-		step.type === 'road'
-	)
-		return;
+	if (!step || step.type === 'repeat' || step.type === 'road') return;
 	if (edit.kind === 'seconds') {
 		step.seconds = edit.seconds;
 		return;
 	}
+	if (step.type === 'sprint') return;
 	if (step.type === 'steady') {
 		if (edit.kind !== 'target') return;
 		// A step written in absolute watts stays written in absolute watts:
