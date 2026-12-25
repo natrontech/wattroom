@@ -213,7 +213,7 @@ var tools = []tool{
 	{
 		Name:        "move_planned_workout",
 		Title:       "Move a planned day",
-		Description: "Moves a planned workout to another day of the rider's plan. Answers the new `day`.",
+		Description: "Moves a planned workout to another day of the rider's plan. Answers the new `day` and `was`, the day it had.",
 		InputSchema: object(map[string]any{"planId": planID, "day": day}, "planId", "day"),
 		Annotations: changes,
 		write:       true,
@@ -599,11 +599,14 @@ func (s *Service) viaAPI(ctx context.Context, user db.User, method, path string,
 		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	rec := &recorder{header: http.Header{}, code: http.StatusOK}
+	rec := &recorder{header: http.Header{}}
 	s.api.ServeHTTP(rec, req)
 	var out map[string]any
 	_ = json.Unmarshal(rec.body.Bytes(), &out)
 	switch {
+	case rec.code == 0 && ctx.Err() != nil:
+		// httpx.Fail answers nobody once the caller is gone: not a success.
+		return nil, fmt.Errorf("mcp: %s %s: %w", method, path, ctx.Err())
 	case rec.code >= 500:
 		return nil, fmt.Errorf("mcp: %s %s answered %d", method, path, rec.code)
 	case rec.code >= 400:
@@ -616,16 +619,22 @@ func (s *Service) viaAPI(ctx context.Context, user db.User, method, path string,
 	return out, nil
 }
 
-// recorder is the ResponseWriter viaAPI hands the mux.
+// recorder is the ResponseWriter viaAPI hands the mux. Its code is 0 until
+// something is answered.
 type recorder struct {
 	header http.Header
 	code   int
 	body   bytes.Buffer
 }
 
-func (r *recorder) Header() http.Header         { return r.header }
-func (r *recorder) Write(b []byte) (int, error) { return r.body.Write(b) }
-func (r *recorder) WriteHeader(code int)        { r.code = code }
+func (r *recorder) Header() http.Header  { return r.header }
+func (r *recorder) WriteHeader(code int) { r.code = code }
+func (r *recorder) Write(b []byte) (int, error) {
+	if r.code == 0 {
+		r.code = http.StatusOK
+	}
+	return r.body.Write(b)
+}
 
 // routeNumbers is the route's length and gain for each road ride on the page,
 // by ride id. Only a road ride has a distance (stats.SetRoad).
