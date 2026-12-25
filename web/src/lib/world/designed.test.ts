@@ -47,6 +47,21 @@ const LANE_GRADE = 15;
 const roadOf = async (id: string): Promise<Road> =>
 	(await homeRoute(HOME_ROADS.find((r) => r.id === id)!)).road;
 
+/**
+ * One land per road for the whole file: what stands on it is worked out on
+ * first use and takes seconds. Every test only reads it.
+ */
+const lands = new Map<string, { road: Road; route: Route; world: World }>();
+async function landOf(id: string) {
+	let land = lands.get(id);
+	if (!land) {
+		const road = await roadOf(id);
+		const route = routeOfRoad(road);
+		lands.set(id, (land = { road, route, world: generate(route) }));
+	}
+	return land;
+}
+
 describe.each(DESIGNS.map((d) => [d.id, d] as const))(
 	'the designed road %s',
 	(id, design) => {
@@ -54,9 +69,7 @@ describe.each(DESIGNS.map((d) => [d.id, d] as const))(
 		let route: Route;
 		let world: World;
 		beforeAll(async () => {
-			road = await roadOf(id);
-			route = routeOfRoad(road);
-			world = generate(route);
+			({ road, route, world } = await landOf(id));
 		}, BUILD_MS);
 
 		it('is one of WattRoom’s roads, known by its length to the centimetre', () => {
@@ -202,8 +215,7 @@ describe('Tour de l’Aaren', () => {
 	it(
 		'crosses its river twice, each time straight over on a bridge high over it',
 		async () => {
-			const route = routeOfRoad(await roadOf('aare'));
-			const world = generate(route);
+			const { route, world } = await landOf('aare');
 			// A stream's own bridge aside, a few metres long.
 			const over = world.bridges.filter(([from, to]) => to - from > 100);
 			expect(over).toHaveLength(2);
@@ -229,8 +241,7 @@ describe('Urnsee-Rundfahrt', () => {
 	it(
 		'runs along its lake round the bays, through the Nase, under a gallery, over the inlet and the outlet, and looks down on it from its terrace',
 		async () => {
-			const route = routeOfRoad(await roadOf('urnsee'));
-			const world = generate(route);
+			const { route, world } = await landOf('urnsee');
 			const lake = sceneOf('urnsee')!;
 			const level = world.waters[0].level;
 			let near = 0;
@@ -276,8 +287,7 @@ describe('Kettental-Runde', () => {
 	it(
 		'climbs to the alp past its lake, rides the ridge, and runs down the Kettental through its fields, over its river twice',
 		async () => {
-			const route = routeOfRoad(await roadOf('kette'));
-			const world = generate(route);
+			const { route, world } = await landOf('kette');
 			expect(route.length).toBeGreaterThan(48_000);
 			expect(Math.max(...route.ele)).toBeGreaterThan(1900);
 			// The alp's lake beside the road.
@@ -364,8 +374,8 @@ describe('the map', () => {
 		async () => {
 			const worlds = await Promise.all(
 				LOOPS.map(async (d) => {
-					const route = routeOfRoad(await roadOf(d.id));
-					return { id: d.id, route, world: generate(route) };
+					const { route, world } = await landOf(d.id);
+					return { id: d.id, route, world };
 				}),
 			);
 			const [first, ...rest] = worlds;
@@ -443,8 +453,7 @@ describe('the map', () => {
 			};
 			let open = 0;
 			for (const d of LOOPS) {
-				const route = routeOfRoad(await roadOf(d.id));
-				const world = generate(route);
+				const { world } = await landOf(d.id);
 				world.sides.forEach((side, k) => {
 					if (side.square) return;
 					const r = side.route;
@@ -498,8 +507,7 @@ describe('the map', () => {
 			let mouths = 0;
 			let painted = 0;
 			for (const d of LOOPS) {
-				const route = routeOfRoad(await roadOf(d.id));
-				const world = generate(route);
+				const { route, world } = await landOf(d.id);
 				world.sides.forEach((side, k) =>
 					side.mouths.forEach((m, end) => {
 						if (!m) return;
@@ -612,8 +620,7 @@ describe('the map', () => {
 		'never draws the ground over a road: every road of every loop, ridden or not, lies on the land or over it',
 		async () => {
 			for (const d of LOOPS) {
-				const route = routeOfRoad(await roadOf(d.id));
-				const world = generate(route);
+				const { route, world } = await landOf(d.id);
 				const roads = [
 					// A tunnel's hill stands over it: that is the tunnel.
 					{
@@ -651,7 +658,7 @@ describe('the map', () => {
 		async () => {
 			const names = new Map<string, string[]>();
 			for (const d of LOOPS) {
-				const world = generate(routeOfRoad(await roadOf(d.id)));
+				const world = (await landOf(d.id)).world;
 				names.set(
 					d.id,
 					world.arches.map((a) => a.label),
@@ -685,8 +692,7 @@ describe('the land a scene lays out', () => {
 	it(
 		'Col de Berne: a dry valley, a moor, and a white forest under the snow',
 		async () => {
-			const route = routeOfRoad(await roadOf('berne'));
-			const world = generate(route);
+			const { route, world } = await landOf('berne');
 			expect(beside(route, world, Biome.Dry)).toBeGreaterThan(20);
 			expect(beside(route, world, Biome.Moor)).toBeGreaterThan(10);
 			expect(beside(route, world, Biome.Snow)).toBeGreaterThan(40);
@@ -708,8 +714,7 @@ describe('the land a scene lays out', () => {
 		'the lake and the gorge: a moor beside each road, and streams into the lake',
 		async () => {
 			for (const id of ['aare', 'urnsee']) {
-				const route = routeOfRoad(await roadOf(id));
-				const world = generate(route);
+				const { route, world } = await landOf(id);
 				expect(beside(route, world, Biome.Moor), id).toBeGreaterThan(8);
 				const lake = world.waters.find((w) => !w.run)!.level;
 				const into = world.waters.filter(
@@ -762,8 +767,7 @@ describe('the map’s land', () => {
 				return onLine(line, a).d < 6 && onLine(line, b).d < 6;
 			});
 			expect(loop).toBeDefined();
-			const route = routeOfRoad(await roadOf(loop!.id));
-			const world = generate(route);
+			const { route, world } = await landOf(loop!.id);
 			expect(world.tunnels).toHaveLength(1);
 			const [from, to] = world.tunnels[0];
 			// Portal to portal, read to the road's 10 m rows, and longer where the road winds.
@@ -794,8 +798,7 @@ describe('the map’s land', () => {
 	] as const)(
 		'%s: lays gravel lanes on the land: narrow, with no stop or sign, never beside a road, never straight up a mountain, each to a road or a farm',
 		async (id, least, steepest) => {
-			const route = routeOfRoad(await roadOf(id));
-			const world = generate(route);
+			const { route, world } = await landOf(id);
 			const lanes = world.sides.filter((s) => s.route.gravel);
 			expect(lanes.length).toBeGreaterThan(least);
 			const roads = [
@@ -899,8 +902,7 @@ describe('Col de Berne', () => {
 	it(
 		'has snow peaks over the col',
 		async () => {
-			const route = routeOfRoad(await roadOf('berne'));
-			const world = generate(route);
+			const { route, world } = await landOf('berne');
 			const top = route.ele.indexOf(Math.max(...route.ele));
 			let snow = 0;
 			for (let a = 0; a < 64; a++)
@@ -926,8 +928,7 @@ describe('what stands along the map’s roads', () => {
 			const { kitSpec } = await import('./props/kit');
 			const { ART, reach, roadsidePlacer, BLOCK_M } =
 				await import('./roadside-place');
-			const route = routeOfRoad(await roadOf(id));
-			const world = generate(route);
+			const { route, world } = await landOf(id);
 			// The ground's own order of its lines (terrain/lines.ts canonical), which a piece's `line` counts in.
 			const lines = [...world.roads].sort((a, b) =>
 				a.key < b.key ? -1 : a.key > b.key ? 1 : 0,
@@ -1053,7 +1054,7 @@ describe('a roundabout', () => {
 	let id: string;
 	beforeAll(async () => {
 		id = 'lac';
-		world = generate(routeOfRoad(await roadOf(id)));
+		world = (await landOf(id)).world;
 	}, BUILD_MS);
 
 	/** Each ring as the world draws it, with its arms: unit vector, the arm's route, and a point `a` metres out from the centre and `u` across. */
@@ -1240,8 +1241,7 @@ describe('a roundabout', () => {
 		async () => {
 			const bad: string[] = [];
 			for (const d of DESIGNS.filter((k) => k.rings)) {
-				const w =
-					d.id === id ? world : generate(routeOfRoad(await roadOf(d.id)));
+				const w = d.id === id ? world : (await landOf(d.id)).world;
 				const ridden = w.ridden;
 				const surface = surfaceOf(ridden, ROAD_LIFT);
 				for (const ring of roundaboutsOf(d.id))
