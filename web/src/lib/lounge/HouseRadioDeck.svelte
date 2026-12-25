@@ -7,6 +7,7 @@
 	// deck or stepped away hears nothing, and their browser builds no audio
 	// for it at all.
 	import { channelConnection } from '#lib/channel/connection.svelte.ts';
+	import { endSkipWithRecord } from '#lib/lounge/radio-skip.svelte.ts';
 	import { listening } from '#lib/channel/listening.svelte.ts';
 	import { serverNow } from '#lib/server-clock.ts';
 	import { mixer } from '#lib/sound/mixer.svelte.ts';
@@ -82,6 +83,12 @@
 	// HEAD first, as AudioDeck does, if riders on flaky links lose them.
 	let shelfMissing = $state(false);
 	const crate = $derived(shelfMissing ? null : crateOf(pick));
+	// What this rider hears: with the shelf missing, the mix and its tunes.
+	endSkipWithRecord(() =>
+		deck?.current?.radio && station
+			? { station, pick: shelfMissing ? 'mix' : pick, shiftMs: shift }
+			: null,
+	);
 	const records = $derived(!!crate);
 
 	// One generated station per crew, made only once it is first heard.
