@@ -135,6 +135,8 @@ export interface Announcement {
 	fromId?: string;
 	/** ISO — the message's own timestamp, not the marking's. */
 	at: string;
+	/** When a temporary line runs out (#2644), and the strip with it. */
+	expiresAt?: number;
 }
 
 /** A text channel's marked line, as the crew's Board leads with it. */

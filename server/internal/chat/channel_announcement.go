@@ -27,6 +27,9 @@ type Announcement struct {
 	From   string `json:"from"`
 	FromID string `json:"fromId"`
 	At     string `json:"at"`
+	// When a temporary line runs out (#2644), so an open page takes the strip
+	// down then too.
+	ExpiresAt int64 `json:"expiresAt,omitempty"`
 	// Set on the crew Board's read, which leads with the newest across the
 	// crew's text channels and has to say which one it is from.
 	ChannelID   string `json:"channelId,omitempty"`
@@ -45,7 +48,7 @@ func (s *Service) channelAnnouncement(ctx context.Context, channel db.Channel) *
 	}
 	return &Announcement{
 		MessageID: store.UUIDString(row.ID), Text: row.Text, From: row.FromName, FromID: store.UUIDString(row.FromID),
-		At: row.CreatedAt.Time.Format(time.RFC3339),
+		At: row.CreatedAt.Time.Format(time.RFC3339), ExpiresAt: store.Millis(row.ExpiresAt),
 	}
 }
 
@@ -133,7 +136,7 @@ func (s *Service) handleCrewAnnouncement(w http.ResponseWriter, r *http.Request)
 	}
 	httpx.WriteJSON(w, http.StatusOK, Announcement{
 		MessageID: store.UUIDString(row.ID), Text: row.Text, From: row.FromName, FromID: store.UUIDString(row.FromID),
-		At:        row.CreatedAt.Time.Format(time.RFC3339),
+		At: row.CreatedAt.Time.Format(time.RFC3339), ExpiresAt: store.Millis(row.ExpiresAt),
 		ChannelID: store.UUIDString(row.ChannelID), ChannelName: row.ChannelName,
 	})
 }
