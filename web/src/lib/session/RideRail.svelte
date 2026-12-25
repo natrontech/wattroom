@@ -125,12 +125,10 @@
 	const NUM = 'font-display block leading-[0.9] font-bold tabular-nums';
 	// One cell: its label over its number, the same on every cell.
 	const CELL = 'flex min-w-0 flex-col gap-[0.8vh]';
-	// The rest, one grid on a phone, one row on a desk.
+	// The rest, one grid on a phone, one row on a desk: short of room beside
+	// the pair it moves under it whole, and wraps only where that is too narrow.
 	const ROW =
 		'grid grid-cols-3 items-end gap-x-4 gap-y-[1.5vh] md:flex md:flex-wrap md:gap-x-[max(1.5rem,2.6vw)]';
-	// The first row's rest never wraps cell by cell: short of room, it moves
-	// under the pair whole.
-	const REST = ROW.replace('md:flex-wrap', 'md:flex-nowrap');
 </script>
 
 {#snippet cell(label: string, value: string, unit = '', testid?: string)}
@@ -220,7 +218,7 @@
 				{@render gradeCell(TWO)}
 			{/if}
 		</div>
-		<div class={REST}>
+		<div class={ROW}>
 			{#if block?.next}
 				<div class="{CELL} col-span-3 md:max-w-[24ch]" data-cell="Next">
 					<span class={LABEL}>Next</span>
@@ -229,7 +227,7 @@
 					</span>
 				</div>
 			{:else if ahead && !block}
-				<div class="{CELL} col-span-3 md:max-w-[12ch]" data-cell="Ahead">
+				<div class="{CELL} col-span-3 md:max-w-[9ch]" data-cell="Ahead">
 					<span class={LABEL}>Ahead</span>
 					<span data-testid="rail-ahead" class="{WORDS} text-ink font-semibold">
 						{ahead}
