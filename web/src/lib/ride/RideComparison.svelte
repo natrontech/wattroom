@@ -75,11 +75,13 @@
 		</div>
 	{:else}
 		<div class="panel panel-flush mt-3 overflow-x-auto">
-			<table class="w-full text-sm">
+			<table
+				class="w-full text-sm max-sm:[&_:is(td,th)]:px-2 [&_td]:whitespace-nowrap"
+			>
 				<thead>
 					<tr class="eyebrow text-left">
 						<th class="px-4 py-2"></th>
-						<th class="px-4 py-2 text-right">this ride</th>
+						<th class="px-4 py-2 text-right whitespace-nowrap">this ride</th>
 						<th class="px-4 py-2 text-right">your best · {bestWhen}</th>
 						<th class="px-4 py-2 text-right">Δ</th>
 					</tr>

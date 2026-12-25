@@ -254,21 +254,22 @@
 					{/if}
 				{/snippet}
 				{#snippet actions()}
+					<!-- On a phone two of these fill each row, edge to edge. -->
 					<!-- The per-ride opt-in, where a rider decides a ride is worth
 					     showing (#1691, ADR-0024): undo over confirm. The same toggle
 					     the history row draws — this one used to name the STATE, so
 					     "Private" was the button you pressed to share (#2167). -->
-					<ShareToggle ride={shown} class="btn btn-secondary" />
+					<ShareToggle ride={shown} class="btn btn-secondary max-sm:grow" />
 					<button
 						onclick={() => (renaming = true)}
 						aria-expanded={renaming}
-						class="btn btn-secondary"
+						class="btn btn-secondary max-sm:grow"
 					>
 						<Pencil size={14} /> Rename
 					</button>
 					<button
 						onclick={() => (choosingCard = true)}
-						class="btn btn-secondary"
+						class="btn btn-secondary max-sm:grow"
 					>
 						<ImageDown size={14} />
 						{cardLabel(shown)}
@@ -284,7 +285,7 @@
 						onclick={() => void downloadFit()}
 						disabled={exporting || shown.samples.length === 0}
 						title="Download this ride as a FIT file"
-						class="btn btn-secondary disabled:opacity-50"
+						class="btn btn-secondary disabled:opacity-50 max-sm:grow"
 					>
 						<Download size={14} />
 						{exporting ? 'Preparing…' : 'Export .fit'}
@@ -358,7 +359,7 @@
 		{#if ride.curve}
 			<!-- The ride's own curve (SPEC's four windows, #1691): computed at
 			     save and in the export, and never shown until now. -->
-			<section class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+			<section class="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
 				{#each curveCells as [label, watts] (label)}
 					<!-- RecapTiles' tile, so one kind of number reads one way. -->
 					<div class="panel py-2">
