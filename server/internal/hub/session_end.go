@@ -15,7 +15,9 @@ import (
 // its keeper. Snapshotted under the lock, persisted outside it.
 type sessionEnd struct {
 	records []RiderRecord
-	meta    protocol.SessionState
+	// Closed when the records are saved, for an amendment waiting on them.
+	ridesSaved chan struct{}
+	meta       protocol.SessionState
 	// When the timeline started, as the saver is told: one value, computed
 	// once, so a later amendment finds the same ride (#1536).
 	startedAt time.Time
@@ -84,6 +86,10 @@ func (rm *channelState) closeLocked(state protocol.SessionState, now time.Time, 
 			}
 		}
 	}
+	if end.records != nil {
+		end.ridesSaved = make(chan struct{})
+		rm.ridesSaved = end.ridesSaved
+	}
 	if rm.xp != nil {
 		end.closed = rm.closedLocked(state, now)
 	}
@@ -108,6 +114,7 @@ func (rm *channelState) handOff(log *slog.Logger, now func() time.Time, saver Se
 		// when its bounded retry policy returns — minutes at worst — and
 		// the hub counts it so a shutdown waits for it.
 		rm.detach(log, "session save "+rm.channel, func() {
+			defer close(end.ridesSaved)
 			saver.SaveSession(context.Background(), rm.channel, end.meta.ID,
 				end.meta.WorkoutName, end.meta.WorkoutJSON, end.startedAt, end.records)
 		})

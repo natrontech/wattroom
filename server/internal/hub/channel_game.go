@@ -195,7 +195,7 @@ func (rm *channelState) resetRunLocked(starter string) {
 	rm.record.reset()
 	rm.seen = make(map[string]protocol.Rider)
 	rm.seenOrder = nil
-	rm.saved = false
+	rm.saved, rm.ridesSaved = false, nil
 	rm.voiceMs = make(map[string]int64)
 	rm.present = make(map[string]*span)
 	rm.presentSince = time.Time{}

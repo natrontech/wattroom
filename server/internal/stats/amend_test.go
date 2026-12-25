@@ -3,10 +3,13 @@ package stats
 import (
 	"context"
 	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/natrontech/wattroom/server/internal/hub"
 	"github.com/natrontech/wattroom/server/internal/protocol"
@@ -288,5 +291,67 @@ func TestAnAmendedRideMarksADeliveredExportStale(t *testing.T) {
 	saver.AmendRide(ctx, voice, "", "W", workoutJSON, startedAt, hub.RiderRecord{Rider: rider, Samples: samples(130)})
 	if !staleSince().Valid {
 		t.Fatalf("the ride outgrew a delivered export and nothing recorded it")
+	}
+}
+
+// failOnce loses the first query named `name`, as a database that restarts
+// under it does.
+type failOnce struct {
+	name   string
+	failed bool
+}
+
+func (f *failOnce) TraceQueryStart(ctx context.Context, _ *pgx.Conn, q pgx.TraceQueryStartData) context.Context {
+	if f.failed || !strings.Contains(q.SQL, "name: "+f.name+" ") {
+		return ctx
+	}
+	f.failed = true
+	lost, cancel := context.WithCancel(ctx)
+	cancel()
+	return lost
+}
+
+func (*failOnce) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
+
+// A database that fails while the ride is looked up is tried again, like the
+// save: read as "no ride to amend", the rider's tail was dropped for good.
+func TestAmendRideRetriesALostLookup(t *testing.T) {
+	st := storetest.Open(t)
+	ctx := context.Background()
+	user, err := st.Queries.CreateUser(ctx, db.CreateUserParams{DisplayName: "amend-retry", FtpWatts: 250, WeightKg: 75})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = st.Pool.Exec(context.Background(), "delete from users where id = $1", user.ID) })
+	config := st.Pool.Config()
+	lookup := &failOnce{name: "FindRideAt"}
+	config.ConnConfig.Tracer = lookup
+	pool, err := pgxpool.NewWithConfig(ctx, config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+
+	rider := protocol.Rider{ID: store.UUIDString(user.ID), Name: "Amend", FtpWatts: 250, WeightKg: 75}
+	record := func(seconds int) hub.RiderRecord {
+		out := make([]protocol.RiderMetrics, seconds)
+		for i := range out {
+			out[i] = protocol.RiderMetrics{Watts: 200, Cadence: 90, Seq: i + 1}
+		}
+		return hub.RiderRecord{Rider: rider, Samples: out}
+	}
+	workoutJSON := `{"name":"W","steps":[{"type":"steady","seconds":600,"target":0.8}]}`
+	startedAt := time.Now().Add(-time.Hour).Truncate(time.Second)
+	log := slog.New(slog.DiscardHandler)
+	if err := NewSaver(st, log).save(ctx, "", "", "W", workoutJSON, startedAt, []hub.RiderRecord{record(70)}); err != nil {
+		t.Fatal(err)
+	}
+	NewSaver(&store.Store{Pool: pool, Queries: db.New(pool)}, log).AmendRide(ctx, "", "", "W", workoutJSON, startedAt, record(130))
+	if !lookup.failed {
+		t.Fatal("the lookup was never lost, so this proves nothing")
+	}
+	var seconds int
+	if err := st.Pool.QueryRow(ctx, "select seconds from rides where user_id = $1", user.ID).Scan(&seconds); err != nil || seconds != 130 {
+		t.Fatalf("the ride is %d s (%v) after a lost lookup, want the tail's 130", seconds, err)
 	}
 }

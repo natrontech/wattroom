@@ -132,7 +132,7 @@ func (rm *channelState) backfill(c *client, samples []protocol.RiderMetrics, log
 	// minute 55 and came back after the timeline ended lost its tail. The
 	// rider's whole record goes to the saver again, which grows the saved
 	// ride from it — outside the lock, like every hand-off.
-	if kept > 0 && rm.saved && saver != nil {
+	if kept > 0 && rm.ridesSaved != nil && saver != nil {
 		if record, ok := rm.record.byRider[rider.ID]; ok {
 			whole := RiderRecord{Rider: rider, Samples: record.inOrder()}
 			// A replay stands where the race or the bunch had them (#3722, #3738).
@@ -145,8 +145,11 @@ func (rm *channelState) backfill(c *client, samples []protocol.RiderMetrics, log
 			if whole.StartedAt, saved = rm.savedStarts[rider.ID]; !saved {
 				whole.StartedAt = riderStart(rm.savedStart, whole.Samples)
 			}
-			meta, start := rm.savedMeta, rm.savedStart
+			meta, start, ridesSaved := rm.savedMeta, rm.savedStart, rm.ridesSaved
+			// Not before the ride is there to grow: the save may still be
+			// running, or retrying. It ends with the saver's bounded retries.
 			rm.detach(log, "ride amend "+rm.channel, func() {
+				<-ridesSaved
 				saver.AmendRide(context.Background(), rm.channel, meta.ID, meta.WorkoutName, meta.WorkoutJSON, start, whole)
 			})
 		}

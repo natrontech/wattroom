@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/natrontech/wattroom/server/internal/protocol"
@@ -581,6 +582,59 @@ func TestBackfillAfterTheCloseAmendsTheRide(t *testing.T) {
 	select {
 	case <-saver.amended:
 		t.Fatal("a backfill before the close was handed to the saver")
+	case <-time.After(50 * time.Millisecond):
+	}
+}
+
+// A tail that lands while the session's save still runs, or retries through a
+// database restart, waits for it: asked before the ride is there, the saver
+// finds nothing to grow and the tail is gone.
+func TestALateTailWaitsForTheSessionSave(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		rm := newChannelState("late-tail-early")
+		log := slog.New(slog.DiscardHandler)
+		release := make(chan struct{})
+		saver := &amendingSaver{saverFunc: func(time.Time, []RiderRecord) { <-release }, amended: make(chan RiderRecord, 1)}
+		c := sock("jan")
+		rm.seen["jan"], rm.seenOrder = c.rider, []string{"jan"}
+		rm.record.add("jan", protocol.RiderMetrics{Watts: 200, Seq: 1}, nil, 250, 1)
+		end := rm.closeLocked(protocol.SessionState{Phase: "done", Elapsed: 2}, time.Now(), true)
+		rm.handOff(log, time.Now, saver, end)
+		rm.backfill(c, []protocol.RiderMetrics{{Watts: 210, Seq: 2, Clock: 2}}, log, saver)
+		synctest.Wait()
+		early := len(saver.amended)
+		close(release)
+		synctest.Wait()
+		if early != 0 {
+			t.Fatal("the amendment ran before the ride it grows was saved")
+		}
+		if len(saver.amended) != 1 {
+			t.Fatal("the save finished and the tail was never handed over")
+		}
+	})
+}
+
+// A close that saved no rides leaves nothing to amend: a Ride together's late
+// tail used to go to the saver under the start of the ride saved before it in
+// the same channel, and grew that one from the wrong record.
+func TestALateTailNeverAmendsTheSessionBefore(t *testing.T) {
+	rm := newChannelState("two-sessions")
+	log := slog.New(slog.DiscardHandler)
+	saver := &amendingSaver{saverFunc: func(time.Time, []RiderRecord) {}, amended: make(chan RiderRecord, 1)}
+	c := sock("jan")
+	ride := func() {
+		rm.seen["jan"], rm.seenOrder = c.rider, []string{"jan"}
+		rm.record.add("jan", protocol.RiderMetrics{Watts: 200, Seq: 1}, nil, 250, 1)
+		rm.handOff(log, time.Now, saver, rm.closeLocked(protocol.SessionState{Phase: "done", Elapsed: 60}, time.Now(), true))
+	}
+	ride()
+	rm.resetRunLocked("jan")
+	rm.session.together = true
+	ride()
+	rm.backfill(c, []protocol.RiderMetrics{{Watts: 210, Seq: 2, Clock: 2}}, log, saver)
+	select {
+	case whole := <-saver.amended:
+		t.Fatalf("a Ride together's tail amended the ride that started %v", whole.StartedAt)
 	case <-time.After(50 * time.Millisecond):
 	}
 }

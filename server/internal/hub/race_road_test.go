@@ -126,6 +126,7 @@ func TestAnAmendAfterTheCardStandsWhereTheRaceHadIt(t *testing.T) {
 	}
 	var handoffs sync.WaitGroup
 	r.rm.pending = &handoffs
+	r.rm.handOff(slog.New(slog.DiscardHandler), r.rm.now, saver, r.ended)
 	r.rm.backfill(r.clients["ben"], replay, slog.New(slog.DiscardHandler), saver)
 	handoffs.Wait()
 	if amended == nil {

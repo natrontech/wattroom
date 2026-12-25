@@ -29,7 +29,7 @@ func TestDrainWaitsForTheSessionSave(t *testing.T) {
 	release := make(chan struct{})
 	saver := saverFunc(func(time.Time, []RiderRecord) { <-release })
 	rm.handOff(slog.New(slog.DiscardHandler), time.Now, saver, &sessionEnd{
-		records: []RiderRecord{{Rider: protocol.Rider{ID: "jan"}}},
+		records: []RiderRecord{{Rider: protocol.Rider{ID: "jan"}}}, ridesSaved: make(chan struct{}),
 	})
 	if h.Drain(50 * time.Millisecond) {
 		t.Fatal("Drain returned while the save was still running")
