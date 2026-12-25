@@ -118,13 +118,19 @@ func ids(users []pgtype.UUID) []string {
 type Hub struct{ Q *db.Queries }
 
 func (h Hub) Channel(ctx context.Context, channel string, riders []string) ([]string, error) {
-	// A crew session is the whole crew's (docs/SESSIONS.md).
+	// A crew session is the whole crew's (docs/SESSIONS.md), and the friends'
+	// of who moved: their lists say "riding" for it as for a voice channel.
 	if crew, ok := protocol.CrewOfPlace(channel); ok {
 		id, err := store.ParseUUID(crew)
 		if err != nil {
 			return nil, err
 		}
-		return Crew(ctx, h.Q, id, parse(riders)...)
+		moved := parse(riders)
+		friends, err := friendsOf(ctx, h.Q, moved)
+		if err != nil {
+			return nil, err
+		}
+		return Crew(ctx, h.Q, id, append(moved, friends...)...)
 	}
 	id, err := store.ParseUUID(channel)
 	if err != nil {

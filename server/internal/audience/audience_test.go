@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/natrontech/wattroom/server/internal/audience"
+	"github.com/natrontech/wattroom/server/internal/protocol"
 	"github.com/natrontech/wattroom/server/internal/store"
 	"github.com/natrontech/wattroom/server/internal/store/db"
 	"github.com/natrontech/wattroom/server/internal/store/storetest"
@@ -61,6 +62,9 @@ func TestAudiencesNameWhoAChangeConcernsAndNoStranger(t *testing.T) {
 		slices.Sort(out)
 		return out
 	}
+	hub := audience.Hub{Q: st.Queries}
+	ana := store.UUIDString(who["ana"])
+	session := protocol.CrewSessionPlace(store.UUIDString(crew), "s1")
 	for _, c := range []struct {
 		change string
 		got    []string
@@ -75,6 +79,14 @@ func TestAudiencesNameWhoAChangeConcernsAndNoStranger(t *testing.T) {
 		// A crew edit: its members — and a rider on their way out, named.
 		{"the crew changes", names(audience.Crew(ctx, st.Queries, crew)), []string{"ana", "cam"}},
 		{"a rider is banned", names(audience.Crew(ctx, st.Queries, crew, who["sol"])), []string{"ana", "cam", "sol"}},
+		// The hub's own words for the same: a voice channel, and a crew session,
+		// which is the whole crew's and her friends' too.
+		{"the hub: ana joins the private channel", names(hub.Channel(ctx, store.UUIDString(gated), []string{ana})), []string{"ana", "fin"}},
+		{"the hub: ana joins a crew session", names(hub.Channel(ctx, session, []string{ana})), []string{"ana", "cam", "fin"}},
+		{"the hub: cam joins it", names(hub.Channel(ctx, session, []string{store.UUIDString(who["cam"])})), []string{"ana", "cam"}},
+		// A guest has no account, and so no friends to tell.
+		{"the hub: a guest joins it", names(hub.Channel(ctx, session, []string{"guest-1"})), []string{"ana", "cam"}},
+		{"the hub: ana comes online", names(hub.Rider(ctx, ana)), []string{"ana", "cam", "fin"}},
 		// A friendship: the two of them.
 		{"a friendship changes", names(audience.Pair(who["ana"], who["fin"]), nil), []string{"ana", "fin"}},
 	} {
