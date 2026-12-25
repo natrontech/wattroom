@@ -18,3 +18,18 @@ export function youtubeFailureIsGlobal(code: number): boolean {
 export function trackFailureIsGlobal(status: number): boolean {
 	return status === 404 || status === 410;
 }
+
+/**
+ * What a failed track asks for once its HEAD is answered, which can be after
+ * the deck moved on: `act` is false then. `loaded` is whether the element that
+ * failed is still the one playing: a rider who stepped out meanwhile, or came
+ * back to a fresh one, is not sat out by the old one's failure.
+ */
+export function trackFailure(
+	status: number,
+	stillOn: boolean,
+	loaded: boolean,
+): { gone: boolean; act: boolean } {
+	const gone = trackFailureIsGlobal(status);
+	return { gone, act: stillOn && (gone || loaded) };
+}
