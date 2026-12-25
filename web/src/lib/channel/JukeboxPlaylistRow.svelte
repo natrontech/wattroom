@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { PlaceAddress } from '#lib/channel/address.ts';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
@@ -10,6 +11,7 @@
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import X from '@lucide/svelte/icons/x';
 	import { contextMenu, type MenuEntry } from '#lib/context-menu.svelte.ts';
+	import { recreatePlaylist } from '#lib/channel/save-to-playlist.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { confirm } from '#lib/confirm.svelte.ts';
 	import { fetchCrewChannels } from '#lib/channels.ts';
@@ -48,6 +50,7 @@
 
 	let open = $state(false);
 	let tracks = $state<SavedTrack[] | null>(null);
+	let loadError = $state<string | null>(null);
 	let renaming = $state(false);
 	let name = $state('');
 	let busy = $state(false);
@@ -59,16 +62,24 @@
 		if (!renaming) name = playlist.name;
 	});
 
+	let asked = 0;
 	async function load() {
-		tracks = null;
+		const mine = ++asked;
+		loadError = null;
 		const res = await store.detail(playlist.id);
-		tracks = res.ok ? (res.data?.tracks ?? []) : [];
+		if (mine !== asked) return; // a newer read is on its way
+		if (res.ok) tracks = res.data?.tracks ?? [];
+		else loadError = res.error.message;
 	}
 
-	function toggle() {
-		open = !open;
-		if (open && tracks === null) void load();
-	}
+	// Read when the row opens, and again when the count moves under it: a
+	// track is saved into this playlist from the library's rows and the deck
+	// too, not only from here.
+	const count = $derived(playlist.trackCount);
+	$effect(() => {
+		void count;
+		if (open) void untrack(load);
+	});
 
 	async function addTrack(command: JukeboxCommand) {
 		error = null;
@@ -119,8 +130,8 @@
 	// Undo over confirm (errors.md), the way the deck offers it for these same
 	// two verbs (Jukebox.svelte): the removal happens at once and the toast
 	// hands back the way in. Nothing here can un-delete server-side, so an
-	// undo re-posts what its snapshot holds — see recreate() for what a
-	// re-created playlist cannot bring with it.
+	// undo re-posts what its snapshot holds — see recreatePlaylist() for what
+	// a re-created playlist cannot bring with it.
 	async function removeTrack(track: SavedTrack, index: number) {
 		const snapshot = $state.snapshot(track) as SavedTrack;
 		const message = await store.removeTrack(playlist.id, track.id);
@@ -168,14 +179,20 @@
 		const playing = await playingChannels();
 		if (playing.length > 0 && !(await confirm(deleteQuestion(name, playing))))
 			return;
-		const saved = await trackSnapshot();
+		// Read now, whatever this row last showed: the undo puts back what the
+		// delete took, so a playlist that cannot be read is not deleted.
+		const saved = await store.detail(playlist.id);
+		if (!saved.ok) {
+			error = saved.error.message;
+			return;
+		}
 		const message = await store.remove(playlist.id);
 		if (message) {
 			error = message;
 			return;
 		}
 		toasts.push(`Deleted “${name}”.`, {
-			undo: () => void recreate(name, saved),
+			undo: () => void recreatePlaylist(store, name, saved.data?.tracks ?? []),
 		});
 	}
 
@@ -184,41 +201,6 @@
 		if (!store.crew) return [];
 		const res = await fetchCrewChannels(store.crew);
 		return res.ok ? playingIn(res.data?.channels ?? [], playlist.id) : [];
-	}
-
-	/** The tracks as they stand, read from the server when the row is folded:
-	 * a delete has to carry them or the undo puts back an empty playlist. */
-	async function trackSnapshot(): Promise<SavedTrack[]> {
-		if (tracks) return $state.snapshot(tracks) as SavedTrack[];
-		const res = await store.detail(playlist.id);
-		return res.ok ? (res.data?.tracks ?? []) : [];
-	}
-
-	/** Re-creates a deleted playlist and re-posts its tracks in order — a new
-	 * id, and no longer any channel's active playlist: neither is a client's to
-	 * restore. This row is unmounted by the time an undo runs (the list
-	 * refreshed without it), so failures speak through a toast, not `error`. */
-	async function recreate(name: string, saved: SavedTrack[]) {
-		const created = await store.create(name);
-		if (!created.ok || !created.data?.id) {
-			toasts.push(
-				created.ok
-					? 'That playlist could not be brought back. Try again.'
-					: created.error.message,
-				{ tone: 'error' },
-			);
-			return;
-		}
-		for (const track of saved) {
-			const added = await store.addTrack(
-				created.data.id,
-				commandFromSavedTrack(track),
-			);
-			if (!added.ok) {
-				toasts.push(added.error.message, { tone: 'error' });
-				return;
-			}
-		}
 	}
 
 	async function queue() {
@@ -269,7 +251,7 @@
 <li class="min-w-0" {@attach contextMenu(menu)}>
 	<div class="flex min-w-0 items-center gap-2 py-1">
 		<button
-			onclick={toggle}
+			onclick={() => (open = !open)}
 			aria-expanded={open}
 			aria-label={open ? 'hide tracks' : 'show tracks'}
 			class="text-muted hover:text-ink grid h-9 w-6 shrink-0 place-items-center"
@@ -324,7 +306,14 @@
 		<!-- Folded open the way a queued set opens (JukeboxTrack): indented
 		     under its row on a hairline, not boxed. -->
 		<div class="border-muted/20 mt-1 mb-1.5 ml-3 min-w-0 border-l pl-3">
-			{#if tracks === null}
+			{#if loadError}
+				<p class="text-danger text-[11px] leading-relaxed">
+					{loadError}
+					<button onclick={() => void load()} class="ml-1 underline">
+						Retry
+					</button>
+				</p>
+			{:else if tracks === null}
 				<p class="text-muted text-[11px]">Loading…</p>
 			{:else if tracks.length === 0}
 				<p class="text-muted text-[11px]">

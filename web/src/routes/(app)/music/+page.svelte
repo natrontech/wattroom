@@ -67,7 +67,10 @@
 	// and a skeleton flashing between keystrokes reads as breakage.
 	async function load(q: string, showSkeleton = true) {
 		if (showSkeleton) loading = true;
-		const res = await listTracks(q, tag);
+		const shelf = tag;
+		const res = await listTracks(q, shelf);
+		// A slow answer never lands under a newer search.
+		if (q !== query || shelf !== tag) return;
 		loading = false;
 		if (!res.ok) {
 			error = res.error.message;
