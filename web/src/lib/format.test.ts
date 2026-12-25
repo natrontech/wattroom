@@ -54,10 +54,24 @@ describe('formatWhen', () => {
 	});
 	it('includes the date only when asked', () => {
 		const iso = '2026-08-31T18:30:00Z';
-		expect(formatWhen(iso)).not.toBe('');
-		expect(formatWhen(iso, true).length).toBeGreaterThan(
-			formatWhen(iso).length,
+		const now = new Date(2026, 8, 3, 10, 0).getTime();
+		expect(formatWhen(iso, false, now)).not.toBe('');
+		expect(formatWhen(iso, true, now).length).toBeGreaterThan(
+			formatWhen(iso, false, now).length,
 		);
+	});
+	it('says the date unasked once the weekday names another week', () => {
+		const now = new Date(2026, 8, 9, 10, 0).getTime();
+		const at = (dayOffset: number) =>
+			new Date(2026, 8, 9 + dayOffset, 19, 30).toISOString();
+		for (const days of [-7, 7, -30])
+			expect(formatWhen(at(days), false, now)).toBe(
+				formatWhen(at(days), true, now),
+			);
+		for (const days of [-6, 6])
+			expect(formatWhen(at(days), false, now)).not.toBe(
+				formatWhen(at(days), true, now),
+			);
 	});
 });
 
