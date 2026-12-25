@@ -30,6 +30,12 @@ export const GAP_PX = 12;
 export const BAND_MAX_PX = 860;
 /** A side panel's widest: against its edge, clear of the corridor (G3). */
 export const SIDE_MAX = CORRIDOR.x0;
+/**
+ * The narrowest canvas with a side column: under it (a tablet upright, its
+ * sidebar open) the column is no wider than a button, so it runs along the
+ * bottom as a phone's does.
+ */
+export const SIDE_MIN_CANVAS_PX = 640;
 /** The Skyline's height along the bottom (TARGETS ride-road-world 11: over 56 px). */
 export const SKYLINE_PX = 64;
 /**

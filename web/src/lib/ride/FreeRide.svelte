@@ -140,26 +140,28 @@
 {/snippet}
 
 {#snippet setup()}
-	{#if !channel.trainer || targetsNote}<TrainerOverview compact />{/if}
-	{#if free}
-		<RoadPick {free} />
-	{/if}
-	{#if free?.armed}
-		<!-- Armed, not yet ridden: one line on what happens — the setup is not
-		     the ride yet. -->
-		<p class="text-muted text-2xl leading-6">
-			Pedal to start. It records while you ride and saves when you press End
-			ride — you stay in the call the whole time.
-		</p>
-	{:else if free && !free.saving}
-		<!-- Ended: pedalling on is no second ride until the rider says so. -->
-		<button
-			onclick={() => free?.arm()}
-			class="btn btn-primary btn-ride min-h-[44px] self-start"
-		>
-			Ride again
-		</button>
-	{/if}
+	<div class="flex flex-col gap-3 p-4">
+		{#if !channel.trainer || targetsNote}<TrainerOverview compact />{/if}
+		{#if free}
+			<RoadPick {free} />
+		{/if}
+		{#if free?.armed}
+			<!-- Armed, not yet ridden: one line on what happens — the setup is not
+			     the ride yet. -->
+			<p class="text-muted text-2xl leading-6">
+				Pedal to start. It records while you ride and saves when you press End
+				ride — you stay in the call the whole time.
+			</p>
+		{:else if free && !free.saving}
+			<!-- Ended: pedalling on is no second ride until the rider says so. -->
+			<button
+				onclick={() => free?.arm()}
+				class="btn btn-primary btn-ride min-h-[44px] self-start"
+			>
+				Ride again
+			</button>
+		{/if}
+	</div>
 {/snippet}
 
 {#snippet foot()}

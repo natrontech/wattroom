@@ -31,6 +31,7 @@
 		BAND_MAX_PX,
 		JUKEBOX_SEAT,
 		SIDE_MAX,
+		SIDE_MIN_CANVAS_PX,
 		SKYLINE_PX,
 		STAGE,
 		STRIP_PX,
@@ -201,10 +202,18 @@
 	const groundTop = $derived(
 		rail && !world && railH ? `top:${INSET_PX + railH + GAP_PX}px` : '',
 	);
+	const foot = $derived(phone || (width > 0 && width < SIDE_MIN_CANVAS_PX));
+	// Without a player the rail runs over the seat, and the column hangs under
+	// whichever ends lower.
+	const columnTop = $derived(
+		rail && !seat
+			? `max(${underSeat}, ${INSET_PX + railH + GAP_PX}px)`
+			: underSeat,
+	);
 	const right = $derived(
-		phone
+		foot
 			? `left:${INSET_PX}px;right:${INSET_PX}px;bottom:${floor}px;max-height:33%`
-			: `right:${INSET_PX}px;top:calc(${underSeat} + ${playingH ? playingH + GAP_PX : 0}px);${side};bottom:${floor}px`,
+			: `right:${INSET_PX}px;top:calc(${columnTop} + ${playingH ? playingH + GAP_PX : 0}px);${side};bottom:${floor}px`,
 	);
 
 	// The now bar makes room for the ride's controls while this surface is up.
@@ -248,7 +257,7 @@
 		{#if crew && !clean}
 			<div
 				aria-hidden="true"
-				class="from-surface/90 via-surface/70 pointer-events-none absolute to-transparent {phone
+				class="from-surface/90 via-surface/70 pointer-events-none absolute to-transparent {foot
 					? 'inset-x-0 bottom-0 h-[40%] bg-linear-to-t'
 					: 'inset-y-0 right-0 w-[34%] bg-linear-to-l'}"
 			></div>
@@ -384,7 +393,7 @@
 		     moment card when it does not fit top-centre, what has the focus,
 		     then the crew. -->
 		<div
-			class="{column} overflow-y-auto {phone ? '' : 'items-end'}"
+			class="{column} overflow-y-auto {foot ? '' : 'items-end'}"
 			style={right}
 		>
 			{#if moment && momentPlace === 'seat'}
