@@ -68,6 +68,7 @@
 			session.state !== 'done'
 				? session.info.segmentIndex
 				: undefined,
+		leadIn: () => session?.leadIn,
 		countdown: () =>
 			session?.state === 'countdown'
 				? Math.max(1, session.countdownRemaining)

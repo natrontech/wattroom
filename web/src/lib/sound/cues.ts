@@ -229,6 +229,11 @@ export function playCountdownTick(secondsLeft: number): void {
 	play('countdown', { semitones: TICK_STEPS[secondsLeft] ?? 0 });
 }
 
+/** The 3-2-1 before a harder block: the same rise, in the block tone's voice. */
+export function playLeadInTick(secondsLeft: number): void {
+	play('lead-in', { semitones: TICK_STEPS[secondsLeft] ?? 0 });
+}
+
 /** The full 3-2-1-go sequence, at real cadence. */
 export function playCountdown(): void {
 	playCountdownTick(3);

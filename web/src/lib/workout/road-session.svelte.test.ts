@@ -214,4 +214,35 @@ describe('any workout on a route, alone (#3594)', () => {
 		session.skip();
 		expect(session.info.segmentIndex).toBe(1);
 	});
+
+	// Where the road ends a block, its seconds left are an estimate.
+	it('counts a harder block in by the clock, and not where the road ends it', async () => {
+		const said = async (road: Workout['road']) => {
+			const session = createRideSession({
+				trainer: new SimulatedTrainer(),
+				workout: {
+					...workout,
+					steps: [
+						{ type: 'steady', seconds: 150, target: 0.7 },
+						{ type: 'steady', seconds: 200, target: 1 },
+					],
+					road,
+				},
+				ftp: FTP,
+				kg: () => 75,
+			});
+			await session.start();
+			session.tick(COUNTDOWN_SECONDS);
+			const heard = new Set<number | undefined>();
+			for (let s = 0; s < 600 && session.info.segmentIndex === 0; s++) {
+				session.onSample({ watts: 175, cadence: 85, at: s * 1000 });
+				heard.add(session.leadIn);
+				session.tick();
+			}
+			expect(session.info.segmentIndex).toBe(1);
+			return [...heard];
+		};
+		expect(await said(onRoute.road)).toEqual([0, 3, 2, 1]);
+		expect(await said(workout.road)).toEqual([0]);
+	});
 });

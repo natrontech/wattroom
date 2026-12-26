@@ -1045,3 +1045,48 @@ describe('a heart-rate hold (#67, ADR-0008)', () => {
 		session.stop();
 	});
 });
+
+// The 3-2-1 before a harder block, off the ride's own clock: what the rider
+// does in those seconds must neither repeat one nor lose the next count.
+describe('leadIn', () => {
+	const harder: Workout = {
+		name: 'harder',
+		steps: [
+			{ type: 'steady', seconds: 30, target: 0.5 },
+			{ type: 'steady', seconds: 30, target: 1 },
+		],
+	};
+	async function threeBefore() {
+		const session = createRideSession({
+			trainer: new SimulatedTrainer(),
+			workout: harder,
+			ftp: 200,
+		});
+		await session.start();
+		expect(session.leadIn).toBeUndefined();
+		session.tick(COUNTDOWN_SECONDS);
+		expect(session.leadIn).toBe(0);
+		session.tick(27);
+		return session;
+	}
+
+	it('counts to the block, and stands while the rider pauses', async () => {
+		const session = await threeBefore();
+		expect(session.leadIn).toBe(3);
+		session.pause();
+		expect(session.leadIn).toBeUndefined();
+		session.stop();
+		expect(session.leadIn).toBeUndefined();
+	});
+
+	it('lets go on Skip and on +1 min, and counts again where the block now ends', async () => {
+		const skipped = await threeBefore();
+		skipped.skip();
+		expect(skipped.leadIn).toBe(0);
+		const longer = await threeBefore();
+		longer.extend(60);
+		expect(longer.leadIn).toBe(0);
+		longer.tick(60);
+		expect(longer.leadIn).toBe(3);
+	});
+});

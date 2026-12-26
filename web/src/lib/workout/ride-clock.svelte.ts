@@ -39,9 +39,10 @@ export function createRideClock(
 			? Math.min(total, Math.max(0, ride.road(segments)))
 			: Math.min(total, Math.max(0, elapsed + shift)),
 	);
-	const info = $derived(
-		targetAt(segments, ftp, seconds, { bias: ride.bias() }),
-	);
+	const info = $derived({
+		...targetAt(segments, ftp, seconds, { bias: ride.bias() }),
+		byMetre: !!ride.road,
+	});
 	/**
 	 * No ERG target because this is a sprint — not because a guard is up. The
 	 * ride's `targetWatts ?? 0` folds both into zero, and zero in ERG is a

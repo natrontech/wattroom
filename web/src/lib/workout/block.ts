@@ -8,6 +8,9 @@ import type { Segment, TargetInfo, Workout } from '#lib/workout/types.ts';
 /** How long a finished block's line stays up in the next one (#3090). */
 export const LAST_BLOCK_SECONDS = 6;
 
+/** The 3-2-1 before a harder block: docs/spec/workouts.md's numbers. */
+const LEAD_IN = { seconds: 3, risePercent: 15, afterSeconds: 20 } as const;
+
 /**
  * How the trainer rides the block (ADR-0062's table): to the watts in ERG;
  * in ERG on a route whose blocks run by the clock, the road only shown
@@ -52,6 +55,8 @@ export interface Block {
 	 */
 	last: { watts: number; onTarget: number } | null;
 	next: { label: string; watts: number; seconds: number } | null;
+	/** 3, 2, 1 before a harder block, the second its tick says; 0 otherwise. */
+	leadIn: number;
 	/** How the trainer rides it: slot 1's trainer chip (#3485). */
 	trainer: BlockTrainer;
 	/** Where a ride on a road is (#3639): the readout the HUD is sent too. */
@@ -110,6 +115,40 @@ export function targetOf(
 	const to = seg.toFraction ?? from;
 	const at = Math.min(1, Math.max(0, (t - seg.startSeconds) / seg.seconds));
 	return (from + (to - from) * at) * ftp * bias;
+}
+
+/**
+ * The 3-2-1 before a harder block (docs/spec/workouts.md): the second to say
+ * and to show, 0 when there is none. Only for a rise the legs have to get
+ * ready for: a sprint has its own klaxon, a road block asks no watts, the
+ * ramp's steps are not intervals, and a block that ends at a metre has no
+ * seconds to count.
+ */
+export function leadIn(
+	info: TargetInfo,
+	segments: readonly Segment[],
+	workout: Workout | null,
+	ftp: number,
+): number {
+	const { segment } = info;
+	const next = segments[info.segmentIndex + 1];
+	const left = Math.round(info.secondsRemainingInSegment);
+	if (left < 1 || left > LEAD_IN.seconds || !next || !(ftp > 0)) return 0;
+	if (info.byMetre || workout?.unscored) return 0;
+	if (segment.seconds < LEAD_IN.afterSeconds) return 0;
+	if ([segment, next].some((s) => s.kind === 'sprint' || s.kind === 'road'))
+		return 0;
+	const from = targetOf(
+		segment,
+		segment.startSeconds + segment.seconds,
+		ftp,
+		1,
+	);
+	const to = targetOf(next, next.startSeconds, ftp, 1);
+	// Rounded: 70 to 85 % is a rise of 15, whatever the floats say.
+	return Math.round(((to - from) / ftp) * 100) >= LEAD_IN.risePercent
+		? left
+		: 0;
 }
 
 /** The block that just ended, read off the trace (#3090). */
@@ -234,6 +273,7 @@ export function describeBlock(
 					seconds: upcoming.seconds,
 				}
 			: null,
+		leadIn: leadIn(info, segments, workout, ftp),
 		...(road && { road }),
 	};
 }
