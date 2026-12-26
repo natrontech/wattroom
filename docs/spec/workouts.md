@@ -117,6 +117,17 @@ blocks end at metres, or on the ramp test; and no tick sounds while a sprint the
 coach armed is on. Riding alone and in a session alike; a pause never says a
 second twice.
 
+## Finding a workout by time (defaults — tune in alpha)
+
+One select beside the search, on Workouts and in the session picker: **Any
+time**, up to **45 min**, **1 h**, **90 min**. An "at most", as the Routes
+view's chips are ([roads.md](roads.md)), on the workout's length to the nearest
+minute. On Workouts the curated list then runs longest first, so the workout
+that fills the time leads. A route ride has no length of its own and shows
+under Any time alone. The choice is not kept, except that Back to Workouts and
+a reload find its search, focus and time as they were. `$lib/workout/search.ts`
+holds the times; nothing shorter until the library has more under half an hour.
+
 ## Your plan
 
 A rider's **plan** is their own workouts on days (#4615): a shelf workout on
@@ -129,9 +140,18 @@ are the crew's **schedule**, which mails the crew; the plan never does.
   far ahead a rider thinks. The server allows a day either side of its own,
   since the rider's date may be a zone ahead or behind.
 - A plan names a workout on the shelf; deleting the workout unplans it.
-- Home leads with **today's ride** when one is planned; Workouts shows **your
-  week**, today and six days on. A workout is planned from its menu, unplanned
-  with an undo.
+- Home leads with **today's ride** when one is planned, with its minutes and
+  the page's one filled button, unless a crew session is running: then
+  joining it is filled.
+- A planned ride is **done** when a ride of that workout started that day, by
+  the rider's clock. A ride names its workout and holds no link to it, so it
+  is matched by the workout's name, never by a title the rider gave the ride,
+  and one ride does one plan. Home then says it is ridden and opens the ride;
+  _Ride it again_ is a quiet button.
+- Home's _This week_ lists the planned rides from tomorrow on among the
+  crews' sessions, each day's under what has a time.
+- Workouts shows **your week**, today and six days on. A workout is planned
+  from its menu, unplanned with an undo.
 - A coach the rider let plan writes it with the plan tools of
   [coach.md](coach.md) and reads it in `get_schedule`'s `plan`. What it plans
   reads **from Claude** (its app's name) in your week. A workout on a road

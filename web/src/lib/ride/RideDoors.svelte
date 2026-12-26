@@ -31,7 +31,7 @@
 		class: cls = 'mx-auto w-full max-w-3xl',
 	}: {
 		onAlone: () => void;
-		/** Fill the Ride button: off on Home while a session runs, where Join leads. */
+		/** Fill the Ride button: off on Home while Join or today's ride leads. */
 		lead?: boolean;
 		/** The page says a failed read itself (Home's banner): no line here. */
 		quiet?: boolean;

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/http"
 	"time"
 
@@ -19,6 +20,7 @@ import (
 	"github.com/natrontech/wattroom/server/internal/store"
 	"github.com/natrontech/wattroom/server/internal/store/db"
 	"github.com/natrontech/wattroom/server/internal/tokens"
+	"github.com/natrontech/wattroom/server/internal/workout"
 )
 
 // UserSource resolves the signed-in user, the shape the shelf consumes.
@@ -59,6 +61,8 @@ type PlanJSON struct {
 	Day         string `json:"day"` // YYYY-MM-DD, the rider's own date
 	WorkoutID   string `json:"workoutId"`
 	WorkoutName string `json:"workoutName"`
+	// The workout's length; absent where a road decides it.
+	Minutes int `json:"minutes,omitempty"`
 	// The coach that planned it (docs/spec/coach.md), absent for the rider's own.
 	Coach *string `json:"coach,omitempty"`
 }
@@ -126,8 +130,24 @@ type Plan struct {
 func (p Plan) JSON() PlanJSON {
 	return PlanJSON{
 		ID: store.UUIDString(p.Row.ID), Day: p.Row.Day.Time.Format(dayLayout),
-		WorkoutID: store.UUIDString(p.Row.WorkoutID), WorkoutName: p.Row.WorkoutName, Coach: p.Row.Coach,
+		WorkoutID: store.UUIDString(p.Row.WorkoutID), WorkoutName: p.Row.WorkoutName,
+		Minutes: minutesOf(string(p.Row.Definition)), Coach: p.Row.Coach,
 	}
+}
+
+// minutesOf is a workout's length in whole minutes. A route ride is one road
+// step as long as a step may last (MCP's plan_route_ride): there the clock is
+// a ceiling, not a length, so it answers 0, as an unreadable workout does.
+func minutesOf(definition string) int {
+	segments, err := workout.Parse(definition)
+	if err != nil || len(segments) == 0 {
+		return 0
+	}
+	last := segments[len(segments)-1]
+	if len(segments) == 1 && last.Kind == "road" && last.Seconds >= workout.MaxStepSeconds {
+		return 0
+	}
+	return int(math.Round(float64(last.Start+last.Seconds) / 60))
 }
 
 // List is one rider's plans from one day through another.

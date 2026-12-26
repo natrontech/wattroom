@@ -2,11 +2,13 @@
 	// Home's This week (#3689, ADR-0020): every planned session in every crew
 	// you are in, under its day, with what is riding now among today's. That
 	// cross-crew list is the whole reason /sessions folded in here, one row
-	// per session, never one per channel (#1693).
+	// per session, never one per channel (#1693). Beside them, the rides of
+	// your own plan (#4615) from tomorrow on: today's leads the page.
 	//
 	// No RSVP here, on purpose (decided 2026-09-17). Saying you are in, and
 	// who is, belong with the planning on the crew's Schedule; a row carries
 	// only the count.
+	import CalendarCheck from '@lucide/svelte/icons/calendar-check';
 	import { account } from '#lib/account.svelte.ts';
 	import { api } from '#lib/api.ts';
 	import { presence } from '#lib/presence.svelte.ts';
@@ -14,6 +16,7 @@
 	import { crewLive } from '#lib/nav/crew-live.svelte.ts';
 	import NotifyOffer from '#lib/components/NotifyOffer.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
+	import { myPlan } from '#lib/workout/plan.svelte.ts';
 	import { byDay, weekList, type Planned, type WeekDay } from './week-list';
 
 	let {
@@ -24,8 +27,14 @@
 		planCrew?: string;
 	} = $props();
 
+	const plan = myPlan();
 	let sessions = $state<Planned[] | null>(null);
-	let error = $state<string | null>(null);
+	let sessionsError = $state<string | null>(null);
+	// Two reads, one line: with one of them failed, the other's rows still show.
+	const error = $derived(sessionsError ?? plan.error);
+	const waiting = $derived(
+		(sessions === null && !sessionsError) || !plan.loaded,
+	);
 	// What lies past the week is one press away, the way the list used to
 	// hold the rest past its first eight.
 	let all = $state(false);
@@ -35,11 +44,16 @@
 		if (!res.ok) {
 			// A failed read is not an empty calendar (errors.md): whatever list
 			// this had stays on screen, and the line says what happened.
-			error = res.error.message;
+			sessionsError = res.error.message;
 			return;
 		}
-		error = null;
+		sessionsError = null;
 		sessions = res.data.sessions;
+	}
+
+	function retry() {
+		if (sessionsError) void load();
+		if (plan.error) void plan.retry();
 	}
 
 	const pinged = pingFollower();
@@ -55,9 +69,12 @@
 	const now = $derived.by(() => {
 		void sessions;
 		void crewLive.crews;
+		void plan.rides;
 		return Date.now();
 	});
-	const lists = $derived(weekList(sessions ?? [], crewLive.crews, now));
+	const lists = $derived(
+		weekList(sessions ?? [], crewLive.crews, now, plan.rides),
+	);
 	const days = $derived(
 		byDay(all ? [...lists.week, ...lists.later] : lists.week, now),
 	);
@@ -67,6 +84,9 @@
 			? byDay(lists.later.slice(0, 1), now)
 			: [],
 	);
+	// This week leaves today's own rides to the card above, so with one there
+	// "nothing" would contradict it.
+	const nothing = $derived(plan.rides.length > 0 ? 'Nothing else' : 'Nothing');
 </script>
 
 {#snippet rows(list: WeekDay[])}
@@ -85,13 +105,18 @@
 							: 'bg-surface-raised hover:border-muted/40'}"
 					>
 						<span class="w-14 shrink-0">
-							<span
-								class="font-display block text-[15px] leading-5 whitespace-nowrap tabular-nums"
-							>
-								{entry.time}
-							</span>
-							{#if entry.period}
-								<span class="eyebrow block">{entry.period}</span>
+							{#if entry.time}
+								<span
+									class="font-display block text-[15px] leading-5 whitespace-nowrap tabular-nums"
+								>
+									{entry.time}
+								</span>
+								{#if entry.period}
+									<span class="eyebrow block">{entry.period}</span>
+								{/if}
+							{:else}
+								<!-- A day and no time: the mark Today's ride wears. -->
+								<CalendarCheck size={16} class="text-muted" />
 							{/if}
 						</span>
 						<!-- The count sits right of the row; on a phone, under the
@@ -130,21 +155,19 @@
 	{#if error}
 		<p class="text-muted mt-3 text-sm">
 			{error}
-			<button onclick={() => void load()} class="btn-link ml-1">Retry</button>
+			<button onclick={retry} class="btn-link ml-1">Retry</button>
 		</p>
 	{/if}
 
-	{#if sessions === null}
-		{#if !error}
-			<div class="mt-3 space-y-2">
-				{#each { length: 2 } as _, i (i)}
-					<div class="border-frame rounded-lg border px-4 py-3">
-						<Skeleton class="h-4 w-44" />
-						<Skeleton class="mt-1.5 h-3 w-32" />
-					</div>
-				{/each}
-			</div>
-		{/if}
+	{#if waiting}
+		<div class="mt-3 space-y-2">
+			{#each { length: 2 } as _, i (i)}
+				<div class="border-frame rounded-lg border px-4 py-3">
+					<Skeleton class="h-4 w-44" />
+					<Skeleton class="mt-1.5 h-3 w-32" />
+				</div>
+			{/each}
+		</div>
 	{:else if days.length}
 		{@render rows(days)}
 		{#if lists.later.length > 0 && lists.week.length > 0}
@@ -157,23 +180,27 @@
 		<!-- Notifications, offered where they would matter (#1485): the rider
 		     can see a session is coming, so this is the moment to say the app
 		     can tell them when it starts. Once, and only where the button can
-		     succeed — NotifyOffer decides. -->
-		<NotifyOffer />
+		     succeed — NotifyOffer decides. Your own plan starts nothing. -->
+		{#if sessions?.length || lists.week.some((entry) => entry.live)}
+			<NotifyOffer />
+		{/if}
 	{:else if next.length}
-		<p class="text-muted mt-3 text-sm">Nothing planned this week.</p>
+		<p class="text-muted mt-3 text-sm">{nothing} planned this week.</p>
 		<h3 class="eyebrow mt-4">Next</h3>
 		{@render rows(next)}
 		<NotifyOffer />
 	{:else if !error}
 		<p class="text-muted mt-3 text-sm">
-			Nothing on the calendar.
+			{nothing} on the calendar.
+			<!-- The CTAs that create the first one (ux.md), not a word in italics
+			     (#1911): a ride of your own needs no crew. -->
+			<a href="/workouts/plan" class="btn-link">Plan a ride for yourself</a>,
 			{#if planCrew}
-				<!-- The CTA that creates the first one (ux.md), not a word in italics (#1911). -->
-				<a href="/crew/{planCrew}/schedule?plan" class="btn-link">Plan one</a> — it
-				shows up here, and in everyone's calendar.
+				or <a href="/crew/{planCrew}/schedule?plan" class="btn-link">
+					one with your crew
+				</a>, which shows up in everyone's calendar.
 			{:else}
-				Start or join a crew and plan one on its <em>Schedule</em> — it shows up here,
-				and in everyone's calendar.
+				or start or join a crew and plan one together on its <em>Schedule</em>.
 			{/if}
 		</p>
 	{/if}

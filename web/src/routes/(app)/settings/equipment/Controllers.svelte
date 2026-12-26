@@ -20,11 +20,24 @@
 		clearTimeout(timer);
 		timer = setTimeout(() => (lit = null), 1200);
 	}
+	let rows = $state<HTMLTableSectionElement>();
+	/** Whether the row a press lights is on screen. */
+	function shows(does: string): boolean {
+		const row = rows?.rows[ROWS.findIndex((r) => r.does === does)];
+		if (!row) return false;
+		const box = row.getBoundingClientRect();
+		return box.bottom > 0 && box.top < window.innerHeight;
+	}
 	$effect(() => {
 		const down = (event: KeyboardEvent) => {
-			if (event.repeat || isTyping(event)) return;
+			if (isTyping(event)) return;
 			const does = pressOfKey(event);
-			if (does) light(does, event.key === ' ' ? 'Space' : event.key);
+			if (!does) return;
+			// A clicker's keys: the row they light stays in view, held or not.
+			// Further up or down they scroll, or the page would be stuck there.
+			if ((event.key === 'PageUp' || event.key === 'PageDown') && shows(does))
+				event.preventDefault();
+			if (!event.repeat) light(does, event.key === ' ' ? 'Space' : event.key);
 		};
 		window.addEventListener('keydown', down);
 		const off = shifterSlot.onAction((action, edge) => {
@@ -53,7 +66,7 @@
 				<th class="pb-1 font-normal">Controller</th>
 			</tr>
 		</thead>
-		<tbody>
+		<tbody bind:this={rows}>
 			{#each ROWS as row (row.does)}
 				{@const on = lit === row.does}
 				<tr class="border-ink/10 border-t {on ? 'text-ink font-semibold' : ''}">

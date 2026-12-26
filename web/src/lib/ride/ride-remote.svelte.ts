@@ -26,6 +26,8 @@ type Session = ReturnType<typeof createRideSession>;
 export function serveRideRemote(ride: {
 	session: () => Session | null;
 	road: () => RoadAlone | null;
+	/** The workout is the ramp test. */
+	ramp: () => boolean;
 }) {
 	// The workout under way, count-in included; its summary is no ride.
 	const workout = () => {
@@ -37,6 +39,9 @@ export function serveRideRemote(ride: {
 		return r?.solo.trainer ? r : null;
 	};
 	const riding = () => !!workout() || !!road();
+	// The ramp test's clock is the test's: a pause or a skipped step spoils the
+	// FTP it measures, and its screen has neither, so the phone has none.
+	const clocked = () => (ride.ramp() ? null : workout());
 
 	// The tab label as the sensor claim sends it (sensor-claim.ts): blocked
 	// storage is one label in every tab, so it sends none.
@@ -67,7 +72,7 @@ export function serveRideRemote(ride: {
 		() => {},
 		{
 			// Pause, Resume, Skip block and +1 min, where the screen offers them.
-			...clockActions(workout),
+			...clockActions(clocked),
 			// The view switch's segments, ⚑, TV and End: the screen's own
 			// controls run them, where it draws them (ride-offers).
 			...offeredActions(),
@@ -87,7 +92,7 @@ export function serveRideRemote(ride: {
 		if (answer) riderLane.sendGear(answer);
 	};
 	const sayPause = () => {
-		if (riding()) riderLane.sendPause(pauseOf(workout()));
+		if (riding()) riderLane.sendPause(pauseOf(clocked()));
 	};
 	const sayView = () => {
 		if (riding()) riderLane.sendView(viewNow());

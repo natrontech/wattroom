@@ -1,18 +1,16 @@
 import type { PauseState } from '#lib/protocol.ts';
+import { skipBlock, type SkippableRide } from '#lib/ride/skip-block.svelte.ts';
 import { isOpenRoad } from '#lib/workout/ridden.ts';
-import type { Workout } from '#lib/workout/types.ts';
 
 /** As much of a workout session as Pause, Skip and +1 min read. */
-export type ClockedRide = {
+export type ClockedRide = SkippableRide & {
 	state: string;
 	held: boolean;
-	workout: Workout;
 	segments: readonly unknown[];
 	info: { segmentIndex: number };
 	road: { pinned?: boolean } | null;
 	pause(): void;
 	resume(): void;
-	skip(): void;
 	extend(seconds: number): void;
 };
 
@@ -70,7 +68,7 @@ export function clockActions(ride: () => ClockedRide | null | undefined) {
 		),
 		skip: when(
 			(p) => !!p.blocks && !p.last,
-			(r) => r.skip(),
+			(r) => skipBlock(r),
 		),
 		extend: when(
 			(p) => !!p.blocks,

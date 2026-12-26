@@ -30,14 +30,12 @@
 	import { createHistoryStore, type RideRecord } from '#lib/history.svelte.ts';
 	import DeviceRide from '#lib/ride/DeviceRide.svelte';
 	import { toasts } from '#lib/toast.svelte.ts';
+	import { createRideList } from '#lib/ride/older-rides.svelte.ts';
 	import RideRow from '#lib/ride/RideRow.svelte';
 	import { untrack } from 'svelte';
 	import type { PageData } from './$types';
 	import {
 		NO_RIDES_YET,
-		rideCursorOf,
-		rideCursorQuery,
-		type RideCursor,
 		type RidesPage,
 		type ServerRide,
 	} from '#lib/ride/list.ts';
@@ -112,39 +110,15 @@
 		if (ok) device.clear();
 	}
 
-	let rides = $state<ServerRide[] | null>(untrack(() => data.rides));
+	// The list is paged (#1549). An older page's failure is its own inline
+	// line — the page banner is for the page.
+	const list = untrack(() => createRideList(data));
+	const rides = $derived(list.rides);
 	let error = $state<string | null>(untrack(() => data.ridesError));
-	// The list is paged (#1549): the server says whether older rides exist,
-	// and the next page begins before the oldest one here. Its failure is
-	// its own inline line — the page banner is for the page.
-	let more = $state(untrack(() => data.more));
-	// The cursor is the server's own (#2064) — see rideCursorOf. `more` says
-	// there are older rides AND that we were told where they start: a page
-	// that claims one without the other would loop on the same rows.
-	let cursor = $state<RideCursor | null>(untrack(() => data.cursor));
-	let loadingMore = $state(false);
-	let moreError = $state<string | null>(null);
-	function takePage(page: RidesPage) {
-		cursor = rideCursorOf(page);
-		more = !!page.more && !!cursor;
-	}
-	async function loadMore() {
-		if (!cursor || loadingMore) return;
-		loadingMore = true;
-		moreError = null;
-		const res = await api<RidesPage>(`/api/rides?${rideCursorQuery(cursor)}`);
-		loadingMore = false;
-		if (!res.ok) {
-			moreError = res.error.message;
-			return;
-		}
-		rides = [...(rides ?? []), ...res.data.rides];
-		takePage(res.data);
-	}
 
 	// What the row's menu leaves to this page once a ride is gone.
 	function forget(ride: ServerRide) {
-		rides = rides?.filter((r) => r.id !== ride.id) ?? null;
+		list.remove(ride.id);
 		// The charts count this ride — they have to be asked again.
 		void loadProgression();
 	}
@@ -168,6 +142,7 @@
 	});
 
 	// A chart's drilldown (the rides chart above, once /progression's) lands here with ?ride=<id> — ring it.
+	const linked = $derived(page.url.searchParams.get('ride'));
 	let highlightId = $state<string | null>(null);
 
 	// A ride that never reached the account waits here (#2616): Home and the
@@ -177,42 +152,25 @@
 	async function load() {
 		const res = await api<RidesPage>('/api/rides');
 		if (res.ok) {
-			rides = res.data.rides;
-			// Retry starts the list over, so the cursor has to as well —
-			// keeping the old one would page from a row this list no longer
-			// ends on.
-			takePage(res.data);
+			list.restart(res.data);
 			error = null;
-			await ring(rides);
+			await ring(linked);
 		} else {
 			error = res.error.message;
 		}
 	}
 
 	// The rides arrive seeded from load() (#772) and nothing calls load()
-	// until Retry — so the mount is where the ring happens now (#824).
+	// until Retry — so the mount is where the ring happens now (#824). It
+	// follows the address alone: following the list too, every older page
+	// looked for the ride again and took the view back to it.
 	$effect(() => {
-		const seeded = untrack(() => rides);
-		if (seeded) void ring(seeded);
+		const picked = linked;
+		untrack(() => void ring(picked));
 	});
 
-	/** Pages forward until the ride is on the page, or the history runs out
-	 *  (#1687): a chart plots a year, the list holds one page, and a click
-	 *  on an older dot used to do nothing at all. */
-	async function ensureLoaded(id: string): Promise<boolean> {
-		while (!rides?.some((ride) => ride.id === id)) {
-			if (!more || moreError) return false;
-			await loadMore();
-		}
-		return true;
-	}
-
-	async function ring(list: ServerRide[]) {
-		const picked = page.url.searchParams.get('ride');
-		if (picked && !list.some((ride) => ride.id === picked)) {
-			await ensureLoaded(picked);
-		}
-		if (picked && rides?.some((ride) => ride.id === picked)) {
+	async function ring(picked: string | null) {
+		if (picked && (await list.find(picked))) {
 			highlightId = picked;
 			await tick();
 			// Instant, retried: smooth scrolling gets cancelled by the route
@@ -251,7 +209,7 @@
 	// The drilldowns stay put now: the ride they point at is further down this
 	// same page, so they ring it instead of navigating.
 	async function ringRide(id: string) {
-		if (!(await ensureLoaded(id))) return;
+		if (!(await list.find(id))) return;
 		highlightId = id;
 		await tick();
 		document.getElementById(`ride-${id}`)?.scrollIntoView({ block: 'center' });
@@ -385,14 +343,17 @@
 				/>
 			{/each}
 		</ul>
-		{#if more}
+		{#if list.more}
 			<div class="mt-3">
-				{#if moreError}
+				{#if list.error}
 					<div class="mb-2">
 						<Banner tone="error">
-							{moreError}
+							{list.error}
 							{#snippet action()}
-								<button onclick={loadMore} class="btn-link text-xs">
+								<button
+									onclick={() => void list.loadMore()}
+									class="btn-link text-xs"
+								>
 									Retry
 								</button>
 							{/snippet}
@@ -400,11 +361,11 @@
 					</div>
 				{/if}
 				<button
-					onclick={loadMore}
-					disabled={loadingMore}
+					onclick={() => void list.loadMore()}
+					disabled={list.loading}
 					class="btn btn-secondary"
 				>
-					{loadingMore ? 'Loading…' : 'Load older rides'}
+					{list.loading ? 'Loading…' : 'Load older rides'}
 				</button>
 			</div>
 		{/if}

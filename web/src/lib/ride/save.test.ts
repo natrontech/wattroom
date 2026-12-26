@@ -240,3 +240,23 @@ describe("a save refused over its road's samples (#4600)", () => {
 		expect(api).toHaveBeenCalledTimes(1);
 	});
 });
+
+describe('uploadRide with a bad packet in the ride (a ride buffered before the drivers dropped them)', () => {
+	it('sends seconds the server takes, and every one of them', async () => {
+		api.mockClear();
+		api.mockResolvedValueOnce({ ok: true, data: { id: 'r-5' } });
+		await uploadRide({
+			...ride,
+			samples: [
+				{ watts: 210, cadence: 88, hr: 140 },
+				{ watts: 4437, cadence: 300, hr: 255 },
+				{ watts: -7, cadence: 89, hr: 141 },
+			],
+		});
+		expect(api.mock.lastCall?.[1].json.samples).toEqual([
+			{ watts: 210, cadence: 88, hr: 140 },
+			{ watts: 210, cadence: 88, hr: 0 },
+			{ watts: 0, cadence: 89, hr: 141 },
+		]);
+	});
+});

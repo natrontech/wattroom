@@ -139,7 +139,7 @@ export function createRideSounds(deps: RideSoundDeps) {
 	// the end is the end, not a block.
 	const heardBlock = changes<number | null>((index, previous) => {
 		if (index !== null && previous !== null)
-			play('block', { say: 'Next block: the target changed' });
+			play('block', { say: 'New block: the target changed' });
 	});
 	$effect(() => heardBlock(deps.block() ?? null));
 

@@ -33,6 +33,15 @@ describe('describeBlock under a trim', () => {
 		const now = targetAt(segments, ftp, 70, { bias: 0.9 });
 		expect(describeBlock(now, segments, workout, ftp).next?.watts).toBe(270);
 	});
+
+	// A ramp test's 220 W step read "Active recovery" at any FTP.
+	it('names a block in absolute watts by the zone those watts are in', () => {
+		const at = (ftp: number) =>
+			describeBlock(targetAt(segments, ftp, 70), segments, workout, ftp).next
+				?.label;
+		expect(at(300)).toBe('Threshold');
+		expect(at(600)).toBe('Active recovery');
+	});
 });
 
 // Slot 1 (#3090): the target with its band, where you are in a repeat, and

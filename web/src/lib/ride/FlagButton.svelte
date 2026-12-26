@@ -3,7 +3,8 @@
 	// surfaces had drawn this button themselves — the same 44×56 outline,
 	// the same icon — and only the session's carried the consent the tap needs.
 	// The phone remote's Flag is this button (ride-controls.ts): it is
-	// offered while the button is live, and counted when it takes.
+	// offered while the button is live, and counted when it takes. Its width is
+	// fixed: a flag that grew took the room that keeps End apart (END_BUTTON).
 	import { tooltip } from '#lib/tooltip.svelte.ts';
 	import { CONTROLS } from './ride-controls';
 	import { rideOffers } from './ride-offers.svelte';
@@ -33,7 +34,7 @@
 	{disabled}
 	data-ride-control="flag"
 	{@attach tooltip(label, FLAG_ASKS[sends])}
-	class="border-neon/40 text-neon hover:bg-neon/10 grid h-11 w-14 shrink-0 place-items-center rounded border disabled:opacity-40 max-md:w-auto max-md:flex-1"
+	class="border-neon/40 text-neon hover:bg-neon/10 grid h-11 w-14 shrink-0 place-items-center rounded border disabled:opacity-40 max-md:w-11"
 	aria-label={label}
 >
 	<Icon size={18} />

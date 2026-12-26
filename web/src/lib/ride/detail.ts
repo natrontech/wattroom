@@ -24,6 +24,17 @@ export interface RideTraceSample extends RideSample {
 	/** On a road (#3639): metres along it and the height there — 0 left out. */
 	m?: number;
 	alt?: number;
+	/** The workout second it was ridden at; 0, or no clock, left out. */
+	clock?: number;
+}
+
+/** One block the ride was asked for, in watts (stats.Block); 0 to 0 asks for none. */
+export interface RideBlock {
+	/** The workout second it starts at, and how many it lasts. */
+	s: number;
+	n: number;
+	f: number;
+	t: number;
 }
 
 export interface RideDetail {
@@ -57,6 +68,8 @@ export interface RideDetail {
 	medals: RideMedal[];
 	/** Empty when the stored blob could not be read — the numbers still hold. */
 	samples: RideTraceSample[];
+	/** The workout's blocks; absent on a ride without one, and on older rides. */
+	blocks?: RideBlock[];
 	/** A road ride's metres, the server's replay (#3053); absent off a road. */
 	distanceM?: number;
 	/** How it was ridden, ADR-0062's word (#3687); absent on older rides. */

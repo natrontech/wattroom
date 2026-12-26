@@ -24,6 +24,7 @@
 		NEEDS_3D,
 		PHOTOS_FULL,
 	} from '#lib/ride/ride-controls.ts';
+	import { skipBlock } from '#lib/ride/skip-block.svelte.ts';
 	import { worldPicture } from '#lib/world/picture.svelte.ts';
 	import { rideOffers } from '#lib/ride/ride-offers.svelte.ts';
 	import ViewSwitch from '#lib/world/ViewSwitch.svelte';
@@ -144,7 +145,7 @@
 			/>
 			<RideControlButton
 				control="skip"
-				onclick={() => session.skip()}
+				onclick={() => skipBlock(session)}
 				disabled={last}
 				hint={LAST_BLOCK}
 			/>

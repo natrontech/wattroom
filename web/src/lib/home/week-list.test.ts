@@ -88,6 +88,53 @@ describe('weekList', () => {
 	});
 });
 
+describe('the rider’s own plan', () => {
+	const own = (id: string, day: string, more = {}) => ({
+		id,
+		day,
+		workoutId: 'w1',
+		workoutName: `Own ${id}`,
+		...more,
+	});
+
+	it('goes under what has a time that day, and leaves today to Today’s ride', () => {
+		const { week, later } = weekList(
+			[plan('late', at(2, 23, 30)), plan('sat', at(3, 9))],
+			[],
+			now,
+			[
+				own('today', '2026-10-01'),
+				own('fri', '2026-10-02'),
+				own('fri2', '2026-10-02'),
+				own('last', '2026-10-07'),
+			],
+		);
+		expect(byDay(week, now).map((d) => d.entries.map((e) => e.key))).toEqual([
+			['plan:late', 'own:fri', 'own:fri2'],
+			['plan:sat'],
+			['own:last'],
+		]);
+		expect(later).toEqual([]);
+	});
+
+	it('says how long and from whom, with no time and never as gone', () => {
+		const { week } = weekList([], [], now, [
+			own('a', '2026-10-02', { minutes: 54, coach: 'Claude' }),
+			own('b', '2026-10-02'),
+		]);
+		expect(week[0]).toMatchObject({
+			kind: 'Your plan',
+			title: 'Own a',
+			meta: '54 min · from Claude',
+			time: '',
+			period: null,
+			past: false,
+			href: '/workouts/plan',
+		});
+		expect(week[1].meta).toBe('');
+	});
+});
+
 describe('byDay', () => {
 	it('heads each day once, in ride order, and names today', () => {
 		const { week } = weekList(

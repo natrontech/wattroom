@@ -199,6 +199,25 @@ describe('a workout changed mid-ride', () => {
 		expect(session.road!.climbed - climbed).toBeCloseTo(rose, 6);
 	});
 
+	it('keeps the seconds of a Skip taken back on the block they were ridden in', async () => {
+		const { session, rideTo, change } = await onThePassLoop();
+		rideTo(300);
+		session.skip();
+		rideTo(330);
+		const second = Math.floor(session.recording.at(-1)!.clock);
+		const block = session.info.segmentIndex;
+		session.undoSkip();
+		change(recovery);
+		rideTo(400);
+		session.stop();
+		const at = flatten(session.ridden).findIndex(
+			(s) => second >= s.startSeconds && second < s.startSeconds + s.seconds,
+		);
+		expect(at).toBe(block);
+		// And the workout after it records past them.
+		expect(session.recording.at(-1)!.clock).toBeGreaterThan(second);
+	});
+
 	it('saves a ride on one workout as that workout', async () => {
 		const { session, rideTo } = await onThePassLoop();
 		rideTo(300);

@@ -29,6 +29,12 @@ export interface Block {
 	/** 1-based position in the flattened timeline, for "block 3 of 6" */
 	index: number;
 	count: number;
+	/**
+	 * Where in the work this is, in the ride's own words, over the time left:
+	 * the ramp test's "Step 3 of 25", whose warm-up is no step. Absent, the
+	 * label and "3/6".
+	 */
+	place?: string;
 	label: string;
 	watts: number;
 	secondsLeft: number;
@@ -180,7 +186,7 @@ export function blockLabel(
 	if (step?.type === 'cooldown') return 'Cool-down';
 	const mid =
 		((seg.fromFraction ?? 0) + (seg.toFraction ?? seg.fromFraction ?? 0)) / 2;
-	return ZONE_NAMES[zoneOf(mid * ftp, ftp)];
+	return ZONE_NAMES[zoneOf(seg.watts ?? mid * ftp, ftp)];
 }
 
 /**

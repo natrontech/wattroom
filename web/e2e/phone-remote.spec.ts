@@ -14,6 +14,8 @@ import { signInAs } from './signin';
  */
 
 const RIDER = 'Phone Remote Rider';
+/** The hub drops a press of the same control within 100 ms (`remoteMinGap`). */
+const REMOTE_GAP_MS = 100;
 
 async function screen(
 	browser: Browser,
@@ -97,6 +99,72 @@ test('the same rider’s phone pauses and resumes a ride alone on the desk', asy
 			timeout: 15_000,
 		});
 		await expect(clock).toHaveCount(0);
+	} finally {
+		await deskContext.close();
+		await phoneContext.close();
+	}
+});
+
+/**
+ * A ramp test measures an FTP, so the phone has nothing that moves its clock:
+ * one tap on Skip once ended a warm-up and the test with it. Its End stops the
+ * test into the cool-down, and the ride only on two more taps.
+ */
+test('the phone stops a ramp test on purpose, never by a stray tap', async ({
+	browser,
+	baseURL,
+}) => {
+	const rider = 'Phone Ramp Rider';
+	const deskContext = await screen(browser, baseURL, {
+		viewport: { width: 1440, height: 900 },
+	});
+	const phoneContext = await screen(browser, baseURL, {
+		viewport: { width: 390, height: 844 },
+		isMobile: true,
+		hasTouch: true,
+	});
+	try {
+		const desk = await deskContext.newPage();
+		await signInAs(desk, rider, '/ramp');
+		await desk.getByRole('button', { name: 'Ride simulated' }).click();
+		await desk.getByRole('button', { name: 'Start ramp test' }).click();
+		await expect(desk.getByRole('button', { name: "I'm done" })).toBeVisible({
+			timeout: 15_000,
+		});
+
+		const phone = await phoneContext.newPage();
+		await signInAs(phone, rider, '/home');
+		await phone
+			.getByRole('button', { name: 'Use as your remote' })
+			.click({ timeout: 15_000 });
+		const remote = phone.getByTestId('phone-remote');
+		const tv = remote.getByRole('button', { name: 'TV mode' });
+		const end = remote.getByRole('button', { name: 'End ride' });
+		await expect(tv).toBeEnabled({ timeout: 15_000 });
+		await expect(end).toBeVisible();
+		for (const name of ['Pause', 'One more minute', 'Skip block'])
+			await expect(remote.getByRole('button', { name })).toHaveCount(0);
+
+		await tv.click();
+		await expect(tv).toHaveAttribute('aria-pressed', 'true');
+		await phone.waitForTimeout(REMOTE_GAP_MS + 50);
+		await tv.click();
+		await expect(tv).toHaveAttribute('aria-pressed', 'false');
+
+		// Two taps stop the test, and End is gone for the taps after them.
+		await end.click();
+		await end.click();
+		const over = desk.getByText('test over · cool-down', { exact: true });
+		await expect(over).toBeVisible();
+		await expect(end).toHaveCount(0);
+
+		await expect(end).toBeVisible();
+		await end.click();
+		await end.click();
+		await expect(over).toHaveCount(0);
+		await expect(phone.getByTestId('ride-elsewhere')).toHaveCount(0, {
+			timeout: 15_000,
+		});
 	} finally {
 		await deskContext.close();
 		await phoneContext.close();

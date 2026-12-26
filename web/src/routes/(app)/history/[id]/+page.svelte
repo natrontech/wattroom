@@ -1,13 +1,12 @@
 <script lang="ts">
 	// One past ride, opened (#503). The Rides list was a line per ride that
-	// went nowhere; this is the ride itself — the trace over the FTP line,
+	// went nowhere; this is the ride itself — the trace over its workout's blocks,
 	// where the time went, the numbers it was scored on, and what it won.
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import BackLink from '#lib/components/BackLink.svelte';
 	import Banner from '#lib/components/Banner.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
-	import IntervalGraph from '#lib/components/IntervalGraph.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import ZoneBar from '#lib/components/ZoneBar.svelte';
 	import { formatDuration } from '#lib/format.ts';
@@ -28,6 +27,8 @@
 	import { bestQuery } from '#lib/ride/compare.ts';
 	import RideComparison from '#lib/ride/RideComparison.svelte';
 	import RideSkyline from '#lib/ride/RideSkyline.svelte';
+	import RideTrace from '#lib/ride/RideTrace.svelte';
+	import { bodyNumbers } from '#lib/ride/trace-of.ts';
 	import type { RideRecord } from '#lib/history.svelte.ts';
 	import { api } from '#lib/api.ts';
 	import {
@@ -148,11 +149,6 @@
 	});
 
 	const zones = $derived(ride ? zoneSeconds(ride.samples, ride.ftp) : []);
-	const trace = $derived(
-		ride
-			? ride.samples.map((sample, second) => ({ t: second, w: sample.watts }))
-			: [],
-	);
 	/** SPEC's four curve windows as the page's cells (#1691). */
 	const curveCells = $derived.by<[string, number][]>(() => {
 		const curve = ride?.curve;
@@ -166,6 +162,7 @@
 					...ride,
 					execution:
 						ride.executionScored === false ? undefined : ride.execution,
+					...bodyNumbers(ride.samples),
 				})
 			: [],
 	);
@@ -333,19 +330,13 @@
 		<section class="panel panel-xl mt-6">
 			<h2 class="eyebrow">how it went</h2>
 			<p class="text-muted mt-0.5 mb-4 max-w-2xl text-xs">
-				Your power second by second, against the dashed line at your FTP of
-				{ride.ftp} W — the FTP the ride was scored on, not today's.
+				Your power second by second{ride.blocks?.length
+					? ', over the blocks the workout asked for'
+					: ''}. The dashed line is your FTP of {ride.ftp} W — the FTP the ride was
+				scored on, not today's.
 			</p>
-			{#if trace.length > 0}
-				<!-- No segments: a saved ride keeps its samples, not the workout it
-				     was ridden to, so the profile blocks would be invented. -->
-				<IntervalGraph
-					segments={[]}
-					total={ride.seconds}
-					elapsed={0}
-					ftp={ride.ftp}
-					{trace}
-				/>
+			{#if ride.samples.length > 0}
+				<RideTrace {ride} />
 			{:else}
 				<p class="text-muted text-xs">
 					No power trace was stored for this ride — its numbers are still the
