@@ -231,10 +231,10 @@ func TestAPlanInAPrivateChannelIsItsPeoples(t *testing.T) {
 	if entry := h.crewSchedule(t, "carol", crew)[plan]; entry == nil {
 		t.Fatal("named in, carol still cannot see the plan")
 	}
-	if entry := h.crewSchedule(t, "alice", crew)[plan]; count(t, entry, "unanswered") != 2 {
-		t.Errorf("unanswered = %v, want 2 (alice and carol, not bob)", entry["unanswered"])
-	} else if got := names(entry, "unansweredRiders"); !slices.Equal(got, []string{"alice", "carol"}) {
-		t.Errorf("the organiser's unanswered names are %v, want [alice carol]", got)
+	if entry := h.crewSchedule(t, "alice", crew)[plan]; count(t, entry, "unanswered") != 1 {
+		t.Errorf("unanswered = %v, want 1 (carol, not bob)", entry["unanswered"])
+	} else if got := names(entry, "unansweredRiders"); !slices.Equal(got, []string{"carol"}) {
+		t.Errorf("the organiser's unanswered names are %v, want [carol]", got)
 	}
 	// Planning into a private channel the planner cannot enter is refused
 	// like a channel that is not there.
@@ -260,9 +260,8 @@ func TestCrewRsvp(t *testing.T) {
 		t.Fatalf("carol out: %d", status)
 	}
 	entry := h.crewSchedule(t, "alice", crew)[plan]
-	going, _ := entry["going"].([]any)
-	if len(going) != 1 || count(t, entry, "out") != 1 || count(t, entry, "unanswered") != 1 {
-		t.Fatalf("going %v out %v unanswered %v, want bob in, one out, alice unanswered", going, entry["out"], entry["unanswered"])
+	if going := names(entry, "going"); !slices.Equal(going, []string{"alice", "bob"}) || count(t, entry, "out") != 1 || count(t, entry, "unanswered") != 0 {
+		t.Fatalf("going %v out %v unanswered %v, want alice who planned it and bob in, one out", going, entry["out"], entry["unanswered"])
 	}
 	if mine := h.crewSchedule(t, "carol", crew)[plan]; mine["yourAnswer"] != "out" {
 		t.Errorf("carol's own answer reads %v", mine["yourAnswer"])
@@ -272,7 +271,7 @@ func TestCrewRsvp(t *testing.T) {
 	}
 	h.banFromCrew(t, crew, "bob")
 	entry = h.crewSchedule(t, "alice", crew)[plan]
-	if going, _ := entry["going"].([]any); len(going) != 0 {
+	if going := names(entry, "going"); !slices.Equal(going, []string{"alice"}) {
 		t.Errorf("a banned rider is still listed as coming: %v", going)
 	}
 }
@@ -304,9 +303,6 @@ func TestTheOrganiserSeesWhoAnswered(t *testing.T) {
 			t.Fatalf("carol out: %d", status)
 		}
 	}
-	if status, _ := h.call(t, "bob", http.MethodPut, schedulePath(crew, "/", bobs, "/rsvp"), ""); status != http.StatusNoContent {
-		t.Fatalf("bob in: %d", status)
-	}
 
 	for _, tc := range []struct {
 		viewer, plan, why string
@@ -315,7 +311,7 @@ func TestTheOrganiserSeesWhoAnswered(t *testing.T) {
 		{"bob", bobs, "a member reads their own plan's names", []string{"carol"}, []string{"alice"}},
 		{"bob", alices, "a member reads nobody else's", nil, nil},
 		{"alice", bobs, "the owner reads every plan's", []string{"carol"}, []string{"alice"}},
-		{"alice", alices, "the owner's own", []string{"carol"}, []string{"alice", "bob"}},
+		{"alice", alices, "the owner's own", []string{"carol"}, []string{"bob"}},
 		{"carol", bobs, "the rider who said no reads counts", nil, nil},
 	} {
 		entry := h.planSeenBy(t, tc.viewer, crew, tc.plan)
@@ -538,7 +534,7 @@ func TestMyScheduleIsEveryCrewsPlans(t *testing.T) {
 	if len(mine) != 1 || mine[0]["channelName"] != "Pain Cave" || mine[0]["crewName"] != crew.Name {
 		t.Fatalf("bob's schedule: %v, want the Pain Cave plan alone, named for the crew", mine)
 	}
-	if mine[0]["goingCount"] != float64(1) {
-		t.Errorf("goingCount %v, want 1: bob in, banned carol not counted", mine[0]["goingCount"])
+	if mine[0]["goingCount"] != float64(2) {
+		t.Errorf("goingCount %v, want 2: alice who planned it and bob in, banned carol not counted", mine[0]["goingCount"])
 	}
 }

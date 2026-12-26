@@ -184,11 +184,13 @@
 
 	/** No inverse exists — the answers go with it — so it asks first. */
 	async function cancel(entry: CrewPlan) {
-		const n = going(entry).length;
+		// The others: a planner is in their own plan from the start, and is the
+		// one reading this.
+		const n = going(entry).filter((who) => who.id !== account.me?.id).length;
 		const mailed =
 			!!account.me?.mailAvailable && Date.parse(entry.startsAt) > serverNow();
 		const who = n
-			? `${n} rider${n === 1 ? ' has' : 's have'} said they're in — they lose the plan`
+			? `${n} other rider${n === 1 ? ' has' : 's have'} said they're in — they lose the plan`
 			: 'The crew loses the plan';
 		const ok = await confirm({
 			title: `Cancel “${entry.workoutName}”?`,

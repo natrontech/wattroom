@@ -595,6 +595,10 @@ func TestAPlanningTokenCreatesSchedulesAndReadsBack(t *testing.T) {
 	if first["id"] != plan["id"] || first["workout"] != "2x20 Sweet Spot" || !startsAt.Equal(at) {
 		t.Errorf("get_schedule session: %v, want plan %v at %s", first, plan["id"], at.Format(time.RFC3339))
 	}
+	// The rider is in it, as in a plan they make themselves.
+	if first["going"] != float64(1) {
+		t.Errorf("get_schedule going: %v, want the rider the plan was made for", first["going"])
+	}
 }
 
 // Every refusal is the app's own, said to the model: the handlers' checks
