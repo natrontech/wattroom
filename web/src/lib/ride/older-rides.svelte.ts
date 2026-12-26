@@ -67,6 +67,8 @@ export function createRideList(seed: {
 		/** Starts over from a first page just read, its cursor with it. */
 		restart(page: RidesPage) {
 			rides = page.rides;
+			// The old list's failure: kept, it would stop `find` in the new one.
+			error = null;
 			follow(page);
 		},
 		remove(id: string) {

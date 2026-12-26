@@ -102,4 +102,21 @@ describe('the rides list, a page at a time', () => {
 		expect(await hunt).toBe(true);
 		expect(ids(list)).toEqual(['new', 'a', 'b']);
 	});
+
+	// The outbox sends its ride once the server is back, which is when an older
+	// page is most likely to have failed: that line is about the old list.
+	it('pages on after a failed page once the list was read afresh', async () => {
+		const list = listOf();
+		void list.loadMore();
+		await answer(0, {
+			ok: false,
+			error: { error: 'network', message: 'The server is not reachable.' },
+		});
+		list.restart(page(['new'], 'new'));
+		expect(list.error).toBeNull();
+
+		const hunt = list.find('a');
+		await answer(1, ok(page(['a'])));
+		expect(await hunt).toBe(true);
+	});
 });
