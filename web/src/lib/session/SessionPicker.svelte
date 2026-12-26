@@ -310,16 +310,21 @@
 				</div>
 			</div>
 			{@render where?.()}
+			<!-- On a phone it stands beside the note, not above it: the footer is
+			     pinned there, and each line it takes is one the workout loses. -->
+			<button
+				onclick={() => void planIt(workout)}
+				disabled={busy || !planAt}
+				class="btn btn-primary btn-lg ml-auto shrink-0 disabled:opacity-40 max-md:order-1"
+			>
+				Plan it
+			</button>
 			{#if refused && refused.at === planAt}
-				<p class="text-danger basis-full text-xs md:order-1" role="alert">
+				<p class="text-danger basis-full text-xs" role="alert">
 					{refused.message}
 				</p>
 			{/if}
-			<!-- On a phone it stands beside Plan it, not under it: the footer is
-			     pinned there, and each line it takes is one the workout loses. -->
-			<div
-				class="text-muted min-w-0 flex-1 text-xs md:order-1 md:-mt-1 md:basis-full"
-			>
+			<div class="text-muted min-w-0 flex-1 text-xs md:-mt-1 md:basis-full">
 				<!-- A private channel's plan reaches its people, not the whole
 				     crew (#2634). -->
 				<p>
@@ -335,13 +340,6 @@
 					</button>
 				{/if}
 			</div>
-			<button
-				onclick={() => void planIt(workout)}
-				disabled={busy || !planAt}
-				class="btn btn-primary btn-lg ml-auto shrink-0 disabled:opacity-40"
-			>
-				Plan it
-			</button>
 		</div>
 	{/if}
 {/snippet}
@@ -535,10 +533,10 @@
 			{/snippet}
 			<!-- A plan's When and Plan it stay in view under the scrolling detail:
 			     on a phone they sat below the fold. A window too short to hold
-			     both (a phone on its side) scrolls them as one. -->
-			<div
-				class="flex min-h-0 min-w-0 flex-1 flex-col [@media(max-height:30rem)]:overflow-y-auto"
-			>
+			     both (a phone on its side) scrolls them as one, and so does one
+			     the footer alone outgrows: a small phone with the date and a
+			     refusal showing. -->
+			<div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
 				{#if picked}
 					<div
 						class="flex min-h-0 flex-1 flex-col overflow-y-auto p-4 [@media(max-height:30rem)]:flex-none"

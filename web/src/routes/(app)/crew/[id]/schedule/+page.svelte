@@ -127,6 +127,7 @@
 	const shelf = $derived(buildShelf(custom.all));
 
 	async function plan(name: string, json: string, startsAtIso: string) {
+		const from = page.url.pathname;
 		busy = true;
 		const res = await planCrewSession(id, {
 			workoutName: name,
@@ -140,7 +141,6 @@
 		if (!res.ok) return res.error.message;
 		picking = false;
 		toasts.push(`${name} is planned for ${formatWhen(res.data.startsAt)}.`);
-		const from = page.url.pathname;
 		await reload();
 		// Its own row, marked and scrolled to: the list runs soonest first, so a
 		// plan for next week lands below the fold. Not for a rider who has left

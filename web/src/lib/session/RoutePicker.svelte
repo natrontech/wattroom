@@ -173,7 +173,11 @@
 	</p>
 {:else}
 	<div class="flex min-h-0 flex-1 flex-col">
-		<div class="flex min-h-0 flex-1 flex-col md:flex-row">
+		<!-- It scrolls where the footer leaves less than the list needs: on a small
+		     phone the road was drawn over the footer's days. -->
+		<div
+			class="flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row md:overflow-visible"
+		>
 			<div
 				class="border-ink/5 flex max-h-[38dvh] w-full shrink-0 flex-col border-b md:max-h-none md:w-72 md:border-r md:border-b-0"
 			>
