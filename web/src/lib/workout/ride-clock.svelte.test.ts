@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { flatten } from './engine';
 import { createRideClock } from './ride-clock.svelte';
 import type { Workout } from './types';
@@ -143,5 +143,41 @@ describe('taking a Skip back', () => {
 		expect(clock.seconds).toBe(32);
 		expect(clock.info.secondsRemainingInSegment).toBe(88);
 		expect(clock.segments.map((s) => s.seconds)).toEqual([120, 180, 60]);
+	});
+
+	it('runs the sprint window from where the clock lands, not from the Skip into it', () => {
+		vi.useFakeTimers();
+		try {
+			const clock = clockOn({
+				name: 'into a sprint',
+				steps: [
+					{ type: 'steady', seconds: 60, target: 0.6 },
+					{ type: 'sprint', seconds: 15 },
+				],
+			});
+			const ride = (seconds: number) => {
+				for (let i = 0; i < seconds; i++) {
+					vi.advanceTimersByTime(1000);
+					clock.advance(1);
+					clock.sync();
+				}
+			};
+			const startsIn = () => (clock.window!.startsAtMs - Date.now()) / 1000;
+			ride(52);
+			clock.skip();
+			clock.sync();
+			expect(startsIn()).toBeCloseTo(0);
+			// Back in the block with two seconds of it left: the sprint is ahead.
+			ride(6);
+			clock.undoSkip();
+			clock.sync();
+			expect(startsIn()).toBeCloseTo(2);
+			// A Skip in those last seconds starts it now.
+			clock.skip();
+			clock.sync();
+			expect(startsIn()).toBeCloseTo(0);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

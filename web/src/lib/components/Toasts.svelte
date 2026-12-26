@@ -56,7 +56,7 @@
 			animate:reorder
 			role={toast.tone === 'error' ? 'alert' : 'status'}
 			class="panel pointer-events-auto flex w-full items-center gap-3 px-4 py-3 {toast.ride
-				? 'ride-word font-semibold max-md:mt-48 md:mb-12'
+				? 'ride-word font-semibold max-md:mt-48 md:mb-12 max-md:landscape:mt-40'
 				: 'text-sm'} {toast.tone === 'error' ? 'border-danger/40' : ''}"
 		>
 			{#if toast.icon}

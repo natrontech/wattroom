@@ -102,6 +102,7 @@ export function createRideClock(
 			if (!next) return false;
 			jump = next.startSeconds - seconds;
 			shift += jump;
+			sprintWindow.jumped();
 			return true;
 		},
 		/** The last Skip can be taken back. */
@@ -116,6 +117,7 @@ export function createRideClock(
 			if (jump <= 0) return false;
 			shift -= jump;
 			jump = 0;
+			sprintWindow.jumped();
 			return true;
 		},
 		/**
