@@ -6,7 +6,7 @@
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Play from '@lucide/svelte/icons/play';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
-	import { goto } from '$app/navigation';
+	import { goto, snapshot } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api } from '#lib/api.ts';
 	import { homeRoad } from '#lib/ride/home-roads.ts';
@@ -164,6 +164,12 @@
 	let query = $state('');
 	// The time you have, over both shelves as the search is.
 	let limit = $state<TimeLimit>(null);
+	// Back returns to the same place on this page, so it needs the same list.
+	snapshot({
+		id: 'workouts-found',
+		capture: () => ({ active, query, limit }),
+		restore: (found) => ({ active, query, limit } = found),
+	});
 	const inLibrary = (focus: Focus | 'All', within: TimeLimit) => {
 		const found = (focus === 'All' ? library : byFocus(focus)).filter(
 			(e) =>

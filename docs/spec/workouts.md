@@ -115,8 +115,9 @@ time**, up to **45 min**, **1 h**, **90 min**. An "at most", as the Routes
 view's chips are ([roads.md](roads.md)), on the workout's length to the nearest
 minute. On Workouts the curated list then runs longest first, so the workout
 that fills the time leads. A route ride has no length of its own and shows
-under Any time alone. The choice is not kept. `$lib/workout/search.ts` holds
-the times; nothing shorter until the library has more under half an hour.
+under Any time alone. The choice is not kept, except that Back to Workouts and
+a reload find its search, focus and time as they were. `$lib/workout/search.ts`
+holds the times; nothing shorter until the library has more under half an hour.
 
 ## Your plan
 

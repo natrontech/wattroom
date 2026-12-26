@@ -441,7 +441,9 @@
 			<div
 				class="border-ink/5 flex max-h-[38dvh] w-full shrink-0 flex-col border-b md:max-h-none md:w-72 md:border-r md:border-b-0"
 			>
-				<div class="flex gap-2 p-2">
+				<!-- On a phone the list is short: the time shares the search's line,
+				     and Build a workout waits at the list's end. -->
+				<div class="flex gap-2 p-2 md:flex-wrap">
 					<!-- Focused on open: the fastest way through 27 workouts is to
 					     start typing, and nobody should have to click into the box
 					     first. -->
@@ -452,11 +454,14 @@
 						class="input input-xs min-w-0 flex-1"
 						aria-label="find a workout"
 					/>
-					<a href={buildHref} class="btn btn-secondary btn-xs shrink-0">
+					<a
+						href={buildHref}
+						class="btn btn-secondary btn-xs shrink-0 max-md:hidden"
+					>
 						Build a workout
 					</a>
+					<TimeSelect bind:value={limit} class="input-xs md:basis-full" />
 				</div>
-				<TimeSelect bind:value={limit} class="input-xs mx-2 mb-2" />
 				{#if shelfError}
 					<!-- The curated list still draws; the rider is told theirs are
 					     missing rather than picking the wrong thing (errors.md). -->
@@ -517,6 +522,13 @@
 							{/if}
 						</li>
 					{/each}
+					{#if shelf.length > 0}
+						<li class="px-3 py-2 md:hidden">
+							<a href={buildHref} class="btn btn-secondary btn-xs">
+								Build a workout
+							</a>
+						</li>
+					{/if}
 				</ul>
 			</div>
 
