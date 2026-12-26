@@ -128,6 +128,8 @@ are the crew's **schedule**, which mails the crew; the plan never does.
   is matched by the workout's name, never by a title the rider gave the ride,
   and one ride does one plan. Home then says it is ridden and opens the ride;
   _Ride it again_ is a quiet button.
+- Home's _This week_ lists the planned rides from tomorrow on among the
+  crews' sessions, each day's under what has a time.
 - Workouts shows **your week**, today and six days on. A workout is planned
   from its menu, unplanned with an undo.
 - A coach the rider let plan writes it with the plan tools of

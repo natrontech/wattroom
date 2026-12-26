@@ -1,6 +1,7 @@
 import type { LiveCrew } from '#lib/crews-live.ts';
 import { sessionPath } from '#lib/channel/address.ts';
 import { planPath } from '#lib/crew-schedule.ts';
+import { localDay, type PlannedRide } from '#lib/workout/plan.svelte.ts';
 
 /** One row of GET /api/schedule: a plan, which crew's it is (#2440), the
  *  voice channel when it names one, and how many are in (#3689). */
@@ -16,10 +17,12 @@ export interface Planned {
 	goingCount: number;
 }
 
-/** One row of Home's This week: a plan, or a session riding now. */
+/** One row of Home's This week: a crew's plan, a session riding now, or a
+ *  ride of the rider's own plan. */
 export interface WeekEntry {
 	key: string;
 	at: number;
+	/** Empty on the rider's own plan, which is a day and no time. */
 	time: string;
 	/** "PM" where the rider's locale keeps a 12-hour clock, else null. */
 	period: string | null;
@@ -86,6 +89,30 @@ function planEntry(plan: Planned, now: number): WeekEntry {
 	};
 }
 
+/** A ride of the rider's own plan (#4615), at its day's last moment: it has
+ *  no time, so it goes under what has one. */
+function ownEntry(ride: PlannedRide): WeekEntry {
+	const [y, m, d] = ride.day.split('-').map(Number);
+	return {
+		key: `own:${ride.id}`,
+		at: new Date(y, m - 1, d + 1).getTime() - 1,
+		time: '',
+		period: null,
+		kind: 'Your plan',
+		title: ride.workoutName,
+		meta: [
+			ride.minutes && `${ride.minutes} min`,
+			ride.coach && `from ${ride.coach}`,
+		]
+			.filter(Boolean)
+			.join(' · '),
+		count: null,
+		href: '/workouts/plan',
+		live: false,
+		past: false,
+	};
+}
+
 /** Every session running in one of your crews' voice channels, as a row:
  *  a started plan leaves the schedule, so this is where it stays in view. */
 function liveEntries(crews: readonly LiveCrew[], now: number): WeekEntry[] {
@@ -143,16 +170,22 @@ export function byDay(entries: readonly WeekEntry[], now: number): WeekDay[] {
 
 /**
  * Home's This week (#3689): today and the six days after it, what is riding
- * now first among today's, then every plan by its time. What lies beyond is
- * `later`, and with nothing this week the first of it is `next`.
+ * now first among today's, then every plan by its time, and the rider's own
+ * planned rides from tomorrow on: today's leads the page (TodayRide). What
+ * lies beyond is `later`, and with nothing this week the first of it is `next`.
  */
 export function weekList(
 	plans: readonly Planned[],
 	crews: readonly LiveCrew[],
 	now = Date.now(),
+	own: readonly PlannedRide[] = [],
 ): { week: WeekEntry[]; later: WeekEntry[] } {
 	const edge = midnight(now, DAYS);
-	const entries = plans.map((plan) => planEntry(plan, now));
+	const today = localDay(new Date(now));
+	const entries = [
+		...plans.map((plan) => planEntry(plan, now)),
+		...own.filter((ride) => ride.day > today).map(ownEntry),
+	];
 	return {
 		week: [
 			...liveEntries(crews, now),
