@@ -77,7 +77,9 @@ export function createCadenceTracker(now: () => number = Date.now) {
 		lastEventAt = at;
 
 		const rpm = (revs * 60 * REVOLUTION.ticksPerSecond) / ticks;
-		cadence = Math.round(Math.min(rpm, REVOLUTION.maxRpm));
+		// Over the limit is a counter that restarted or a corrupt packet, never a
+		// person: the rate stays, and this packet is the base for the next one.
+		if (rpm <= REVOLUTION.maxRpm) cadence = Math.round(rpm);
 		return cadence;
 	};
 }
