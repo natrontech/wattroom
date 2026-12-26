@@ -186,7 +186,7 @@ describe('the jukebox chase (#286)', () => {
 		expect(calls).toEqual(['rate 1', 'load vid1@0']);
 	});
 
-	// A resume, a jump and Back at the start of a song all move the anchor and
+	// A resume, a jump and a Back that starts the song over move the anchor and
 	// nothing else: loading for one blanked the player for everyone.
 	it.each([
 		['resumes', PAUSED, 10],
