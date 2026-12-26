@@ -575,7 +575,7 @@ func (s *Service) ownPlan(ctx context.Context, user db.User) ([]plans.PlanJSON, 
 	for _, p := range rows {
 		j := p.JSON()
 		if workout.OnRoad(string(p.Row.Definition)) {
-			j.WorkoutName = "Route ride"
+			j.WorkoutName, j.Minutes = "Route ride", 0
 		}
 		out = append(out, j)
 	}
