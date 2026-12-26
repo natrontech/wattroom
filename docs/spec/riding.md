@@ -96,6 +96,8 @@ Every number below is a **default**, to be tuned in alpha from riders' reports, 
   - A reconnect re-issues the current state, recomputed, wherever the rider rides. Nothing is written while the link is down.
   - A write the trainer did not take, a target or a road, is written again after **1 s**, then **2 s**, then every **5 s** (`reattach.ts`'s waits), while it is still what the ride wants on the same trainer. A newer write, Stop or another screen taking the trainer ends it.
   - When the trainer takes control away (Machine Status 0xFF) or refuses a target or road for want of it (0x05), the driver asks for control once and writes the latest one again. Not after the rider lets go of the trainer, and a screen whose trainer another of the rider's screens took over does not write its own target again.
+  - An attempt to connect that has no answer after **20 s** (`ATTEMPT_MS`) is given up and the next wait begins, for the trainer and the sensors. Pairing by hand then fails and says so.
+  - Pairing again mid-ride on the same unit keeps the link: the trainer paired before lets go without a 0 W and without hanging up, and the ride's target is written through the new one. If pairing again fails, the one before goes on reconnecting. On another unit, the one before gets 0 W and is hung up.
   - WattRoom never sends a pulse (ADR-0084 defines one).
 
 **The shifter (default)**

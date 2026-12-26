@@ -1,4 +1,5 @@
 import { createReattach } from './reattach';
+import { capped, hangUp, leaveLink, linkHolder, takeLink } from './link';
 import { CPS_SERVICE } from './cyclingpower';
 import { begin, endAfterFlush } from '#lib/perf/trace.ts';
 import {
@@ -270,6 +271,7 @@ export class FtmsTrainer implements Trainer {
 		// chooser and add a second disconnect listener, doubling the reattach
 		// chains on every drop after.
 		if (this.#device) {
+			takeLink(this.#device, FTMS_SERVICE, this);
 			await this.#attach();
 			return;
 		}
@@ -300,17 +302,54 @@ export class FtmsTrainer implements Trainer {
 			this.#retry.schedule();
 		});
 
-		await this.#attach();
+		const before = linkHolder(this.#device, FTMS_SERVICE);
+		takeLink(this.#device, FTMS_SERVICE, this);
+		try {
+			await this.#attach();
+		} catch (cause) {
+			// Nobody holds a trainer that failed to pair, so it must not go on
+			// reattaching. The one the ride is on gets its unit back, and tries on.
+			this.#closed = true;
+			if (
+				before &&
+				before.status !== 'disconnected' &&
+				linkHolder(this.#device, FTMS_SERVICE) === this
+			)
+				takeLink(this.#device, FTMS_SERVICE, before);
+			leaveLink(this.#device, FTMS_SERVICE, this);
+			this.#setStatus('disconnected');
+			throw cause;
+		}
+	}
+
+	/**
+	 * The unit is being paired again through another instance: two attaches at
+	 * once refuse each other's writes, so this one waits for how that goes.
+	 */
+	#standsBy(): boolean {
+		const holder = linkHolder(this.#device!, FTMS_SERVICE);
+		return !!holder && holder !== this && holder.status === 'connecting';
 	}
 
 	async #attach(): Promise<void> {
+		if (this.#standsBy()) return;
+		if (!linkHolder(this.#device!, FTMS_SERVICE))
+			takeLink(this.#device!, FTMS_SERVICE, this);
 		// A reattach resolves the same characteristic objects again, so without
 		// dropping the previous pass's listeners every retry stacks another copy
 		// of each handler and one frame arrives as two samples, then three.
 		this.#attachment?.abort();
 		this.#generation++;
-		const { signal } = (this.#attachment = new AbortController());
+		const mine = (this.#attachment = new AbortController());
+		await capped(this.#open(mine.signal), () => {
+			// Overtaken already: the link is the newer attach's.
+			if (mine.signal.aborted) return;
+			mine.abort();
+			hangUp(this.#device!, FTMS_SERVICE, this);
+		});
+	}
 
+	async #open(signal: AbortSignal): Promise<void> {
 		const server = await this.#device!.gatt!.connect();
 		// Forget while the link was opening (#1852): the GATT connect resolves
 		// after disconnect() ran, and announcing it would leave a link open
@@ -366,7 +405,9 @@ export class FtmsTrainer implements Trainer {
 			{ signal },
 		);
 
-		this.#control = await service.getCharacteristic(CONTROL_POINT);
+		const control = await service.getCharacteristic(CONTROL_POINT);
+		if (this.#abandoned(signal)) return;
+		this.#control = control;
 		await this.#control.startNotifications();
 		this.#control.addEventListener(
 			'characteristicvaluechanged',
@@ -414,6 +455,7 @@ export class FtmsTrainer implements Trainer {
 			this.#range = DEFAULT_POWER_RANGE;
 		}
 
+		if (this.#abandoned(signal)) return;
 		// One grant covers every procedure until disconnect.
 		await this.#write(Uint8Array.of(OP_REQUEST_CONTROL).buffer);
 		if (this.#abandoned(signal)) return;
@@ -421,28 +463,39 @@ export class FtmsTrainer implements Trainer {
 		this.#setStatus('connected');
 	}
 
-	/** A Forget landed while this attach was in flight: drop the link it opened. */
+	/**
+	 * Nobody waits for this attach any more. A Forget that landed while it was
+	 * in flight drops the link it opened; one given up or overtaken goes
+	 * quietly, since the link is the next attach's by now.
+	 */
 	#abandoned(signal: AbortSignal): boolean {
-		if (!this.#closed && !signal.aborted) return false;
-		this.#device?.gatt?.disconnect();
-		return true;
+		if (this.#closed) hangUp(this.#device!, FTMS_SERVICE, this);
+		return this.#closed || signal.aborted || this.#standsBy();
 	}
 
-	async disconnect(): Promise<void> {
+	async disconnect(next?: Trainer): Promise<void> {
 		this.#closed = true;
+		const handedOver =
+			!!this.#device &&
+			next instanceof FtmsTrainer &&
+			next.#device === this.#device;
 		// Hand the hardware back with no target (#1848). Every caller wrote
 		// 0 W right before this, but a write sits on the queue for a later
 		// microtask while gatt.disconnect() is synchronous — so the release
 		// went to a dead characteristic and a Kickr kept the last target it
 		// was told. The round trip is awaited here, indication or the 3 s
 		// timeout, and a refusal is not a reason to keep the link.
-		if (this.#control && this.#status === 'connected') {
+		if (handedOver) {
+			// What is still queued here would land over the next one's target.
+			this.#generation++;
+			this.#settlePending();
+		} else if (this.#control && this.#status === 'connected') {
 			const payload = new DataView(new ArrayBuffer(3));
 			payload.setUint8(0, OP_SET_TARGET_POWER);
 			payload.setInt16(1, 0, true);
 			await this.#writeTarget(payload.buffer).catch(() => {});
 		}
-		this.#device?.gatt?.disconnect();
+		if (this.#device) leaveLink(this.#device, FTMS_SERVICE, this);
 		this.#attachment?.abort();
 		this.#setStatus('disconnected');
 	}

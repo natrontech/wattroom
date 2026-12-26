@@ -8,6 +8,8 @@ vi.mock('#lib/hud/feed.ts', () => ({
 		hud.published.push(s);
 	},
 }));
+import { FakeDevice } from '#lib/ble/fake-gatt.test-helper.ts';
+import { FtmsTrainer } from '#lib/ble/ftms.ts';
 import { SimulatedTrainer } from '#lib/ble/simulated.ts';
 import { createRideSession } from './session.svelte';
 import { soloRide } from './ride-life.svelte';
@@ -98,6 +100,35 @@ describe('the recovery (#1847)', () => {
 		expect(session.recording).toHaveLength(3);
 		expect(session.state).toBe('running');
 		session.stop();
+	});
+
+	it('keeps the link when the unit picked is the one it is on', async () => {
+		const device = new FakeDevice();
+		vi.stubGlobal('navigator', {
+			bluetooth: { requestDevice: async () => device },
+		});
+		const hungUp = vi.spyOn(device.gatt, 'disconnect');
+		const first = new FtmsTrainer();
+		const session = createRideSession({ trainer: first, workout, ftp: 200 });
+		await startRiding(session);
+		const next = new FtmsTrainer();
+		await next.connect();
+		device.control.writes = [];
+		session.repair(next);
+		await vi.waitFor(() => expect(device.control.writes).toHaveLength(1));
+		// 200 W on the new one, and no 0 W after it from the old.
+		expect([...device.control.writes[0]]).toEqual([0x05, 200, 0]);
+		expect(session.trainerStatus).toBe('connected');
+		expect(hungUp).not.toHaveBeenCalled();
+
+		// Paired after the ride ended, it is nobody's, so it is let go.
+		session.stop();
+		await vi.waitFor(() => expect(hungUp).toHaveBeenCalledTimes(1));
+		const late = new FtmsTrainer();
+		await late.connect();
+		session.repair(late);
+		await vi.waitFor(() => expect(hungUp).toHaveBeenCalledTimes(2));
+		vi.unstubAllGlobals();
 	});
 
 	// #3515: the group ride has said its target again on a reconnect since

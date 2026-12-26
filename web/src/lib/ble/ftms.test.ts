@@ -8,6 +8,7 @@ import {
 	FtmsTrainer,
 	parsePowerRange,
 } from './ftms';
+import { ATTEMPT_MS } from './link';
 import type { TrainerSample } from './trainer';
 import { FakeCharacteristic, FakeDevice } from './fake-gatt.test-helper';
 
@@ -734,5 +735,178 @@ describe('FtmsTrainer control-point queue', () => {
 		await vi.advanceTimersByTimeAsync(1000);
 		expect(trainer.status).toBe('connected');
 		expect(targetsWritten(control)).toEqual([200]);
+	});
+
+	// One hung GATT connect was the last one: the loop waited on it for ever.
+	it('gives up an attempt that never answers, and gets through on a later one', async () => {
+		const { trainer, device } = await paired();
+		const connect = device.gatt.connect;
+		let hung = 0;
+		device.gatt.connect = () => {
+			hung++;
+			return new Promise(() => {});
+		};
+		device.drop();
+		await vi.advanceTimersByTimeAsync(ATTEMPT_MS - 1);
+		expect(hung).toBe(1);
+		device.gatt.connect = connect;
+		await vi.advanceTimersByTimeAsync(1_001);
+		expect(trainer.status).toBe('connected');
+	});
+
+	it('lets an attempt it gave up finish late without touching the newer link', async () => {
+		const { trainer, device, control } = await paired();
+		const connect = device.gatt.connect;
+		let late!: () => void;
+		device.gatt.connect = () =>
+			new Promise((resolve) => (late = () => resolve(connect())));
+		device.drop();
+		await vi.advanceTimersByTimeAsync(ATTEMPT_MS - 1);
+		device.gatt.connect = connect;
+		await vi.advanceTimersByTimeAsync(1_001);
+		expect(trainer.status).toBe('connected');
+
+		const hungUp = vi.spyOn(device.gatt, 'disconnect');
+		const said: string[] = [];
+		trainer.onStatus((s) => said.push(s));
+		control.writes = [];
+		late();
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(hungUp).not.toHaveBeenCalled();
+		expect(said).toEqual([]);
+		expect(control.writes).toEqual([]);
+	});
+
+	// A start pressed while the loop's own attempt hangs attaches beside it.
+	it('does not hang up on a link that came up beside a hung attempt', async () => {
+		const { trainer, device } = await paired();
+		const connect = device.gatt.connect;
+		device.gatt.connect = () => new Promise(() => {});
+		device.drop();
+		await vi.advanceTimersByTimeAsync(5_000);
+		device.gatt.connect = connect;
+		await trainer.connect();
+		const hungUp = vi.spyOn(device.gatt, 'disconnect');
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(hungUp).not.toHaveBeenCalled();
+		expect(trainer.status).toBe('connected');
+	});
+
+	describe('the same unit paired again', () => {
+		/** A trainer riding at 250 W, and a second instance about to pick its unit. */
+		async function again() {
+			const first = await paired();
+			await first.trainer.setTargetPower(250);
+			const next = new FtmsTrainer();
+			const said: string[] = [];
+			next.onStatus((s) => said.push(s));
+			const hungUp = vi.spyOn(first.device.gatt, 'disconnect');
+			return { ...first, next, said, hungUp };
+		}
+
+		it('hands the link over: no drop, no 0 W, and one trainer on it', async () => {
+			const { trainer, next, device, control, said, hungUp } = await again();
+			await next.connect();
+			control.writes = [];
+			await next.setTargetPower(260);
+			await trainer.disconnect(next);
+			await vi.advanceTimersByTimeAsync(60_000);
+			expect(hungUp).not.toHaveBeenCalled();
+			expect(said).toEqual(['connecting', 'connected']);
+			expect(targetsWritten(control)).toEqual([260]);
+			expect(trainer.status).toBe('disconnected');
+
+			// The next dropout is the new one's alone.
+			const before = device.connects;
+			device.drop();
+			await vi.advanceTimersByTimeAsync(60_000);
+			expect(device.connects).toBe(before + 1);
+			expect(next.status).toBe('connected');
+			// And letting go of it does hang up.
+			await next.disconnect();
+			expect(targetsWritten(control).at(-1)).toBe(0);
+			expect(hungUp).toHaveBeenCalledTimes(1);
+		});
+
+		it('drops what the old one still had queued', async () => {
+			const { trainer, next, control } = await again();
+			await next.connect();
+			control.writes = [];
+			control.answer = () => 'silent';
+			void trainer.setTargetPower(200);
+			await vi.advanceTimersByTimeAsync(0);
+			void trainer.setTargetPower(210);
+			await trainer.disconnect(next);
+			control.answer = () => 'ack';
+			await next.setTargetPower(260);
+			await vi.advanceTimersByTimeAsync(5_000);
+			expect(targetsWritten(control)).toEqual([200, 260]);
+		});
+
+		it('leaves the link alone when the old one was still attaching', async () => {
+			const { trainer, next, device, said, hungUp } = await again();
+			const connect = device.gatt.connect;
+			let late!: () => void;
+			device.gatt.connect = () =>
+				new Promise((resolve) => (late = () => resolve(connect())));
+			device.drop();
+			await vi.advanceTimersByTimeAsync(0);
+			device.gatt.connect = connect;
+			await next.connect();
+			await trainer.disconnect(next);
+			late();
+			await vi.advanceTimersByTimeAsync(60_000);
+			expect(hungUp).not.toHaveBeenCalled();
+			expect(said).toEqual(['connecting', 'connected']);
+		});
+
+		it('gives the unit back to the trainer the ride is on when it fails', async () => {
+			const { trainer, next, device } = await again();
+			const connect = device.gatt.connect;
+			device.gatt.connect = () => new Promise(() => {});
+			device.drop();
+			const failed = expect(next.connect()).rejects.toThrow('No answer');
+			await vi.advanceTimersByTimeAsync(ATTEMPT_MS);
+			await failed;
+			device.gatt.connect = connect;
+			await vi.advanceTimersByTimeAsync(5_000);
+			expect(trainer.status).toBe('connected');
+			// The failed one is nobody's: it must not come back beside it.
+			const before = device.connects;
+			device.drop();
+			await vi.advanceTimersByTimeAsync(60_000);
+			expect(device.connects).toBe(before + 1);
+			expect(next.status).toBe('disconnected');
+		});
+
+		it('frees the unit when the ride ended while it was being paired', async () => {
+			const { trainer, next, device, control, hungUp } = await again();
+			const connect = device.gatt.connect;
+			let open!: () => void;
+			device.gatt.connect = () =>
+				new Promise((resolve) => (open = () => resolve(connect())));
+			const pairing = next.connect();
+			await vi.advanceTimersByTimeAsync(0);
+			await trainer.disconnect();
+			expect(targetsWritten(control).at(-1)).toBe(0);
+			expect(hungUp).not.toHaveBeenCalled();
+			open();
+			await pairing;
+			await next.disconnect();
+			expect(hungUp).toHaveBeenCalledTimes(1);
+		});
+
+		it('still lets the old one go when another unit was picked', async () => {
+			const { trainer, next, control, hungUp } = await again();
+			const other = new FakeDevice();
+			vi.stubGlobal('navigator', {
+				bluetooth: { requestDevice: async () => other },
+			});
+			await next.connect();
+			await trainer.disconnect(next);
+			expect(targetsWritten(control)).toEqual([250, 0]);
+			expect(hungUp).toHaveBeenCalledTimes(1);
+			expect(next.status).toBe('connected');
+		});
 	});
 });

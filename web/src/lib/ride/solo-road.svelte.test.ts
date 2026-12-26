@@ -18,6 +18,8 @@ vi.mock('#lib/ride/buffer.ts', () => ({
 	})),
 }));
 
+import { FakeDevice } from '#lib/ble/fake-gatt.test-helper.ts';
+import { FtmsTrainer } from '#lib/ble/ftms.ts';
 import { SimulatedTrainer } from '#lib/ble/simulated.ts';
 import { createFreeRide } from './free-ride.svelte';
 import { ergByRoad } from './ride-grade';
@@ -84,6 +86,34 @@ describe('a free ride on a road, alone at /ride?road= (#3027)', () => {
 		await vi.advanceTimersByTimeAsync(5000);
 		expect(free.road!.m).toBeGreaterThan(at);
 		await solo.end();
+		dispose();
+	});
+
+	it('keeps the link when the unit picked is the one it is on', async () => {
+		const device = new FakeDevice();
+		vi.stubGlobal('navigator', {
+			bluetooth: { requestDevice: async () => device },
+		});
+		const { solo, dispose } = await riding('grade');
+		const first = new FtmsTrainer();
+		await first.connect();
+		solo.repair(first);
+		await vi.advanceTimersByTimeAsync(5000);
+		const next = new FtmsTrainer();
+		await next.connect();
+		const hungUp = vi.spyOn(device.gatt, 'disconnect');
+		device.control.writes = [];
+		solo.repair(next);
+		await vi.advanceTimersByTimeAsync(5000);
+		expect(hungUp).not.toHaveBeenCalled();
+		expect(next.status).toBe('connected');
+		// The road (0x11), and no 0 W (0x05) from the one let go.
+		const ops = new Set(device.control.writes.map((f) => f[0]));
+		expect([...ops]).toEqual([0x11]);
+		await solo.end();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(hungUp).toHaveBeenCalledTimes(1);
+		vi.unstubAllGlobals();
 		dispose();
 	});
 

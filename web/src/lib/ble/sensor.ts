@@ -13,6 +13,7 @@
  */
 import { hwlog } from './hwlog';
 import { createReattach } from './reattach';
+import { capped, hangUp, leaveLink, takeLink } from './link';
 
 export type SensorStatus = 'disconnected' | 'connecting' | 'connected';
 
@@ -91,8 +92,16 @@ export function createBleSensor(spec: BleSensorSpec): Sensor {
 	 */
 	async function attach(): Promise<void> {
 		attachment?.abort();
-		const { signal } = (attachment = new AbortController());
+		const mine = (attachment = new AbortController());
+		await capped(open(mine.signal), () => {
+			// Overtaken already: the link is the newer attach's.
+			if (mine.signal.aborted) return;
+			mine.abort();
+			hangUp(device!, spec.service, sensor);
+		});
+	}
 
+	async function open(signal: AbortSignal): Promise<void> {
 		const server = await device!.gatt!.connect();
 		// Forget while the link was opening (#1852): same race as the trainer's.
 		if (abandoned(signal)) return;
@@ -138,11 +147,14 @@ export function createBleSensor(spec: BleSensorSpec): Sensor {
 		setStatus('connected');
 	}
 
-	/** A Forget landed while this attach was in flight: drop the link it opened. */
+	/**
+	 * Nobody waits for this attach any more. A Forget that landed while it was
+	 * in flight drops the link it opened; one given up or overtaken goes
+	 * quietly, since the link is the next attach's by now.
+	 */
 	function abandoned(signal: AbortSignal): boolean {
-		if (!closed && !signal.aborted) return false;
-		device?.gatt?.disconnect();
-		return true;
+		if (closed) hangUp(device!, spec.service, sensor);
+		return closed || signal.aborted;
 	}
 
 	const retry = createReattach(
@@ -150,7 +162,7 @@ export function createBleSensor(spec: BleSensorSpec): Sensor {
 		() => closed || status === 'connected',
 	);
 
-	return {
+	const sensor: Sensor = {
 		kind: spec.kind,
 		get name() {
 			return name;
@@ -172,6 +184,7 @@ export function createBleSensor(spec: BleSensorSpec): Sensor {
 					optionalServices: [spec.service],
 				});
 				name = device.name ?? spec.defaultName;
+				takeLink(device, spec.service, sensor);
 				// Recovery is automatic (#37, #1716): the trainer has reattached
 				// with backoff since the beginning and a strap never did, so a
 				// chest strap losing contact for a second dropped off the
@@ -195,7 +208,7 @@ export function createBleSensor(spec: BleSensorSpec): Sensor {
 
 		async disconnect() {
 			closed = true;
-			device?.gatt?.disconnect();
+			if (device) leaveLink(device, spec.service, sensor);
 			attachment?.abort();
 			setStatus('disconnected');
 		},
@@ -209,4 +222,5 @@ export function createBleSensor(spec: BleSensorSpec): Sensor {
 			return () => statusCbs.delete(cb);
 		},
 	};
+	return sensor;
 }
