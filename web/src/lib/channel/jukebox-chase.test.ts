@@ -1,9 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { JukeboxEntry, JukeboxState } from '#lib/protocol.ts';
-import { createJukeboxChase, type ChaseHost, type Play } from './jukebox-chase';
+import {
+	createJukeboxChase,
+	type ChaseHost,
+	type EndKind,
+	type Play,
+} from './jukebox-chase';
 import { playerInfo } from './jukebox-player.svelte';
 import { listening, playOf } from './listening.svelte';
-import { BUFFERING, PAUSED, PLAYING, UNSTARTED } from './youtube-api';
+import {
+	BUFFERING,
+	CUED,
+	ENDED,
+	PAUSED,
+	PLAYING,
+	UNSTARTED,
+} from './youtube-api';
 
 // The tiers themselves are playhead.test.ts's (#286). These cover what the
 // chase adds on top: which player call each tier turns into, when a video is
@@ -70,7 +82,14 @@ function deck(over: Partial<JukeboxState> = {}): JukeboxState {
 	};
 }
 
-let ended: Play[] = [];
+/** The end of `vid1` as it is reported, against the anchor it played on. */
+const over = (anchorMs = ANCHOR) => ({
+	videoId: 'vid1',
+	anchorMs,
+	kind: 'ended' as const,
+});
+
+let ended: Array<Play & { kind: EndKind }> = [];
 let loads = 0;
 let host: ChaseHost & { deckNow: JukeboxState | null; hiddenNow: boolean };
 
@@ -97,7 +116,7 @@ beforeEach(() => {
 		player: () => embed,
 		deck: () => host.deckNow,
 		hidden: () => host.hiddenNow,
-		ended: (play) => ended.push(play),
+		ended: (play, kind) => ended.push({ ...play, kind }),
 		loaded: () => loads++,
 	};
 });
@@ -128,7 +147,6 @@ describe('the jukebox chase (#286)', () => {
 		chase.tick();
 		expect(calls).toEqual(['rate 1', 'load vid1@10']);
 		expect(loads).toBe(1);
-		expect(chase.playing).toEqual({ videoId: 'vid1', anchorMs: ANCHOR });
 	});
 
 	it('cues rather than loads while the deck is paused, so nothing blasts', () => {
@@ -137,18 +155,88 @@ describe('the jukebox chase (#286)', () => {
 		expect(calls).toEqual(['rate 1', 'cue vid1@10']);
 	});
 
-	it('treats the same video on a new anchor as a new play', () => {
+	it('loads the same video queued again as the new play it is', () => {
 		const chase = chaseOn();
 		chase.tick();
+		player.state = PLAYING;
 		calls = [];
-		host.deckNow = deck({ anchorMs: ANCHOR + 5_000, positionSec: 0 });
 		pass(5_000);
+		host.deckNow = deck({
+			current: track({ id: 'e2' }),
+			anchorMs: ANCHOR + 5_000,
+			positionSec: 0,
+		});
 		chase.tick();
 		expect(calls).toEqual(['rate 1', 'load vid1@0']);
-		expect(chase.playing).toEqual({
-			videoId: 'vid1',
-			anchorMs: ANCHOR + 5_000,
+	});
+
+	it('loads the track Back steps to inside a playlist', () => {
+		host.deckNow = deck({ current: track({ videoId: 'vid2', index: 1 }) });
+		const chase = chaseOn();
+		chase.tick();
+		player.state = PLAYING;
+		calls = [];
+		host.deckNow = deck({
+			current: track({ index: 0 }),
+			anchorMs: ANCHOR + 1,
+			positionSec: 0,
 		});
+		pass(1);
+		chase.tick();
+		expect(calls).toEqual(['rate 1', 'load vid1@0']);
+	});
+
+	// A resume, a jump and Back at the start of a song all move the anchor and
+	// nothing else: loading for one blanked the player for everyone.
+	it.each([
+		['resumes', PAUSED, 10],
+		['jumps', PLAYING, 90],
+		['starts over', BUFFERING, 0],
+		['goes back into a song that had ended', ENDED, 40],
+	])('%s with a seek, never a load', (_, state, positionSec) => {
+		const chase = chaseOn();
+		chase.tick();
+		player.duration = 300;
+		player.state = state;
+		pass(5_000);
+		calls = [];
+		host.deckNow = deck({ anchorMs: ANCHOR + 5_000, positionSec });
+		chase.tick();
+		expect(calls).toEqual(['rate 1', `seek ${positionSec}`, 'play']);
+		// Settling: nothing is measured, and nothing is asked for twice.
+		calls = [];
+		pass(250);
+		player.state = PLAYING;
+		chase.tick();
+		expect(calls).toEqual([]);
+	});
+
+	it('starts a video that was only cued by loading it, since nothing of it is loaded', () => {
+		host.deckNow = deck({ playing: false });
+		const chase = chaseOn();
+		chase.tick();
+		player.state = CUED;
+		calls = [];
+		pass(5_000);
+		host.deckNow = deck({ anchorMs: ANCHOR + 5_000 });
+		chase.tick();
+		expect(calls).toEqual(['rate 1', 'load vid1@10']);
+	});
+
+	it('cues a jump on a paused deck whose video never ran: a seek would start it', () => {
+		host.deckNow = deck({ playing: false });
+		const chase = chaseOn();
+		chase.tick();
+		player.state = CUED;
+		calls = [];
+		pass(5_000);
+		host.deckNow = deck({
+			playing: false,
+			anchorMs: ANCHOR + 5_000,
+			positionSec: 90,
+		});
+		chase.tick();
+		expect(calls).toEqual(['rate 1', 'cue vid1@90']);
 	});
 
 	it('leaves a library track to the audio deck, unloading what it holds (#267)', () => {
@@ -158,7 +246,8 @@ describe('the jukebox chase (#286)', () => {
 		host.deckNow = deck({ current: track({ videoId: '', trackId: 'trk1' }) });
 		chase.tick();
 		expect(calls).toEqual(['stop']);
-		expect(chase.playing).toBeNull();
+		chase.over();
+		expect(ended).toEqual([]);
 	});
 
 	it('leaves house radio to its own deck, so no player skips it (ADR-0094)', () => {
@@ -170,7 +259,8 @@ describe('the jukebox chase (#286)', () => {
 		});
 		chase.tick();
 		expect(calls).toEqual(['stop']);
-		expect(chase.playing).toBeNull();
+		chase.over();
+		expect(ended).toEqual([]);
 	});
 
 	it('seeks a real gap and nudges the rate on a small one', () => {
@@ -213,7 +303,12 @@ describe('the jukebox chase (#286)', () => {
 		player.state = PAUSED;
 		pass(2_000);
 		calls = [];
-		host.deckNow = deck({ playing: false, positionSec: 90 });
+		// The jump moves the anchor too, as the hub's does.
+		host.deckNow = deck({
+			playing: false,
+			positionSec: 90,
+			anchorMs: ANCHOR + 2_000,
+		});
 		chase.tick();
 		expect(calls).toEqual(['seek 90']);
 	});
@@ -237,8 +332,98 @@ describe('the jukebox chase (#286)', () => {
 		calls = [];
 		host.deckNow = deck({ positionSec: 20 });
 		chase.tick();
-		expect(ended).toEqual([{ videoId: 'vid1', anchorMs: ANCHOR }]);
+		expect(ended).toEqual([over()]);
 		expect(calls).toEqual([]);
+	});
+
+	it('reports an end once, however it was noticed, and once more if the deck stays', () => {
+		const chase = chaseOn();
+		chase.tick();
+		player.state = PLAYING;
+		player.duration = 12;
+		pass(2_000);
+		chase.tick(); // the shared playhead is at 12 s: past the end
+		player.state = ENDED;
+		chase.over(); // and the player says so too
+		pass(250);
+		chase.tick();
+		expect(ended).toEqual([over()]);
+		pass(3_000);
+		chase.tick();
+		expect(ended).toEqual([over(), over()]);
+		pass(30_000);
+		chase.tick();
+		expect(ended).toHaveLength(2);
+	});
+
+	it('reports the end again after a jump back into the song', () => {
+		const chase = chaseOn();
+		chase.tick();
+		player.state = PLAYING;
+		player.duration = 12;
+		pass(2_000);
+		chase.tick();
+		player.state = ENDED;
+		host.deckNow = deck({ anchorMs: ANCHOR + 2_000, positionSec: 5 });
+		chase.tick();
+		// The old end, heard late: the song was just wound back.
+		chase.over();
+		expect(ended).toHaveLength(1);
+		player.state = PLAYING;
+		pass(7_000);
+		chase.tick();
+		expect(ended).toEqual([over(), over(ANCHOR + 2_000)]);
+	});
+
+	it('says again after a reconnect what the dropped socket may have lost', () => {
+		const chase = chaseOn();
+		chase.tick();
+		player.state = PLAYING;
+		player.duration = 12;
+		pass(2_000);
+		chase.tick();
+		pass(3_000);
+		chase.tick();
+		const now = host.deckNow;
+		host.deckNow = null;
+		pass(20_000);
+		chase.tick();
+		host.deckNow = now;
+		chase.tick();
+		expect(ended).toHaveLength(3);
+	});
+
+	it('reports a video nobody could play as unplayable, once', () => {
+		const chase = chaseOn();
+		chase.tick();
+		chase.over('unplayable');
+		chase.over('unplayable');
+		calls = [];
+		pass(250);
+		chase.tick();
+		expect(ended).toEqual([
+			{ videoId: 'vid1', anchorMs: ANCHOR, kind: 'unplayable' },
+		]);
+		// Nor is the player asked to play it.
+		expect(calls).toEqual([]);
+	});
+
+	it('resumes a livestream at its edge, not on the anchor', () => {
+		const chase = chaseOn();
+		chase.tick();
+		player.state = PAUSED;
+		player.live = true;
+		player.duration = 4_000;
+		pass(2_000);
+		chase.tick();
+		calls = [];
+		pass(60_000);
+		host.deckNow = deck({ anchorMs: ANCHOR + 62_000 });
+		chase.tick();
+		expect(calls).toEqual(['rate 1', 'seek 4000', 'play']);
+		// Its end has no playhead to be noticed by, only the player's word.
+		chase.over();
+		expect(ended).toHaveLength(1);
 	});
 
 	it('rides the edge of a livestream instead of chasing an anchor', () => {
@@ -297,7 +482,8 @@ describe('the jukebox chase (#286)', () => {
 		player.state = PLAYING;
 		chase.tick();
 		chase.reset();
-		expect(chase.playing).toBeNull();
+		chase.over();
+		expect(ended).toEqual([]);
 		expect(playerInfo.duration).toBe(0);
 	});
 });
