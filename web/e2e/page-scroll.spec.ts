@@ -114,3 +114,26 @@ test('Page Down, End and Home move a page just opened', async ({ page }) => {
 	await page.keyboard.press('Home');
 	await expect.poll(() => top(page)).toBe(0);
 });
+
+test('Page Down reaches the controller table on Devices, then stays to light its row', async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1280, height: 600 });
+	await signInAs(page, 'Page Scroll Rider', '/settings/equipment');
+	const easier = page
+		.getByTestId('controller-pad')
+		.getByRole('row', { name: /^Easier/ });
+	await expect(easier).toBeAttached();
+	await expect(easier).not.toBeInViewport();
+
+	await page.keyboard.press('PageDown');
+	await expect.poll(() => top(page)).toBeGreaterThan(300);
+
+	await easier.evaluate((row) => row.scrollIntoView({ block: 'center' }));
+	const before = await top(page);
+	await page.keyboard.down('PageDown');
+	await page.keyboard.down('PageDown');
+	await page.keyboard.up('PageDown');
+	await expect(page.getByText('PageDown runs Easier.')).toBeVisible();
+	expect(await top(page)).toBe(before);
+});
