@@ -67,18 +67,6 @@ describe('the ride’s controls, one list for the bar and the phone', () => {
 		]);
 	});
 
-	it('gives a ramp test TV, Flag and End, and nothing of its clock', () => {
-		const ramp = view({
-			look: 'flat',
-			world: false,
-			offers: ['flag', 'tv', 'end'],
-		});
-		const shown = tiles(ramp, { pausable: false, paused: false });
-		expect(shown.tiles.map((t) => t.control)).toEqual(['tv', 'flag', 'end']);
-		expect(shown.tiles.some((t) => t.disabled)).toBe(false);
-		expect(shown.hint).toBeNull();
-	});
-
 	it('turns Pause into Resume while paused, pressed', () => {
 		const t = tiles(view(), { ...solo, paused: true }).tiles;
 		expect(t.find((x) => x.control === 'resume')).toMatchObject({

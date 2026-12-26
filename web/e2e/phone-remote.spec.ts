@@ -14,6 +14,8 @@ import { signInAs } from './signin';
  */
 
 const RIDER = 'Phone Remote Rider';
+/** The hub drops a press of the same control within 100 ms (`remoteMinGap`). */
+const REMOTE_GAP_MS = 100;
 
 async function screen(
 	browser: Browser,
@@ -145,10 +147,11 @@ test('the phone stops a ramp test on purpose, never by a stray tap', async ({
 
 		await tv.click();
 		await expect(tv).toHaveAttribute('aria-pressed', 'true');
+		await phone.waitForTimeout(REMOTE_GAP_MS + 50);
 		await tv.click();
 		await expect(tv).toHaveAttribute('aria-pressed', 'false');
 
-		// Two taps stop the test; the taps after them do not end the cool-down.
+		// Two taps stop the test, and End is gone for the taps after them.
 		await end.click();
 		await end.click();
 		const over = desk.getByText('test over · cool-down', { exact: true });
