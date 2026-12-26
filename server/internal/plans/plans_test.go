@@ -125,6 +125,24 @@ func TestPlanIsTheRidersAlone(t *testing.T) {
 	}
 }
 
+// Home says a planned ride's length (#4615). A route ride's one road step is a
+// ceiling, so it says none rather than four hours.
+func TestPlanSaysTheWorkoutsMinutes(t *testing.T) {
+	for _, tc := range []struct {
+		name, def string
+		want      int
+	}{
+		{"one block", def, 45},
+		{"a repeat", `{"steps":[{"type":"warmup","seconds":600,"from":0.4,"to":0.7},{"type":"repeat","times":3,"steps":[{"type":"steady","seconds":600,"target":0.9},{"type":"steady","seconds":200,"target":0.5}]}]}`, 50},
+		{"a route ride", `{"steps":[{"type":"road","seconds":14400}]}`, 0},
+		{"unreadable", `{`, 0},
+	} {
+		if got := minutesOf(tc.def); got != tc.want {
+			t.Errorf("%s: %d min, want %d", tc.name, got, tc.want)
+		}
+	}
+}
+
 // Deleting the workout takes its planned days with it: a plan never names
 // a workout the shelf no longer holds.
 func TestDeletingTheWorkoutUnplansIt(t *testing.T) {

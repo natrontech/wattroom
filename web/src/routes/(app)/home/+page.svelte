@@ -17,6 +17,8 @@
 	import RecentRides from '#lib/home/RecentRides.svelte';
 	import ThisWeek from '#lib/home/ThisWeek.svelte';
 	import TodayRide from '#lib/home/TodayRide.svelte';
+	import { homeLead, todayRows, type HomeLead } from '#lib/home/today.ts';
+	import { localDay, myPlan } from '#lib/workout/plan.svelte.ts';
 	import type { ServerRide } from '#lib/ride/list.ts';
 	import Modal from '#lib/components/Modal.svelte';
 	import { leadsWithJoining } from '#lib/nav/crews.ts';
@@ -211,21 +213,24 @@
 	// the action row's ride; with no lounge to offer, the alone door stands
 	// by itself.
 	const doors = $derived(doorsFor(crewLive));
-	// The action row has exactly one filled button (TARGETS home 4): the
-	// ride that is on; before the first crew, the crew (ADR-0010); else the
-	// door this rider takes; else the alone door, standing by itself.
-	const filled = $derived<'join' | 'crew' | 'door' | 'alone' | null>(
-		headline
-			? 'join'
-			: crewless
-				? 'crew'
-				: doors
-					? 'door'
-					: ready
-						? 'alone'
-						: null,
+	// What the rider planned for today (#4615), done once a ride of it is in.
+	// Until the rides are read it reads as not ridden yet.
+	const plan = myPlan();
+	void plan.fresh();
+	const today = $derived(
+		todayRows(plan.rides, rides ?? [], localDay(new Date())),
 	);
-	const skin = (which: typeof filled) =>
+	// The action row has exactly one filled button (TARGETS home 4).
+	const filled = $derived(
+		homeLead({
+			riding: !!headline,
+			today,
+			crewless,
+			doors: !!doors,
+			ready,
+		}),
+	);
+	const skin = (which: HomeLead) =>
 		filled === which ? 'btn-primary' : 'btn-secondary';
 
 	// A deep link to the forms — the directory's empty state, a shared
@@ -262,8 +267,11 @@
 	<div class="mt-4">
 		<div class="flex flex-col gap-3" data-testid="home-actions">
 			<!-- What the rider planned for today (#4615) leads: the ride they
-			     already decided on is the fastest one to start. -->
-			<TodayRide />
+			     already decided on is the fastest one to start. Absent when
+			     nothing is planned, so Home leads with its doors as before. -->
+			{#if today.length > 0}
+				<TodayRide rows={today} lead={filled === 'today'} />
+			{/if}
 			{#if headline}
 				<a href={headline.href} class="btn btn-primary btn-lg col-span-2">
 					<Radio size={15} />

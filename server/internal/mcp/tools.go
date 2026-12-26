@@ -107,7 +107,7 @@ var tools = []tool{
 		Name:  "get_schedule",
 		Title: "Plan and crew sessions",
 		Description: "What is planned: `plan`, the rider's own planned days from yesterday on (`id`, `day`, " +
-			"`workoutId`, `workoutName`, `coach` when a coach planned it); the rider's crews (`id`, `name`); and `sessions`, every crew session from " +
+			"`workoutId`, `workoutName`, its `minutes` unless it is a `Route ride`, `coach` when a coach planned it); the rider's crews (`id`, `name`); and `sessions`, every crew session from " +
 			"now on, soonest first (workout, `startsAt`, crew, voice channel, how many said they are in, `mine` " +
 			"when the rider planned it). A " +
 			"session on a route reads `Route ride` with its `km` and `gainM`.",
@@ -575,7 +575,7 @@ func (s *Service) ownPlan(ctx context.Context, user db.User) ([]plans.PlanJSON, 
 	for _, p := range rows {
 		j := p.JSON()
 		if workout.OnRoad(string(p.Row.Definition)) {
-			j.WorkoutName = "Route ride"
+			j.WorkoutName, j.Minutes = "Route ride", 0
 		}
 		out = append(out, j)
 	}

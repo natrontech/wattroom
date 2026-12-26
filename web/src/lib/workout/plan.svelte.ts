@@ -13,6 +13,8 @@ export type PlannedRide = {
 	day: string;
 	workoutId: string;
 	workoutName: string;
+	/** The workout's length; absent where a road decides it. */
+	minutes?: number;
 	/** The coach that planned it, e.g. "Claude"; absent for the rider's own. */
 	coach?: string;
 };
