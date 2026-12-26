@@ -189,7 +189,7 @@ opaque; a unit is at most half its number's size. The big watts figure is a
 Riding shows one row of numbers across the top, on the world under a fade, with no panel. It reads left to right in the same order on every ride:
 
 - **Watts**, the 3 s power, with the target's track under it while a block asks one, and the **target** beside them in the rest's size. A phone draws the target first in the row below.
-- **Then one number**: a workout's **time left**, or off a workout the **grade**.
+- **Then one number**: a workout's **time left**, or off a workout the **grade**. The time left is named by the block and its place ("Threshold · 3/8"); a ramp test's by its own count, **Warm-up** or **Step 3 of 25**, on the TV too, as its warm-up is no step.
 - **Then the rest**, all one size: NEXT (a workout) or the grade **ahead** (a road: the first 100 m bar in the next km that is **2 %** off the grade now), speed and **to top** or **to go** (a road), cadence, heart, the ride's time, the gear. A workout on a road shows the **grade** here only in a SIM road block, where the trainer rides it; in ERG the watts are the work (#4426).
 
 It is sized in the TV column above, in vh, at least the desk floors: watts **12vh**, the one number **9vh**, the rest **5vh**, labels **1.7vh** (at least 11 px). A phone keeps the watts and the one number in a row and the rest three to a row, never wider than the screen: the watts are at most **17.5vw** and the one number **12vw** (**14vw** and **10vw** from 768 px), the watts less from 1000 W on. The time is the seconds ridden, not the workout's second, so a skip or another workout never moves it. The status line over the rail (paused, a trainer gone quiet) is **3vh**, at least **20 px**, and its button at least **44 px** tall.

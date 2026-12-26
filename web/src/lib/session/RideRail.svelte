@@ -217,7 +217,8 @@
 			{#if block}
 				<div class={CELL} data-cell="Time left">
 					<span class={LABEL}>
-						{block.label || 'Block'} · {block.index}/{block.count}
+						{block.place ??
+							`${block.label || 'Block'} · ${block.index}/${block.count}`}
 					</span>
 					<span
 						data-testid="rail-left"

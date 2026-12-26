@@ -35,6 +35,15 @@
 			!!theRide.channel?.riding,
 	);
 
+	// The riding surface's frame, as /ride has it: the surface undoes these
+	// margins and fills the page. The setup and every result are a page.
+	const onSurface = $derived(
+		riding &&
+			session?.state !== 'done' &&
+			!theRide.ramp?.done &&
+			!theRide.road?.ended,
+	);
+
 	async function begin(trainer: Trainer) {
 		error = null;
 		try {
@@ -57,10 +66,9 @@
 <svelte:head><title>Ramp test · WattRoom</title></svelte:head>
 
 <main
-	class="page flex min-h-full flex-col {theRide.live &&
-	session?.state !== 'countdown'
-		? 'sm:px-6'
-		: ''}"
+	class="flex flex-col {onSurface
+		? 'h-full px-4 py-5 sm:px-6'
+		: 'page min-h-full'}"
 >
 	<!-- A ride already under way is the screen, whatever the address asks
 	     for: the device has one ride (ADR-0093). -->
