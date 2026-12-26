@@ -70,6 +70,7 @@ function ensureRoot() {
 	root ??= holdRideAloneEffects({
 		session: () => session,
 		road: () => road,
+		ramp: () => !!ramp,
 		save,
 	});
 	return root;
