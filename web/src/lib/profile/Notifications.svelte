@@ -1,8 +1,9 @@
 <script lang="ts">
-	// The Notifications section of Settings (#202, ADR-0042; #1330). Four
+	// The Notifications section of Settings (#202, ADR-0042; #1330). Five
 	// things a browser can say and the section says each of them: on, off,
 	// blocked — the rider once pressed Block and no prompt will ever show
-	// again — and not supported at all, as on iOS Safari in a tab.
+	// again — allowed but unable to show one, and not supported at all, as on
+	// iOS Safari in a tab.
 	import { account } from '#lib/account.svelte.ts';
 	import { shellVersion } from '#lib/desktop.ts';
 	import { notify } from '#lib/notify.svelte.ts';
@@ -59,35 +60,42 @@
 		box.checked = push.kinds.includes(kind);
 	}
 
-	// One you can see (#1440): the switch only promises; this shows.
+	// One you can see (#1440): the switch only promises; this shows, and says
+	// "Sent" only when it did.
 	let tested = $state(false);
-	function sendTest() {
-		notify.test();
-		tested = true;
+	let testing = $state(false);
+	async function sendTest() {
+		testing = true;
+		tested = await notify.test();
+		testing = false;
+		blocked = notify.permission === 'denied';
 	}
 </script>
 
 <section class="panel panel-xl mt-8">
 	<h2 class="font-display font-bold">Notifications</h2>
 	<div class="mt-3 flex flex-wrap items-center gap-3">
-		<p class="text-muted min-w-56 flex-1 text-sm leading-relaxed">
+		<p class="text-muted min-w-56 flex-1 text-sm leading-relaxed" role="status">
 			{#if !notify.supported}
 				This browser cannot show notifications. Add WattRoom to your home
 				screen, or use the desktop app, and they work.
-			{:else if notify.enabled}
-				On. A message, someone arriving, a session starting or a poke reaches
-				you while this window is hidden or behind another app.
 			{:else if blocked}
 				Blocked by this browser: it will not ask again. Allow notifications for
 				this site in the browser's site settings, then turn them on here.
+			{:else if notify.failed}
+				This browser could not set up notifications, so none reach you. Check
+				your connection, then try again. A private window never can.
+			{:else if notify.enabled}
+				On. A message, someone arriving, a session starting or a poke reaches
+				you while this window is hidden or behind another app.
 			{:else if shellVersion()}
 				Off. Nothing reaches you while the app is behind another window.
 			{:else}
 				Off. Turn it on and this browser asks once for permission.
 			{/if}
 		</p>
-		{#if notify.supported && notify.enabled}
-			<button class="btn btn-primary" onclick={sendTest}>
+		{#if notify.supported && notify.enabled && !blocked}
+			<button class="btn btn-primary" disabled={testing} onclick={sendTest}>
 				Send a test notification
 			</button>
 			<button class="btn btn-secondary" onclick={() => notify.disable()}>
@@ -99,7 +107,7 @@
 			</button>
 		{/if}
 	</div>
-	{#if tested && notify.enabled}
+	{#if tested && notify.enabled && !notify.failed && !blocked}
 		<p class="text-muted mt-3 text-sm leading-relaxed">
 			{#if shellVersion()}
 				Sent. If nothing appeared, your system is asking whether to allow

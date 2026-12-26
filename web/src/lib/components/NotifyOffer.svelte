@@ -33,6 +33,11 @@
 				'Notifications on. A session starting, a message or someone walking in reaches you while WattRoom is behind another window.',
 				{ href: '/settings/data' },
 			);
+		else if (verdict === 'unavailable')
+			toasts.push(
+				'This browser could not set up notifications. Check your connection, then turn them on in Settings. A private window never can.',
+				{ tone: 'error', href: '/settings/data', seconds: 10 },
+			);
 		else if (verdict === 'denied')
 			toasts.push(
 				"This browser blocked notifications and will not ask again. Allow them for this site in the browser's site settings, then turn them on in Settings.",

@@ -287,3 +287,122 @@ describe('the offer to turn them on', () => {
 		expect((await fresh()).notify.offered).toBe(false);
 	});
 });
+
+// Chrome on Android, and an iPhone's home-screen app: `Notification` is there
+// and throws on `new`, and only the service worker can show one.
+describe('where only the service worker can show one', () => {
+	const g = globalThis as unknown as Record<string, unknown>;
+	const agent = navigator.userAgent;
+	let shown: { title: string; options: NotificationOptions }[];
+	let registered: string[];
+	let registration: unknown;
+	const Phone = Object.assign(
+		function () {
+			throw new TypeError('Illegal constructor.');
+		},
+		{ permission: 'granted', requestPermission: async () => 'granted' },
+	);
+	function set(key: 'userAgent' | 'serviceWorker', value: unknown) {
+		Object.defineProperty(navigator, key, { value, configurable: true });
+	}
+	/** A phone; `works` is whether sw.js can be registered on it. */
+	function phone(works = true) {
+		const ready = {
+			showNotification: async (title: string, options: NotificationOptions) =>
+				void shown.push({ title, options }),
+		};
+		set('userAgent', 'Mozilla/5.0 (Linux; Android 15; K) Chrome/143 Mobile');
+		set('serviceWorker', {
+			ready: Promise.resolve(ready),
+			getRegistration: async () => registration,
+			register: async (url: string) => {
+				if (!works) throw new TypeError('Failed to register');
+				registered.push(url);
+				registration = ready;
+			},
+		});
+	}
+	beforeEach(() => {
+		shown = [];
+		registered = [];
+		registration = undefined;
+		Phone.permission = 'granted';
+		g.Notification = Phone;
+	});
+	afterEach(() => {
+		delete g.Notification;
+		set('userAgent', agent);
+		set('serviceWorker', undefined);
+	});
+
+	it('shows it through the worker, registered once, with the tap going to its page', async () => {
+		phone();
+		localStorage.setItem('wattroom.notify.v1', '1');
+		const { notify } = await fresh();
+		notify.push('Mara', 'hi', 'dm-mara', {
+			href: '/messages/dm/mara',
+			icon: 'chat',
+		});
+		await vi.waitFor(() => expect(shown).toHaveLength(1));
+		expect(shown[0].title).toBe('Mara');
+		expect(shown[0].options).toMatchObject({
+			body: 'hi',
+			tag: 'dm-mara',
+			icon: '/notify/chat.png',
+			data: { url: '/messages/dm/mara' },
+		});
+		expect(await notify.test()).toBe(true);
+		expect(registered).toEqual(['/sw.js']);
+	});
+
+	it('is not on, and says why, when the worker cannot be made', async () => {
+		phone(false);
+		const { notify } = await fresh();
+		expect(await notify.enable()).toBe('unavailable');
+		expect(notify.enabled).toBe(false);
+		expect(notify.failed).toBe(true);
+		expect((await fresh()).notify.enabled).toBe(false);
+
+		phone();
+		expect(await notify.enable()).toBe('granted');
+		expect(notify.enabled).toBe(true);
+		expect(notify.failed).toBe(false);
+	});
+
+	it('answers the test with whether anything was shown', async () => {
+		phone(false);
+		localStorage.setItem('wattroom.notify.v1', '1');
+		const { notify } = await fresh();
+		expect(await notify.test()).toBe(false);
+		expect(notify.failed).toBe(true);
+
+		phone();
+		expect(await notify.test()).toBe(true);
+		expect(notify.failed).toBe(false);
+
+		// The permission taken back in the site settings, with the page open.
+		Phone.permission = 'denied';
+		expect(await notify.test()).toBe(false);
+		expect(notify.enabled).toBe(false);
+	});
+
+	it('keeps the worker when the last push switch goes off, while in-app ones are on', async () => {
+		phone();
+		const unregister = vi.fn(async () => true);
+		registration = {
+			unregister,
+			pushManager: { getSubscription: async () => null },
+		};
+		localStorage.setItem('wattroom.notify.v1', '1');
+		localStorage.setItem('wattroom.push.v1', '["dm"]');
+		const { notify } = await fresh();
+		const { push } = await import('./push.svelte.ts');
+		await push.set('key', 'dm', false);
+		expect(push.kinds).toEqual([]);
+		expect(unregister).not.toHaveBeenCalled();
+
+		notify.disable();
+		await push.set('key', 'dm', false);
+		expect(unregister).toHaveBeenCalledOnce();
+	});
+});
