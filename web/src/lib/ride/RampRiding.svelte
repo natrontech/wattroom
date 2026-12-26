@@ -15,7 +15,8 @@
 	import { FLAG_NOTICE_MS, FLAG_SAID } from '#lib/ride/flag.ts';
 	import RampResult from '#lib/ride/RampResult.svelte';
 	import RideControlButton from '#lib/ride/RideControlButton.svelte';
-	import { END_BUTTON } from '#lib/ride/ride-controls.ts';
+	import { END_ARMED_MS, END_BUTTON } from '#lib/ride/ride-controls.ts';
+	import { rideOffers } from '#lib/ride/ride-offers.svelte.ts';
 	import RideFlags from '#lib/ride/RideFlags.svelte';
 	import RideStatus from '#lib/ride/RideStatus.svelte';
 	import { theRide } from '#lib/ride/the-ride.svelte.ts';
@@ -105,6 +106,37 @@
 	async function stopTest() {
 		if (await askToStopRamp()) theRide.ramp?.stop();
 	}
+
+	// The phone's TV and End are this screen's (ride-controls.ts). Its second
+	// tap is the confirm, so End stops the test at once here, and in the
+	// cool-down it ends the ride. That second End waits out the phone's two
+	// taps: a test that ends itself between them, or a third tap, must not
+	// end the cool-down with it.
+	const testing = $derived(
+		!!session &&
+			!done &&
+			!['idle', 'countdown', 'done'].includes(session.state),
+	);
+	$effect(() => {
+		if (!testing) return;
+		const offs = [
+			rideOffers.offer('tv', () => (tv = true)),
+			rideOffers.offer('end', () => theRide.ramp?.stop()),
+		];
+		return () => offs.forEach((off) => off());
+	});
+	$effect(() => {
+		if (!cooling) return;
+		let off: (() => void) | undefined;
+		const wait = setTimeout(
+			() => (off = rideOffers.offer('end', () => theRide.session?.stop())),
+			END_ARMED_MS,
+		);
+		return () => {
+			clearTimeout(wait);
+			off?.();
+		};
+	});
 </script>
 
 {#snippet rideLine()}

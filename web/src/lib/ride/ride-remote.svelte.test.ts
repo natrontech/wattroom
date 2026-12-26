@@ -57,9 +57,10 @@ function workout() {
 
 describe('the phone remote of a ride alone (#4425)', () => {
 	let sent: LobbyClientMessage[];
-	const held = $state<{ session: ReturnType<typeof workout> | null }>({
-		session: null,
-	});
+	const held = $state<{
+		session: ReturnType<typeof workout> | null;
+		ramp: boolean;
+	}>({ session: null, ramp: false });
 	let dispose: () => void;
 
 	// One clock for the file: the lane's answers remember their last send.
@@ -68,12 +69,14 @@ describe('the phone remote of a ride alone (#4425)', () => {
 	beforeEach(() => {
 		sent = [];
 		held.session = null;
+		held.ramp = false;
 		riderLane.reset();
 		riderLane.opened((msg) => sent.push(structuredClone(msg)));
 		dispose = $effect.root(() =>
 			serveRideRemote({
 				session: () => held.session as never,
 				road: () => null,
+				ramp: () => held.ramp,
 			}),
 		);
 		flushSync();
@@ -137,6 +140,26 @@ describe('the phone remote of a ride alone (#4425)', () => {
 		hear('sync');
 		expect(sent.some((m) => m.view)).toBe(true);
 		expect(sent.some((m) => m.pause)).toBe(true);
+	});
+
+	// A tap on Skip ended a rider's warm-up and the test with it, with no way back.
+	it('leaves a ramp test’s clock alone, whatever the phone sends', () => {
+		held.ramp = true;
+		const ride = (held.session = workout());
+		flushSync();
+		sent = [];
+		hear('sync');
+		expect(sent.filter((m) => m.pause).at(-1)).toEqual({
+			pause: { pausable: false, paused: false },
+		});
+		for (const action of ['pause', 'resume', 'skip', 'extend']) hear(action);
+		expect(ride.pause).not.toHaveBeenCalled();
+		expect(ride.resume).not.toHaveBeenCalled();
+		expect(ride.skip).not.toHaveBeenCalled();
+		expect(ride.extend).not.toHaveBeenCalled();
+		// The trim is on the ramp's screen, so it is the phone's too.
+		hear('harder');
+		expect(ride.easierHarder).toHaveBeenCalledWith(1);
 	});
 
 	it('runs the now bar’s own controls for the phone, and says what they offer', async () => {

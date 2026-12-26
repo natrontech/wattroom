@@ -24,7 +24,7 @@ clock, the score and the recorder's workout second, and releases the trainer tar
 the flat road above, like an auto-pause that pedalling does not end. Resume counts back
 in for 3 s and continues where the ride stopped. A paused ride ends itself after the same
 10 min. A session is never paused by one rider: the remote shows Pause and Resume on a solo
-ride only.
+ride only, and never on a ramp test: a rest would spoil the FTP it measures.
 
 A solo ride that ends itself this way drops its trailing stopped run before it is saved or
 exported: the rider had gone, and those seconds are not in its duration, normalised power or
@@ -210,13 +210,13 @@ The now bar and the phone remote draw the ride's controls from one list (`web/sr
 | Photo        | on a road; held off 3D and at the ride's **5** photos | the same, with the shutter and "Photo n of 5"        |
 | TV           | opens TV mode                              | toggles TV mode on the riding screen                             |
 | ⚑ Flag       | marks or sends, as it says                 | the bar's ⚑, answered "Flagged"                                  |
-| Pause / Resume | a ride alone, after the count-in         | the same                                                         |
-| +1 min, Skip | a workout timed by the clock               | the same                                                         |
-| End ride     | a workout asks; a free ride, alone or in a call, ends at once with an undo toast for **5 s**, and saves when it runs out | asks on the phone with a second tap within **3 s**, then ends    |
+| Pause / Resume | a ride alone, after the count-in; never on a ramp test | the same                                                         |
+| +1 min, Skip | a workout timed by the clock; never on a ramp test | the same                                                         |
+| End ride     | a workout asks; a free ride, alone or in a call, ends at once with an undo toast for **5 s**, and saves when it runs out; a ramp test's I'm done asks, then its cool-down has an End ride that ends at once | asks on the phone with a second tap within **3 s**, then ends; on a ramp test it stops the test into its cool-down, and **3 s** later the phone has End again, for the ride |
 | Cheer, Talk  | —: the call's own mic and cheers           | in a voice channel only                                          |
 | More         | what the row has no room for, one menu row each | —: the remote never scrolls and holds every tile            |
 
-- **The phone offers what the bar offers.** The riding screen tells the phone which of its view segments, ⚑, TV and End ride its bar draws and has live, and the phone holds every other tile, disabled, with one line that says why (the first that applies: Camera and Photo need 3D; Skip and +1 min need a workout timed by the clock; the last block; TV and Flag not on the riding screen). A control that never applies to the ride is left off: Camera and Photo off a road, the clock's on a session, Cheer and Talk alone.
+- **The phone offers what the bar offers.** The riding screen tells the phone which of its view segments, ⚑, TV and End ride its bar draws and has live, and the phone holds every other tile, disabled, with one line that says why (the first that applies: Camera and Photo need 3D; Skip and +1 min need a workout timed by the clock; the last block; TV, Flag or both not on the riding screen, by name). A control that never applies to the ride is left off: Camera and Photo off a road, the clock's on a session and on a ramp test (its pause or a skipped step would spoil the FTP it measures), Cheer and Talk alone.
 - **The bar's row never scrolls** ([#4567](https://github.com/natrontech/wattroom/issues/4567)). **End ride** (a session's Leave, the coach's End) is always its last control, and Easier / Harder (the shifter or the trim) and the Road | Watts switch always show. Everything else shows while the row has room and otherwise goes under **More**, a 44 px button before End ride, in this order of giving way, first to go first: Ride a workout, Start a session, Climb repeats, the pacer, Ride with a mate, TV, Photo, Camera, ⚑, Change workout, +1 min, Pause, Skip, then the view switch, and last a session coach's Sprint, Pause and Hand off, which sit in a box of their own beside the coach's End (`web/src/lib/ride/bar-fit.ts`). More lists each hidden control by its name, disabled with its reason where the button would be, the view switch as one row a segment with the current one marked. A hidden control stays live: its key works and the phone remote still offers it. There is no More when everything fits. A ride's own End ride stands apart at the row's right edge, in danger style.
 - **The room is measured, not guessed from the window:** it is what the bar's other things leave (the navigation button, and in a voice channel the call's voice, Away and Leave). When the kept ones do not fit beside them, those go under **More** as its first rows, Open navigation first, and the bar stays one **64 px** line (a phone-wide window, alone or in a call). Only a bar narrower than the kept ones and More gives the row a line of its own above the rest.
 - **Page is gone.** It turned the bike computer, which the rail hides; the rider saw nothing move but MAP, which the view row now has.
