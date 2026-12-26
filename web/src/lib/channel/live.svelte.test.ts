@@ -928,3 +928,26 @@ describe('channel live drive', () => {
 		expect(drives(second)).toEqual([{ ergByRoad: true }]);
 	});
 });
+
+describe('channel live away', () => {
+	beforeEach(() => {
+		FakeSocket.last = null;
+		vi.useFakeTimers();
+	});
+
+	it('says why the rider stepped out again on a reconnect', async () => {
+		const live = createChannelLive(channelAddress('c', 'away', 'away'));
+		const first = FakeSocket.last!;
+		first.open();
+		live.setAway(true, 'shower');
+		first.close();
+		first.onclose?.();
+		await vi.advanceTimersByTimeAsync(2_500);
+		const second = FakeSocket.last!;
+		expect(second).not.toBe(first);
+		second.open();
+		expect(
+			second.sent.map((raw) => JSON.parse(raw).away).filter(Boolean),
+		).toEqual([{ away: true, reason: 'shower' }]);
+	});
+});

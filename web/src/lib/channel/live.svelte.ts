@@ -420,7 +420,7 @@ export function createChannelLive(address: PlaceAddress) {
 			// The hub drops away with the rider's last socket (#706), and a
 			// reconnect is a new socket. Re-declare it, or a rider who stepped
 			// out quietly comes back on everyone else's screen but their own.
-			if (away) send({ away: { away } });
+			if (away) send({ away: { away, reason: awayReason } });
 			if (ergByRoad) send({ drive: { ergByRoad } });
 			if (freeRoad.key) send({ freeRoad });
 			if (gapSeq !== null && buffer) {
@@ -555,6 +555,7 @@ export function createChannelLive(address: PlaceAddress) {
 	// can re-declare it. Not $state: nothing renders from here — the roster
 	// on the tick is what every screen draws, this rider's tile included.
 	let away = false;
+	let awayReason = '';
 	// "Don't make me shift" (#3658), kept for the same reason: a race reads
 	// it off the socket at its flag, and a reconnect is a new socket.
 	let ergByRoad = false;
@@ -843,7 +844,8 @@ export function createChannelLive(address: PlaceAddress) {
 		 */
 		setAway(next: boolean, reason = '') {
 			away = next;
-			send({ away: { away: next, reason: next ? reason : '' } });
+			awayReason = next ? reason : '';
+			send({ away: { away, reason: awayReason } });
 		},
 		/**
 		 * The lounge's lamp and weather for everyone here (ADR-0094). The
