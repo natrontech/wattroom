@@ -30,6 +30,7 @@
 	import {
 		answerLine,
 		CONTROLS,
+		END_ARMED_MS,
 		LOOK_WORDS,
 		phoneTiles,
 		phoneViews,
@@ -70,7 +71,6 @@
 
 	// End ends a ride that cannot be resumed (#2623): the phone asks with a
 	// second tap, so the riding screen ends it at once.
-	const END_ARMED_MS = 3000;
 	let arming = $state(false);
 	let disarm: ReturnType<typeof setTimeout> | undefined;
 	onDestroy(() => clearTimeout(disarm));

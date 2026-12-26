@@ -44,7 +44,7 @@ Every tool sets all four annotations. Reads are read-only and idempotent. A writ
 |---|---|---|
 | `get_progression` | read | FTP and its trend, 20-min best, power-curve bests (30 d, 90 d, all time), category, W/kg, training load and form, today's suggestion |
 | `list_rides` | read | Rides newest first, 1 to 200 a page (30 by default), with a `nextBefore`/`nextBeforeId` cursor |
-| `get_schedule` | read | The rider's own planned days from yesterday, their crews, and every crew session from now on, each marked `mine` when the rider planned it |
+| `get_schedule` | read | The rider's own planned days from yesterday with each workout's minutes, their crews, and every crew session from now on, each marked `mine` when the rider planned it |
 | `list_workouts` | read | The shelf, newest first: id, name, minutes, saved, and the coach that saved it |
 | `get_workout` | read | One shelf workout with its steps |
 | `create_workout` | write | Saves a workout (Workout JSON) to the rider's shelf; the shelf holds 200 |

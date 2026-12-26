@@ -11,7 +11,7 @@
 	import WhenPicker from '#lib/components/WhenPicker.svelte';
 	import { nextHourInput } from '#lib/components/when.ts';
 	import { account } from '#lib/account.svelte.ts';
-	import { planCrewSession, planPath } from '#lib/crew-schedule.ts';
+	import { crewTime, planCrewSession, planPath } from '#lib/crew-schedule.ts';
 	import {
 		riddenTogether,
 		riddenTotals,
@@ -61,15 +61,16 @@
 	// One plan form open at a time, under the row it plans.
 	let planning = $state<string | null>(null);
 	let when = $state('');
+	const usual = $derived(crewTime(data.plans));
 	let channel = $state('');
 	let busy = $state(false);
 	let refusal = $state<string | null>(null);
 
 	// The Schedule's picker, in one row (#2628): the next hour to start
-	// from, the first voice channel or none yet.
+	// from, the crew's usual time on another day, the first voice channel or none yet.
 	function open(name: string) {
 		planning = name;
-		when = nextHourInput();
+		when = nextHourInput(usual);
 		channel = data.voice[0]?.id ?? '';
 		refusal = null;
 	}
@@ -243,7 +244,9 @@
 									<div class="flex flex-wrap items-end gap-3">
 										<div>
 											<span class="eyebrow">when</span>
-											<div class="mt-1"><WhenPicker bind:value={when} /></div>
+											<div class="mt-1">
+												<WhenPicker bind:value={when} {usual} />
+											</div>
 										</div>
 										<label class="block">
 											<span class="eyebrow">where</span>

@@ -19,6 +19,8 @@ export interface Toast {
 	icon?: Icon;
 	/** One thing to do about it, beside the link — "Poke back" (#2721). */
 	action?: ToastAction;
+	/** Raised by the riding screen: big, and clear of the bar's controls. */
+	ride?: boolean;
 }
 
 export interface ToastAction {
@@ -62,6 +64,7 @@ export const toasts = {
 			href?: string;
 			icon?: Icon;
 			action?: ToastAction;
+			ride?: boolean;
 			/** 0 means it waits for the rider — nothing else takes it down. */
 			seconds?: number;
 		},
@@ -79,6 +82,7 @@ export const toasts = {
 			href: opts?.href,
 			icon: opts?.icon,
 			action: opts?.action,
+			ride: opts?.ride,
 		});
 		// An undo toast does not expire (#1961): the action it reverses is
 		// already done, and a keyboard rider needs the time to reach it —

@@ -353,7 +353,7 @@
 			speedKph={session.road ? session.road.mps * 3.6 : undefined}
 			cadence={session.sample?.cadence ?? 0}
 			hr={session.sample?.heartRate ?? 0}
-			elapsed={session.elapsed}
+			elapsed={session.live.seconds}
 			title={open && session.road ? freeRideLabel(session.road) : workout.name}
 			gear={open && gearsEnabled() ? session.gear.label : undefined}
 			status={rideStatus}

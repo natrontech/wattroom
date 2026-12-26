@@ -20,6 +20,8 @@ type Session = ReturnType<typeof createRideSession>;
 export function holdRideAloneEffects(ride: {
 	session: () => Session | null;
 	road: () => RoadAlone | null;
+	/** The workout is the ramp test. */
+	ramp: () => boolean;
 	save: (session: Session) => void;
 }) {
 	let held!: {

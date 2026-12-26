@@ -695,7 +695,7 @@ func TestPlanWorkoutPutsAShelfWorkoutOnADay(t *testing.T) {
 		t.Fatalf("get_schedule plan: %v", got["plan"])
 	}
 	first, _ := own[0].(map[string]any)
-	if first["id"] != plan["id"] || first["day"] != day || first["workoutName"] != "2x20 Sweet Spot" || first["workoutId"] != saved["id"] {
+	if first["id"] != plan["id"] || first["day"] != day || first["workoutName"] != "2x20 Sweet Spot" || first["workoutId"] != saved["id"] || first["minutes"] != 60.0 {
 		t.Errorf("planned day: %v", first)
 	}
 

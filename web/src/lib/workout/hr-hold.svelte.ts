@@ -53,7 +53,9 @@ export function createHrHold(ftp: number) {
 	return {
 		/** One heart-rate reading, from whichever source arbitration chose. */
 		reading(bpm: number | undefined, at: number) {
-			if (bpm !== undefined) readings.push({ bpm, at });
+			if (bpm === undefined) return;
+			readings = readings.filter((r) => at - r.at <= HR_HOLD.smoothingMs);
+			readings.push({ bpm, at });
 		},
 		/** A second of the ride: the hold adjusts once a minute into its step. */
 		tick(segment: Segment | undefined, now: number) {
@@ -78,6 +80,11 @@ export function createHrHold(ftp: number) {
 			if (segment.hrHigh !== undefined && bpm > segment.hrHigh) next -= move;
 			else if (segment.hrLow !== undefined && bpm < segment.hrLow) next += move;
 			offset = Math.min(capOnly(segment) ? 0 : window, Math.max(-window, next));
+		},
+		/** The hold as it stands; the answer puts it back, when a Skip is taken back. */
+		mark(): () => void {
+			const was = { offset, step, since };
+			return () => ({ offset, step, since } = was);
 		},
 		/** The watts for this step at its biased target: the target itself unless it holds. */
 		watts(segment: Segment | undefined, target: number): number {
