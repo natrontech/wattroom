@@ -792,6 +792,22 @@ describe('FtmsTrainer control-point queue', () => {
 		expect(trainer.status).toBe('connected');
 	});
 
+	it('does not call a start failed when the loop got the link back meanwhile', async () => {
+		const { trainer, device } = await paired();
+		const connect = device.gatt.connect;
+		device.gatt.connect = () => new Promise(() => {});
+		device.drop();
+		await vi.advanceTimersByTimeAsync(5_000);
+		const started = expect(trainer.connect()).resolves.toBeUndefined();
+		device.gatt.connect = connect;
+		// The loop's hung attempt is given up at 20 s, the start's at 25 s.
+		await vi.advanceTimersByTimeAsync(17_000);
+		expect(trainer.status).toBe('connected');
+		await vi.advanceTimersByTimeAsync(ATTEMPT_MS);
+		await started;
+		expect(trainer.status).toBe('connected');
+	});
+
 	describe('the same unit paired again', () => {
 		/** A trainer riding at 250 W, and a second instance about to pick its unit. */
 		async function again() {

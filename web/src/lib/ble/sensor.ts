@@ -93,12 +93,9 @@ export function createBleSensor(spec: BleSensorSpec): Sensor {
 	async function attach(): Promise<void> {
 		attachment?.abort();
 		const mine = (attachment = new AbortController());
-		await capped(open(mine.signal), () => {
-			// Overtaken already: the link is the newer attach's.
-			if (mine.signal.aborted) return;
-			mine.abort();
-			hangUp(device!, spec.service, sensor);
-		});
+		await capped(open(mine.signal), mine, () =>
+			hangUp(device!, spec.service, sensor),
+		);
 	}
 
 	async function open(signal: AbortSignal): Promise<void> {

@@ -341,12 +341,9 @@ export class FtmsTrainer implements Trainer {
 		this.#attachment?.abort();
 		this.#generation++;
 		const mine = (this.#attachment = new AbortController());
-		await capped(this.#open(mine.signal), () => {
-			// Overtaken already: the link is the newer attach's.
-			if (mine.signal.aborted) return;
-			mine.abort();
-			hangUp(this.#device!, FTMS_SERVICE, this);
-		});
+		await capped(this.#open(mine.signal), mine, () =>
+			hangUp(this.#device!, FTMS_SERVICE, this),
+		);
 	}
 
 	async #open(signal: AbortSignal): Promise<void> {

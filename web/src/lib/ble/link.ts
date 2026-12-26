@@ -59,20 +59,24 @@ export function leaveLink(
 export const ATTEMPT_MS = 20_000;
 
 /**
- * One attach, given up at ATTEMPT_MS. `giveUp` stops what can be stopped; the
- * attempt itself may still finish later, and must find out from its signal
- * that it is no longer wanted.
+ * One attach, given up at ATTEMPT_MS: `mine` is aborted, `drop` lets go of
+ * the link, and it fails. The attempt itself may still finish later, and must
+ * find out from its signal that it is no longer wanted. One overtaken by a
+ * newer attach ends quietly instead: the link, and how it went, are that one's.
  */
 export function capped(
 	attempt: Promise<void>,
-	giveUp: () => void,
+	mine: AbortController,
+	drop: () => void,
 ): Promise<void> {
 	return new Promise((resolve, reject) => {
 		const cap = setTimeout(() => {
+			if (mine.signal.aborted) return resolve();
 			reject(
 				new Error('No answer over Bluetooth. Check it is on, then try again.'),
 			);
-			giveUp();
+			mine.abort();
+			drop();
 		}, ATTEMPT_MS);
 		attempt.then(resolve, reject).finally(() => clearTimeout(cap));
 	});
