@@ -5,6 +5,7 @@
 	// a workout answers the questions a coach actually has before committing the
 	// session to it: how long, which zones, any cadence/HR bands.
 	import IntervalGraph from '#lib/components/IntervalGraph.svelte';
+	import TimeSelect from '#lib/components/TimeSelect.svelte';
 	import WhenPicker from '#lib/components/WhenPicker.svelte';
 	import { nextHourInput } from '#lib/components/when.ts';
 	import ZoneDot from '#lib/components/ZoneDot.svelte';
@@ -23,7 +24,12 @@
 	import { lengthLabel } from '#lib/workout/road-workout.ts';
 	import type { ShelfEntry } from '#lib/workout/shelf.ts';
 	import type { Workout } from '#lib/workout/types.ts';
-	import { workoutFound } from '#lib/workout/search.ts';
+	import {
+		fitsIn,
+		fitsWords,
+		workoutFound,
+		type TimeLimit,
+	} from '#lib/workout/search.ts';
 	import { api } from '#lib/api.ts';
 	import { page } from '$app/state';
 	import { buildFromPicker } from './doors';
@@ -137,8 +143,12 @@
 	// Find it by name or by what it trains — a shelf of 27 is a list, not a
 	// menu (#115 feedback).
 	let query = $state('');
-	const shown = $derived(
+	let limit = $state<TimeLimit>(null);
+	const found = $derived(
 		shelf.filter((e) => workoutFound(query, e.workout.name, e.focus)),
+	);
+	const shown = $derived(
+		found.filter((e) => fitsIn(durationSeconds(e.workout), limit)),
 	);
 	// Grouped the way a rider thinks: what I rode lately, what today calls
 	// for, what I built, then the library. A flat list of 27 sorted by a
@@ -453,7 +463,9 @@
 					? 'max-h-[30dvh]'
 					: 'max-h-[38dvh]'}"
 			>
-				<div class="flex gap-2 p-2">
+				<!-- On a phone the list is short: the time shares the search's line,
+				     and Build a workout waits at the list's end. -->
+				<div class="flex gap-2 p-2 md:flex-wrap">
 					<!-- Never focused by hand: that ran before the focus trap looked,
 					     which then handed focus back to this box, gone with the
 					     dialog, instead of to the button that opened it. -->
@@ -463,9 +475,13 @@
 						class="input input-xs min-w-0 flex-1"
 						aria-label="find a workout"
 					/>
-					<a href={buildHref} class="btn btn-secondary btn-xs shrink-0">
+					<a
+						href={buildHref}
+						class="btn btn-secondary btn-xs shrink-0 max-md:hidden"
+					>
 						Build a workout
 					</a>
+					<TimeSelect bind:value={limit} class="input-xs md:basis-full" />
 				</div>
 				{#if shelfError}
 					<!-- The curated list still draws; the rider is told theirs are
@@ -505,7 +521,15 @@
 						{/each}
 					{:else}
 						<li class="text-muted px-3 py-4 text-xs">
-							{#if query.trim()}
+							{#if limit !== null && found.length > 0}
+								Nothing here {fitsWords(limit)}.
+								<button
+									onclick={() => (limit = null)}
+									class="btn-link pointer-coarse:min-h-11"
+								>
+									Any time
+								</button>
+							{:else if query.trim()}
 								Nothing matches — try a zone name, like "threshold".
 							{:else if shelf.length === 0 && !shelfError}
 								<!-- The shelf has not answered yet (#1766). -->
@@ -519,6 +543,13 @@
 							{/if}
 						</li>
 					{/each}
+					{#if shelf.length > 0}
+						<li class="px-3 py-2 md:hidden">
+							<a href={buildHref} class="btn btn-secondary btn-xs">
+								Build a workout
+							</a>
+						</li>
+					{/if}
 				</ul>
 			</div>
 
