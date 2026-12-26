@@ -53,7 +53,9 @@ export function createHrHold(ftp: number) {
 	return {
 		/** One heart-rate reading, from whichever source arbitration chose. */
 		reading(bpm: number | undefined, at: number) {
-			if (bpm !== undefined) readings.push({ bpm, at });
+			if (bpm === undefined) return;
+			readings = readings.filter((r) => at - r.at <= HR_HOLD.smoothingMs);
+			readings.push({ bpm, at });
 		},
 		/** A second of the ride: the hold adjusts once a minute into its step. */
 		tick(segment: Segment | undefined, now: number) {
