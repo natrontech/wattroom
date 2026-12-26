@@ -441,7 +441,7 @@
 			<div
 				class="border-ink/5 flex max-h-[38dvh] w-full shrink-0 flex-col border-b md:max-h-none md:w-72 md:border-r md:border-b-0"
 			>
-				<div class="flex flex-wrap gap-2 p-2">
+				<div class="flex gap-2 p-2">
 					<!-- Focused on open: the fastest way through 27 workouts is to
 					     start typing, and nobody should have to click into the box
 					     first. -->
@@ -449,14 +449,14 @@
 						{@attach (node) => node.focus()}
 						bind:value={query}
 						placeholder="Find a workout…"
-						class="input input-xs w-full"
+						class="input input-xs min-w-0 flex-1"
 						aria-label="find a workout"
 					/>
-					<TimeSelect bind:value={limit} class="input-xs flex-1" />
 					<a href={buildHref} class="btn btn-secondary btn-xs shrink-0">
 						Build a workout
 					</a>
 				</div>
+				<TimeSelect bind:value={limit} class="input-xs mx-2 mb-2" />
 				{#if shelfError}
 					<!-- The curated list still draws; the rider is told theirs are
 					     missing rather than picking the wrong thing (errors.md). -->
@@ -497,7 +497,10 @@
 						<li class="text-muted px-3 py-4 text-xs">
 							{#if limit !== null && found.length > 0}
 								Nothing here {fitsWords(limit)}.
-								<button onclick={() => (limit = null)} class="btn-link">
+								<button
+									onclick={() => (limit = null)}
+									class="btn-link pointer-coarse:min-h-11"
+								>
 									Any time
 								</button>
 							{:else if query.trim()}
