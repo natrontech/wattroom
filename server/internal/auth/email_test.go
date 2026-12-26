@@ -43,9 +43,12 @@ func (m *fakeMailer) SendEmailVerification(_ context.Context, to, link string) e
 	return m.err
 }
 
-func (m *fakeMailer) SendSignInCode(_ context.Context, to, code string) error {
+func (m *fakeMailer) SendSignInCode(ctx context.Context, to, code string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if m.codeErr != nil {
 		return m.codeErr
 	}
