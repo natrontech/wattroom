@@ -14,16 +14,15 @@
 	import FlagButton from '#lib/ride/FlagButton.svelte';
 	import { FLAG_NOTICE_MS, FLAG_SAID } from '#lib/ride/flag.ts';
 	import RampResult from '#lib/ride/RampResult.svelte';
-	import { END_ARMED_MS } from '#lib/ride/ride-controls.ts';
+	import RideControlButton from '#lib/ride/RideControlButton.svelte';
+	import { END_ARMED_MS, END_BUTTON } from '#lib/ride/ride-controls.ts';
 	import { rideOffers } from '#lib/ride/ride-offers.svelte.ts';
 	import RideFlags from '#lib/ride/RideFlags.svelte';
 	import RideStatus from '#lib/ride/RideStatus.svelte';
 	import { theRide } from '#lib/ride/the-ride.svelte.ts';
 	import BiasTrim from '#lib/session/BiasTrim.svelte';
-	import BikeComputer from '#lib/session/BikeComputer.svelte';
 	import CountdownScreen from '#lib/session/CountdownScreen.svelte';
-	import RideBand from '#lib/session/RideBand.svelte';
-	import { rideContext } from '#lib/session/ride-context.ts';
+	import RideRail from '#lib/session/RideRail.svelte';
 	import RidingSurface from '#lib/session/RidingSurface.svelte';
 	import TvOverlay from '#lib/session/TvOverlay.svelte';
 	import { describeBlock } from '#lib/workout/block.ts';
@@ -72,25 +71,28 @@
 	// Test over, ride not (#4558): the trainer eases the rider down while the
 	// result is read. End ride, or the cool-down running out, ends it.
 	const cooling = $derived(done && session?.state !== 'done');
-	// The same header every other ride gets (ADR-0046). The ramp counts its own
+	// The same block every other ride reads (ADR-0046). The ramp counts its own
 	// steps, because the warm-up is segment one and "step 1" must not name it;
 	// everything else in the block — the next step's ABSOLUTE watts above all —
 	// falls out of the shared view model.
+	const place = $derived(
+		(session?.elapsed ?? 0) < RAMP.warmupSeconds
+			? 'Warm-up'
+			: `Step ${stepsDone + 1} of ${RAMP.steps}`,
+	);
 	const block = $derived(
 		session && session.segments.length > 0
-			? describeBlock(
-					session.info,
-					session.segments,
-					session.workout,
-					profile.current.ftp,
-					session.trace,
-				)
+			? {
+					...describeBlock(
+						session.info,
+						session.segments,
+						session.workout,
+						profile.current.ftp,
+						session.trace,
+					),
+					place,
+				}
 			: null,
-	);
-	const stepEyebrow = $derived(
-		(session?.elapsed ?? 0) < RAMP.warmupSeconds
-			? 'warm-up'
-			: `step ${stepsDone + 1} of ${RAMP.steps}`,
 	);
 	/** The test's own top, in FTP fractions — the graph's scale, as #1565 gave
 	 *  the gauge one. */
@@ -166,36 +168,47 @@
 	{/if}
 {/snippet}
 
-{#snippet rampControls()}
-	<div class="flex flex-wrap items-center justify-end gap-2">
-		<button onclick={() => (tv = true)} class="btn btn-secondary btn-ride">
-			TV
-		</button>
-		<button onclick={stopTest} class="btn btn-secondary btn-ride">
-			I'm done
-		</button>
-		<FlagButton onflag={flag} sends="after" />
-	</div>
-{/snippet}
-
 {#snippet rampStatus()}
 	<!-- The guard states and the dropout, as /ride says them (#1799). -->
 	{#if session}<RideStatus {session} {signalLost} {noCrashSafety} line />{/if}
 {/snippet}
 
-{#snippet strip()}
-	<!-- The staircase's cursor, in slot 1. -->
+{#snippet rail()}
 	{#if session}
-		<IntervalGraph
-			segments={session.segments}
-			total={session.total}
-			elapsed={session.elapsed}
+		<!-- The test records heart rate for its whole length and reads the peak
+		     to suggest an LTHR, so the rider sees the bpm too (#1531). -->
+		<RideRail
+			watts={session.live.seconds
+				? session.live.power3
+				: (session.sample?.watts ?? 0)}
+			stale={signalLost}
+			target={session.target}
 			ftp={profile.current.ftp}
-			ceiling={rampCeiling}
-			trace={session.trace}
-			compact
-			marker={false}
-		/>
+			kg={profile.current.kg}
+			stats={session.live}
+			{block}
+			cadence={session.sample?.cadence ?? 0}
+			hr={session.sample?.heartRate ?? 0}
+			elapsed={session.live.seconds}
+			title={session.workout.name}
+			status={rampStatus}
+		>
+			{#if flagNotice}
+				<!-- Consent in plain words, at the moment of the tap, never blocking. -->
+				<p class="text-muted">{FLAG_SAID.after}</p>
+			{/if}
+		</RideRail>
+	{/if}
+{/snippet}
+
+{#snippet bar()}
+	{#if session}
+		<BiasTrim bias={session.bias} onBias={(step) => session.nudgeBias(step)} />
+		<FlagButton onflag={flag} sends="after" />
+		<RideControlButton control="tv" onclick={() => (tv = true)} />
+		<button onclick={stopTest} data-ride-control="end" class={END_BUTTON}>
+			I'm done
+		</button>
 	{/if}
 {/snippet}
 
@@ -263,79 +276,34 @@
 			</CountdownScreen>
 		</div>
 	{:else if !done}
-		<!-- One riding surface (ADR-0046): the header, the instrument, your own
-		     numbers and the horizon, in the order a session and the solo ride use
-		     them. The ramp's real differences are two words — it prescribes a
-		     STEP, and it counts steps rather than blocks. -->
-		<!-- The bottom padding is the floating navigation button's, as
-		     RidingScreen has it (ux.md: the last item clears the chrome) — the
-		     graph's bottom-left corner sat under it at 375 px (#2161). -->
-		<RidingSurface class="min-h-[32rem] flex-1 pb-16 sm:pb-0">
-			{#snippet header()}
-				<RideBand
-					{block}
-					elapsed={session.elapsed}
-					total={session.total}
-					title={session.workout.name}
-					unit="step"
-					context={rideContext('Solo', session.workout.name)}
-					drives
-					wide
-					eyebrow={stepEyebrow}
-					controls={rampControls}
-					status={rampStatus}
-					{strip}
-				/>
-			{/snippet}
-			{#snippet focus()}{/snippet}
-			{#snippet numbers()}
-				<!-- The test records heart rate for its whole length and reads the
-				     peak to suggest an LTHR, and never showed the rider a bpm
-				     (#1531). The head holds the one watts figure. -->
-				<BikeComputer
-					docked
-					ftp={profile.current.ftp}
-					cadence={session.sample?.cadence ?? 0}
-					stale={signalLost}
-					hr={session.sample?.heartRate ?? 0}
-					watts={session.sample?.watts ?? 0}
-					kg={profile.current.kg}
-					lthr={profile.current.lthr}
-					target={session.target > 0 ? session.target : undefined}
-					stats={session.live}
-				/>
-				<div class="px-4 pb-3">
-					<BiasTrim
-						ride
-						bias={session.bias}
-						onBias={(step) => session.nudgeBias(step)}
-					/>
-				</div>
-				{#if flagNotice}
-					<!-- Consent in plain words, at the moment of the tap, never blocking. -->
-					<p class="text-muted px-4 pb-3 text-xs">{FLAG_SAID.after}</p>
-				{/if}
-			{/snippet}
-			{#snippet horizon()}
-				<!-- The staircase, and how far up it you are. Scaled to the test's
-				     own top, not the FTP it exists to correct (#1565). -->
-				<div class="relative min-h-28 flex-1">
-					<div class="absolute inset-0">
-						<IntervalGraph
-							ride
-							marker={!signalLost}
-							segments={session.segments}
-							total={session.total}
-							elapsed={session.elapsed}
-							ftp={profile.current.ftp}
-							ceiling={rampCeiling}
-							lthr={profile.current.lthr}
-							trace={session.trace}
-						/>
+		<!-- One riding surface (ADR-0046): the rail, the bar and the horizon a
+		     session and the solo ride have. The ramp's one difference is a word:
+		     it counts steps. Under the TV it keeps running, unseen and unread:
+		     the TV is then the one home of every number (D17). -->
+		<div class="contents {tv ? 'invisible' : ''}" inert={tv}>
+			<RidingSurface class="-mx-4 -my-5 flex-1 sm:-mx-6" {rail} {bar}>
+				{#snippet focus()}{/snippet}
+				{#snippet horizon()}
+					<!-- The staircase, and how far up it you are. Scaled to the test's
+					     own top, not the FTP it exists to correct (#1565). -->
+					<div class="relative min-h-28 flex-1">
+						<div class="absolute inset-0">
+							<IntervalGraph
+								ride
+								marker={!signalLost}
+								segments={session.segments}
+								total={session.total}
+								elapsed={session.elapsed}
+								ftp={profile.current.ftp}
+								ceiling={rampCeiling}
+								lthr={profile.current.lthr}
+								trace={session.trace}
+							/>
+						</div>
 					</div>
-				</div>
-			{/snippet}
-		</RidingSurface>
+				{/snippet}
+			</RidingSurface>
+		</div>
 	{:else if !usable}
 		<div class="panel mt-8 p-8">
 			<h2 class="font-display text-2xl font-bold">Not enough to measure</h2>
