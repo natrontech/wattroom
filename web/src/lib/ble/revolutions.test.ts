@@ -37,11 +37,11 @@ describe('createCadenceTracker', () => {
 		let clock = 0;
 		const update = createCadenceTracker(() => clock);
 		update({ revs: 100, eventTime: 1024 });
-		expect(update({ revs: 190, eventTime: 2048 })).toBe(REVOLUTION.maxRpm);
+		expect(update({ revs: 102, eventTime: 2048 })).toBe(120);
 
 		// A repeated packet one second later: between events, not stopped.
 		clock += 1000;
-		expect(update({ revs: 190, eventTime: 2048 })).toBe(REVOLUTION.maxRpm);
+		expect(update({ revs: 102, eventTime: 2048 })).toBe(120);
 	});
 
 	it('falls to zero once the crank has not turned for the stale window', () => {
@@ -55,10 +55,12 @@ describe('createCadenceTracker', () => {
 		expect(update({ revs: 101, eventTime: 2048 })).toBe(0);
 	});
 
-	it('clamps an absurd rate rather than passing noise on', () => {
+	it('holds the cadence over a counter that restarts, then counts on', () => {
 		const update = createCadenceTracker(() => 0);
-		update({ revs: 0, eventTime: 0 });
-		// 50 revolutions inside a single tick — a corrupt packet, not a person.
-		expect(update({ revs: 50, eventTime: 1 })).toBe(REVOLUTION.maxRpm);
+		update({ revs: 5000, eventTime: 0 });
+		expect(update({ revs: 5003, eventTime: 2048 })).toBe(90);
+		// A battery contact: the turns start over, which reads as thousands.
+		expect(update({ revs: 0, eventTime: 4096 })).toBe(90);
+		expect(update({ revs: 2, eventTime: 6144 })).toBe(60);
 	});
 });

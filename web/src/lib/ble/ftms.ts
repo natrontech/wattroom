@@ -1,5 +1,6 @@
 import { createReattach } from './reattach';
 import { CPS_SERVICE } from './cyclingpower';
+import { createPlausible } from './plausible';
 import { begin, endAfterFlush } from '#lib/perf/trace.ts';
 import {
 	resolveSim,
@@ -304,6 +305,7 @@ export class FtmsTrainer implements Trainer {
 		const service = await server.getPrimaryService(FTMS_SERVICE);
 
 		const bikeData = await service.getCharacteristic(INDOOR_BIKE_DATA);
+		const plausible = createPlausible();
 		await bikeData.startNotifications();
 		bikeData.addEventListener(
 			'characteristicvaluechanged',
@@ -333,14 +335,17 @@ export class FtmsTrainer implements Trainer {
 				this.lastRaw = this.pendingRaw;
 				this.pendingRaw = [];
 				const merged = this.lastFrame;
+				const numbers = plausible({
+					watts: data.watts,
+					cadence: Math.round(merged.cadence ?? 0),
+					// Already parsed out of Indoor Bike Data; it used to stop here (#44).
+					heartRate: merged.heartRate,
+				});
 				// `?perf` (#4541): the sample, everything it feeds and the HUD's update.
 				endAfterFlush('trainer-sample', begin());
 				for (const cb of this.#sampleCbs) {
 					cb({
-						watts: data.watts,
-						cadence: Math.round(merged.cadence ?? 0),
-						// Already parsed out of Indoor Bike Data; it used to stop here (#44).
-						heartRate: merged.heartRate,
+						...numbers,
 						heartRateAt: this.#heartRateAt,
 						speedMps:
 							merged.speedKph === undefined ? undefined : merged.speedKph / 3.6,

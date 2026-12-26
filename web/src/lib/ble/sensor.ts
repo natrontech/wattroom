@@ -12,6 +12,7 @@
  * `arbitrate.ts`, not here.
  */
 import { hwlog } from './hwlog';
+import { createPlausible } from './plausible';
 import { createReattach } from './reattach';
 
 export type SensorStatus = 'disconnected' | 'connecting' | 'connected';
@@ -100,6 +101,7 @@ export function createBleSensor(spec: BleSensorSpec): Sensor {
 		const characteristic = await service.getCharacteristic(spec.characteristic);
 
 		const parse = spec.createParser();
+		const plausible = createPlausible();
 		await characteristic.startNotifications();
 		characteristic.addEventListener(
 			'characteristicvaluechanged',
@@ -118,7 +120,7 @@ export function createBleSensor(spec: BleSensorSpec): Sensor {
 					return;
 				}
 				if (!fields) return;
-				const reading = { ...fields, at: Date.now() };
+				const reading = { ...plausible(fields), at: Date.now() };
 				// Raw bytes alongside the parse, so a hardware session can prove the
 				// parser rather than just showing a plausible number (dev only).
 				hwlog('sensor-packet', {
