@@ -210,7 +210,8 @@ func TestHomeListsEveryPlanAndNoRsvp(t *testing.T) {
 		ids = append(ids, h.planSession(t, "alice", crew, "Openers", starts, ""))
 	}
 
-	// Bob is in for one of them, said on the crew's schedule where RSVP lives.
+	// Alice is in for all three, having planned them; bob is in for one, said
+	// on the crew's schedule where RSVP lives.
 	if status, body := h.call(t, "bob", http.MethodPut, schedulePath(crew, "/", ids[0], "/rsvp"), ""); status != http.StatusNoContent {
 		t.Fatalf("rsvp: %d %v", status, body)
 	}
@@ -243,7 +244,7 @@ func TestHomeListsEveryPlanAndNoRsvp(t *testing.T) {
 		going, _ := entry["going"].([]any)
 		rsvps += len(going)
 	}
-	if rsvps != 1 {
+	if rsvps != 4 {
 		t.Fatalf("the crew's schedule lost the RSVP it owns: %d", rsvps)
 	}
 }

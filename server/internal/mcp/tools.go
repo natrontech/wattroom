@@ -233,9 +233,9 @@ var tools = []tool{
 		Name:  "schedule_workout",
 		Title: "Schedule a crew session",
 		Description: "Plans a workout as a session on one of the rider's crews' calendars, in the rider's name, " +
-			"from now to three months out. The crew is mailed and sees it on its schedule, as when the rider " +
-			"plans it themselves, so only use it when the rider asks to ride with their crew. get_schedule names " +
-			"the crews. Answers the session's `id`.",
+			"from now to three months out. The rider is counted in, and the crew is mailed and sees it on its " +
+			"schedule, as when the rider plans it themselves, so only use it when the rider asks to ride with their " +
+			"crew. get_schedule names the crews. Answers the session's `id`.",
 		InputSchema: object(map[string]any{
 			"crewId":    crewID,
 			"workout":   workoutSchema,

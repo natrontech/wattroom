@@ -55,7 +55,7 @@ Every tool sets all four annotations. Reads are read-only and idempotent. A writ
 | `plan_route_ride` | write | Plans the rider's route closest to a km and a climb on a day |
 | `move_planned_workout` | write | Moves a planned day |
 | `unplan_workout` | write | Takes a planned day off; answers its day and workout |
-| `schedule_workout` | write | Plans a crew session in the rider's name, now to three months out; the crew is mailed |
+| `schedule_workout` | write | Plans a crew session in the rider's name, now to three months out; the rider is in, the crew is mailed |
 | `move_crew_session` | write | Moves a crew session the rider planned; the crew is mailed |
 | `cancel_crew_session` | write | Cancels a crew session the rider planned; the crew is mailed |
 
