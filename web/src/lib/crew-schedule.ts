@@ -1,6 +1,7 @@
 import { api, loadApi, type ApiResult } from '#lib/api.ts';
 import { joinSessionPath } from '#lib/channel/address.ts';
 import { voiceChannelPath } from '#lib/channels.ts';
+import { toLocalInput } from '#lib/components/when.ts';
 import { serverNow } from '#lib/server-clock.ts';
 import type { CrewRole } from '#lib/crew.ts';
 import type { PlanAnswers, RsvpAnswer } from '#lib/session/rsvp.ts';
@@ -150,6 +151,15 @@ export function rotateCrewCalendar(
 ): Promise<ApiResult<{ icsToken: string }>> {
 	return api(`/api/crews/${crewId}/calendar/rotate`, { method: 'POST' });
 }
+
+/** The time of day (HH:MM, the rider's own zone) the crew last planned for:
+ *  what the next plan starts on. Undefined while nothing is planned. */
+export const crewTime = (
+	plans: Pick<CrewPlan, 'startsAt'>[],
+): string | undefined => {
+	const last = plans.at(-1);
+	return last && toLocalInput(new Date(last.startsAt)).slice(11);
+};
 
 /** Due enough to offer Start now: fifteen minutes out, on the server's clock
  *  (#1909) — the Schedule's row and the voice channel's card ask the same. */

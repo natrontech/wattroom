@@ -6,7 +6,7 @@
 	// #2440). Owns the four states
 	// (errors.md).
 	import { goto } from '$app/navigation';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import { account } from '#lib/account.svelte.ts';
 	import {
 		confirmCalendarReset,
@@ -26,11 +26,13 @@
 	import {
 		cancelCrewPlan,
 		crewCalendarLink,
+		crewTime,
 		fetchCrewSchedule,
 		mayRearrange,
 		moveCrewPlan,
 		planCrewSession,
 		planDue,
+		planPath,
 		planPlace,
 		pressAnswer,
 		rotateCrewCalendar,
@@ -79,11 +81,12 @@
 		!!marked && !!plans?.some((plan) => plan.id === marked),
 	);
 	$effect(() => {
+		// Read here, not in the microtask: a second plan made on this page moves
+		// the mark while markedListed stays true.
+		const row = `plan-${marked}`;
 		if (!markedListed) return;
 		queueMicrotask(() =>
-			document
-				.getElementById(`plan-${marked}`)
-				?.scrollIntoView({ block: 'center' }),
+			document.getElementById(row)?.scrollIntoView({ block: 'center' }),
 		);
 	});
 	let busy = $state(false);
@@ -136,7 +139,14 @@
 		// field (#2613).
 		if (!res.ok) return res.error.message;
 		picking = false;
+		toasts.push(`${name} is planned for ${formatWhen(res.data.startsAt)}.`);
+		const from = page.url.pathname;
 		await reload();
+		// Its own row, marked and scrolled to: the list runs soonest first, so a
+		// plan for next week lands below the fold. Not for a rider who has left
+		// the page meanwhile: it would bring them back.
+		if (navigating.to || page.url.pathname !== from) return;
+		await goto(planPath(id, res.data.id), { replace: true, reset: false });
 	}
 
 	const minutes = (json: string) =>
@@ -400,7 +410,7 @@
 						</div>
 						{#if movingId === entry.id}
 							<div class="mt-2 flex flex-wrap items-center gap-2">
-								<WhenPicker bind:value={moveAt} />
+								<WhenPicker bind:value={moveAt} timeSet />
 								<button
 									onclick={() => void move(entry)}
 									disabled={busy || !moveAt}
@@ -495,6 +505,7 @@
 		intent="plan"
 		ftp={account.me?.ftpWatts ?? 200}
 		{busy}
+		usual={crewTime(plans ?? [])}
 		onPlan={plan}
 		onClose={() => (picking = false)}
 	></SessionPicker>

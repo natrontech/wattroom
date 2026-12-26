@@ -60,6 +60,7 @@
 		pick,
 		road,
 		opens,
+		usual,
 	}: {
 		shelf: ShelfEntry[];
 		/** Why your own workouts are missing from the shelf, when they are. */
@@ -108,6 +109,9 @@
 		road?: string;
 		/** The tab it opens on, when the ride sheet already chose (#4616). */
 		opens?: 'workouts' | 'roads';
+		/** The time (HH:MM) a plan for another day starts on: the crew's own,
+		 *  where the caller knows it. */
+		usual?: string;
 		onClose: () => void;
 	} = $props();
 
@@ -221,7 +225,11 @@
 		picked && workoutRoad ? onRoute(picked.workout, workoutRoad) : null,
 	);
 
-	let planAt = $state(nextHourInput());
+	// svelte-ignore state_referenced_locally
+	let planAt = $state(nextHourInput(usual));
+	// Held here, not in the field: the Roads tab draws a field of its own, and
+	// the time typed on Workouts is still the rider's there.
+	let planTimeSet = $state(false);
 	// A refused time is answered beside the field (errors.md), for as long as
 	// it is still the time chosen: picking another one is the rider's answer.
 	let refused = $state<{ at: string; message: string } | null>(null);
@@ -295,11 +303,38 @@
 		</button>
 	{:else}
 		<div class="flex flex-wrap items-end gap-3">
-			<div>
-				<span class="eyebrow">when</span>
-				<div class="mt-1"><WhenPicker bind:value={planAt} /></div>
+			<div class="max-md:basis-full">
+				<span class="eyebrow max-md:sr-only">when</span>
+				<div class="md:mt-1">
+					<WhenPicker bind:value={planAt} bind:timeSet={planTimeSet} {usual} />
+				</div>
 			</div>
 			{@render where?.()}
+			{#if refused && refused.at === planAt}
+				<p class="text-danger basis-full text-xs md:order-1" role="alert">
+					{refused.message}
+				</p>
+			{/if}
+			<!-- On a phone it stands beside Plan it, not under it: the footer is
+			     pinned there, and each line it takes is one the workout loses. -->
+			<div
+				class="text-muted min-w-0 flex-1 text-xs md:order-1 md:-mt-1 md:basis-full"
+			>
+				<!-- A private channel's plan reaches its people, not the whole
+				     crew (#2634). -->
+				<p>
+					Everyone who can join it hears about it, and it lands in their
+					calendars.
+				</p>
+				{#if onStart}
+					<button
+						onclick={() => (mode = 'start')}
+						class="btn-link mt-1 md:mt-3"
+					>
+						Start it now instead
+					</button>
+				{/if}
+			</div>
 			<button
 				onclick={() => void planIt(workout)}
 				disabled={busy || !planAt}
@@ -308,21 +343,6 @@
 				Plan it
 			</button>
 		</div>
-		{#if refused && refused.at === planAt}
-			<p class="text-danger mt-2 text-xs" role="alert">
-				{refused.message}
-			</p>
-		{/if}
-		<!-- A private channel's plan reaches its people, not the whole
-		     crew (#2634). -->
-		<p class="text-muted mt-2 text-xs">
-			Everyone who can join it hears about it, and it lands in their calendars.
-		</p>
-		{#if onStart}
-			<button onclick={() => (mode = 'start')} class="btn-link mt-3 text-xs">
-				Start it now instead
-			</button>
-		{/if}
 	{/if}
 {/snippet}
 
@@ -361,7 +381,8 @@
 					<button
 						onclick={() => (tab = t.id)}
 						aria-pressed={tab === t.id}
-						class="rounded px-3 py-1 text-xs {tab === t.id
+						class="rounded px-3 py-1 text-xs pointer-coarse:min-h-11 {tab ===
+						t.id
 							? 'bg-surface-raised text-ink'
 							: 'text-muted hover:text-ink'}"
 					>
@@ -429,14 +450,16 @@
 		     it. The list gives up height so the detail is never off-screen. -->
 		<div class="flex min-h-0 flex-1 flex-col md:flex-row">
 			<div
-				class="border-ink/5 flex max-h-[38dvh] w-full shrink-0 flex-col border-b md:max-h-none md:w-72 md:border-r md:border-b-0"
+				class="border-ink/5 flex w-full shrink-0 flex-col border-b md:max-h-none md:w-72 md:border-r md:border-b-0 {mode ===
+				'plan'
+					? 'max-h-[30dvh]'
+					: 'max-h-[38dvh]'}"
 			>
 				<div class="flex gap-2 p-2">
-					<!-- Focused on open: the fastest way through 27 workouts is to
-					     start typing, and nobody should have to click into the box
-					     first. -->
+					<!-- Never focused by hand: that ran before the focus trap looked,
+					     which then handed focus back to this box, gone with the
+					     dialog, instead of to the button that opened it. -->
 					<input
-						{@attach (node) => node.focus()}
 						bind:value={query}
 						placeholder="Find a workout…"
 						class="input input-xs min-w-0 flex-1"
@@ -501,47 +524,68 @@
 				</ul>
 			</div>
 
-			<div class="flex min-w-0 flex-1 flex-col overflow-y-auto p-4">
+			{#snippet pickedActions(workout: Workout)}
+				{@render actions(
+					onItsRoad ?? workout,
+					onItsRoad && workoutRoad
+						? { id: workoutRoad.id, fromM: 0 }
+						: undefined,
+					ridesAlone,
+				)}
+			{/snippet}
+			<!-- A plan's When and Plan it stay in view under the scrolling detail:
+			     on a phone they sat below the fold. A window too short to hold
+			     both (a phone on its side) scrolls them as one. -->
+			<div
+				class="flex min-h-0 min-w-0 flex-1 flex-col [@media(max-height:30rem)]:overflow-y-auto"
+			>
 				{#if picked}
-					<p class="font-display font-bold">{picked.workout.name}</p>
-					<p class="text-muted mt-1 text-xs">{picked.summary ?? ''}</p>
-					<div class="panel panel-flush mt-3 overflow-hidden">
-						<IntervalGraph {segments} {total} elapsed={0} {ftp} trace={[]} />
-					</div>
-
-					<!-- How long, which zones, which bands — before you commit a session. -->
 					<div
-						class="text-muted mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px]"
+						class="flex min-h-0 flex-1 flex-col overflow-y-auto p-4 [@media(max-height:30rem)]:flex-none"
 					>
-						<span class="num">{formatClock(total)}</span>
-						{#each zones as chip (chip.zone)}
-							<span class="num flex items-center gap-1">
-								<ZoneDot zone={chip.zone} />Z{chip.zone}
-								{chip.minutes}m
-							</span>
-						{/each}
-						{#each bands as chip (chip)}
-							<span class="border-muted/25 num rounded-full border px-2 py-0.5">
-								{chip}
-							</span>
-						{/each}
-					</div>
+						<p class="font-display font-bold">{picked.workout.name}</p>
+						<p class="text-muted mt-1 text-xs">{picked.summary ?? ''}</p>
+						<div class="panel panel-flush mt-3 shrink-0 overflow-hidden">
+							<IntervalGraph {segments} {total} elapsed={0} {ftp} trace={[]} />
+						</div>
 
-					<!-- ONE primary action, for the question that opened the picker.
-					     The other intent is a link, not a second section: two equal
-					     panels under the preview is what made this feel weird. -->
-					{#if roadsOn && routes && routes.some((r) => !r.ownerOnly)}
-						<RoadRow {routes} bind:chosen={roadId} bind:road={workoutRoad} />
-					{/if}
-					<div class="border-ink/5 mt-auto border-t pt-4">
-						{@render actions(
-							onItsRoad ?? picked.workout,
-							onItsRoad && workoutRoad
-								? { id: workoutRoad.id, fromM: 0 }
-								: undefined,
-							ridesAlone,
-						)}
+						<!-- How long, which zones, which bands — before you commit a session. -->
+						<div
+							class="text-muted mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px]"
+						>
+							<span class="num">{formatClock(total)}</span>
+							{#each zones as chip (chip.zone)}
+								<span class="num flex items-center gap-1">
+									<ZoneDot zone={chip.zone} />Z{chip.zone}
+									{chip.minutes}m
+								</span>
+							{/each}
+							{#each bands as chip (chip)}
+								<span
+									class="border-muted/25 num rounded-full border px-2 py-0.5"
+								>
+									{chip}
+								</span>
+							{/each}
+						</div>
+
+						<!-- ONE primary action, for the question that opened the picker.
+						     The other intent is a link, not a second section: two equal
+						     panels under the preview is what made this feel weird. -->
+						{#if roadsOn && routes && routes.some((r) => !r.ownerOnly)}
+							<RoadRow {routes} bind:chosen={roadId} bind:road={workoutRoad} />
+						{/if}
+						{#if mode !== 'plan'}
+							<div class="border-ink/5 mt-auto border-t pt-4">
+								{@render pickedActions(picked.workout)}
+							</div>
+						{/if}
 					</div>
+					{#if mode === 'plan'}
+						<div class="border-ink/5 shrink-0 border-t p-4 max-md:p-3">
+							{@render pickedActions(picked.workout)}
+						</div>
+					{/if}
 				{/if}
 			</div>
 		</div>
