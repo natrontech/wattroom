@@ -28,6 +28,7 @@ const OP_SET_SIMULATION = 0x11;
 const OP_SET_WHEEL_CIRCUMFERENCE = 0x12;
 const OP_RESPONSE = 0x80;
 const RESULT_SUCCESS = 0x01;
+const RESULT_CONTROL_NOT_PERMITTED = 0x05;
 /** Fitness Machine Status: control permission lost — we have to ask again. */
 const STATUS_CONTROL_LOST = 0xff;
 /** A unit that has not indicated by now is not going to; give the queue back. */
@@ -169,6 +170,13 @@ export function parseIndoorBikeData(view: DataView): IndoorBikeData {
 	return out;
 }
 
+/** The trainer answered, and not with success. */
+class OpRejected extends Error {
+	constructor(readonly result: number) {
+		super(`FTMS op rejected, result 0x${result.toString(16)}`);
+	}
+}
+
 export class FtmsTrainer implements Trainer {
 	name = 'FTMS trainer';
 
@@ -214,6 +222,10 @@ export class FtmsTrainer implements Trainer {
 	 * flight and nothing else (#790). Serialization itself is untouched.
 	 */
 	#targetSeq = 0;
+	/** The last target or road asked for, to say again once control is back. */
+	#latest?: ArrayBuffer;
+	/** The ask for control under way: a 0xFF and the 0x05 beside it are one loss. */
+	#regaining?: Promise<void>;
 	/**
 	 * Bumped by every attach. A write queued against the previous connection is
 	 * addressed to a control grant that no longer exists.
@@ -366,9 +378,7 @@ export class FtmsTrainer implements Trainer {
 				if (view.getUint8(1) !== this.#pending?.op) return;
 				const result = view.getUint8(2);
 				this.#settlePending(
-					result === RESULT_SUCCESS
-						? undefined
-						: new Error(`FTMS op rejected, result 0x${result.toString(16)}`),
+					result === RESULT_SUCCESS ? undefined : new OpRejected(result),
 				);
 			},
 			{ signal },
@@ -384,7 +394,7 @@ export class FtmsTrainer implements Trainer {
 					const view = (event.target as BluetoothRemoteGATTCharacteristic)
 						.value;
 					if (view?.getUint8(0) === STATUS_CONTROL_LOST) {
-						void this.#write(Uint8Array.of(OP_REQUEST_CONTROL).buffer);
+						void this.#regain().catch(() => {}); // logged by the queue
 					}
 				},
 				{ signal },
@@ -497,10 +507,49 @@ export class FtmsTrainer implements Trainer {
 		return run;
 	}
 
-	/** A target write, obsolete the moment a later one is queued. */
-	#writeTarget(bytes: ArrayBuffer): Promise<void> {
+	/**
+	 * A target write, obsolete the moment a later one is queued. Refused for
+	 * want of control (0x05), it is said once more with control asked for: the
+	 * grant can go without a 0xFF. Not once let go: control is another app's
+	 * by then.
+	 */
+	async #writeTarget(bytes: ArrayBuffer): Promise<void> {
 		const seq = ++this.#targetSeq;
-		return this.#write(bytes, () => seq === this.#targetSeq);
+		this.#latest = bytes;
+		try {
+			await this.#write(bytes, () => seq === this.#targetSeq);
+		} catch (err) {
+			const refused =
+				err instanceof OpRejected &&
+				err.result === RESULT_CONTROL_NOT_PERMITTED;
+			if (!refused || this.#closed) throw err;
+			// A newer target is queued already, and asks for itself.
+			if (seq === this.#targetSeq) await this.#regain();
+		}
+	}
+
+	/**
+	 * Control permission lost: ask for it once, then say the latest target
+	 * again, which the trainer may have dropped or another app replaced. One
+	 * try: a refusal goes to the caller, never round again from here.
+	 */
+	#regain(): Promise<void> {
+		if (this.#closed) return Promise.resolve();
+		return (this.#regaining ??= (async () => {
+			const seq = this.#targetSeq;
+			const generation = this.#generation;
+			await this.#write(Uint8Array.of(OP_REQUEST_CONTROL).buffer);
+			// A target queued since went out behind the ask, and a link that
+			// dropped since is asked again by its reattach.
+			const latest = this.#latest;
+			if (!latest || generation !== this.#generation) return;
+			await this.#write(latest, () => seq === this.#targetSeq);
+		})().finally(() => (this.#regaining = undefined)));
+	}
+
+	standDown(): void {
+		this.#targetSeq++;
+		this.#latest = undefined;
 	}
 
 	/** One control-point round trip: the write, then its 0x80 indication. */

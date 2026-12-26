@@ -118,6 +118,12 @@ export interface Trainer {
 	setTargetPower(watts: number): Promise<void>;
 	/** Slope mode: the road to ride (FTMS op 0x11 / WCPS op 0x46). Switches mode to 'sim'. */
 	setSimulation(road: SimParams): Promise<void>;
+	/**
+	 * Another of the rider's screens drives the trainer now (#1853): forget the
+	 * last target, so a driver that asks for control again does not write it
+	 * over the other screen's. Absent where a driver writes nothing by itself.
+	 */
+	standDown?(): void;
 	/** FTMS op 0x12, for the Gears probe alone (#3331); absent where unsupported. */
 	setWheelCircumference?(mm: number): Promise<void>;
 	/** ~1 Hz while connected. Returns unsubscribe. */

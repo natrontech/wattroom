@@ -87,6 +87,7 @@ describe('the recovery (#1847)', () => {
 		pedal(session, 200, 90, 3);
 
 		const next = new SimulatedTrainer();
+		await next.connect();
 		const erg = vi.spyOn(next, 'setTargetPower');
 		const gone = vi.spyOn(first, 'disconnect');
 		session.repair(next);

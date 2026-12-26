@@ -93,7 +93,9 @@ Every number below is a **default**, to be tuned in alpha from riders' reports, 
   - A shift never changes mode, and nothing is written between the old gear and the new one.
   - Terrain writes happen when the composed bytes change.
   - Entering SIM from ERG writes 0 % for **500 ms** first. That is the only write that is not the target road. A shift inside it moves k only, and the timed write reads the gear when it fires.
-  - A reconnect re-issues the current state, recomputed.
+  - A reconnect re-issues the current state, recomputed, wherever the rider rides. Nothing is written while the link is down.
+  - A write the trainer did not take, a target or a road, is written again after **1 s**, then **2 s**, then every **5 s** (`reattach.ts`'s waits), while it is still what the ride wants on the same trainer. A newer write, Stop or another screen taking the trainer ends it.
+  - When the trainer takes control away (Machine Status 0xFF) or refuses a target or road for want of it (0x05), the driver asks for control once and writes the latest one again. Not after the rider lets go of the trainer, and a screen whose trainer another of the rider's screens took over does not write its own target again.
   - WattRoom never sends a pulse (ADR-0084 defines one).
 
 **The shifter (default)**

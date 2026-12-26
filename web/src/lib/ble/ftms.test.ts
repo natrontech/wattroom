@@ -603,6 +603,103 @@ describe('FtmsTrainer control-point queue', () => {
 		expect(targetsWritten(control)).toEqual([200, 0]);
 	});
 
+	const op = (f: Uint8Array) => f[0];
+	/** Refuse the next `times` targets as "Control Not Permitted"; the rest are taken. */
+	function refuseTargets(control: FakeCharacteristic, times: number) {
+		control.answer = (f) => {
+			if (f[0] !== 0x05 || times-- <= 0) return 'ack';
+			control.indicate(0x05, 0x05);
+			return 'silent';
+		};
+	}
+
+	it('asks for control once and sends the target again when it is refused for want of it', async () => {
+		const { trainer, control } = await paired();
+		control.writes = [];
+		refuseTargets(control, 1);
+		await trainer.setTargetPower(280);
+		expect(control.writes.map(op)).toEqual([0x05, 0x00, 0x05]);
+		expect(targetsWritten(control)).toEqual([280, 280]);
+	});
+
+	it('tries once, not round and round, when control stays refused', async () => {
+		const { trainer, control } = await paired();
+		control.writes = [];
+		refuseTargets(control, Infinity);
+		await expect(trainer.setTargetPower(280)).rejects.toThrow('0x5');
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(control.writes.map(op)).toEqual([0x05, 0x00, 0x05]);
+	});
+
+	it('sends the latest target or road again after control is lost (0xFF)', async () => {
+		const { trainer, device, control } = await paired();
+		await trainer.setTargetPower(250);
+		control.writes = [];
+		device.machineStatus.notify(Uint8Array.of(0xff));
+		await vi.advanceTimersByTimeAsync(0);
+		expect(control.writes.map(op)).toEqual([0x00, 0x05]);
+		expect(targetsWritten(control)).toEqual([250]);
+
+		await trainer.setSimulation({ gradePct: 4 });
+		control.writes = [];
+		device.machineStatus.notify(Uint8Array.of(0xff));
+		await vi.advanceTimersByTimeAsync(0);
+		expect(control.writes.map((f) => [...f])).toEqual([
+			[0x00],
+			[...new Uint8Array(encodeSimulation({ gradePct: 4 }))],
+		]);
+	});
+
+	it('takes a 0xFF and the 0x05 beside it as one loss', async () => {
+		const { trainer, device, control } = await paired();
+		control.writes = [];
+		control.answer = (f) => (f[0] === 0x05 ? 'silent' : 'ack');
+		const asked = trainer.setTargetPower(250);
+		await vi.advanceTimersByTimeAsync(0);
+		device.machineStatus.notify(Uint8Array.of(0xff));
+		control.answer = () => 'ack';
+		control.indicate(0x05, 0x05);
+		await asked;
+		await vi.advanceTimersByTimeAsync(0);
+		expect(control.writes.map(op)).toEqual([0x05, 0x00, 0x05]);
+	});
+
+	it('sends a target asked for while control comes back, and not the old one', async () => {
+		const { trainer, device, control } = await paired();
+		await trainer.setTargetPower(250);
+		control.writes = [];
+		control.answer = (f) => (f[0] === 0x00 ? 'silent' : 'ack');
+		device.machineStatus.notify(Uint8Array.of(0xff));
+		await vi.advanceTimersByTimeAsync(0);
+		const next = trainer.setTargetPower(150);
+		control.indicate(0x00);
+		await next;
+		await vi.advanceTimersByTimeAsync(0);
+		expect(targetsWritten(control)).toEqual([150]);
+	});
+
+	// Another of the rider's screens drives (#1853): its target is on the
+	// trainer, and this one's must not land over it.
+	it('sends no target of its own after control is lost once it stands down', async () => {
+		const { trainer, device, control } = await paired();
+		await trainer.setTargetPower(250);
+		trainer.standDown();
+		control.writes = [];
+		device.machineStatus.notify(Uint8Array.of(0xff));
+		await vi.advanceTimersByTimeAsync(0);
+		expect(control.writes.map(op)).toEqual([0x00]);
+	});
+
+	it('does not take control back for the release as it lets go', async () => {
+		const { trainer, control } = await paired();
+		await trainer.setTargetPower(250);
+		control.writes = [];
+		refuseTargets(control, 1);
+		await trainer.disconnect();
+		expect(control.writes.map(op)).toEqual([0x05]);
+		expect(trainer.status).toBe('disconnected');
+	});
+
 	it('drops targets queued against the previous connection', async () => {
 		const { trainer, device, control } = await paired();
 		control.answer = (f) => (f[0] === 0x05 ? 'silent' : 'ack');

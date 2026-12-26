@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FtmsTrainer } from '#lib/ble/ftms.ts';
+import { FakeDevice } from '#lib/ble/fake-gatt.test-helper.ts';
 import type {
 	ControlMode,
 	SimParams,
@@ -17,13 +19,14 @@ class Recorder implements Trainer {
 	status: TrainerStatus = 'connected';
 	mode: ControlMode = 'erg';
 	writes: string[] = [];
-	/** Refuse SIM writes, as a control point that times out or answers 0x05. */
+	/** Refuse writes, as a control point that times out or answers 0x05. */
 	refuse = false;
 	async connect() {}
 	async disconnect() {}
 	async setTargetPower(watts: number) {
 		this.mode = 'erg';
 		this.writes.push(`erg:${watts}`);
+		if (this.refuse) throw new Error('FTMS control point timed out');
 	}
 	async setSimulation(road: SimParams) {
 		this.mode = 'sim';
@@ -127,6 +130,136 @@ describe('a SIM write that fails', () => {
 		await vi.advanceTimersByTimeAsync(0);
 		act.road(5);
 		expect(trainer.writes).toEqual(['sim:4', 'sim:5']);
+	});
+});
+
+// A session cut off from the server holds a target once, when it changes: a
+// write the trainer missed left the rider on the block before's watts.
+describe('a write the trainer did not take', () => {
+	beforeEach(() => vi.useFakeTimers());
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+	});
+
+	/** An actuator whose last write, `ask`, was refused; the next are taken. */
+	async function refused(
+		ask: (act: ReturnType<typeof createActuator>) => void,
+		mode: ControlMode = 'erg',
+	) {
+		const trainer = new Recorder();
+		trainer.mode = mode;
+		const act = createActuator(() => trainer);
+		trainer.refuse = true;
+		ask(act);
+		await vi.advanceTimersByTimeAsync(0);
+		trainer.refuse = false;
+		trainer.writes = [];
+		return { trainer, act };
+	}
+
+	it('is written again a second later, a target and a road', async () => {
+		const erg = await refused((act) => act.hold(300));
+		await vi.advanceTimersByTimeAsync(900);
+		expect(erg.trainer.writes).toEqual([]);
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(erg.trainer.writes).toEqual(['erg:300']);
+
+		const sim = await refused((act) => act.road(4), 'sim');
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(sim.trainer.writes).toEqual(['sim:4']);
+	});
+
+	it('is asked again for as long as it is refused, at most every 5 s', async () => {
+		const trainer = new Recorder();
+		trainer.refuse = true;
+		const act = createActuator(() => trainer);
+		act.hold(300);
+		await vi.advanceTimersByTimeAsync(13_500);
+		// At once, then after 1, 2, 5 and 5 s.
+		expect(trainer.writes).toHaveLength(5);
+	});
+
+	it('gives way to what the ride wants next', async () => {
+		const { trainer, act } = await refused((act) => act.hold(300));
+		act.hold(150);
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(trainer.writes).toEqual(['erg:150']);
+	});
+
+	it('is let go with the ride, and when another screen takes the trainer', async () => {
+		for (const letGo of [
+			(act: ReturnType<typeof createActuator>) => act.release(),
+			(act: ReturnType<typeof createActuator>) => act.grant(false),
+		]) {
+			const { trainer, act } = await refused((act) => act.hold(300));
+			letGo(act);
+			await vi.advanceTimersByTimeAsync(60_000);
+			expect(trainer.writes).toEqual([]);
+		}
+	});
+
+	it('is let go too when it fails only after the ride has', async () => {
+		const trainer = new Recorder();
+		trainer.refuse = true;
+		const act = createActuator(() => trainer);
+		act.hold(300);
+		act.release();
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(trainer.writes).toEqual(['erg:300']);
+	});
+
+	it('never lands on a trainer paired since', async () => {
+		const old = new Recorder();
+		old.refuse = true;
+		let trainer = old;
+		const act = createActuator(() => trainer);
+		act.hold(300);
+		await vi.advanceTimersByTimeAsync(0);
+		trainer = new Recorder();
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect([old.writes, trainer.writes]).toEqual([['erg:300'], []]);
+	});
+
+	it('writes nothing while the link is down, then what the ride wants by then', async () => {
+		const trainer = new Recorder();
+		const act = createActuator(() => trainer);
+		act.hold(300);
+		trainer.status = 'connecting';
+		trainer.writes = [];
+		act.hold(150);
+		act.hold(0);
+		act.shift(1);
+		await vi.advanceTimersByTimeAsync(10_000);
+		expect(trainer.writes).toEqual([]);
+		trainer.status = 'connected';
+		act.reissue();
+		await vi.advanceTimersByTimeAsync(10_000);
+		// Into SIM from the 300 W the trainer still holds: the flat first.
+		expect(trainer.writes[0]).toBe('sim:0');
+		expect(trainer.writes).toHaveLength(2);
+	});
+
+	it('reaches a real driver whose trainer never answered the first', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const device = new FakeDevice();
+		vi.stubGlobal('navigator', {
+			bluetooth: { requestDevice: async () => device },
+		});
+		const trainer = new FtmsTrainer();
+		await trainer.connect();
+		let deaf = 1;
+		device.control.answer = (f) =>
+			f[0] === 0x05 && deaf-- > 0 ? 'silent' : 'ack';
+		device.control.writes = [];
+		createActuator(() => trainer).hold(300);
+		await vi.advanceTimersByTimeAsync(60_000);
+		// 300 W twice: the 3 s timeout, a second, and taken.
+		expect(device.control.writes.map((f) => [...f])).toEqual([
+			[0x05, 0x2c, 0x01],
+			[0x05, 0x2c, 0x01],
+		]);
 	});
 });
 
