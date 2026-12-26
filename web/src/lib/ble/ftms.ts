@@ -224,8 +224,11 @@ export class FtmsTrainer implements Trainer {
 	#targetSeq = 0;
 	/** The last target or road asked for, to say again once control is back. */
 	#latest?: ArrayBuffer;
-	/** The ask for control under way: a 0xFF and the 0x05 beside it are one loss. */
-	#regaining?: Promise<void>;
+	/**
+	 * The ask for control under way, and the target it says again: a 0xFF and
+	 * the 0x05 beside it are one loss.
+	 */
+	#regaining?: { seq: number; done: Promise<void> };
 	/**
 	 * Bumped by every attach. A write queued against the previous connection is
 	 * addressed to a control grant that no longer exists.
@@ -524,7 +527,10 @@ export class FtmsTrainer implements Trainer {
 				err.result === RESULT_CONTROL_NOT_PERMITTED;
 			if (!refused || this.#closed) throw err;
 			// A newer target is queued already, and asks for itself.
-			if (seq === this.#targetSeq) await this.#regain();
+			if (seq !== this.#targetSeq) return;
+			// Refused behind an ask already made, which will not say this one.
+			if (this.#regaining && this.#regaining.seq !== seq) throw err;
+			await this.#regain();
 		}
 	}
 
@@ -535,8 +541,9 @@ export class FtmsTrainer implements Trainer {
 	 */
 	#regain(): Promise<void> {
 		if (this.#closed) return Promise.resolve();
-		return (this.#regaining ??= (async () => {
-			const seq = this.#targetSeq;
+		if (this.#regaining) return this.#regaining.done;
+		const seq = this.#targetSeq;
+		const done = (async () => {
 			const generation = this.#generation;
 			await this.#write(Uint8Array.of(OP_REQUEST_CONTROL).buffer);
 			// A target queued since went out behind the ask, and a link that
@@ -544,7 +551,9 @@ export class FtmsTrainer implements Trainer {
 			const latest = this.#latest;
 			if (!latest || generation !== this.#generation) return;
 			await this.#write(latest, () => seq === this.#targetSeq);
-		})().finally(() => (this.#regaining = undefined)));
+		})().finally(() => (this.#regaining = undefined));
+		this.#regaining = { seq, done };
+		return done;
 	}
 
 	standDown(): void {

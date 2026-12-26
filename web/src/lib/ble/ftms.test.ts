@@ -678,6 +678,23 @@ describe('FtmsTrainer control-point queue', () => {
 		expect(targetsWritten(control)).toEqual([150]);
 	});
 
+	// It went out behind an ask for control already made, so nothing says it
+	// again from here: read as taken, it would never be retried.
+	it('reports a target refused right after control was asked for', async () => {
+		const { trainer, device, control } = await paired();
+		await trainer.setTargetPower(250);
+		control.writes = [];
+		control.answer = (f) => (f[0] === 0x00 ? 'silent' : 'ack');
+		device.machineStatus.notify(Uint8Array.of(0xff));
+		await vi.advanceTimersByTimeAsync(0);
+		const next = trainer.setTargetPower(150);
+		const refused = expect(next).rejects.toThrow('0x5');
+		refuseTargets(control, 1);
+		control.indicate(0x00);
+		await refused;
+		expect(control.writes.map(op)).toEqual([0x00, 0x05]);
+	});
+
 	// Another of the rider's screens drives (#1853): its target is on the
 	// trainer, and this one's must not land over it.
 	it('sends no target of its own after control is lost once it stands down', async () => {
