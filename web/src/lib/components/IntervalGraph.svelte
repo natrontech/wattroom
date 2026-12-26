@@ -128,7 +128,7 @@
 	const y = (fraction: number) => BASE - Math.min(fraction, ceiling) * scale;
 
 	function targetText(seg: Segment, from: number, to: number): string {
-		if (seg.watts !== undefined) return `${seg.watts} W`;
+		if (seg.watts !== undefined) return `${Math.round(seg.watts)} W`;
 		const a = Math.round(from * 100);
 		const b = Math.round(to * 100);
 		return a === b ? `${a}% FTP` : `${a} → ${b}% FTP`;

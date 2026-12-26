@@ -52,9 +52,9 @@ export function traceOf(
 			kind: f === t ? 'steady' : 'ramp',
 			startSeconds: s,
 			seconds: n,
-			...(f === t
-				? { watts: Math.round(f) }
-				: { fromFraction: from, toFraction: to }),
+			// Never rounded here: 75 % of 250 W is 187.5, and 188 would colour
+			// the block a zone above the one it was ridden in.
+			...(f === t ? { watts: f } : { fromFraction: from, toFraction: to }),
 			stepPath: [i],
 		});
 	}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { splitTrace } from '#lib/components/trace.ts';
+import { zoneOfSegment } from '#lib/components/zones.ts';
 import type { RideTraceSample } from './detail';
 import { bodyNumbers, minuteTicks, traceOf } from './trace-of';
 
@@ -42,6 +43,20 @@ describe('traceOf', () => {
 		]);
 		// Ended early: the rest of the workout still shows.
 		expect(total).toBe(130);
+	});
+
+	it('keeps a block at the top of its zone in that zone', () => {
+		// 55, 75 and 105 % of 250 W are all half watts, as the server stores them.
+		const zones = [0.55, 0.75, 1.05].map((fraction) => {
+			const watts = fraction * 250;
+			const { segments } = traceOf({
+				samples: ridden(0, 60),
+				blocks: [{ s: 0, n: 60, f: watts, t: watts }],
+				ftp: 250,
+			});
+			return zoneOfSegment(segments[0], 250);
+		});
+		expect(zones).toEqual([1, 2, 4]);
 	});
 
 	it('takes no room for a pause, so what follows stays under its block', () => {
