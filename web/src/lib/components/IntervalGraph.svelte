@@ -39,6 +39,7 @@
 		words,
 		ceiling = CEILING,
 		lthr,
+		past = false,
 		selectedPath = null,
 		onSelect,
 		editable = false,
@@ -79,6 +80,12 @@
 		 * Absent, a fixed 170 bpm places the line (trace.ts).
 		 */
 		lthr?: number;
+		/**
+		 * The ride is over: its heart rate is no live data, so the line leaves
+		 * the live hue for a thin muted one under the power, and the page's legend
+		 * names it.
+		 */
+		past?: boolean;
 		/** Editor hooks: present ⇒ blocks are clickable and select their step.
 		    A path, not an index, so a repeat's child selects itself (#1004). */
 		selectedPath?: number[] | null;
@@ -121,7 +128,7 @@
 	const y = (fraction: number) => BASE - Math.min(fraction, ceiling) * scale;
 
 	function targetText(seg: Segment, from: number, to: number): string {
-		if (seg.watts !== undefined) return `${seg.watts} W`;
+		if (seg.watts !== undefined) return `${Math.round(seg.watts)} W`;
 		const a = Math.round(from * 100);
 		const b = Math.round(to * 100);
 		return a === b ? `${a}% FTP` : `${a} → ${b}% FTP`;
@@ -320,6 +327,33 @@
 	const heartHead = $derived(heart.at(-1)?.at(-1));
 </script>
 
+{#snippet heartLine()}
+	{#each heartLines as points, i (i)}
+		<!-- The heart line (#4426): live data in the live hue (unless `past`), and never
+		     glowing — the glow stays your power's and your marker's. A
+		     surface halo under it keeps it apart from a Z6 or Z7 fill. -->
+		<polyline
+			{points}
+			class="text-surface"
+			fill="none"
+			stroke="currentColor"
+			stroke-width={past ? 3 : 4}
+			stroke-linejoin="round"
+			opacity="0.6"
+			vector-effect="non-scaling-stroke"
+		/>
+		<polyline
+			{points}
+			class={past ? 'text-muted' : 'text-watt'}
+			fill="none"
+			stroke="currentColor"
+			stroke-width={past ? 1.25 : 2}
+			stroke-linejoin="round"
+			vector-effect="non-scaling-stroke"
+		/>
+	{/each}
+{/snippet}
+
 <!-- On the TV the graph takes what height its panel is given (#3677). -->
 <div class="relative {tv || ride ? 'h-full' : ''}">
 	<svg
@@ -390,6 +424,7 @@
 			vector-effect="non-scaling-stroke"
 		/>
 
+		{#if past}{@render heartLine()}{/if}
 		{#each runs as points, i (i)}
 			<!-- ink, not white (ADR-0005): the trace has to survive daylight surfaces. -->
 			<polyline
@@ -403,30 +438,7 @@
 			/>
 		{/each}
 
-		{#each heartLines as points, i (i)}
-			<!-- The heart line (#4426): live data in the live hue, and never
-			     glowing — the glow stays your power's and your marker's. A
-			     surface halo under it keeps it apart from a Z6 or Z7 fill. -->
-			<polyline
-				{points}
-				class="text-surface"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="4"
-				stroke-linejoin="round"
-				opacity="0.6"
-				vector-effect="non-scaling-stroke"
-			/>
-			<polyline
-				{points}
-				class="text-watt"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				stroke-linejoin="round"
-				vector-effect="non-scaling-stroke"
-			/>
-		{/each}
+		{#if !past}{@render heartLine()}{/if}
 
 		{#if elapsed > 0 && !words}
 			<!-- watt marks live data only — previews pass elapsed 0 and get no cursor. -->
@@ -466,7 +478,7 @@
 			FTP
 		</span>
 	{/if}
-	{#if heartHead}
+	{#if heartHead && !past}
 		<!-- What the second line is, at its head: the unit, in its colour. -->
 		<span
 			class="text-watt pointer-events-none absolute -translate-y-full pl-1 font-mono tracking-widest {tv
