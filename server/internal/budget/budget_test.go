@@ -85,6 +85,12 @@ func TestKeepingRefusesPastTheCapAndSaysSo(t *testing.T) {
 		t.Error("a key already in the map stopped spending because the map is full")
 	}
 
+	// A refund that leaves nothing spent gives its place away.
+	b.Refund(0)
+	if !b.Spend(maxKeys + 1) {
+		t.Error("a refunded key kept its place in a full map")
+	}
+
 	// The window is what frees it: expired spans go in the sweep, and the
 	// next stranger is let in again.
 	short := NewKeeping[int](1, 0)

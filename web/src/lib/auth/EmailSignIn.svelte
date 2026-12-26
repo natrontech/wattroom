@@ -1,16 +1,28 @@
 <script lang="ts">
-	// Sign-in by emailed code: address, six digits, and a name the first
+	// Sign-in by emailed code: address, ten letters, and a name the first
 	// time. The server never says whether an address has an account before
 	// the code proves the mailbox, so the name step appears only when finish
 	// asks for it.
+	//
+	// Every code still in the inbox works, in any browser, so a page opened
+	// again after a reload goes straight back to the code.
 	import Banner from '#lib/components/Banner.svelte';
 	import { api } from '#lib/api.ts';
+	import {
+		codeAsked,
+		forgetCodeAsked,
+		rememberCodeAsked,
+	} from '#lib/auth/code-asked.ts';
 
 	let { onsignedin }: { onsignedin: () => void | Promise<void> } = $props();
 
-	let step = $state<'email' | 'code' | 'name'>('email');
-	let address = $state('');
+	const LENGTH = 10;
+	const askedBefore = codeAsked();
+	let step = $state<'email' | 'code' | 'name'>(askedBefore ? 'code' : 'email');
+	let address = $state(askedBefore ?? '');
 	let code = $state('');
+	/** The code last sent on its own, so one letter too many is not a second try. */
+	let submitted = '';
 	let name = $state('');
 	let busy = $state(false);
 	/** The field's own refusal, shown under it. */
@@ -31,34 +43,53 @@
 		else error = e.message;
 	}
 
+	function clearCode() {
+		code = '';
+		submitted = '';
+	}
+
 	async function send() {
 		busy = true;
 		fieldError = '';
 		error = '';
+		// Kept as asked: the field can be edited while the mail goes out.
+		const to = address.trim();
 		const res = await api<void>('/api/auth/email/start', {
 			method: 'POST',
-			json: { email: address.trim() },
+			json: { email: to },
 		});
 		busy = false;
-		if (res.ok) return true;
-		fail(res.error);
-		return false;
+		// Refused with the field "code": no more mail for now, and a code that
+		// works is in the inbox already.
+		if (res.ok || res.error.field === 'code') {
+			address = to;
+			rememberCodeAsked(to);
+			clearCode();
+			step = 'code';
+		}
+		if (!res.ok) fail(res.error);
+		return res.ok;
 	}
 
 	async function start(event: SubmitEvent) {
 		event.preventDefault();
 		if (busy || !address.trim()) return;
-		if (await send()) {
-			code = '';
-			step = 'code';
-		}
+		await send();
 	}
 
 	async function resend() {
 		if (busy) return;
 		resent = false;
-		code = '';
 		resent = await send();
+	}
+
+	function otherAddress() {
+		forgetCodeAsked();
+		step = 'email';
+		clearCode();
+		resent = false;
+		fieldError = '';
+		error = '';
 	}
 
 	async function finish(event?: SubmitEvent) {
@@ -73,6 +104,7 @@
 		});
 		busy = false;
 		if (res.ok) {
+			forgetCodeAsked();
 			await onsignedin();
 			return;
 		}
@@ -82,13 +114,22 @@
 			step = 'name';
 			return;
 		}
+		// Expired while the name was typed: back to where a new one is asked for.
+		if (res.error.field === 'code') step = 'code';
 		fail(res.error);
 	}
 
-	// Six digits typed or pasted is the whole answer: no extra tap on a bike.
+	// Ten letters typed or pasted is the whole answer: no extra tap on a bike.
 	function onCodeInput() {
-		code = code.replace(/\D/g, '').slice(0, 6);
-		if (code.length === 6) void finish();
+		code = code
+			.replace(/[^a-z]/gi, '')
+			.toUpperCase()
+			.slice(0, LENGTH);
+		if (code.length < LENGTH) submitted = '';
+		else if (code !== submitted && !busy) {
+			submitted = code;
+			void finish();
+		}
 	}
 </script>
 
@@ -112,6 +153,20 @@
 		{/if}
 		{#if error}
 			<div class="mt-3"><Banner>{error}</Banner></div>
+			<!-- No mail for now, but one from earlier may hold a code that works. -->
+			<p class="mt-2 text-xs">
+				<button
+					type="button"
+					class="btn-link"
+					disabled={busy || !address.trim()}
+					onclick={() => {
+						error = '';
+						step = 'code';
+					}}
+				>
+					I already have a code
+				</button>
+			</p>
 		{/if}
 		<button
 			type="submit"
@@ -127,19 +182,21 @@
 {:else if step === 'code'}
 	<form onsubmit={finish} class="text-left">
 		<p class="text-sm">
-			Code sent to <span class="font-medium">{address.trim()}</span>.
+			Your code is in the inbox of
+			<span class="font-medium">{address.trim()}</span>.
 		</p>
 		<label class="mt-3 block">
-			<span class="eyebrow">six-digit code</span>
+			<span class="eyebrow">ten-letter code</span>
 			<input
 				bind:this={field}
 				bind:value={code}
 				oninput={onCodeInput}
-				inputmode="numeric"
 				autocomplete="one-time-code"
-				maxlength="6"
-				class="input font-display mt-1 w-full text-center text-2xl tracking-[0.5em]"
-				placeholder="000000"
+				autocapitalize="characters"
+				autocorrect="off"
+				spellcheck="false"
+				class="input font-display mt-1 w-full text-center text-2xl tracking-[0.15em]"
+				placeholder="XXXXXXXXXX"
 				aria-describedby={fieldError ? 'email-code-error' : undefined}
 			/>
 		</label>
@@ -151,7 +208,7 @@
 		{/if}
 		<button
 			type="submit"
-			disabled={busy || code.length !== 6}
+			disabled={busy || code.length !== LENGTH}
 			class="btn btn-primary btn-lg mt-3 w-full"
 		>
 			{busy ? 'Checking…' : 'Sign in'}
@@ -159,11 +216,8 @@
 		<p class="text-muted mt-3 flex justify-between text-xs">
 			<button
 				type="button"
-				onclick={() => {
-					step = 'email';
-					fieldError = '';
-					error = '';
-				}}
+				onclick={otherAddress}
+				disabled={busy}
 				class="btn-link"
 			>
 				Use a different address
