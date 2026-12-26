@@ -288,11 +288,12 @@ describe('the offer to turn them on', () => {
 	});
 });
 
-// Chrome on Android, and an iPhone's home-screen app: `Notification` is there
-// and throws on `new`, and only the service worker can show one.
+// Chrome on Android throws on `new Notification`, an iPhone's or iPad's
+// home-screen app takes it and shows nothing: only the service worker can.
 describe('where only the service worker can show one', () => {
 	const g = globalThis as unknown as Record<string, unknown>;
 	const agent = navigator.userAgent;
+	const touchPoints = navigator.maxTouchPoints;
 	let shown: { title: string; options: NotificationOptions }[];
 	let registered: string[];
 	let registration: unknown;
@@ -302,7 +303,10 @@ describe('where only the service worker can show one', () => {
 		},
 		{ permission: 'granted', requestPermission: async () => 'granted' },
 	);
-	function set(key: 'userAgent' | 'serviceWorker', value: unknown) {
+	function set(
+		key: 'userAgent' | 'serviceWorker' | 'maxTouchPoints',
+		value: unknown,
+	) {
 		Object.defineProperty(navigator, key, { value, configurable: true });
 	}
 	/** A phone; `works` is whether sw.js can be registered on it. */
@@ -332,6 +336,7 @@ describe('where only the service worker can show one', () => {
 	afterEach(() => {
 		delete g.Notification;
 		set('userAgent', agent);
+		set('maxTouchPoints', touchPoints);
 		set('serviceWorker', undefined);
 	});
 
@@ -353,6 +358,35 @@ describe('where only the service worker can show one', () => {
 		});
 		expect(await notify.test()).toBe(true);
 		expect(registered).toEqual(['/sw.js']);
+	});
+
+	it.each([
+		['an iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X)', 5],
+		['an iPad', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5],
+	])(
+		'goes through the worker on %s, where the constructor is silent',
+		async (_, userAgent, touch) => {
+			phone();
+			set('userAgent', userAgent);
+			set('maxTouchPoints', touch);
+			g.Notification = Object.assign(function () {}, {
+				permission: 'granted',
+				requestPermission: async () => 'granted',
+			});
+			const { notify } = await fresh();
+			expect(await notify.enable()).toBe('granted');
+			expect(await notify.test()).toBe(true);
+			expect(shown).toHaveLength(1);
+		},
+	);
+
+	it('falls back to the worker in any other browser whose constructor throws', async () => {
+		phone();
+		set('userAgent', 'Mozilla/5.0 (X11; Linux x86_64)');
+		localStorage.setItem('wattroom.notify.v1', '1');
+		const { notify } = await fresh();
+		expect(await notify.test()).toBe(true);
+		expect(shown).toHaveLength(1);
 	});
 
 	it('is not on, and says why, when the worker cannot be made', async () => {

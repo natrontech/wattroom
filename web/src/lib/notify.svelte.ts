@@ -14,9 +14,9 @@
  * carries a reply field; in a browser a click does the same and there is no
  * reply.
  *
- * Chrome on Android and an iPhone's home-screen app have `Notification` but
- * throw on `new`: there the service worker (static/sw.js) shows it, with the
- * same tag and the same click.
+ * On a phone only the service worker (static/sw.js) shows one, with the same
+ * tag and the same click: Chrome on Android throws on `new Notification`, and
+ * an iPhone's or iPad's home-screen app takes it without a word.
  */
 import { detectOS } from '#lib/desktop.ts';
 import { toasts } from '#lib/toast.svelte.ts';
@@ -118,6 +118,12 @@ async function answer(tag: string, href: string | undefined, text: string) {
 	toasts.push(`Not sent — ${said}`, { tone: 'error', href, seconds: 0 });
 }
 
+/** A phone or tablet; an iPad says "Macintosh", and no Mac has a touch screen. */
+function workerOnly(): boolean {
+	const os = detectOS(navigator.userAgent);
+	return os === 'phone' || (os === 'mac' && navigator.maxTouchPoints > 1);
+}
+
 /** The service worker, registered if nothing has yet, or null where it cannot be. */
 async function worker(): Promise<ServiceWorkerRegistration | null> {
 	try {
@@ -158,7 +164,9 @@ async function send(
 		return false;
 	}
 	const icon = opts.icon && `/notify/${opts.icon}.png`;
+	let shown = false;
 	try {
+		if (workerOnly()) throw new TypeError('only a worker shows one here');
 		// tag dedupes a burst into one notification per stream.
 		const n = new Notification(title, {
 			body,
@@ -170,7 +178,7 @@ async function send(
 			if (opts.href) navigate(opts.href);
 			n.close();
 		};
-		failed = false;
+		shown = true;
 	} catch {
 		try {
 			const registration = await worker();
@@ -182,12 +190,13 @@ async function send(
 				badge: '/icons/monochrome-192.png',
 				data: { url: opts.href },
 			});
-			failed = !registration;
+			shown = !!registration;
 		} catch {
-			failed = true;
+			/* not shown, which is the answer */
 		}
 	}
-	return !failed;
+	failed = !shown;
+	return shown;
 }
 
 export const notify = {
@@ -215,10 +224,7 @@ export const notify = {
 		const verdict = await Notification.requestPermission();
 		// A phone needs the worker to show anything, so it is made ready before
 		// the switch says "on".
-		failed =
-			verdict === 'granted' &&
-			detectOS(navigator.userAgent) === 'phone' &&
-			!(await worker());
+		failed = verdict === 'granted' && workerOnly() && !(await worker());
 		if (failed) return 'unavailable';
 		enabled = verdict === 'granted';
 		if (enabled) store('1');
