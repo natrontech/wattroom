@@ -145,11 +145,14 @@ export function createRideSounds(deps: RideSoundDeps) {
 
 	// The 3-2-1 before a harder block, for a rider whose eyes are elsewhere;
 	// the block cue above is its landing. A pause keeps the last second said,
-	// so resuming does not say it again.
+	// so resuming does not say it again. A sprint the coach armed over it has
+	// the ear: two counts to two zeros say neither.
 	let heardLeadIn = 0;
 	$effect(() => {
 		const left = deps.leadIn?.();
 		if (left === undefined || left === heardLeadIn) return;
+		const sprint = deps.sprint();
+		if (sprint && serverNow() < sprint.endsAtMs) return;
 		heardLeadIn = left;
 		if (left > 0) playCountdownTick(left);
 	});

@@ -110,10 +110,11 @@ A workout may also carry top-level `"unscored": true`, which says its execution 
 
 **Before a harder block**: the last **3 s** of a block tick 3-2-1, and its
 clock beats with each tick, when the next block starts at least **15 % of FTP**
-above where this one ends, to the whole percent (default, tune in alpha). A block shorter than
-**20 s** counts nothing in, so 15/15s stay quiet. Never into or out of a sprint
-(its klaxon is its own) or a road block, on a road whose blocks end at metres,
-or on the ramp test. Riding alone and in a session alike; a pause never says a
+above where this one ends, to the whole percent (default, tune in alpha). A
+block shorter than **20 s** counts nothing in, so 15/15s stay quiet. Never into
+or out of a sprint (its klaxon is its own) or a road block, on a road whose
+blocks end at metres, or on the ramp test; and no tick sounds while a sprint the
+coach armed is on. Riding alone and in a session alike; a pause never says a
 second twice.
 
 ## Your plan

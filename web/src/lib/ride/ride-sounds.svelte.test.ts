@@ -100,11 +100,14 @@ describe('createRideSounds', () => {
 
 	// The 3-2-1 before a harder block: one tick a second, the block cue its
 	// landing, whatever the clock does in between.
-	async function leadIns(seen: (number | undefined)[]) {
+	async function leadIns(
+		seen: (number | undefined)[],
+		over: Partial<RideSoundDeps> = {},
+	) {
 		heard.cues.length = 0;
 		let left = $state<number | undefined>(undefined);
 		const stop = $effect.root(() => {
-			createRideSounds(quiet({ leadIn: () => left }));
+			createRideSounds(quiet({ ...over, leadIn: () => left }));
 		});
 		await tick();
 		for (const second of seen) {
@@ -133,6 +136,22 @@ describe('createRideSounds', () => {
 		expect(await leadIns([3, 2, 0, 3, 2, 1, 0])).toEqual([
 			'tick:3',
 			'tick:2',
+			'tick:3',
+			'tick:2',
+			'tick:1',
+		]);
+	});
+
+	// serverNow is 0 here: one sprint is on, the other only shows its podium.
+	it('leaves the count to a sprint armed over it, until that sprint ends', async () => {
+		const armed = { startsAtMs: -1000, endsAtMs: 14_000 };
+		expect(await leadIns([3, 2, 1, 0], { sprint: () => armed })).toEqual([
+			'klaxon',
+			'go',
+		]);
+		const over = { startsAtMs: -16_000, endsAtMs: -1000 };
+		expect(await leadIns([3, 2, 1, 0], { sprint: () => over })).toEqual([
+			'klaxon',
 			'tick:3',
 			'tick:2',
 			'tick:1',
