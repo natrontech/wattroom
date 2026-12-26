@@ -46,16 +46,18 @@
 	<!-- What the last sound meant: in the stack, so it moves with the
 	     toasts round the phone's and the desk's reserved corners. -->
 	<SoundCaption />
+	<!-- A ride's toast is read and hit at arm's length. It stands above the now
+	     bar, so Skip can be pressed again under it, and on a phone below the
+	     watts and the time left. -->
 	{#each toasts.items as toast (toast.id)}
 		<div
 			in:enter={{ y: edge }}
 			out:exit={{ y: edge }}
 			animate:reorder
 			role={toast.tone === 'error' ? 'alert' : 'status'}
-			class="panel pointer-events-auto flex w-full items-center gap-3 px-4 py-3 text-sm {toast.tone ===
-			'error'
-				? 'border-danger/40'
-				: ''}"
+			class="panel pointer-events-auto flex w-full items-center gap-3 px-4 py-3 {toast.ride
+				? 'ride-word font-semibold max-md:mt-48 md:mb-12'
+				: 'text-sm'} {toast.tone === 'error' ? 'border-danger/40' : ''}"
 		>
 			{#if toast.icon}
 				<toast.icon size={15} class="text-muted shrink-0" />
@@ -91,7 +93,9 @@
 			{/if}
 			{#if toast.undo}
 				<button
-					class="btn btn-secondary btn-xs shrink-0"
+					class="btn btn-secondary shrink-0 {toast.ride
+						? 'btn-ride'
+						: 'btn-xs'}"
 					onclick={() => {
 						toast.undo?.();
 						toasts.dismiss(toast.id);
@@ -100,13 +104,16 @@
 					Undo
 				</button>
 			{/if}
-			<button
-				class="icon-btn text-muted hover:text-ink -my-2 -mr-2 h-8 w-8"
-				aria-label="Dismiss"
-				onclick={() => toasts.dismiss(toast.id)}
-			>
-				<X size={14} />
-			</button>
+			<!-- A ride's goes on its own: a thumb that misses Undo must not hit this. -->
+			{#if !toast.ride}
+				<button
+					class="icon-btn text-muted hover:text-ink -my-2 -mr-2 h-8 w-8"
+					aria-label="Dismiss"
+					onclick={() => toasts.dismiss(toast.id)}
+				>
+					<X size={14} />
+				</button>
+			{/if}
 		</div>
 	{/each}
 </div>

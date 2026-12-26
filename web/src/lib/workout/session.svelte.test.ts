@@ -433,6 +433,32 @@ describe('createRideSession', () => {
 		session.stop();
 	});
 
+	it('a Skip taken back holds the block it left again', async () => {
+		const session = ride();
+		await startRiding(session);
+		pedal(session, 200, 90, 10);
+		session.skip();
+		pedal(session, 100, 90, 3);
+		expect(session.target).toBe(100);
+		session.undoSkip();
+		expect(session.target).toBe(200);
+		expect(session.elapsed).toBe(13);
+		expect(session.skipped).toBe(false);
+		session.stop();
+	});
+
+	it('a Skip cannot be taken back once the ride has ended', async () => {
+		const session = ride();
+		await startRiding(session);
+		pedal(session, 200, 90, 10);
+		session.skip();
+		expect(session.skipped).toBe(true);
+		session.stop();
+		expect(session.skipped).toBe(false);
+		session.undoSkip();
+		expect(session.elapsed).toBe(60);
+	});
+
 	it('extend keeps the current block going', async () => {
 		const session = ride();
 		await startRiding(session);

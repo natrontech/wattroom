@@ -16,12 +16,15 @@ function ride(over: Partial<ClockedRide> = {}): ClockedRide {
 		state: 'running',
 		held: false,
 		workout: twoBlocks,
+		ftp: 200,
 		segments: [{}, {}],
-		info: { segmentIndex: 0 },
+		info: { segmentIndex: 0, segment: undefined },
 		road: null,
 		pause: vi.fn(),
 		resume: vi.fn(),
-		skip: vi.fn(),
+		skipped: false,
+		skip: vi.fn(() => false),
+		undoSkip: vi.fn(),
 		extend: vi.fn(),
 		...over,
 	};
@@ -36,7 +39,7 @@ describe('Skip and +1 min on the phone (#4425)', () => {
 		],
 		[
 			'its last block',
-			ride({ info: { segmentIndex: 1 } }),
+			ride({ info: { segmentIndex: 1, segment: undefined } }),
 			{ pausable: true, paused: false, blocks: true, last: true },
 		],
 		[
@@ -78,7 +81,7 @@ describe('Skip and +1 min on the phone (#4425)', () => {
 	});
 
 	it('does nothing where the riding screen offers nothing', () => {
-		const last = ride({ info: { segmentIndex: 1 } });
+		const last = ride({ info: { segmentIndex: 1, segment: undefined } });
 		clockActions(() => last).skip();
 		expect(last.skip).not.toHaveBeenCalled();
 

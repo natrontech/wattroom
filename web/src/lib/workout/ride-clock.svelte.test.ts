@@ -105,3 +105,43 @@ describe('+1 min (#4445)', () => {
 		expect(clock.info.secondsRemainingInSegment).toBe(110);
 	});
 });
+
+describe('taking a Skip back', () => {
+	it('rides on from the second left, plus the seconds ridden since', () => {
+		const clock = clockOn();
+		clock.advance(30);
+		clock.skip();
+		clock.advance(4);
+		expect(clock.undoSkip()).toBe(true);
+		expect(clock.seconds).toBe(34);
+		expect(clock.info.segmentIndex).toBe(0);
+		// Once: there is nothing left to take back.
+		expect(clock.skipped).toBe(false);
+		expect(clock.undoSkip()).toBe(false);
+		expect(clock.seconds).toBe(34);
+	});
+
+	it('takes back the last Skip only', () => {
+		const clock = clockOn();
+		clock.advance(30);
+		clock.skip();
+		clock.advance(10);
+		clock.skip();
+		expect(clock.seconds).toBe(240);
+		clock.undoSkip();
+		expect(clock.seconds).toBe(130);
+		expect(clock.undoSkip()).toBe(false);
+	});
+
+	it('leaves a minute added since on the block it was added to', () => {
+		const clock = clockOn();
+		clock.advance(30);
+		clock.skip();
+		clock.extend(60);
+		clock.advance(2);
+		clock.undoSkip();
+		expect(clock.seconds).toBe(32);
+		expect(clock.info.secondsRemainingInSegment).toBe(88);
+		expect(clock.segments.map((s) => s.seconds)).toEqual([120, 180, 60]);
+	});
+});

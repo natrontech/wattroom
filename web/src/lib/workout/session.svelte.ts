@@ -72,6 +72,8 @@ export function createRideSession({
 	let ridden = $state.raw<RiddenPart[]>([]);
 	/** The end of the furthest second recorded on this workout: where it is cut. */
 	let reached = 0;
+	/** Puts the skipped block back under way, once the clock is back in it. */
+	let backInBlock: (() => void) | undefined;
 	/** Blocks of the workouts before this one, so a block's numbers start over. */
 	let blocksBefore = 0;
 	// Whole seconds: a road's clock is fractional, and a step is not. The
@@ -322,6 +324,10 @@ export function createRideSession({
 		get startedAt() {
 			return startedAt;
 		},
+		/** The FTP the workout's targets are shares of. */
+		get ftp() {
+			return ftp;
+		},
 		get target() {
 			return aim.target;
 		},
@@ -403,9 +409,34 @@ export function createRideSession({
 		get sim() {
 			return actuator.sim;
 		},
-		/** Jump to the start of the next block. */
-		skip() {
-			if (!clock.skip()) return;
+		/** Jump to the start of the next block; false when there is none. */
+		skip(): boolean {
+			const left = clock.info.segmentIndex;
+			const roll = dot.mark();
+			const hold = hrHold.mark();
+			if (!clock.skip()) return false;
+			backInBlock = () => {
+				// Back after the block's own end: the next one runs as it is.
+				if (clock.info.segmentIndex !== left) return;
+				roll(clock.info.segment);
+				hold();
+			};
+			applyTarget();
+			clock.sync();
+			return true;
+		},
+		/** The last Skip can be taken back: until End or another workout. */
+		get skipped() {
+			return state !== 'done' && clock.skipped;
+		},
+		/**
+		 * Take the last Skip back (see the clock's undoSkip). `reached` stays:
+		 * the seconds ridden past the Skip are recorded on the block they were
+		 * ridden in, so a workout changed after must not be cut before them.
+		 */
+		undoSkip() {
+			if (state === 'done' || !clock.undoSkip()) return;
+			backInBlock?.();
 			applyTarget();
 			clock.sync();
 		},
