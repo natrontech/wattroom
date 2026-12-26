@@ -100,7 +100,8 @@ function ensure(): { ctx: AudioContext; master: GainNode } | null {
 		master.gain.value = level();
 	}
 	// Browsers start the context suspended until a user gesture; every play attempt retries.
-	if (ctx.state === 'suspended') void ctx.resume();
+	// An iPhone stops it as `interrupted` after a phone call.
+	if (ctx.state !== 'running') void ctx.resume().catch(() => {});
 	return { ctx, master: master! };
 }
 
