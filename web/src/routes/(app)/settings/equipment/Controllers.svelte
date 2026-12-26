@@ -24,7 +24,11 @@
 		const down = (event: KeyboardEvent) => {
 			if (event.repeat || isTyping(event)) return;
 			const does = pressOfKey(event);
-			if (does) light(does, event.key === ' ' ? 'Space' : event.key);
+			if (!does) return;
+			light(does, event.key === ' ' ? 'Space' : event.key);
+			// A clicker's keys: the row they light stays in view.
+			if (event.key === 'PageUp' || event.key === 'PageDown')
+				event.preventDefault();
 		};
 		window.addEventListener('keydown', down);
 		const off = shifterSlot.onAction((action, edge) => {

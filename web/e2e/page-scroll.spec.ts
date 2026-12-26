@@ -97,3 +97,20 @@ test('a reload returns to the place once late content is there, unless the rider
 	await page.waitForTimeout(300);
 	expect(await top(page)).toBeLessThan(100);
 });
+
+test('Page Down, End and Home move a page just opened', async ({ page }) => {
+	await signInAs(page, 'Page Scroll Rider', '/home');
+	await page.locator('a[href="/workouts"]').first().click();
+	await expect(page).toHaveURL(/\/workouts$/);
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+	await page.keyboard.press('PageDown');
+	await expect.poll(() => top(page)).toBeGreaterThan(300);
+	await page.keyboard.press('End');
+	const end = await page
+		.getByTestId('page-body')
+		.evaluate((el) => el.scrollHeight - el.clientHeight);
+	await expect.poll(() => top(page)).toBeGreaterThanOrEqual(end - 1);
+	await page.keyboard.press('Home');
+	await expect.poll(() => top(page)).toBe(0);
+});
