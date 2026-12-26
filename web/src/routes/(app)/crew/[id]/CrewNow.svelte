@@ -232,6 +232,10 @@
 			});
 			if (!res.ok) return res.error.message;
 			picking = false;
+			toasts.push(
+				`${workoutName} is planned for ${formatWhen(res.data.startsAt)}.`,
+				{ href: planPath(crew.id, res.data.id) },
+			);
 			await load(crew.id);
 		}}
 		onClose={() => (picking = false)}

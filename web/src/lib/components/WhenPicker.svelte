@@ -3,11 +3,20 @@
 	// chip per day this week plus a time field covers the 95 %, in the kit's
 	// language instead of the browser's grey popup. "Later" (#325) hands the
 	// remaining 5 % to the native date input rather than growing a calendar.
+	import { pickDay, USUAL_TIME } from './when';
+
 	let {
 		value = $bindable(''),
+		usual = USUAL_TIME,
+		timeSet = $bindable(false),
 	}: {
 		/** datetime-local format (YYYY-MM-DDTHH:MM), like the input it replaces. */
 		value?: string;
+		/** The time (HH:MM) a day other than today starts on. */
+		usual?: string;
+		/** The time was chosen, so picking a day keeps it: true once the rider
+		 *  types one, and from the start for a plan that already has its time. */
+		timeSet?: boolean;
 	} = $props();
 
 	const days = $derived.by(() => {
@@ -30,7 +39,7 @@
 	});
 
 	const picked = $derived(value.split('T')[0] ?? '');
-	const time = $derived(value.split('T')[1] ?? '19:00');
+	const time = $derived(value.split('T')[1] ?? usual);
 
 	// The server plans up to three months out; the input says so too.
 	const latest = $derived.by(() => {
@@ -46,7 +55,7 @@
 	);
 
 	function setDay(date: string) {
-		value = `${date}T${time}`;
+		value = pickDay(date, { setTime: timeSet ? time : undefined, usual });
 	}
 	// A rejected time says so (#1967): the box used to snap back with no word.
 	let timeRefused = $state(false);
@@ -55,6 +64,7 @@
 		const clock = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(raw.trim());
 		timeRefused = !clock;
 		if (!clock) return;
+		timeSet = true;
 		value = `${picked || days[0].date}T${String(clock[1]).padStart(2, '0')}:${clock[2]}`;
 	}
 </script>
@@ -69,7 +79,8 @@
 				role="radio"
 				aria-checked={picked === day.date}
 				onclick={() => setDay(day.date)}
-				class="rounded border px-2.5 py-1.5 text-xs {picked === day.date
+				class="rounded border px-2.5 py-1.5 text-xs pointer-coarse:min-h-11 {picked ===
+				day.date
 					? 'border-neon/60 text-ink'
 					: 'border-muted/25 text-muted hover:text-ink'}"
 			>
@@ -107,7 +118,7 @@
 		aria-label="Time"
 		aria-invalid={timeRefused ? 'true' : undefined}
 		aria-describedby={timeRefused ? timeErrorId : undefined}
-		class="input input-xs num w-16 text-center"
+		class="input input-xs num w-16 text-center pointer-coarse:w-20"
 	/>
 	{#if timeRefused}
 		<p id={timeErrorId} role="alert" class="text-danger w-full text-[11px]">
