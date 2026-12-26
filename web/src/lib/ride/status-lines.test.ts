@@ -48,9 +48,9 @@ describe('slot 1 status lines (#3212)', () => {
 		['silent', 'Trainer sends nothing', 'Pair again', 'Pair the trainer again'],
 		[
 			'reconnecting',
-			'Your trainer went quiet.',
-			'Reconnect trainer',
-			'Reconnect trainer',
+			'Trainer reconnecting, keep pedalling',
+			'Pair again',
+			'Pair the trainer again',
 		],
 	] as const)(
 		'a %s trainer says %s, its button %s',

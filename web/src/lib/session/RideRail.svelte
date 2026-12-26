@@ -115,8 +115,16 @@
 
 	// SPEC's TV column, never under the desk's floors, and on a phone never
 	// past its width: the watts, the one beside them, every other number.
-	const HERO = 'text-[min(max(4.75rem,12vh),22vw)]';
-	const TWO = 'text-[min(max(3.25rem,9vh),15vw)]';
+	// The watts, the target, the clock and the chevron share one line, so each
+	// is capped by the width as well: a phone, or a tablet held upright. A
+	// sprint's four digits give a little more.
+	const hero = $derived(
+		!stale && watts >= 1000
+			? 'text-[min(max(4.75rem,12vh),13vw)] md:text-[min(max(4.75rem,12vh),11vw)]'
+			: 'text-[min(max(4.75rem,12vh),17.5vw)] md:text-[min(max(4.75rem,12vh),14vw)]',
+	);
+	const TWO =
+		'text-[min(max(3.25rem,9vh),12vw)] md:text-[min(max(3.25rem,9vh),10vw)]';
 	const SEC = 'text-[min(max(1.5rem,5vh),7.5vw)]';
 	const WORDS = 'text-[min(max(0.875rem,2.6vh),5vw)] leading-tight';
 	const LABEL =
@@ -160,13 +168,12 @@
 		<div class="flex items-end justify-between gap-x-[max(1.5rem,2.6vw)]">
 			<div class={CELL} data-cell="Watts">
 				<span class={LABEL}>
-					Watts{#if target > 0}{' '}·
-						<span class="text-neon">{target}</span>{:else if zone}{' '}· Z{zone}
+					Watts{#if target <= 0 && zone}{' '}· Z{zone}
 						{ZONE_NAMES[zone]}{/if}
 				</span>
 				<span
 					data-testid="rail-watts"
-					class="{NUM} {HERO} min-w-[2.6ch] {stale
+					class="{NUM} {hero} min-w-[2.6ch] {stale
 						? 'text-muted'
 						: 'text-watt glow-text'}"
 				>
@@ -200,6 +207,13 @@
 					</div>
 				{/if}
 			</div>
+			<!-- What the block asks, beside what you give. A phone has no room for
+			     it here and draws it first in the row below. -->
+			{#if target > 0}
+				<div class="hidden md:block">
+					{@render cell('Target', `${target}`, 'W')}
+				</div>
+			{/if}
 			{#if block}
 				<div class={CELL} data-cell="Time left">
 					<span class={LABEL}>
@@ -219,10 +233,21 @@
 			{/if}
 		</div>
 		<div class={ROW}>
+			{#if target > 0}
+				<div class="md:hidden">{@render cell('Target', `${target}`, 'W')}</div>
+			{/if}
 			{#if block?.next}
-				<div class="{CELL} col-span-3 md:max-w-[24ch]" data-cell="Next">
+				<div
+					class="{CELL} {target > 0
+						? 'col-span-2'
+						: 'col-span-3'} md:max-w-[24ch]"
+					data-cell="Next"
+				>
 					<span class={LABEL}>Next</span>
-					<span data-testid="rail-next" class="{WORDS} text-ink font-semibold">
+					<span
+						data-testid="rail-next"
+						class="{WORDS} text-ink font-semibold text-balance"
+					>
 						{nextText(block.next)}
 					</span>
 				</div>

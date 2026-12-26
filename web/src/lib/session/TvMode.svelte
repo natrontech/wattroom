@@ -131,7 +131,7 @@
 				{block}
 				cadence={you.cadence}
 				hr={you.hr}
-				{elapsed}
+				elapsed={stats?.seconds || elapsed}
 			>
 				{#if idle}<span class="text-muted">
 						No trainer — pair one to see your watts
