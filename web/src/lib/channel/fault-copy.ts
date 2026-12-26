@@ -46,6 +46,7 @@ export function faultCopy(fault: Fault, bufferedSeconds?: number): FaultCopy {
 		return fault.state === 'reconnecting'
 			? {
 					title: 'Trainer disconnected',
+					line: 'Trainer reconnecting, keep pedalling',
 					detail:
 						'Reconnecting over Bluetooth. Keep pedalling — your ride is still recording.',
 					action,

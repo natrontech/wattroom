@@ -41,6 +41,12 @@
 		line?: boolean;
 	} = $props();
 
+	// The line reads from the bike like the numbers under it: sized here in vh,
+	// since the desk's scale (app.css) shrinks every text-* and spacing utility.
+	const WORDS = 'text-[min(clamp(1.25rem,3vh,2.5rem),5.5vw)] leading-tight';
+	const BUTTON =
+		'btn btn-ride shrink-0 !min-h-[max(44px,6vh)] !px-[max(16px,2vh)] !text-[clamp(1.125rem,2.6vh,2rem)]';
+
 	const pair = createPairAgain((next) => session.repair(next));
 	const trainer = $derived(
 		signalLost
@@ -57,6 +63,8 @@
 					alert: true,
 					recover: trainer.action,
 					recoverName: trainer.name,
+					// The driver is already on it: the way back by hand waits its turn.
+					healing: session.trainerStatus !== 'connected',
 				}
 			: session.held
 				? { text: 'Paused', resume: true }
@@ -86,12 +94,9 @@
 					? 'bg-danger'
 					: 'bg-z5'}"
 			></span>
-			<p class="min-w-0 truncate text-2xl leading-7">{held.text}</p>
+			<p class="min-w-0 {WORDS}">{held.text}</p>
 			{#if 'resume' in held}
-				<button
-					onclick={() => session.resume()}
-					class="btn btn-primary btn-ride shrink-0"
-				>
+				<button onclick={() => session.resume()} class="{BUTTON} btn-primary">
 					Resume
 				</button>
 			{/if}
@@ -101,7 +106,7 @@
 					disabled={pair.busy}
 					aria-label={held.recoverName}
 					title={held.recoverName}
-					class="btn btn-primary btn-ride shrink-0"
+					class="{BUTTON} {held.healing ? 'btn-secondary' : 'btn-primary'}"
 				>
 					{pair.busy ? 'Pairing…' : held.recover}
 				</button>
