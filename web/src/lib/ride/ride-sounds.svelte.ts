@@ -1,7 +1,7 @@
 import type { SprintState } from '#lib/protocol.ts';
 import { serverNow } from '#lib/server-clock.ts';
 import { changes } from '#lib/sound/changes.ts';
-import { play, playCountdownTick } from '#lib/sound/cues.ts';
+import { play, playCountdownTick, playLeadInTick } from '#lib/sound/cues.ts';
 import type { GuardPhase } from '#lib/workout/guards.ts';
 import type { RideState } from '#lib/workout/ride-state.ts';
 
@@ -154,7 +154,7 @@ export function createRideSounds(deps: RideSoundDeps) {
 		const sprint = deps.sprint();
 		if (sprint && serverNow() < sprint.endsAtMs) return;
 		heardLeadIn = left;
-		if (left > 0) playCountdownTick(left);
+		if (left > 0) playLeadInTick(left);
 	});
 
 	// The spiral release (docs/SPEC.md): the target drops on purpose, and

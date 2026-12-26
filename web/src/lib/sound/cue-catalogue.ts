@@ -45,6 +45,7 @@ export interface Cue {
 
 export type CueId =
 	| 'countdown'
+	| 'lead-in'
 	| 'go'
 	| 'poke'
 	| 'klaxon'
@@ -87,7 +88,7 @@ export const CUES: Record<CueId, Cue> = {
 	countdown: {
 		id: 'countdown',
 		label: 'Countdown tick',
-		hint: 'Each of the last three seconds before a start or a harder block — rising as zero approaches.',
+		hint: 'Each of the last three seconds before a session starts — rising as zero approaches.',
 		voices: [
 			{
 				type: 'square',
@@ -99,6 +100,18 @@ export const CUES: Record<CueId, Cue> = {
 				filter: { from: 2600, to: 1400 },
 			},
 		],
+	},
+
+	// The 3-2-1 before a harder block (docs/spec/workouts.md). Not the start's
+	// ticks: those say a session or a sprint starts, and they outshout the block
+	// tone this counts to. The block tone's own voice and key instead, about
+	// 2 LU under it, so the tone lands as the answer. No lower than A4: an
+	// octave down is gone on a phone's speaker.
+	'lead-in': {
+		id: 'lead-in',
+		label: 'Harder block in 3-2-1',
+		hint: 'Each of the last three seconds before a harder block — soft, rising into the block tone.',
+		voices: [{ type: 'triangle', freq: note(0), at: 0, dur: 0.11, gain: 0.34 }],
 	},
 
 	go: {

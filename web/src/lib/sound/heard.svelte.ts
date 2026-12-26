@@ -29,6 +29,7 @@ const SEEN: ReadonlySet<CueId> = new Set([
 	'shift-down',
 	'shutter',
 	'countdown',
+	'lead-in',
 ]);
 
 export const heard = $state({ list: [] as Heard[] });

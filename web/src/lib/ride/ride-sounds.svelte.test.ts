@@ -7,6 +7,7 @@ const heard = vi.hoisted(() => ({ cues: [] as string[] }));
 vi.mock('#lib/sound/cues.ts', () => ({
 	play: (id: string) => void heard.cues.push(id),
 	playCountdownTick: (n: number) => void heard.cues.push(`tick:${n}`),
+	playLeadInTick: (n: number) => void heard.cues.push(`lead:${n}`),
 }));
 vi.mock('#lib/server-clock.ts', () => ({ serverNow: () => 0 }));
 
@@ -120,25 +121,25 @@ describe('createRideSounds', () => {
 
 	it('ticks once a second before a harder block, and never twice over a pause', async () => {
 		expect(await leadIns([0, 3, 3, 2, 1, 0])).toEqual([
-			'tick:3',
-			'tick:2',
-			'tick:1',
+			'lead:3',
+			'lead:2',
+			'lead:1',
 		]);
 		expect(await leadIns([3, 2, undefined, 2, 1, 0])).toEqual([
-			'tick:3',
-			'tick:2',
-			'tick:1',
+			'lead:3',
+			'lead:2',
+			'lead:1',
 		]);
 	});
 
 	it('says only the second a late clock lands on, and counts again after +1 min', async () => {
-		expect(await leadIns([0, 1, 0])).toEqual(['tick:1']);
+		expect(await leadIns([0, 1, 0])).toEqual(['lead:1']);
 		expect(await leadIns([3, 2, 0, 3, 2, 1, 0])).toEqual([
-			'tick:3',
-			'tick:2',
-			'tick:3',
-			'tick:2',
-			'tick:1',
+			'lead:3',
+			'lead:2',
+			'lead:3',
+			'lead:2',
+			'lead:1',
 		]);
 	});
 
@@ -152,9 +153,9 @@ describe('createRideSounds', () => {
 		const over = { startsAtMs: -16_000, endsAtMs: -1000 };
 		expect(await leadIns([3, 2, 1, 0], { sprint: () => over })).toEqual([
 			'klaxon',
-			'tick:3',
-			'tick:2',
-			'tick:1',
+			'lead:3',
+			'lead:2',
+			'lead:1',
 		]);
 	});
 

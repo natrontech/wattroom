@@ -32,6 +32,7 @@ describe('heard', () => {
 		hear('shift-up');
 		hear('shutter');
 		hear('countdown');
+		hear('lead-in');
 		expect(heard.list).toHaveLength(0);
 	});
 
