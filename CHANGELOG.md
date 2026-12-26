@@ -17,6 +17,12 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2026.12.12] - 2026-12-27
+
+### Fixed
+
+- The sign-in code in your email is now ten letters and works for half an hour, in any browser. Asking for another one keeps the ones you already have, and reloading the page brings you back to the code.
+
 ## [2026.12.11] - 2026-12-20
 
 ### Added
@@ -4794,7 +4800,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.11...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.12...HEAD
+[2026.12.12]: https://github.com/natrontech/wattroom/compare/2026.12.11...2026.12.12
 [2026.12.11]: https://github.com/natrontech/wattroom/compare/2026.12.10...2026.12.11
 [2026.12.10]: https://github.com/natrontech/wattroom/compare/2026.12.9...2026.12.10
 [2026.12.9]: https://github.com/natrontech/wattroom/compare/2026.12.8...2026.12.9
