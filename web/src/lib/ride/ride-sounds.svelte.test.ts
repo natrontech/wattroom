@@ -98,6 +98,47 @@ describe('createRideSounds', () => {
 		stop();
 	});
 
+	// The 3-2-1 before a harder block: one tick a second, the block cue its
+	// landing, whatever the clock does in between.
+	async function leadIns(seen: (number | undefined)[]) {
+		heard.cues.length = 0;
+		let left = $state<number | undefined>(undefined);
+		const stop = $effect.root(() => {
+			createRideSounds(quiet({ leadIn: () => left }));
+		});
+		await tick();
+		for (const second of seen) {
+			left = second;
+			await tick();
+		}
+		stop();
+		return [...heard.cues];
+	}
+
+	it('ticks once a second before a harder block, and never twice over a pause', async () => {
+		expect(await leadIns([0, 3, 3, 2, 1, 0])).toEqual([
+			'tick:3',
+			'tick:2',
+			'tick:1',
+		]);
+		expect(await leadIns([3, 2, undefined, 2, 1, 0])).toEqual([
+			'tick:3',
+			'tick:2',
+			'tick:1',
+		]);
+	});
+
+	it('says only the second a late clock lands on, and counts again after +1 min', async () => {
+		expect(await leadIns([0, 1, 0])).toEqual(['tick:1']);
+		expect(await leadIns([3, 2, 0, 3, 2, 1, 0])).toEqual([
+			'tick:3',
+			'tick:2',
+			'tick:3',
+			'tick:2',
+			'tick:1',
+		]);
+	});
+
 	it('hears auto-pause and the resume count from the session state', async () => {
 		heard.cues.length = 0;
 		let state = $state<'running' | 'autopaused' | 'resuming' | 'done'>(

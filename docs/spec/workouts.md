@@ -108,6 +108,14 @@ absent is where the last one left off. It has no target and is unscored.
 
 A workout may also carry top-level `"unscored": true`, which says its execution score is meaningless and stores the ride with `execution_scored = false` — no percentage on the ride, no `execution% × 50` XP bonus. Absent is scored. The **ramp test is the only workout that sets it**, and the editor never offers it: it is a property of a workout that measures the rider, not a setting (#1400).
 
+**Before a harder block**: the last **3 s** of a block tick 3-2-1, and its
+clock beats with each tick, when the next block starts at least **15 % of FTP**
+above where this one ends, to the whole percent (default, tune in alpha). A block shorter than
+**20 s** counts nothing in, so 15/15s stay quiet. Never into or out of a sprint
+(its klaxon is its own) or a road block, on a road whose blocks end at metres,
+or on the ramp test. Riding alone and in a session alike; a pause never says a
+second twice.
+
 ## Your plan
 
 A rider's **plan** is their own workouts on days (#4615): a shelf workout on

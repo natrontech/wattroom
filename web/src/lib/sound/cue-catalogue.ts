@@ -87,7 +87,7 @@ export const CUES: Record<CueId, Cue> = {
 	countdown: {
 		id: 'countdown',
 		label: 'Countdown tick',
-		hint: 'Each of the last three seconds before a session starts — rising as zero approaches.',
+		hint: 'Each of the last three seconds before a start or a harder block — rising as zero approaches.',
 		voices: [
 			{
 				type: 'square',

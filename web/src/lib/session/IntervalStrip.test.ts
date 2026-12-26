@@ -12,6 +12,7 @@ const block = (secondsLeft: number): Block => ({
 	band: { low: 238, high: 262 },
 	last: null,
 	next: { label: 'Sprint', watts: 400, seconds: 15 },
+	leadIn: 0,
 	trainer: { kind: 'erg' },
 });
 

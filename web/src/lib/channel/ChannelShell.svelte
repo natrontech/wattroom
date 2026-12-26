@@ -315,6 +315,9 @@
 		guard: () => rideCtl.guard,
 		spiral: () => rideCtl.spiralActive,
 		block: () => (running ? roster.block?.index : undefined),
+		// For the legs in the session, never a rider on their own ride beside it.
+		leadIn: () =>
+			running && roster.you.inSession ? roster.block?.leadIn : undefined,
 		game: () => live.tick?.game ?? null,
 		me: () => account.me?.id,
 		coach: () => coach,

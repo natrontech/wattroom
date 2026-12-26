@@ -87,6 +87,12 @@
 	const hasGrade = $derived(!!road || grade !== undefined);
 	// The last three seconds of a block light its clock (v2-erg's 3-2-1).
 	const counting = $derived(!!block && block.secondsLeft <= 3);
+	// A harder block's 3-2-1 is heard as well: the clock beats with each tick.
+	const leadIn = $derived(block?.leadIn ?? 0);
+	let leftNode = $state<HTMLElement>();
+	$effect(() => {
+		if (leadIn > 0) pulse(leftNode);
+	});
 	const left = $derived(
 		road && road.toTopM !== undefined
 			? { label: 'To top', m: road.toTopM }
@@ -206,8 +212,9 @@
 						{block.label || 'Block'} · {block.index}/{block.count}
 					</span>
 					<span
+						bind:this={leftNode}
 						data-testid="rail-left"
-						class="{NUM} {TWO} min-w-[4.4ch] {counting
+						class="{NUM} {TWO} min-w-[4.4ch] origin-left {counting
 							? 'text-neon'
 							: 'text-ink'}"
 					>

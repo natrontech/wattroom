@@ -2,6 +2,7 @@ import { arbitrate } from '#lib/ble/arbitrate.ts';
 import { DEFAULT_PROFILE } from '#lib/profile.svelte.ts';
 import type { TrainerSample } from '#lib/ble/trainer.ts';
 import { createActuator } from '#lib/ride/actuation.svelte.ts';
+import { leadIn } from './block';
 import { createRiderGuards } from './rider-guards.svelte';
 import { wireSoloGuards } from './solo-guards';
 import { createHrHold } from './hr-hold.svelte';
@@ -376,6 +377,15 @@ export function createRideSession({
 		/** The sprint block on screen, or the one about to be — null otherwise. */
 		get sprint() {
 			return clock.window;
+		},
+		/**
+		 * The 3-2-1 before a harder block, 0 when none is near; undefined while
+		 * the clock stands, so a pause never says a second twice.
+		 */
+		get leadIn() {
+			return state === 'running'
+				? leadIn(clock.info, clock.segments, workout, ftp)
+				: undefined;
 		},
 		/** Seconds left in the count-in — 0 unless `state` is `countdown`. */
 		get countdownRemaining() {
