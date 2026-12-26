@@ -22,12 +22,17 @@ export interface RecapNumbers {
 	/** 0–1; absent when nothing scorable was ridden (#1454). */
 	execution?: number;
 	xp?: number;
+	/** The ride page's own, where the ride carried a strap or a cadence. */
+	avgHr?: number;
+	maxHr?: number;
+	avgCadence?: number;
 }
 
 /**
  * The ride page's six numbers in the ride page's order, three by two. A
  * number the ride has no answer for drops its tile rather than showing 0:
- * a zero there reads as a ride that went nowhere.
+ * a zero there reads as a ride that went nowhere. Heart rate and cadence follow
+ * on the ride page, which alone hands them in.
  */
 export function recapTiles(ride: RecapNumbers): RecapTile[] {
 	const tiles: (RecapTile | false)[] = [
@@ -52,6 +57,21 @@ export function recapTiles(ride: RecapNumbers): RecapTile[] {
 			label: 'earned',
 			value: String(ride.xp),
 			unit: 'XP',
+		},
+		!!ride.avgHr && {
+			label: 'average heart rate',
+			value: String(ride.avgHr),
+			unit: 'bpm',
+		},
+		!!ride.maxHr && {
+			label: 'highest heart rate',
+			value: String(ride.maxHr),
+			unit: 'bpm',
+		},
+		!!ride.avgCadence && {
+			label: 'average cadence',
+			value: String(ride.avgCadence),
+			unit: 'rpm',
 		},
 	];
 	return tiles.filter((tile): tile is RecapTile => tile !== false);

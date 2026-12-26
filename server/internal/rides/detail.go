@@ -192,6 +192,10 @@ type rideDetailJSON struct {
 	// them. Empty if the blob cannot be read: the numbers are still true, and
 	// a ride the rider wants gone must still open.
 	Samples []sampleJSON `json:"samples"`
+	// What the workout asked, block by block on its own clock (#4430): the
+	// page draws the trace over them. Absent on a ride with no workout to
+	// draw, and on one saved before rides kept their blocks.
+	Blocks []stats.Block `json:"blocks,omitempty"`
 	// A road ride's metres, the server's replay (#3053): what tells the page
 	// its card is a poster (#3142). Absent off a road.
 	DistanceM *int32 `json:"distanceM,omitempty"`
@@ -323,8 +327,12 @@ func (s *Service) handleGet(w http.ResponseWriter, r *http.Request) {
 		out.Samples = append(out.Samples, sampleJSON{
 			Watts: sample.Watts, HR: sample.HR, Cadence: sample.Cadence,
 			M: sample.M, Alt: sample.Alt,
+			// The workout second it was ridden at, so the page lays the trace
+			// under the block it rode through a pause or a skip.
+			Clock: sample.Clock,
 		})
 	}
+	out.Blocks = s.blocksOf(row)
 	// Measured against what its seconds earn, at the save's own answer to
 	// "a group session?" (#3517), so a cap that held it can say so.
 	group, err := s.store.Queries.RideGroupSession(r.Context(), row.ID)
@@ -349,6 +357,21 @@ func (s *Service) handleGet(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	httpx.WriteJSON(w, http.StatusOK, out)
+}
+
+// blocksOf is the workout's blocks as the ride kept them (#4430). A ride saved
+// before rides kept them has none, and an unreadable column costs the ride its
+// blocks, not its page or its picture.
+func (s *Service) blocksOf(row db.GetRideRow) []stats.Block {
+	if row.Blocks == nil {
+		return nil
+	}
+	var blocks []stats.Block
+	if err := json.Unmarshal(row.Blocks, &blocks); err != nil {
+		s.log.Warn("ride blocks unreadable", "err", err, "ride", store.UUIDString(row.ID))
+		return nil
+	}
+	return blocks
 }
 
 // normWatts falls back to the average for rides the ADR-0016 backfill has not

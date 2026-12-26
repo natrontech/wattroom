@@ -222,6 +222,16 @@ The now bar and the phone remote draw the ride's controls from one list (`web/sr
 - **Page is gone.** It turned the bike computer, which the rail hides; the rider saw nothing move but MAP, which the view row now has.
 - **It fits.** The remote is the phone's dynamic viewport and never scrolls: every row shares the height under the header, with a **48 px** floor per target, and the shift pair the tallest. Checked at 402 × 874 (iPhone 17, standalone and Safari with its toolbars), 375 × 667, 375 × 548 and 440 × 956.
 
+## The ride's page
+
+A saved ride's graph is its workout, as the riding screen's was: the blocks as the ride kept them (`rides.blocks`, in watts at the FTP it was scored on), the power ridden over them, and the heart rate where a strap was worn. Only the owner's own read carries it.
+
+- **It stands on the workout's clock** (`sample.clock`), the second each sample was scored at: a pause takes no room, a skip leaves a gap, and a rider who joined a session late starts where they joined. A ride that stamped no clock, or has no blocks (a free ride, a game, a ride saved before rides kept them), runs second by second.
+- A block that asks for no watts (free riding, a sprint, a heart-rate hold) draws nothing. The top is **1.5 × FTP**, or the workout's hardest block where that is higher, as a ramp test's is.
+- **Heart rate is the quiet line**: thin and muted, never the live hue, on its own scale with LTHR on the dashed FTP line (**170 bpm** with none set). A legend under the graph names the lines.
+- The axis marks minutes, every **1, 5, 10, 15, 30 or 60**: the shortest step that keeps to **7** marks, which a phone's width holds.
+- Average and highest heart rate and average cadence are tiles where the ride carried them. A second without a reading, or with the legs still, is left out.
+
 ## The ride's pictures (defaults — tune in alpha; [#4221](https://github.com/natrontech/wattroom/issues/4221), [#4263](https://github.com/natrontech/wattroom/issues/4263), [#4431](https://github.com/natrontech/wattroom/issues/4431))
 
 A closing card offers the pictures for Strava, and the rider saves any of them: the **poster**, drawn by the server from the saved ride, and where the 3D world drew, the **world's two** of one moment: you on the road (**World picture**), and the ride as its Overhead camera saw it (**Overhead picture**).
