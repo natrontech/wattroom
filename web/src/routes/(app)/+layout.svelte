@@ -13,6 +13,8 @@
 	import { presence } from '#lib/presence.svelte.ts';
 	import { pingFollower } from '#lib/stale.ts';
 	import { chosenCrew } from '#lib/nav/chosen-crew.svelte.ts';
+	import { pageKeys } from '#lib/nav/page-keys.ts';
+	import { pageScroll } from '#lib/nav/page-scroll.ts';
 	import { crewLive } from '#lib/nav/crew-live.svelte.ts';
 	// Side-effect imports: both apply their stored choice to :root the moment
 	// they load, so they belong to the shell rather than to whichever screen
@@ -264,6 +266,12 @@
 			void fade.finished.finally(() => root.classList.remove('page-fade'));
 		});
 	});
+
+	// A new page opens at its top, and Back returns to where the rider was.
+	const keepsPlace = pageScroll();
+	const takesPageKeys = pageKeys(
+		() => riding || theRide.live || modals.open > 0 || navDrawer.open,
+	);
 
 	// The shell's sign-in hand-off (#1941): the token arrives over IPC and the
 	// app decides — /login redeems it; a signed-in shell says so and stays put.
@@ -665,6 +673,8 @@
 				data-testid="page-body"
 				tabindex="-1"
 				class="min-h-0 flex-1 overflow-y-auto outline-none"
+				{@attach keepsPlace}
+				{@attach takesPageKeys}
 			>
 				<!-- On the shell, not on Home (#1862): the invite path never
 				     passes Home, and "if you meant to sign into one you already
