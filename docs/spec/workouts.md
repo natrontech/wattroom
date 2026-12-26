@@ -108,6 +108,16 @@ absent is where the last one left off. It has no target and is unscored.
 
 A workout may also carry top-level `"unscored": true`, which says its execution score is meaningless and stores the ride with `execution_scored = false` — no percentage on the ride, no `execution% × 50` XP bonus. Absent is scored. The **ramp test is the only workout that sets it**, and the editor never offers it: it is a property of a workout that measures the rider, not a setting (#1400).
 
+## Finding a workout by time (defaults — tune in alpha)
+
+One select beside the search, on Workouts and in the session picker: **Any
+time**, up to **45 min**, **1 h**, **90 min**. An "at most", as the Routes
+view's chips are ([roads.md](roads.md)), on the workout's length to the nearest
+minute. On Workouts the curated list then runs longest first, so the workout
+that fills the time leads. A route ride has no length of its own and shows
+under Any time alone. The choice is not kept. `$lib/workout/search.ts` holds
+the times; nothing shorter until the library has more under half an hour.
+
 ## Your plan
 
 A rider's **plan** is their own workouts on days (#4615): a shelf workout on

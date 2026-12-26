@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Copy from '@lucide/svelte/icons/copy';
 	import Banner from '#lib/components/Banner.svelte';
+	import TimeSelect from '#lib/components/TimeSelect.svelte';
 	import Gauge from '@lucide/svelte/icons/gauge';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Play from '@lucide/svelte/icons/play';
@@ -30,7 +31,12 @@
 		customWorkouts,
 		type CustomWorkout,
 	} from '#lib/workout/custom.svelte.ts';
-	import { workoutFound } from '#lib/workout/search.ts';
+	import {
+		fitsIn,
+		fitsWords,
+		workoutFound,
+		type TimeLimit,
+	} from '#lib/workout/search.ts';
 	import type { Workout } from '#lib/workout/types.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { RAMP_TAKES } from '#lib/workout/ramp.ts';
@@ -156,16 +162,39 @@
 	// Find it by name or by what it trains — the picker had this and the
 	// page did not (#1713): your own shelf is the one list with no ceiling.
 	let query = $state('');
-	const inLibrary = (focus: Focus | 'All') =>
-		(focus === 'All'
-			? [...library].sort(
-					(a, b) => durationSeconds(a.workout) - durationSeconds(b.workout),
+	// The time you have, over both shelves as the search is.
+	let limit = $state<TimeLimit>(null);
+	const inLibrary = (focus: Focus | 'All', within: TimeLimit) => {
+		const found = (focus === 'All' ? library : byFocus(focus)).filter(
+			(e) =>
+				workoutFound(query, e.workout.name, e.focus, e.summary) &&
+				fitsIn(durationSeconds(e.workout), within),
+		);
+		// With a time set, the one that fills it leads.
+		return focus === 'All' || within !== null
+			? found.sort(
+					(a, b) =>
+						(durationSeconds(a.workout) - durationSeconds(b.workout)) *
+						(within === null ? 1 : -1),
 				)
-			: byFocus(focus)
-		).filter((e) => workoutFound(query, e.workout.name, e.focus, e.summary));
-	const shown = $derived(inLibrary(active));
+			: found;
+	};
+	const shown = $derived(inLibrary(active, limit));
 	const shownCustom = $derived(
-		custom.all.filter((e) => workoutFound(query, e.workout.name)),
+		custom.all.filter(
+			(e) =>
+				workoutFound(query, e.workout.name) &&
+				fitsIn(durationSeconds(e.workout), limit),
+		),
+	);
+	// What emptied a shelf, for the line that says so.
+	const asked = $derived(
+		[
+			query.trim() && `matches “${query.trim()}”`,
+			limit !== null && fitsWords(limit),
+		]
+			.filter(Boolean)
+			.join(' and '),
 	);
 	// A search is for a workout: what is not one steps aside, or on a phone it
 	// stands between the field and the answers.
@@ -208,8 +237,9 @@
 			type="search"
 			placeholder="Find a workout"
 			aria-label="Find a workout"
-			class="input w-full max-w-sm"
+			class="input min-w-44 flex-1 sm:max-w-sm"
 		/>
+		<TimeSelect bind:value={limit} class="self-stretch" />
 		{#if !custom.full}
 			<!-- Both doors sit behind the same ceiling: an import lands on the
 			     shelf exactly as a built workout does (#2327). -mr-4: the last
@@ -260,7 +290,10 @@
 				<!-- Each shelf says when the search emptied it (#3685). -->
 				{#if shownCustom.length === 0 && custom.all.length > 0}
 					<p class="text-muted mt-2 text-sm">
-						No workout of yours matches “{query.trim()}”.
+						No workout of yours {asked}.
+						{#if custom.all.some((e) => workoutFound(query, e.workout.name))}
+							{@render anyTime()}
+						{/if}
 					</p>
 				{/if}
 				<ul class="mt-2 grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
@@ -357,10 +390,11 @@
 
 	{#if shown.length === 0}
 		<p class="text-muted mt-4 text-sm">
-			No curated workout matches “{query.trim()}”{active === 'All'
-				? '.'
-				: ` in ${active}.`}
-			{#if active !== 'All' && inLibrary('All').length > 0}
+			No curated workout {active === 'All' ? '' : `in ${active} `}{asked}.
+			{#if limit !== null && inLibrary(active, null).length > 0}
+				{@render anyTime()}
+			{/if}
+			{#if active !== 'All' && inLibrary('All', limit).length > 0}
 				<button
 					onclick={() => (active = 'All')}
 					class="btn-link pointer-coarse:min-h-11"
@@ -409,6 +443,16 @@
 		/>
 	{/if}
 </main>
+
+<!-- The way back where a time emptied a shelf. -->
+{#snippet anyTime()}
+	<button
+		onclick={() => (limit = null)}
+		class="btn-link pointer-coarse:min-h-11"
+	>
+		Any time
+	</button>
+{/snippet}
 
 <!-- A card's one visible action. Picking for a road, Ride is that road's
      (#3681); On a route and Save a copy are in the card's menu. -->
