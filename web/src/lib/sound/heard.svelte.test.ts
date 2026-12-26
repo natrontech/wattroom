@@ -14,10 +14,10 @@ describe('heard', () => {
 		]);
 	});
 
-	it('says a countdown once, not once per tick', () => {
-		hear('countdown', 'Starting', 0);
-		hear('countdown', 'Starting', 1000);
-		hear('countdown', 'Starting', 2000);
+	it('says the same words once when they repeat within a moment', () => {
+		hear('go', 'Starting', 0);
+		hear('go', 'Starting', 1000);
+		hear('go', 'Starting', 2000);
 		expect(heard.list).toHaveLength(1);
 		expect(heard.list[0].at).toBe(2000);
 	});
@@ -28,9 +28,10 @@ describe('heard', () => {
 		expect(heard.list).toHaveLength(2);
 	});
 
-	it('leaves out what the rider’s own press makes', () => {
+	it('leaves out what the screen already shows: own presses and countdown ticks', () => {
 		hear('shift-up');
 		hear('shutter');
+		hear('countdown');
 		expect(heard.list).toHaveLength(0);
 	});
 
