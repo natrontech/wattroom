@@ -236,6 +236,8 @@ func (s *Service) handleEmailCodeStart(w http.ResponseWriter, r *http.Request) {
 	// drops the request, and the mail is out by then.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 20*time.Second)
 	defer cancel()
+	// To the inbox the code is kept under, never the address as typed: a code
+	// opens the account of the address it was mailed to and no other.
 	if err := s.mailer.SendSignInCode(ctx, inbox, code[:codeLength/2]+"-"+code[codeLength/2:]); err != nil {
 		codeEvents.WithLabelValues("send_failed").Inc()
 		s.log.Warn("sign-in code not sent", "err", err)

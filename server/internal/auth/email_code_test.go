@@ -233,6 +233,23 @@ func TestEmailCodeAsksPerNetwork(t *testing.T) {
 	}
 }
 
+// A code opens the account of the address it was mailed to and no other, so
+// an address that only lower-cases into another one is refused.
+func TestEmailCodeRefusesLookalikeAddresses(t *testing.T) {
+	s, m := codeService(t)
+	for _, address := range []string{"rider@w\u0130ki.test", "ri\u212aer@wiki.test"} {
+		if w := start(t, s, "192.0.2.1", address); w.Code != http.StatusBadRequest || errField(t, w) != "email" {
+			t.Fatalf("%q: %d %s", address, w.Code, w.Body.String())
+		}
+	}
+	if w := start(t, s, "192.0.2.1", "Rider@B\u00dcCHER.test"); w.Code != http.StatusNoContent {
+		t.Fatalf("an umlaut address: %d %s", w.Code, w.Body.String())
+	}
+	if m.codes["rider@b\u00fccher.test"] == "" {
+		t.Fatalf("mailed to another address than the code is kept under: %v", m.codes)
+	}
+}
+
 // A phone that switches to the mail app drops the request; the mail still
 // goes out, and its code works.
 func TestEmailCodeOutlivesTheRequest(t *testing.T) {

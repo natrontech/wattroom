@@ -9,6 +9,7 @@ import (
 	"net/mail"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
@@ -505,7 +506,17 @@ func nextSource(current string, claim *string, changed bool) *string {
 // validEmail accepts only a bare RFC 5322 address — no display-name forms.
 func validEmail(e string) bool {
 	a, err := mail.ParseAddress(e)
-	return err == nil && a.Address == e
+	if err != nil || a.Address != e {
+		return false
+	}
+	// Addresses are compared lower-cased. A letter outside ASCII that
+	// lower-cases into it would make two different addresses the same one.
+	for _, r := range e {
+		if r > unicode.MaxASCII && unicode.ToLower(r) <= unicode.MaxASCII {
+			return false
+		}
+	}
+	return true
 }
 
 // resendAt is when a fresh link can be asked for, or nil once it can (#1608):
