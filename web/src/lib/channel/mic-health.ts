@@ -49,7 +49,8 @@ export function watchMicHealth(
 			return;
 		}
 		// A graph the browser stopped is asked to run again first.
-		if (ctx && ctx.state === 'suspended') void ctx.resume().catch(() => {});
+		if (ctx && ctx.state !== 'running' && ctx.state !== 'closed')
+			void ctx.resume().catch(() => {});
 		timer ??= setTimeout(() => {
 			timer = undefined;
 			if (done || !stalled()) return;
