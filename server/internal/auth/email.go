@@ -44,7 +44,7 @@ const emailResendAfter = 2 * time.Minute
 // refuses the field (capability gating, AGENTS.md).
 type Mailer interface {
 	SendEmailVerification(ctx context.Context, to, link string) error
-	// SendSignInCode mails the six digits that sign a rider in;
+	// SendSignInCode mails the ten letters that sign a rider in;
 	// email_code.go is the only caller.
 	SendSignInCode(ctx context.Context, to, code string) error
 	// AccountAlert is the security alarm (#840); alerts.go is the only caller.

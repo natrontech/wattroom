@@ -108,8 +108,14 @@ func (b *Budget[K]) Take(key K) (ok, full bool) {
 func (b *Budget[K]) Refund(key K) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if w, ok := b.m[key]; ok && w.count > 0 {
-		w.count--
-		b.m[key] = w
+	w, ok := b.m[key]
+	if !ok {
+		return
 	}
+	// A key with nothing spent holds no place in a table that can be full.
+	if w.count--; w.count <= 0 {
+		delete(b.m, key)
+		return
+	}
+	b.m[key] = w
 }
