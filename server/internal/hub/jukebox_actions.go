@@ -213,9 +213,19 @@ func (j *jukebox) onSeek(cmd protocol.JukeboxCommand, riderID, addedBy string, n
 	return nil, true, ""
 }
 
+// moved reports whether a skip names a song that is not on the deck any more.
+// Two riders press skip on the same song within a second of each other, and
+// the second press used to take the next one too, unheard. The index is what
+// tells a playlist's tracks apart. A tab from before this names nothing and
+// skips whatever plays.
+func (j *jukebox) moved(cmd protocol.JukeboxCommand) bool {
+	cur := j.state.Current
+	return cmd.EntryID != "" && (cur.ID != cmd.EntryID || cur.Index != cmd.Index)
+}
+
 // onSkip is the "skip" command.
 func (j *jukebox) onSkip(cmd protocol.JukeboxCommand, riderID, addedBy string, now time.Time) ([]protocol.ChannelEvent, bool, jukeboxRefusal) {
-	if j.state.Current == nil {
+	if j.state.Current == nil || j.moved(cmd) {
 		return nil, false, ""
 	}
 	skipped := *j.state.Current
@@ -284,7 +294,7 @@ func (j *jukebox) onSkipPlaylist(cmd protocol.JukeboxCommand, riderID, addedBy s
 	// The escape hatch that makes a long playlist safe to queue: one tap
 	// drops the rest of it and moves the room on. Every member may —
 	// nobody should have to sit through another rider's two hours.
-	if j.state.Current == nil || !isPlaylist(*j.state.Current) {
+	if j.state.Current == nil || !isPlaylist(*j.state.Current) || j.moved(cmd) {
 		return nil, false, ""
 	}
 	skipped := *j.state.Current

@@ -123,15 +123,22 @@ func (h *Hub) board(rm *channelState, rider protocol.Rider, cmd protocol.Board) 
 
 // jukebox is a deck command, answered when it is refused.
 func (h *Hub) jukebox(c *client, rm *channelState, channel string, rider protocol.Rider, cmd protocol.JukeboxCommand) {
+	// The end of a track is the player's own report, not a tap: on its own
+	// throttle, so it never costs the rider the skip they press beside it,
+	// and one too many is dropped without a word to somebody who did nothing.
+	key, tapped := "jukebox", true
+	if cmd.Action == "ended" || cmd.Action == "unplayable" {
+		key, tapped = "jukebox-end", false
+	}
 	// Any member; the jukebox validates its own input. Throttled like
 	// every other input — it was the one unlimited channel (audit #219).
-	if rm.allow("jukebox", rider.ID, h.now(), 300*time.Millisecond) {
+	if rm.allow(key, rider.ID, h.now(), 300*time.Millisecond) {
 		if played, _, refusal := rm.jukeboxWithRefusal(cmd, rider.ID, rider.Name, h.now()); refusal != "" {
 			h.writeError(c, jukeboxCode(refusal.code()), refusal.message())
 		} else if played != nil && h.xp != nil {
 			h.xp.TrackPlayed(channel, played.riderID, played.ref, h.now())
 		}
-	} else {
+	} else if tapped {
 		// Skip, pause, queue: deliberate taps a rider watches for a
 		// result, so a refused one has to say so (#2232). Every other
 		// way this channel refuses already answers — the jukebox's own

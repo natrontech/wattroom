@@ -35,9 +35,13 @@ type JukeboxCommand struct {
 	DurationMs int `json:"durationMs,omitempty"`
 	// For "remove" | "vote" | "move": which queue entry (#286). Video ids
 	// are not unique — the same track queued twice is two entries, and
-	// addressing by video used to hit the wrong one.
+	// addressing by video used to hit the wrong one. For "skip" |
+	// "skipPlaylist": the entry the rider saw on the deck, so two riders
+	// skipping one song skip it once. Empty skips whatever plays.
 	EntryID string `json:"entryId,omitempty"`
-	// For "move": the entry's new index in the queue, clamped to it.
+	// For "move": the entry's new index in the queue, clamped to it. For
+	// "skip" | "skipPlaylist": the current entry's own index, which names
+	// the track inside a playlist.
 	Index int `json:"index,omitempty"`
 	// For "seek": the new shared playhead. For "add": start the entry here
 	// (a pasted ?t= timestamp) — 0 means the beginning, like any URL.

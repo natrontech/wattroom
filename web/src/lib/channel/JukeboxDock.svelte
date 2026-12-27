@@ -4,7 +4,7 @@
 	import { playheadAt } from '#lib/channel/playhead.ts';
 	import { playerInfo } from '#lib/channel/jukebox-player.svelte.ts';
 	import { backIn, listening, playOf } from '#lib/channel/listening.svelte.ts';
-	import { createJukeboxChase, type Play } from '#lib/channel/jukebox-chase.ts';
+	import { createJukeboxChase } from '#lib/channel/jukebox-chase.ts';
 	import { createMusicRamp } from '#lib/channel/music-ramp.ts';
 	import { resetServerClock, serverNow } from '#lib/server-clock.ts';
 	import {
@@ -152,22 +152,6 @@
 		player?.unloadModule?.('captions');
 	}
 
-	// 'unplayable' is the end of a video nobody could play (#2834): the deck
-	// moves on the same way, and it counts as a skip, not a play.
-	function sendEnded(on: Play, action: 'ended' | 'unplayable' = 'ended') {
-		conn?.live.jukebox({
-			action,
-			videoId: on.videoId,
-			anchorMs: on.anchorMs,
-		});
-	}
-
-	/** Report the end against the anchor we were playing — never the newest one. */
-	function reportEnded(action: 'ended' | 'unplayable' = 'ended') {
-		const on = chase.playing;
-		if (on) sendEnded(on, action);
-	}
-
 	const chase = createJukeboxChase({
 		// Not ready is not a player: everything the chase does would be a call
 		// into an iframe that has not finished building itself.
@@ -177,7 +161,12 @@
 			return live?.status === 'live' ? (live.tick?.jukebox ?? null) : null;
 		},
 		hidden: () => hiddenByFullscreen,
-		ended: sendEnded,
+		ended: (on, action) =>
+			conn?.live.jukebox({
+				action,
+				videoId: on.videoId,
+				anchorMs: on.anchorMs,
+			}),
 		loaded: disableCaptions,
 	});
 
@@ -225,7 +214,7 @@
 							playerInfo.blocked = false;
 						// Ended: report it WITH the play epoch — the server
 						// advances exactly once per (video, epoch).
-						if (e.data === ENDED) reportEnded();
+						if (e.data === ENDED) chase.over();
 						// The caption module attaches once the video's own data
 						// lands, asynchronously after cue/load — CUED and PLAYING
 						// bracket that, so unloading here catches it even when the
@@ -243,7 +232,7 @@
 									? 'That video blocks playback outside YouTube — skipped. Try another upload of it.'
 									: 'That video could not be played here — skipped.',
 							);
-							reportEnded('unplayable');
+							chase.over('unplayable');
 							return;
 						}
 						// This browser's own trouble (#1896): the deck plays on for

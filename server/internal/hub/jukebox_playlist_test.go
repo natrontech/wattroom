@@ -123,6 +123,73 @@ func TestSkipMovesInsideThePlaylist(t *testing.T) {
 	}
 }
 
+// Two riders skip the same song a moment apart: one song goes, and the undo
+// brings that one back. The second press is no error, only too late.
+func TestTwoRidersSkippingSkipOnce(t *testing.T) {
+	skip := func(action string, seen *protocol.JukeboxEntry) protocol.JukeboxCommand {
+		return protocol.JukeboxCommand{Action: action, EntryID: seen.ID, Index: seen.Index}
+	}
+	t.Run("a song, with the same video queued behind it", func(t *testing.T) {
+		j := newJukebox()
+		add(j, "dQw4w9WgXcQ", jat(0))
+		add(j, "dQw4w9WgXcQ", jat(1))
+		add(j, "abcdefghijk", jat(2))
+		seen := j.snapshot().Current
+		if !accepted(j, skip("skip", seen), "r-jan", "jan", jat(3)) {
+			t.Fatal("the first skip was refused")
+		}
+		events, ok, refusal := j.applyWithRefusal(skip("skip", seen), "r-ida", "ida", jat(4))
+		if ok || refusal != "" || len(events) != 0 {
+			t.Fatalf("the late skip: ok=%v refusal=%q events=%+v, want nothing at all", ok, refusal, events)
+		}
+		if s := j.snapshot(); s.Current == nil || s.Current.ID == seen.ID || len(s.Queue) != 1 {
+			t.Fatalf("deck %+v, queue %d: want one song gone", s.Current, len(s.Queue))
+		}
+		accepted(j, protocol.JukeboxCommand{Action: "restore"}, "r-ida", "ida", jat(5))
+		if s := j.snapshot(); s.Current.ID != seen.ID || len(s.Queue) != 2 {
+			t.Fatalf("restore left %+v on the deck and %d queued", s.Current, len(s.Queue))
+		}
+	})
+	t.Run("a track inside a playlist, and after a step back", func(t *testing.T) {
+		j := newJukebox()
+		addPlaylist(j, 4, jat(0))
+		first := j.snapshot().Current
+		accepted(j, skip("skip", first), "r-jan", "jan", jat(1))
+		second := j.snapshot().Current
+		accepted(j, skip("skip", first), "r-ida", "ida", jat(2))
+		if got := j.snapshot().Current.Index; got != 1 {
+			t.Fatalf("two skips of track 0 left the deck on %d, want 1", got)
+		}
+		accepted(j, protocol.JukeboxCommand{Action: "back"}, "r-jan", "jan", jat(3))
+		accepted(j, skip("skip", second), "r-ida", "ida", jat(4))
+		if got := j.snapshot().Current.Index; got != 0 {
+			t.Fatalf("a skip of track 1 moved the deck off track 0, to %d", got)
+		}
+	})
+	t.Run("the rest of a playlist, with another behind it", func(t *testing.T) {
+		j := newJukebox()
+		addPlaylist(j, 4, jat(0))
+		addPlaylist(j, 3, jat(1))
+		seen := j.snapshot().Current
+		accepted(j, skip("skipPlaylist", seen), "r-jan", "jan", jat(2))
+		accepted(j, skip("skipPlaylist", seen), "r-ida", "ida", jat(3))
+		if s := j.snapshot(); s.Current == nil || len(s.Current.Tracks) != 3 {
+			t.Fatalf("the second playlist went with the first: %+v", s.Current)
+		}
+	})
+	t.Run("house radio, sent off for the queue", func(t *testing.T) {
+		j := newJukebox()
+		accepted(j, protocol.JukeboxCommand{Action: "add", Radio: true}, "r-jan", "jan", jat(0))
+		add(j, "dQw4w9WgXcQ", jat(1))
+		seen := j.snapshot().Current
+		accepted(j, skip("skip", seen), "r-jan", "jan", jat(2))
+		accepted(j, skip("skip", seen), "r-ida", "ida", jat(3))
+		if s := j.snapshot(); s.Current.VideoID != "dQw4w9WgXcQ" {
+			t.Fatalf("the song the radio made way for was skipped: %+v", s.Current)
+		}
+	})
+}
+
 func TestRestoreUndoesASkippedPlaylist(t *testing.T) {
 	j := newJukebox()
 	addPlaylist(j, 4, jat(0))

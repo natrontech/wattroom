@@ -9,6 +9,7 @@ import { chase, pausedChase, playheadAt } from '#lib/channel/playhead.ts';
 import { serverNow } from '#lib/server-clock.ts';
 import {
 	BUFFERING,
+	ENDED,
 	PAUSED,
 	PLAYING,
 	UNSTARTED,
@@ -42,6 +43,12 @@ const SETTLE_MS = 1_200;
 /** Autoplay refused: no gesture behind the tab, so nothing starts and the rider has nothing to press. */
 const REFUSED_MS = 2_000;
 
+/** A reported end moves the deck within a tick or two; past this the report was lost, and is sent once more. */
+const RETRY_MS = 3_000;
+
+/** 'unplayable' is the end of a video nobody could play (#2834): a skip, not a play. */
+export type EndKind = 'ended' | 'unplayable';
+
 /** What the chase needs from the client that hosts the player. */
 export interface ChaseHost {
 	/** The embed, once it is built and ready; null before that and after teardown. */
@@ -59,7 +66,7 @@ export interface ChaseHost {
 	 */
 	hidden(): boolean;
 	/** The loaded play is over, as far as this client can tell — report it to the server. */
-	ended(play: Play): void;
+	ended(play: Play, kind: EndKind): void;
 	/** A video was just cued or loaded: per-video player settings need re-applying. */
 	loaded(): void;
 }
@@ -67,8 +74,8 @@ export interface ChaseHost {
 export interface JukeboxChase {
 	/** One correction. On the timer, and again whenever something makes the answer stale. */
 	tick(): void;
-	/** The play this client has loaded, for whoever reports against it — never the newest one. */
-	readonly playing: Play | null;
+	/** The player says the loaded play is over. Reported once, against the anchor it was playing — never the newest one. */
+	over(kind?: EndKind): void;
 	/** A play was just asked for by hand; start the autoplay-refusal watchdog. */
 	wantPlay(): void;
 	/** The iframe is going away: forget what was loaded and stop claiming to know a duration. */
@@ -77,8 +84,12 @@ export interface JukeboxChase {
 
 export function createJukeboxChase(host: ChaseHost): JukeboxChase {
 	let loadedVideo: string | null = null;
-	/** The anchor the loaded video belongs to — the same video replayed is a new play. */
+	/** Whose play it is (`playOf`): the same video queued again is a new one. */
+	let loadedPlay: string | null = null;
+	/** The deck's anchor as last followed. A resume, a jump and Back move it under the play that is loaded. */
 	let loadedAnchor = 0;
+	/** The end this play already reported against that anchor, and when. */
+	let reported: { kind: EndKind; at: number; again: boolean } | null = null;
 	/** A livestream has no shared playhead to chase — everyone rides the edge. */
 	let streaming = false;
 	let settleUntil = 0;
@@ -86,6 +97,8 @@ export function createJukeboxChase(host: ChaseHost): JukeboxChase {
 
 	function forget(): void {
 		loadedVideo = null;
+		loadedPlay = null;
+		reported = null;
 		streaming = false;
 		playerInfo.duration = 0;
 		playerInfo.live = false;
@@ -96,6 +109,12 @@ export function createJukeboxChase(host: ChaseHost): JukeboxChase {
 	function unload(player: YTPlayer): void {
 		player.stopVideo?.();
 		forget();
+	}
+
+	function report(kind: EndKind): void {
+		if (!loadedVideo || reported) return;
+		reported = { kind, at: performance.now(), again: false };
+		host.ended({ videoId: loadedVideo, anchorMs: loadedAnchor }, kind);
 	}
 
 	function load(
@@ -136,6 +155,8 @@ export function createJukeboxChase(host: ChaseHost): JukeboxChase {
 			// No ticks, nothing to chase: a nudge left running through a
 			// reconnect walks the player away from the deck it will rejoin.
 			player.setPlaybackRate?.(1);
+			// The report may have gone down with the socket: once more after it.
+			if (reported) reported.again = false;
 			return;
 		}
 
@@ -166,13 +187,24 @@ export function createJukeboxChase(host: ChaseHost): JukeboxChase {
 		}
 
 		const target = playheadAt(deck, serverNow());
-		// A repeat of the same video arrives with a new anchor — a new play,
-		// not the one already loaded.
-		if (
-			loadedVideo !== deck.current.videoId ||
-			loadedAnchor !== deck.anchorMs
-		) {
-			loadedAnchor = deck.anchorMs;
+		const play = playOf(deck.current);
+		const moved = loadedAnchor !== deck.anchorMs;
+		loadedAnchor = deck.anchorMs;
+		if (moved) reported = null;
+		const state = player.getPlayerState?.() ?? UNSTARTED;
+		// The same play on a new anchor was resumed, jumped or started over: a
+		// seek further down, because loading it again is a black player and a
+		// gap in the song for everyone. Only a player holding a picture can be
+		// seeked quietly: YouTube starts any other one on a seek, so a video
+		// that never ran, or ran out under a paused deck, is loaded instead.
+		const seekable =
+			state === PLAYING ||
+			state === PAUSED ||
+			state === BUFFERING ||
+			(state === ENDED && deck.playing);
+		if (loadedPlay !== play || (moved && !seekable)) {
+			loadedPlay = play;
+			reported = null;
 			load(player, deck.current.videoId, target, deck.playing);
 			return;
 		}
@@ -187,6 +219,18 @@ export function createJukeboxChase(host: ChaseHost): JukeboxChase {
 		}
 		playerInfo.duration = streaming ? 0 : player.getDuration?.() || 0;
 
+		// Over and said so: nothing to chase until the deck moves.
+		if (reported && deck.playing) {
+			if (!reported.again && performance.now() - reported.at >= RETRY_MS) {
+				reported.again = true;
+				host.ended(
+					{ videoId: deck.current.videoId, anchorMs: loadedAnchor },
+					reported.kind,
+				);
+			}
+			return;
+		}
+
 		// Only clients know how long a track is — the server holds an anchor,
 		// not a timeline. A deck left playing to an empty channel runs its
 		// playhead off the end, and the next rider to arrive inherits a
@@ -198,11 +242,10 @@ export function createJukeboxChase(host: ChaseHost): JukeboxChase {
 			playerInfo.duration > 0 &&
 			target >= playerInfo.duration
 		) {
-			host.ended({ videoId: loadedVideo, anchorMs: loadedAnchor });
+			report('ended');
 			return;
 		}
 
-		const state = player.getPlayerState?.() ?? UNSTARTED;
 		if (!deck.playing) {
 			if (state === PLAYING || state === BUFFERING) player.pauseVideo?.();
 			playerInfo.drift = 0;
@@ -223,6 +266,15 @@ export function createJukeboxChase(host: ChaseHost): JukeboxChase {
 					settleUntil = performance.now() + SETTLE_MS;
 				}
 			}
+			return;
+		}
+		if (moved) {
+			player.setPlaybackRate?.(1);
+			player.seekTo?.(streaming ? (player.getDuration?.() ?? 0) : target, true);
+			player.playVideo?.();
+			playerInfo.drift = 0;
+			settleUntil = performance.now() + SETTLE_MS;
+			wantedPlayAt = performance.now();
 			return;
 		}
 		if (state === PAUSED || state === UNSTARTED) {
@@ -264,10 +316,17 @@ export function createJukeboxChase(host: ChaseHost): JukeboxChase {
 
 	return {
 		tick,
-		get playing(): Play | null {
-			return loadedVideo
-				? { videoId: loadedVideo, anchorMs: loadedAnchor }
-				: null;
+		over(kind = 'ended'): void {
+			// An end that lands right after a seek belongs to where the player
+			// was before it, and must not end the song somebody just wound
+			// back. A real one is still caught by the playhead in tick().
+			if (
+				kind === 'ended' &&
+				playerInfo.duration > 0 &&
+				performance.now() < settleUntil
+			)
+				return;
+			report(kind);
 		},
 		wantPlay(): void {
 			wantedPlayAt = performance.now();

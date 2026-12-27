@@ -644,3 +644,41 @@ func TestAThrottledJukeboxCommandAnswers(t *testing.T) {
 		t.Errorf("code %q does not reach the deck's refusal slot", throttled.Code)
 	}
 }
+
+// The end of a track is reported by the player, by every tab a rider has open,
+// and used to answer "That was quick" to a rider who had pressed nothing. It
+// must not spend the throttle of a real tap either.
+func TestReportedEndsAreNeverAnswered(t *testing.T) {
+	h := New(slog.New(slog.DiscardHandler), fakeAccess{}, nil)
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /ws/channels/{id}", sessionDoor(h))
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	rider := dial(t, "ws"+strings.TrimPrefix(srv.URL, "http")+"/ws/channels/velvet", "jan:member")
+
+	send := func(cmd protocol.JukeboxCommand) {
+		t.Helper()
+		if err := wsjson.Write(t.Context(), rider, protocol.ClientMessage{Jukebox: &cmd}); err != nil {
+			t.Fatalf("send %q: %v", cmd.Action, err)
+		}
+	}
+	for _, action := range []string{"ended", "ended", "unplayable"} {
+		send(protocol.JukeboxCommand{Action: action, VideoID: "dQw4w9WgXcQ", AnchorMs: 1})
+	}
+	send(protocol.JukeboxCommand{Action: "add", VideoID: "dQw4w9WgXcQ", Title: "Warmup"})
+
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	for {
+		var msg protocol.ServerMessage
+		if err := wsjson.Read(ctx, rider, &msg); err != nil {
+			t.Fatalf("the add right after the reports never reached the deck: %v", err)
+		}
+		if msg.Error != nil {
+			t.Fatalf("answered %q: %s", msg.Error.Code, msg.Error.Message)
+		}
+		if msg.Tick != nil && msg.Tick.Jukebox != nil && msg.Tick.Jukebox.Current != nil {
+			return
+		}
+	}
+}

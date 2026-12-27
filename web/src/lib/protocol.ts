@@ -331,11 +331,15 @@ export interface JukeboxCommand {
   /**
    * For "remove" | "vote" | "move": which queue entry (#286). Video ids
    * are not unique — the same track queued twice is two entries, and
-   * addressing by video used to hit the wrong one.
+   * addressing by video used to hit the wrong one. For "skip" |
+   * "skipPlaylist": the entry the rider saw on the deck, so two riders
+   * skipping one song skip it once. Empty skips whatever plays.
    */
   entryId?: string;
   /**
-   * For "move": the entry's new index in the queue, clamped to it.
+   * For "move": the entry's new index in the queue, clamped to it. For
+   * "skip" | "skipPlaylist": the current entry's own index, which names
+   * the track inside a playlist.
    */
   index?: number /* int */;
   /**

@@ -90,6 +90,10 @@
 			? radioNow(station, radioPickOf(lounge), lounge?.radioShiftMs ?? 0, nowMs)
 			: null,
 	);
+	// Every skip names the song it was pressed on: when two riders skip the
+	// same one, the deck moves on once.
+	const skipThis = (action: 'skip' | 'skipPlaylist') =>
+		send({ action, entryId: current.id, index: current.index ?? 0 });
 	function skip() {
 		if (current.radio && station)
 			call?.live.room({ lounge: radioNext(station, lounge, serverNow()) });
@@ -98,7 +102,7 @@
 			// The last track of a playlist leaves the deck as a song does;
 			// earlier ones Back already returns to.
 			const leaves = !setTracks || setPosition === setTracks;
-			send({ action: 'skip' });
+			skipThis('skip');
 			// Reversible, so at once with an undo (#4714): a skip by mistake
 			// used to lose the song.
 			if (leaves && !current.radio)
@@ -132,7 +136,7 @@
 	// confirmation — nobody has to answer a dialog before the deck moves on.
 	function skipPlaylist() {
 		const title = current.playlistTitle;
-		send({ action: 'skipPlaylist' });
+		skipThis('skipPlaylist');
 		toasts.push(`Skipped the rest of “${title}”.`, {
 			undo: () => send({ action: 'restore' }),
 		});
@@ -179,7 +183,7 @@
 						{
 							label: 'Play the queue now',
 							icon: ListStart,
-							onSelect: () => send({ action: 'skip' }),
+							onSelect: () => skipThis('skip'),
 						} satisfies MenuEntry,
 					]
 				: []),
@@ -395,7 +399,7 @@
 		</button>
 		{#if current.radio && waiting}
 			<button
-				onclick={() => send({ action: 'skip' })}
+				onclick={() => skipThis('skip')}
 				class="btn btn-secondary btn-xs min-h-10"
 				title="Play what is up next now, for everyone"
 			>
