@@ -7,7 +7,7 @@
 	import { goto } from '$app/navigation';
 	import { account } from '#lib/account.svelte.ts';
 	import Banner from '#lib/components/Banner.svelte';
-	import { crewDoor, crewDoorPath, foundCrew } from '#lib/crew.ts';
+	import { crewDoor, crewDoorPath, foundCrew, typedCode } from '#lib/crew.ts';
 	import { foundedCount, leadsWithJoining } from '#lib/nav/crews.ts';
 	import { presence } from '#lib/presence.svelte.ts';
 	// The code lengths and the caps are the server's, generated (#2180): the
@@ -137,7 +137,8 @@
 					{joinFirst ? 'Join a crew with a code' : 'Or join a crew with a code'}
 				</h3>
 				<p class="text-muted mt-1 text-xs">
-					Six characters, from whoever invited you to their crew.
+					Six characters, from whoever invited you to their crew. Their invite
+					link works here too.
 				</p>
 				{#if joinError}
 					<div class="mt-3"><Banner tone="error">{joinError}</Banner></div>
@@ -151,8 +152,11 @@
 					<!-- svelte-ignore a11y_autofocus -->
 					<input
 						id="join-code-sheet"
-						bind:value={joinCode}
-						maxlength={FriendCodeLen}
+						bind:value={
+							// No maxlength: it would cut a pasted invite link before its code.
+							() => joinCode,
+							(text) => (joinCode = typedCode(text).slice(0, FriendCodeLen))
+						}
 						class="input mt-3 w-full font-mono tracking-[0.3em] uppercase placeholder:tracking-normal placeholder:normal-case"
 						aria-invalid={invalidCode || looksLikeFriendCode
 							? 'true'

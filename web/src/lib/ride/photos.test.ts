@@ -67,4 +67,12 @@ describe('a ride photo’s file name', () => {
 	] as const)('%s', (view, want) => {
 		expect(photoFilename('2026-11-11T07:00:00Z', 2, view)).toBe(want);
 	});
+
+	it('is named after the day the rider rode, not the UTC one', () => {
+		vi.stubEnv('TZ', 'America/Los_Angeles');
+		expect(photoFilename('2026-11-12T03:00:00Z', 1, 'world')).toBe(
+			'wattroom-2026-11-11-photo-1.jpg',
+		);
+		vi.unstubAllEnvs();
+	});
 });
