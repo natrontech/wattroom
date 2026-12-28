@@ -93,13 +93,16 @@ export function createBleSensor(spec: BleSensorSpec): Sensor {
 	async function attach(): Promise<void> {
 		attachment?.abort();
 		const mine = (attachment = new AbortController());
-		await capped(open(mine.signal), mine, () =>
-			hangUp(device!, spec.service, sensor),
+		await capped(
+			(linked) => open(mine.signal, linked),
+			mine,
+			() => hangUp(device!, spec.service, sensor),
 		);
 	}
 
-	async function open(signal: AbortSignal): Promise<void> {
+	async function open(signal: AbortSignal, linked: () => void): Promise<void> {
 		const server = await device!.gatt!.connect();
+		linked();
 		// Forget while the link was opening (#1852): same race as the trainer's.
 		if (abandoned(signal)) return;
 		const service = await server.getPrimaryService(spec.service);

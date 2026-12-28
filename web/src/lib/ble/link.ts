@@ -52,32 +52,44 @@ export function leaveLink(
 }
 
 /**
- * How long one attach may take. A GATT connect waits for ever for a trainer
- * that does not answer, and a loop waiting on it never tried again: past this
- * the attempt is given up and the next wait begins.
+ * How long one attach may wait for the link, and again for what follows it. A
+ * GATT connect waits for ever for a trainer that does not answer, and a loop
+ * waiting on it never tried again: past this the attempt is given up and the
+ * next wait begins.
  */
 export const ATTEMPT_MS = 20_000;
 
 /**
- * One attach, given up at ATTEMPT_MS: `mine` is aborted, `drop` lets go of
- * the link, and it fails. The attempt itself may still finish later, and must
- * find out from its signal that it is no longer wanted. One overtaken by a
- * newer attach ends quietly instead: the link, and how it went, are that one's.
+ * One attach, given up after ATTEMPT_MS without the link, or ATTEMPT_MS after
+ * it said `linked`: a trainer that comes back late in the wait gets its whole
+ * time to set up, and is not hung up on. Given up, `mine` is aborted, `drop`
+ * lets go of the link, and it fails. The attempt itself may still finish
+ * later, and must find out from its signal that it is no longer wanted. One
+ * overtaken by a newer attach ends quietly instead: the link, and how it went,
+ * are that one's.
  */
 export function capped(
-	attempt: Promise<void>,
+	attempt: (linked: () => void) => Promise<void>,
 	mine: AbortController,
 	drop: () => void,
 ): Promise<void> {
 	return new Promise((resolve, reject) => {
-		const cap = setTimeout(() => {
+		const giveUp = () => {
 			if (mine.signal.aborted) return resolve();
 			reject(
 				new Error('No answer over Bluetooth. Check it is on, then try again.'),
 			);
 			mine.abort();
 			drop();
-		}, ATTEMPT_MS);
-		attempt.then(resolve, reject).finally(() => clearTimeout(cap));
+		};
+		let cap = setTimeout(giveUp, ATTEMPT_MS);
+		const linked = () => {
+			if (mine.signal.aborted) return;
+			clearTimeout(cap);
+			cap = setTimeout(giveUp, ATTEMPT_MS);
+		};
+		attempt(linked)
+			.then(resolve, reject)
+			.finally(() => clearTimeout(cap));
 	});
 }

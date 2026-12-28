@@ -341,13 +341,16 @@ export class FtmsTrainer implements Trainer {
 		this.#attachment?.abort();
 		this.#generation++;
 		const mine = (this.#attachment = new AbortController());
-		await capped(this.#open(mine.signal), mine, () =>
-			hangUp(this.#device!, FTMS_SERVICE, this),
+		await capped(
+			(linked) => this.#open(mine.signal, linked),
+			mine,
+			() => hangUp(this.#device!, FTMS_SERVICE, this),
 		);
 	}
 
-	async #open(signal: AbortSignal): Promise<void> {
+	async #open(signal: AbortSignal, linked: () => void): Promise<void> {
 		const server = await this.#device!.gatt!.connect();
+		linked();
 		// Forget while the link was opening (#1852): the GATT connect resolves
 		// after disconnect() ran, and announcing it would leave a link open
 		// that nothing owns. Checked here and again before the announcement.

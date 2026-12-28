@@ -754,6 +754,29 @@ describe('FtmsTrainer control-point queue', () => {
 		expect(trainer.status).toBe('connected');
 	});
 
+	it('does not hang up on a trainer that answers late in an attempt', async () => {
+		const { trainer, device } = await paired();
+		const connect = device.gatt.connect;
+		const after = (ms: number) =>
+			new Promise<void>((resolve) => setTimeout(resolve, ms));
+		// Back after 18 s, and 4 s more to set up.
+		device.gatt.connect = async () => {
+			await after(18_000);
+			const server = await connect();
+			return {
+				getPrimaryService: async (uuid: number) => {
+					await after(4_000);
+					return server.getPrimaryService(uuid);
+				},
+			};
+		};
+		const hungUp = vi.spyOn(device.gatt, 'disconnect');
+		device.drop();
+		await vi.advanceTimersByTimeAsync(22_000);
+		expect(trainer.status).toBe('connected');
+		expect(hungUp).not.toHaveBeenCalled();
+	});
+
 	it('lets an attempt it gave up finish late without touching the newer link', async () => {
 		const { trainer, device, control } = await paired();
 		const connect = device.gatt.connect;
