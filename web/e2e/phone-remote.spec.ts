@@ -1,10 +1,5 @@
-import {
-	expect,
-	test,
-	type Browser,
-	type BrowserContext,
-	type Page,
-} from '@playwright/test';
+import type { Browser, BrowserContext, Page } from '@playwright/test';
+import { expect, test, voicePath } from './crew';
 import { signInAs } from './signin';
 
 /**
@@ -36,11 +31,11 @@ async function screen(
 	return context;
 }
 
-/** A page whose lobby socket the test can cut and mend. Before its first page. */
-async function cuttable(page: Page) {
+/** A page whose lobby socket, or the one at `path`, the test can cut and mend. Before it opens. */
+async function cuttable(page: Page, path = /\/ws\/presence/) {
 	let down = false;
 	let drop = () => {};
-	await page.routeWebSocket(/\/ws\/presence/, (ws) => {
+	await page.routeWebSocket(path, (ws) => {
 		if (down) return void ws.close();
 		const server = ws.connectToServer();
 		drop = () => {
@@ -251,6 +246,57 @@ test('the phone stops a ramp test on purpose, never by a stray tap', async ({
 		});
 	} finally {
 		await deskContext.close();
+		await phoneContext.close();
+	}
+});
+
+/**
+ * A free ride in a voice channel (#4816): the phone opens the channel's
+ * Training page and is offered the remote there, as a session offers it.
+ */
+test('the phone ends a free ride in a voice channel', async ({
+	browser,
+	baseURL,
+	riders,
+	channels,
+}) => {
+	const rider = 'Phone Channel Rider';
+	const desk = await riders(rider);
+	const opened = await channels.open(desk, `Remote ${Date.now() % 100000}`);
+	const training = `${voicePath(opened)}/training`;
+	const deskLine = await cuttable(desk, /\/ws\/channels\//);
+	await desk.goto(training);
+	await desk
+		.getByRole('button', { name: 'Ride simulated' })
+		.click({ timeout: 15_000 });
+	const end = desk.getByRole('button', { name: 'End ride' });
+	await expect(end).toBeVisible({ timeout: 15_000 });
+
+	const phoneContext = await screen(browser, baseURL, {
+		viewport: { width: 390, height: 844 },
+		isMobile: true,
+		hasTouch: true,
+	});
+	try {
+		const phone = await phoneContext.newPage();
+		await signInAs(phone, rider, training);
+		await phone
+			.getByRole('button', { name: 'Use as your remote' })
+			.click({ timeout: 15_000 });
+		const remote = phone.getByTestId('phone-remote');
+		const remoteEnd = remote.getByRole('button', { name: 'End ride' });
+		await expect(remoteEnd).toBeEnabled({ timeout: 15_000 });
+
+		// The desk's own drop takes the remote away only until it is back.
+		deskLine.cut();
+		await expect(remote).toHaveCount(0);
+		deskLine.mend();
+		await expect(remoteEnd).toBeEnabled({ timeout: 15_000 });
+
+		await remoteEnd.click();
+		await remoteEnd.click();
+		await expect(end).toHaveCount(0);
+	} finally {
 		await phoneContext.close();
 	}
 });

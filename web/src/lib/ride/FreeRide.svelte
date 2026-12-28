@@ -16,13 +16,14 @@
 	import SessionControls from '#lib/session/SessionControls.svelte';
 	import TrainerOverview from '#lib/session/TrainerOverview.svelte';
 	import { trainerTargetsNote } from '#lib/session/sensor-status.ts';
-	import { deviceWord } from '#lib/device.svelte.ts';
+	import { device, deviceWord } from '#lib/device.svelte.ts';
 	import { createRideFlags } from '#lib/ride/flags.svelte.ts';
 	import FreeRiding from '#lib/ride/FreeRiding.svelte';
 	import FreeRideTv from '#lib/ride/FreeRideTv.svelte';
 	import { freeRideLabel, notSavedLine } from '#lib/ride/free-ride.svelte.ts';
 	import { gearsEnabled } from '#lib/ride/gears-enabled.ts';
 	import { createGhostSplit } from '#lib/ride/ghost-split.svelte.ts';
+	import RemoteOffer from '#lib/ride/RemoteOffer.svelte';
 	import RoadPick from '#lib/ride/RoadPick.svelte';
 	import { createRoadMates, rideWith } from '#lib/channel/road-mates.ts';
 	import Radio from '@lucide/svelte/icons/radio';
@@ -56,12 +57,18 @@
 	// Riding the session instead: the trainer follows it, so the controls
 	// here would set nothing.
 	const riding = $derived(!!session && channel.you.inSession);
-	// A card stands over the riding surface: a session to join, or a ride
-	// that failed to save. The surface bleeds to the page's edges, and over
+	// A phone while another of the rider's screens has the trainer or the
+	// voice: RemoteOffer draws its buttons (#4816).
+	const remote = $derived.by(() => {
+		const elsewhere = conn?.live.pairing.elsewhere;
+		return device.narrow && !!(elsewhere?.trainer || elsewhere?.voice);
+	});
+	// A card stands over the riding surface: the remote, a session to join, or
+	// a ride that failed to save. The surface bleeds to the page's edges, and over
 	// its top one too only when nothing stands there: bled up under a card, it
 	// covered the card's bottom edge (#4561).
 	const above = $derived(
-		!!conn?.ownRide.error || riding || !!session || !!crewSession,
+		remote || !!conn?.ownRide.error || riding || !!session || !!crewSession,
 	);
 	// Your ghost on your own road, raced alone — never in a session (#3615,
 	// ADR-0068), and only from the road's start: never after riding in at a
@@ -182,6 +189,8 @@
 	{#if conn?.ownRide.error}
 		<Banner tone="error">{conn.ownRide.error}</Banner>
 	{/if}
+	<!-- Always mounted: an open remote comes back after a short drop. -->
+	<RemoteOffer class="shrink-0" />
 
 	{#if riding}
 		<!-- In the session already: its screen is where the ride is, and the
