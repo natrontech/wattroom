@@ -4,7 +4,8 @@ import type { ImportOutcome } from './types';
 import { instructionsNote } from './zwo';
 
 /**
- * The `.erg` course file into the docs/SPEC.md workout JSON (#2327).
+ * The `.erg` course file into the docs/SPEC.md workout JSON (#2327), and the
+ * `.mrc`, which is the same file in % of FTP.
  *
  * An .erg is a header and a list of `<minutes> <value>` rows: each pair of
  * consecutive rows is one block, and a pair sharing a timestamp is how the
@@ -24,6 +25,9 @@ interface Row {
 	at: number;
 	value: number;
 }
+
+/** The two spellings of a course file; the header's unit wins over either. */
+export type CourseFile = '.erg' | '.mrc';
 
 interface Header {
 	fields: Map<string, string>;
@@ -52,6 +56,7 @@ function parseHeader(lines: string[]): Header {
 function parseRows(
 	lines: string[],
 	unit: Header['unit'],
+	kind: CourseFile,
 ): { rows: Row[]; laps: number } | string {
 	const rows: Row[] = [];
 	let laps = 0;
@@ -62,14 +67,14 @@ function parseRows(
 		}
 		const parts = line.split(/\s+/);
 		if (parts.length < 2)
-			return `That .erg has a course-data line this reader cannot make sense of: “${line.slice(0, 40)}”. Every line holds a time and a value.`;
+			return `That ${kind} has a course-data line this reader cannot make sense of: “${line.slice(0, 40)}”. Every line holds a time and a value.`;
 		const minutes = Number(parts[0]);
 		// A percent file may sign each value too; in a watts one it is no number.
 		const value = Number(
 			unit === 'percent' ? parts[1].replace(/%$/, '') : parts[1],
 		);
 		if (!Number.isFinite(minutes) || !Number.isFinite(value) || minutes < 0)
-			return `That .erg has a course-data line this reader cannot make sense of: “${line.slice(0, 40)}”. Every line holds a time and a value.`;
+			return `That ${kind} has a course-data line this reader cannot make sense of: “${line.slice(0, 40)}”. Every line holds a time and a value.`;
 		rows.push({ at: Math.round(minutes * 60), value });
 	}
 	return { rows, laps };
@@ -128,31 +133,30 @@ export function parseErg(
 	source: string,
 	fallbackName: string,
 	riderFtp: number | null,
+	kind: CourseFile = '.erg',
 ): ImportOutcome {
 	const { header: headerLines, data: dataLines, text } = sections(source);
 	if (dataLines.length === 0)
 		return {
 			ok: false,
-			error:
-				'That .erg has no [COURSE DATA] section, so there is nothing to ride.',
+			error: `That ${kind} has no [COURSE DATA] section, so there is nothing to ride.`,
 		};
 
 	const header = parseHeader(headerLines);
-	const course = parseRows(dataLines, header.unit);
+	const unit = header.unit ?? (kind === '.mrc' ? 'percent' : 'watts');
+	const course = parseRows(dataLines, unit, kind);
 	if (typeof course === 'string') return { ok: false, error: course };
 	const { rows, laps } = course;
 	if (rows.length < 2)
 		return {
 			ok: false,
-			error:
-				'That .erg has a single course-data point. A block needs a start and an end.',
+			error: `That ${kind} has a single course-data point. A block needs a start and an end.`,
 		};
 
 	const notes: string[] = [];
-	const unit = header.unit ?? 'watts';
 	if (!header.unit)
 		notes.push(
-			'The header does not name its units. An .erg holds watts, and the blocks were read that way.',
+			`The header does not name its units. An ${kind} holds ${unit === 'percent' ? '% of FTP' : 'watts'}, and the blocks were read that way.`,
 		);
 
 	const headerFtp = Number(header.fields.get('FTP'));
@@ -193,7 +197,7 @@ export function parseErg(
 			return {
 				ok: false,
 				error:
-					'That .erg ramps between two wattages, and WattRoom ramps in % of FTP. The file states no FTP and neither does your profile — set your FTP in Settings, or add an `FTP = <watts>` line to the file’s header.',
+					'That file ramps between two wattages, and WattRoom ramps in % of FTP. The file states no FTP and neither does your profile — set your FTP in Settings, or add an `FTP = <watts>` line to the file’s header.',
 			};
 		steps.push({
 			type: 'ramp',
@@ -206,7 +210,7 @@ export function parseErg(
 	if (steps.length === 0)
 		return {
 			ok: false,
-			error: 'Every block in that .erg is zero seconds long.',
+			error: `Every block in that ${kind} is zero seconds long.`,
 		};
 
 	if (ramps > 0 && unit === 'watts' && rampFtp) {

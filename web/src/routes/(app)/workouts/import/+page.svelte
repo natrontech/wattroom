@@ -213,8 +213,10 @@
 			A <code>.gpx</code>, <code>.tcx</code> or <code>.fit</code> route becomes a
 			road you can ride.
 		{:else}
-			A Zwift <code>.zwo</code> or a <code>.erg</code> course file becomes a
-			WattRoom workout on your shelf; a <code>.gpx</code>, <code>.tcx</code> or
+			A Zwift <code>.zwo</code> or an <code>.erg</code> or <code>.mrc</code>
+			course file becomes a WattRoom workout on your shelf; a <code>.gpx</code>,
+			<code>.tcx</code>
+			or
 			<code>.fit</code> route becomes a road you can ride.
 		{/if}
 	</p>
@@ -323,7 +325,7 @@
 						<FileUp size={20} class="text-muted shrink-0" />
 						{asRoute
 							? 'Drop a GPX, TCX or FIT'
-							: 'Drop a ZWO, ERG, GPX, TCX or FIT'}
+							: 'Drop a ZWO, ERG, MRC, GPX, TCX or FIT'}
 					</h2>
 					<p class="max-w-prose">
 						Drop it here or choose one. You will see exactly what it became —
