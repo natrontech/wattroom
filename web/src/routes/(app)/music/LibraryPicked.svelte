@@ -92,7 +92,7 @@
 			</button>
 		{/if}
 		{#if (crewLists?.all.length ?? 0) + mine.all.length}
-			<div class="w-56">
+			<div class="max-w-56 min-w-32 flex-1">
 				<Select
 					label="save the picked tracks to"
 					value={saveTarget}

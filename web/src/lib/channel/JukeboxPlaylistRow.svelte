@@ -346,7 +346,7 @@
 								{track.playlistTitle ?? track.title}{#if track.artist}<span
 										class="text-muted"
 									>
-										· {track.artist}
+										{` · ${track.artist}`}
 									</span>{/if}
 							</span>
 							{#if track.tracks?.length}

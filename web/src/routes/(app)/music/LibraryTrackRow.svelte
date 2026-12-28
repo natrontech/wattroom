@@ -55,7 +55,7 @@
 </script>
 
 <li
-	class="panel"
+	class="panel @container"
 	title={menu().length ? MENU_HINT : undefined}
 	{@attach contextMenu(menu)}
 >
@@ -131,76 +131,91 @@
 			</div>
 		</form>
 	{:else}
-		<div class="flex items-center gap-4">
-			<input
-				type="checkbox"
-				checked={picked}
-				onchange={(event) => onPicked(event.currentTarget.checked)}
-				aria-label="Pick {track.title}"
-				class="h-5 w-5 shrink-0 accent-[var(--color-neon)]"
-			/>
-			<div class="min-w-0 flex-1">
-				<p class="truncate text-sm font-medium">{track.title}</p>
-				<p class="text-muted truncate text-xs">
-					{track.artist || 'Unknown artist'}{track.album
-						? ` · ${track.album}`
-						: ''}
-					{#if track.uploadedBy}· added by {track.uploadedBy}{/if}
-				</p>
-				{#if track.tags.length}
-					<p class="mt-1 flex flex-wrap gap-1">
-						{#each track.tags as name (name)}
-							<button
-								onclick={() => onPick(name)}
-								class="border-muted/25 text-muted hover:border-neon/50 rounded-full border px-2 py-1.5 text-[11px]"
-							>
-								{name}
-							</button>
-						{/each}
+		<!-- One line where there is room for it; in a narrow row the numbers and
+		     the buttons go under the title, which needs the whole width. -->
+		<div class="flex flex-col gap-x-4 gap-y-1 @2xl:flex-row @2xl:items-center">
+			<div class="flex min-w-0 flex-1 items-center gap-1">
+				<label class="-my-1 -ml-3 grid h-11 w-11 shrink-0 place-items-center">
+					<input
+						type="checkbox"
+						checked={picked}
+						onchange={(event) => onPicked(event.currentTarget.checked)}
+						aria-label="Pick {track.title}"
+						class="h-5 w-5 accent-[var(--color-neon)]"
+					/>
+				</label>
+				<div class="min-w-0 flex-1">
+					<p class="truncate text-sm font-medium">{track.title}</p>
+					<p class="text-muted truncate text-xs">
+						{track.artist || 'Unknown artist'}{track.album
+							? ` · ${track.album}`
+							: ''}
+						{#if track.uploadedBy && !owned}· added by {track.uploadedBy}{/if}
 					</p>
-				{/if}
+					{#if track.tags.length}
+						<p class="mt-1 flex flex-wrap gap-1">
+							{#each track.tags as name (name)}
+								<button
+									onclick={() => onPick(name)}
+									class="border-muted/25 text-muted hover:border-neon/50 rounded-full border px-2 py-1.5 text-[11px]"
+								>
+									{name}
+								</button>
+							{/each}
+						</p>
+					{/if}
+				</div>
 			</div>
-			{#if track.bpm}
-				<span
-					class="border-muted/30 text-muted shrink-0 rounded border px-1.5 text-[10px] tabular-nums"
-					title="beats per minute"
-				>
-					{track.bpm} bpm
+			<div class="flex items-center gap-3 pl-9 @2xl:gap-4 @2xl:pl-0">
+				{#if track.bpm}
+					<span
+						class="border-muted/30 text-muted shrink-0 rounded border px-1.5 text-[10px] tabular-nums @max-2xl:order-1"
+						title="beats per minute"
+					>
+						{track.bpm} bpm
+					</span>
+				{/if}
+				<span class="text-muted num shrink-0 text-xs">
+					{trackClock(track.durationMs)}
 				</span>
-			{/if}
-			<span class="text-muted num shrink-0 text-xs">
-				{trackClock(track.durationMs)}
-			</span>
-			<span class="text-muted hidden shrink-0 text-xs sm:inline">
-				{trackSize(track.sizeBytes)}
-			</span>
-			<!-- Capability gating (ux.md): somebody else's track shows no
-					     controls rather than buttons that would 403. -->
-			<!-- Capability gating again (ux.md): with no voice channel open there
-					     is nowhere to queue, so the button is not drawn — the
-					     line under the list says why. -->
-			{#if channelName}
-				<button
-					onclick={onQueue}
-					aria-label="Queue {track.title}"
-					title="Queue in {channelName}"
-					class="btn btn-secondary btn-xs shrink-0"
+				<span class="text-muted hidden shrink-0 text-xs @2xl:inline">
+					{trackSize(track.sizeBytes)}
+				</span>
+				<!-- Capability gating (ux.md): somebody else's track shows no
+				     controls rather than buttons that would 403, and with no voice
+				     channel open there is nowhere to queue, so that button is not
+				     drawn — the line under the list says why. -->
+				<div
+					class="ml-auto flex shrink-0 items-center gap-2 @max-2xl:order-2 @2xl:ml-0 @2xl:gap-4"
 				>
-					<ListPlus size={13} />
-				</button>
-			{/if}
-			{#if owned}
-				<button onclick={onEdit} class="btn btn-secondary btn-xs shrink-0">
-					Edit
-				</button>
-				<button
-					onclick={onDelete}
-					aria-label="Delete {track.title}"
-					class="btn btn-danger btn-xs shrink-0"
-				>
-					<Trash2 size={13} />
-				</button>
-			{/if}
+					{#if channelName}
+						<button
+							onclick={onQueue}
+							aria-label="Queue {track.title}"
+							title="Queue in {channelName}"
+							class="btn btn-secondary btn-xs"
+						>
+							<ListPlus size={13} />
+						</button>
+					{/if}
+					{#if owned}
+						<button
+							onclick={onEdit}
+							aria-label="Edit {track.title}"
+							class="btn btn-secondary btn-xs"
+						>
+							Edit
+						</button>
+						<button
+							onclick={onDelete}
+							aria-label="Delete {track.title}"
+							class="btn btn-danger btn-xs"
+						>
+							<Trash2 size={13} />
+						</button>
+					{/if}
+				</div>
+			</div>
 		</div>
 	{/if}
 </li>

@@ -52,12 +52,20 @@
 	// upload's refusal, so it cannot say whether the empty state is true — a
 	// failed first read drew "Add the first tracks" under the banner (#2848).
 	let listed = $state(false);
+	// Whether the list on screen answers a search or a tag: just after the box
+	// is cleared, "no hits" is not yet "no tracks".
+	let narrowed = $state(false);
 	let error = $state<string | null>(null);
 	let query = $state('');
 	// A library with nothing in it: its empty state holds the one Add MP3s,
 	// and the header's button steps aside (the crew Schedule's shape).
-	const empty = $derived(listed && tracks.length === 0 && !tag && !query);
+	const empty = $derived(
+		listed && tracks.length === 0 && !narrowed && !tag && !query,
+	);
 	let uploading = $state<string[]>([]);
+	// The files of this drop that did not get in, each with why: a folder's
+	// next song landing must not take back the word on the one before it.
+	let refused = $state<string[]>([]);
 	let editing = $state<string | null>(null);
 	const drop = fileDrop((files) => void add(files));
 
@@ -78,6 +86,7 @@
 		}
 		error = null;
 		listed = true;
+		narrowed = Boolean(q || shelf);
 		tracks = res.data.tracks;
 		// Counted over the whole pool, so the row does not empty out as a rider
 		// narrows — the other shelves are how they get back.
@@ -102,20 +111,20 @@
 
 	async function add(files: FileList | null) {
 		if (!files?.length) return;
+		if (!uploading.length) refused = [];
 		for (const file of Array.from(files)) {
 			const refusal = whyNotUploadable(file);
 			if (refusal) {
-				error = refusal;
+				refused = [...refused, refusal];
 				continue;
 			}
 			uploading = [...uploading, file.name];
 			const res = await uploadTrack(file);
 			uploading = uploading.filter((n) => n !== file.name);
 			if (!res.ok) {
-				error = res.error.message;
+				refused = [...refused, `${file.name}: ${res.error.message}`];
 				continue;
 			}
-			error = null;
 			// A track already in the pool comes back rather than duplicating, so
 			// say which happened — silence would read as a failed upload.
 			const already = tracks.some((t) => t.id === res.data.id);
@@ -306,19 +315,22 @@
 
 	<LibraryPlaylists store={mine} address={connection?.address} />
 
-	<label class="relative mt-4 block">
-		<Search
-			size={14}
-			class="text-muted pointer-events-none absolute top-1/2 left-3 -translate-y-1/2"
-		/>
-		<input
-			value={query}
-			oninput={(event) => search(event.currentTarget.value)}
-			placeholder="Search titles, artists, albums"
-			aria-label="Search your library"
-			class="input w-full pl-9"
-		/>
-	</label>
+	<!-- Nothing to search in an empty library: Add MP3s is the one thing to do. -->
+	{#if !empty}
+		<label class="relative mt-4 block">
+			<Search
+				size={14}
+				class="text-muted pointer-events-none absolute top-1/2 left-3 -translate-y-1/2"
+			/>
+			<input
+				value={query}
+				oninput={(event) => search(event.currentTarget.value)}
+				placeholder="Search titles, artists, albums"
+				aria-label="Search your library"
+				class="input w-full pl-9"
+			/>
+		</label>
+	{/if}
 
 	<LibraryPicked
 		{picked}
@@ -337,7 +349,7 @@
 				<button
 					onclick={() => pick(facet.tag)}
 					aria-pressed={tag === facet.tag}
-					class="shrink-0 rounded-full border px-3 py-1.5 text-xs transition-colors {tag ===
+					class="shrink-0 rounded-full border px-3 py-1.5 text-xs transition-colors pointer-coarse:min-h-11 {tag ===
 					facet.tag
 						? 'border-neon bg-neon/15 text-fg'
 						: 'border-muted/30 text-muted hover:border-neon/50'}"
@@ -356,6 +368,22 @@
 				{#snippet action()}
 					<button onclick={() => void load(query)} class="btn-link text-xs">
 						Retry
+					</button>
+				{/snippet}
+			</Banner>
+		</div>
+	{/if}
+
+	{#if refused.length}
+		<div class="mt-4">
+			<Banner tone="error">
+				<p>Not added:</p>
+				<ul class="mt-1 space-y-1 break-words">
+					{#each refused as line, i (i)}<li>{line}</li>{/each}
+				</ul>
+				{#snippet action()}
+					<button onclick={() => (refused = [])} class="btn btn-ghost btn-xs">
+						OK
 					</button>
 				{/snippet}
 			</Banner>
@@ -411,7 +439,7 @@
 					re-uploaded.
 				</p>
 			</EmptyState>
-		{:else if tracks.length === 0}
+		{:else if empty}
 			<EmptyState>
 				{#snippet icon()}<Music
 						size={20}
