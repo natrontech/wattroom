@@ -1,6 +1,7 @@
-import type { WorkoutStep } from '../types';
+import type { SteadyStep, WorkoutStep } from '../types';
 import { LIMITS } from '../validate';
 import type { ImportOutcome } from './types';
+import { instructionsNote } from './zwo';
 
 /**
  * The `.erg` course file into the docs/SPEC.md workout JSON (#2327).
@@ -75,13 +76,19 @@ function parseRows(
 }
 
 /**
- * Sections are delimited by `[COURSE HEADER]` / `[COURSE DATA]` and their
- * `[END …]` partners. Anything outside a section is ignored, which is what
- * the format's own readers do with trailing junk.
+ * Sections are delimited by `[COURSE HEADER]` / `[COURSE DATA]` / `[COURSE
+ * TEXT]` (messages shown mid-ride) and their `[END …]` partners. Anything
+ * outside a section is ignored, which is what the format's own readers do with
+ * trailing junk.
  */
-function sections(source: string): { header: string[]; data: string[] } {
+function sections(source: string): {
+	header: string[];
+	data: string[];
+	text: string[];
+} {
 	const header: string[] = [];
 	const data: string[] = [];
+	const text: string[] = [];
 	let into: string[] | null = null;
 	for (const raw of source.split(/\r?\n/)) {
 		const line = raw.trim();
@@ -93,13 +100,17 @@ function sections(source: string): { header: string[]; data: string[] } {
 			into = data;
 			continue;
 		}
+		if (/^\[COURSE TEXT\]$/i.test(line)) {
+			into = text;
+			continue;
+		}
 		if (/^\[END /i.test(line)) {
 			into = null;
 			continue;
 		}
 		if (into && line !== '') into.push(line);
 	}
-	return { header, data };
+	return { header, data, text };
 }
 
 /** Three decimals is finer than any trainer resolves, and keeps the JSON readable. */
@@ -118,7 +129,7 @@ export function parseErg(
 	fallbackName: string,
 	riderFtp: number | null,
 ): ImportOutcome {
-	const { header: headerLines, data: dataLines } = sections(source);
+	const { header: headerLines, data: dataLines, text } = sections(source);
 	if (dataLines.length === 0)
 		return {
 			ok: false,
@@ -157,11 +168,20 @@ export function parseErg(
 		const from = rows[i].value;
 		const to = rows[i + 1].value;
 		if (from === to) {
-			steps.push(
+			const block: SteadyStep =
 				unit === 'percent'
 					? { type: 'steady', seconds, target: from / 100 }
-					: { type: 'steady', seconds, watts: from },
-			);
+					: { type: 'steady', seconds, watts: from };
+			// Some writers put a row every minute or second through one block.
+			const last = steps.at(-1);
+			if (
+				last?.type === 'steady' &&
+				last.watts === block.watts &&
+				last.target === block.target &&
+				last.seconds + seconds <= LIMITS.maxSeconds
+			)
+				last.seconds += seconds;
+			else steps.push(block);
 			continue;
 		}
 		ramps++;
@@ -200,12 +220,15 @@ export function parseErg(
 		notes.push(
 			`${laps === 1 ? 'One lap marker was' : `${laps} lap markers were`} left out — a WattRoom workout has no laps to mark.`,
 		);
+	if (text.length > 0) notes.push(instructionsNote(text.length));
 	if (header.fields.get('DESCRIPTION'))
 		notes.push(
 			'The file’s description was left out — a WattRoom workout has a name and its steps, nothing else.',
 		);
 
-	const named = (header.fields.get('FILE NAME') || fallbackName).trim();
+	// FILE NAME holds the name of a file, extension and all.
+	const stated = header.fields.get('FILE NAME')?.replace(/\.(erg|mrc)$/i, '');
+	const named = (stated || fallbackName).trim();
 	if (named.length > LIMITS.nameLength)
 		notes.push(
 			`The name was longer than ${LIMITS.nameLength} characters and was cut to fit.`,
