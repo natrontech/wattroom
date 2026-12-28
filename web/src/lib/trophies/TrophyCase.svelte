@@ -31,8 +31,11 @@
 
 	<TrophyShelf {trophies} />
 
-	<section>
-		<h2 class="eyebrow">Where XP comes from</h2>
+	<!-- The rules are looked up, not read on every visit: folded. -->
+	<details>
+		<summary class="cursor-pointer py-1.5 pointer-coarse:py-3.5">
+			<h2 class="eyebrow inline">Where XP comes from</h2>
+		</summary>
 		<p class="text-muted mt-0.5 max-w-2xl text-xs">
 			Riding pays best by a wide margin; the rest rewards being around. Being in
 			voice is what counts — the server cannot hear who talks.
@@ -77,5 +80,5 @@
 				</tfoot>
 			</table>
 		</div>
-	</section>
+	</details>
 {/if}

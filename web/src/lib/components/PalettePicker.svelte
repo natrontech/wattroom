@@ -29,8 +29,7 @@
 <div>
 	<span class="eyebrow">theme · {palette.family}</span>
 	<p class="text-muted mt-1 text-xs">
-		Every surface, label, data colour, and power zone moves together. Watt marks
-		live data and is the only colour that glows; neon stays structural chrome.
+		Colours for the whole app, power zones included.
 	</p>
 
 	<div class="mt-3 grid gap-2 sm:grid-cols-2">

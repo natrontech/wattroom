@@ -1,31 +1,24 @@
 <script lang="ts">
 	// The crew's Home: its name and invite, then what is live, what is next
-	// and who is around (CrewNow), and the way out at the foot. The live half
-	// is read from the crew's voice channels; the crew itself holds nothing
-	// live.
+	// and who is around (CrewNow). The live half is read from the crew's voice
+	// channels; the crew itself holds nothing live.
 	import { page } from '$app/state';
 	import { account } from '#lib/account.svelte.ts';
 	import Banner from '#lib/components/Banner.svelte';
 	import CrewMark from '#lib/components/CrewMark.svelte';
+	import MoreButton from '#lib/components/MoreButton.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import RecoveredNotice from '#lib/ride/RecoveredNotice.svelte';
 	import CrewNow from './CrewNow.svelte';
 	import CrewBoard from './CrewBoard.svelte';
 	import YourWeek from './YourWeek.svelte';
 	import { fetchCrew, learnCrewFaces, type Crew } from '#lib/crew.ts';
-	import {
-		leaveCrewFlow,
-		MAIN_CREW_HINT,
-		MAIN_CREW_LABEL,
-		makeMainCrewFlow,
-		shareInviteLink,
-	} from '#lib/crew-flows.ts';
+	import { MAIN_CREW_HINT, shareInviteLink } from '#lib/crew-flows.ts';
+	import { crewMenu } from '#lib/crew-menu.ts';
 	import { presence } from '#lib/presence.svelte.ts';
 	import { pingFollower } from '#lib/stale.ts';
 	import { shareVerb } from '#lib/share.ts';
 	import Copy from '@lucide/svelte/icons/copy';
-	import Settings from '@lucide/svelte/icons/settings';
-	import Star from '@lucide/svelte/icons/star';
 	import { untrack } from 'svelte';
 	import type { PageData } from './$types';
 
@@ -36,7 +29,6 @@
 	let error = $state<string | null>(untrack(() => data.error));
 	let errorCode = $state<string | null>(untrack(() => data.errorCode));
 	let loadedId = $state<string | null>(untrack(() => data.id));
-	let busy = $state(false);
 
 	async function load(which: string) {
 		const res = await fetchCrew(which);
@@ -82,28 +74,11 @@
 		if (id && loaded) void load(id);
 	});
 
-	const administers = $derived(
-		crew?.role === 'owner' || crew?.role === 'admin',
-	);
 	const owner = $derived(crew?.role === 'owner');
-	// The last one out of a crew with nothing left in it takes it (#2079).
-	const lastOut = $derived(
-		presence.crews.find((c) => c.id === crew?.id)?.lastOut === true,
-	);
 	// The crew's size, not the length of the list you may see (#1135).
 	const members = $derived(crew?.members ?? crew?.people.length ?? 0);
 	// The faces and statuses its surfaces read (ADR-0060).
 	$effect(() => learnCrewFaces(crew?.people));
-
-	// Leaving the crew (#1228, #1236): one call takes the membership and the
-	// private channels you were named into. A confirm, not an undo: rejoining
-	// by the code brings back the membership and nothing else (crew-flows.ts).
-	async function leaveCrew() {
-		if (!crew || owner) return;
-		busy = true;
-		await leaveCrewFlow(crew);
-		busy = false;
-	}
 </script>
 
 <svelte:head>
@@ -133,11 +108,6 @@
 		<Skeleton class="h-8 w-48" />
 		<Skeleton class="mt-6 h-40" />
 	{:else}
-		<!-- Wraps below sm (#2175): the mark, the name and its line take the
-		     row, and the actions drop to one of their own. Unwrapped, an admin
-		     in two or more crews — the only case the main-crew control renders
-		     in — had "Make main crew" and "Settings" leaving about thirty
-		     pixels for the crew's name at 375 px, so it was an ellipsis. -->
 		<header class="flex flex-wrap items-start gap-3">
 			<CrewMark
 				name={crew.name}
@@ -157,60 +127,34 @@
 					{:else if crew.role === 'admin'}
 						· you admin it
 					{/if}
+					{#if presence.crews.length > 1 && account.me?.homeCrewId === crew.id}
+						<!-- The one the sidebar opens in on every device (#2144). -->
+						· <span title={MAIN_CREW_HINT}>your main crew</span>
+					{/if}
 				</p>
 			</div>
-			{#if presence.crews.length > 1 || administers || crew.code}
-				<!-- A row of their own below sm (#2175). Wrapping the header is not
-				     enough on its own: a flex item shrinks before it wraps, so the
-				     title kept giving width back to these two until it was an
-				     ellipsis. `basis-full` makes them a row instead. -->
-				<div class="flex basis-full items-center gap-2 sm:basis-auto">
-					{#if presence.crews.length > 1}
-						<!-- The main crew (#2144): the one the sidebar opens in on every
-					     device. A choice only once there is one to make. -->
-						{#if account.me?.homeCrewId === crew.id}
-							<span
-								class="text-muted flex shrink-0 items-center gap-1 text-xs"
-								title={MAIN_CREW_HINT}
-							>
-								<Star size={13} /> main crew
-							</span>
-						{:else}
-							<button
-								onclick={() => crew && makeMainCrewFlow(crew)}
-								class="btn btn-secondary btn-xs shrink-0"
-								title={MAIN_CREW_HINT}
-							>
-								<Star size={13} />
-								{MAIN_CREW_LABEL}
-							</button>
-						{/if}
-					{/if}
-					{#if crew.code}
-						<button
-							onclick={() => crew?.code && shareInviteLink(crew.code)}
-							class="btn btn-secondary btn-xs shrink-0"
-							title="Crew code {crew.code}: anyone with it joins {crew.name}"
-						>
-							<Copy size={13} />
-							{shareVerb()} invite link
-						</button>
-					{/if}
-					{#if administers}
-						<!-- Name, picture, icon, channels and reactions live on
-					     Settings (#1237, #2454); this page is the roster and the
-					     invite. A phone's: on a desk the sidebar's Crew settings
-					     row is the way in, and a phone's column leaves it out
-					     (crewPlaces). -->
-						<a
-							href="/crew/{crew.id}/settings"
-							class="btn btn-secondary btn-xs shrink-0 md:hidden"
-						>
-							<Settings size={13} /> Settings
-						</a>
-					{/if}
-				</div>
-			{/if}
+			<!-- A row of its own below lg (#2175), so the name keeps its width. -->
+			<div
+				class="flex basis-full items-center justify-between gap-1 lg:basis-auto"
+			>
+				{#if crew.code}
+					<button
+						onclick={() => crew?.code && shareInviteLink(crew.code)}
+						class="btn btn-secondary btn-xs"
+						title="Crew code {crew.code}: anyone with it joins {crew.name}"
+					>
+						<Copy size={13} />
+						{shareVerb()} invite link
+					</button>
+				{/if}
+				<!-- Settings, main crew and the way out (#1228): the menu the crew's
+				     row in the sidebar has. -->
+				<MoreButton
+					label="More for {crew.name}"
+					items={() => (crew ? crewMenu(crew) : [])}
+					class="lg:-mr-2"
+				/>
+			</div>
 		</header>
 
 		{#if owner && !crew.named}
@@ -231,39 +175,5 @@
 		<YourWeek />
 		<CrewNow {crew} />
 		<CrewBoard {crew} />
-
-		<!-- The way out (#1228): the one thing a member can do to the crew. It
-		     says exactly what it does, and the danger token sits last (ux.md).
-		     The owner sees it disabled with the route out (docs/SPEC.md's
-		     matrix: hand the crew on first) rather than nothing at all. -->
-		<div
-			class="border-ink/5 mt-12 flex flex-wrap items-center gap-3 border-t pt-4"
-		>
-			<p class="text-muted min-w-0 flex-1 text-xs">
-				{#if owner && crew.members === 1}
-					<!-- Nobody to hand it to (#2837): a crew with nothing left in it
-					     goes, so the way out is its channels. -->
-					Nobody else is in {crew.name}. Delete its channels on
-					<a href="/crew/{crew.id}/settings" class="underline">Settings</a> and it
-					goes with the last one.
-				{:else if owner}
-					You own {crew.name} — hand it to someone on
-					<a href="/crew/{crew.id}/members" class="underline">Members</a> first, then
-					leave.
-				{:else if lastOut}
-					You are the last one in {crew.name} besides its owner, and it has no channels
-					left: it goes when you leave.
-				{:else}
-					Leaving takes you out of {crew.name}. The code gets you back.
-				{/if}
-			</p>
-			<button
-				onclick={leaveCrew}
-				disabled={busy || owner}
-				class="btn-link text-danger shrink-0 text-xs disabled:opacity-50"
-			>
-				Leave the crew
-			</button>
-		</div>
 	{/if}
 </main>

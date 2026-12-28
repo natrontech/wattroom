@@ -64,8 +64,7 @@
 	});
 	const suggested = $derived(suggestedFocuses(suggestion));
 
-	// Undo over confirm (errors.md): delete now, offer the way back. Shared by
-	// the card's Delete and its menu.
+	// Undo over confirm (errors.md): delete now, offer the way back.
 	function removeCustom(entry: CustomWorkout) {
 		const workout = $state.snapshot(entry.workout) as Workout;
 		void custom.remove(entry.id).then((err) => {
@@ -82,7 +81,7 @@
 		});
 	}
 
-	// A card's verbs, as a menu (#486) — the same buttons the card carries.
+	// A card's verbs, as a menu (#486).
 	const rideItem = (id: string, workout: Workout) => ({
 		label: 'Ride',
 		icon: Play,
@@ -313,24 +312,7 @@
 							menu={() => customMenu(entry)}
 						>
 							{#snippet actions()}
-								<a
-									href="/workouts/edit?w={entry.id}"
-									class="btn btn-ghost btn-xs"
-								>
-									Edit
-								</a>
 								{@render ride(entry.id, entry.workout)}
-								<span
-									role="separator"
-									aria-orientation="vertical"
-									class="bg-muted/40 h-4 w-px shrink-0"
-								></span>
-								<button
-									onclick={() => removeCustom(entry)}
-									class="btn btn-ghost btn-xs text-danger"
-								>
-									Delete
-								</button>
 							{/snippet}
 						</WorkoutCard>
 					{/each}
@@ -460,13 +442,14 @@
 	</button>
 {/snippet}
 
-<!-- A card's one visible action. Picking for a road, Ride is that road's
-     (#3681); On a route and Save a copy are in the card's menu. -->
+<!-- A card's one visible action, outlined: thirty filled ones in a grid
+     said "press me" thirty times. Picking for a road, Ride is that road's
+     (#3681); everything else is in the card's menu. -->
 {#snippet ride(id: string, workout: Workout)}
 	{#if on}
 		<button
 			onclick={() => (routeFor = { id, workout })}
-			class="btn btn-primary btn-xs"
+			class="btn btn-secondary btn-xs"
 		>
 			Ride
 		</button>
@@ -475,7 +458,7 @@
 		<a
 			href="/ride?w={id}"
 			onclick={(e) => rideClick(e, { pick: id })}
-			class="btn btn-primary btn-xs"
+			class="btn btn-secondary btn-xs"
 		>
 			Ride
 		</a>

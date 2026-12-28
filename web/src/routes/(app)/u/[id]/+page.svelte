@@ -459,8 +459,8 @@
 									{#if rider.friend === 'self'}
 										<p class="text-ink text-sm">Nothing shared yet.</p>
 										<p class="mx-auto mt-2 max-w-sm text-xs leading-relaxed">
-											Rides are private by default. Flip one to "shared" in
-											Rides and your friends see it here.
+											Rides are private by default. Tap a ride's lock in Rides
+											and your friends see it here.
 										</p>
 									{:else}
 										<p class="text-ink text-sm">
@@ -586,11 +586,16 @@
 				</section>
 
 				<!-- The rules, on the page they govern (ADR-0024). -->
-				<section class="border-frame rounded-lg border p-4">
-					<h2 class="flex items-center gap-1.5 text-xs font-semibold">
-						<Lock size={12} /> What a rider page shows
-					</h2>
-					<ul class="text-muted mt-2 space-y-1 text-[11px] leading-relaxed">
+				<details class="border-frame rounded-lg border px-4 py-2">
+					<summary class="cursor-pointer py-1.5 pointer-coarse:py-3">
+						<h2 class="inline text-xs font-semibold">
+							<Lock size={12} class="mr-0.5 inline align-[-1px]" />
+							What a rider page shows
+						</h2>
+					</summary>
+					<ul
+						class="text-muted mt-1 mb-2 space-y-1 text-[11px] leading-relaxed"
+					>
 						<li>
 							<strong class="text-ink">Crew-mates and friends:</strong> name, level,
 							energy, medals from crews you share, whether they are online or when
@@ -606,7 +611,7 @@
 							FTP — live numbers reach only the voice channel a rider rides in.
 						</li>
 					</ul>
-				</section>
+				</details>
 			</aside>
 		</div>
 	{/if}

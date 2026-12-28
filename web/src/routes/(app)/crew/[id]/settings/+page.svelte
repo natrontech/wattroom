@@ -6,7 +6,6 @@
 	// roster is. The invite is not here: it is every member's to share, so its
 	// one home is the crew page. Every control saves on change — no form, no
 	// save button.
-	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Banner from '#lib/components/Banner.svelte';
 	import CrewMark from '#lib/components/CrewMark.svelte';
@@ -48,29 +47,6 @@
 	const administers = $derived(
 		crew?.role === 'owner' || crew?.role === 'admin',
 	);
-
-	// Calendars subscribed to a room's link went quiet when rooms became
-	// channels (#2441): nothing tells a subscriber, so the people who share
-	// the crew's link are told once, here (#2457). Per viewer, and an empty
-	// or refused storage just shows it again — the worst case is one more read.
-	const CALENDAR_MOVED = 'wattroom.calendarMoved.v1';
-	let calendarNoticeSeen = $state(
-		(() => {
-			try {
-				return localStorage.getItem(CALENDAR_MOVED) === '1';
-			} catch {
-				return false;
-			}
-		})(),
-	);
-	function dismissCalendarNotice() {
-		calendarNoticeSeen = true;
-		try {
-			localStorage.setItem(CALENDAR_MOVED, '1');
-		} catch {
-			// Private window or blocked storage: it is only a notice.
-		}
-	}
 
 	async function reload() {
 		if (!crew) return;
@@ -344,11 +320,9 @@
 		<section class="panel panel-xl mt-5">
 			<h2 class="font-display font-bold">Weekly board</h2>
 			<p class="text-muted mt-1.5 text-xs">
-				Off by default. Turned on, the crew's Members page ranks everyone's kJ
-				and time for the current week, each beside riders of their own category.
-				It starts fresh every Monday, never leaves the crew, and nothing is kept
-				from week to week. The crew's invite link says so before anyone joins,
-				and any rider can take themselves off it.
+				Ranks everyone's kJ and time this week on Members, by category. It
+				starts fresh every Monday and only the crew sees it. The invite link
+				says so before anyone joins, and any rider can take themselves off.
 			</p>
 			<label
 				class="mt-3 flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 {crew.boardEnabled
@@ -372,10 +346,9 @@
 		<section class="panel panel-xl mt-5">
 			<h2 class="font-display font-bold">In the directory</h2>
 			<p class="text-muted mt-1.5 text-xs">
-				Off by default: the crew is invite-only. Listed, its name, picture and
-				invite link are in the public crew directory, and anyone who finds it
-				can walk in. What is said and ridden inside stays for the people in the
-				crew.
+				Puts the crew's name, picture and invite link in the public directory:
+				anyone who finds it can walk in. What is said and ridden inside stays in
+				the crew.
 			</p>
 			<label
 				class="mt-3 flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 {crew.listed
@@ -396,39 +369,19 @@
 
 		<CrewEmoji crewId={crew.id} administers />
 
-		{#if !calendarNoticeSeen}
-			<div class="mt-5">
-				<Banner tone="warn">
-					Calendars subscribed to a room's link stopped updating when rooms
-					became channels. The crew's own calendar link is on its <a
-						href="/crew/{crew.id}/schedule"
-						class="underline"
-					>
-						Schedule
-					</a>
-					— share that one instead.
-					{#snippet action()}
-						<button
-							onclick={dismissCalendarNotice}
-							class="btn btn-secondary btn-xs"
-						>
-							Got it
-						</button>
-					{/snippet}
-				</Banner>
-			</div>
-		{/if}
-
 		<!-- The invite's one home is the crew's page (ADR-0020); re-keying it
 		     is a setting, and the one destructive one here — a confirm, since
 		     there is no undo for a link already shared (errors.md). -->
 		<section class="panel panel-xl mt-5">
 			<h2 class="font-display font-bold">Invite link</h2>
 			<p class="text-muted mt-1.5 text-xs">
-				Anyone in the crew may share it{crew.listed
-					? ', and the directory shows it'
-					: ''}. If it got somewhere it should not have, make a new one: the old
-				link stops working the moment you do.
+				Anyone in the crew can copy it from <a
+					href="/crew/{crew.id}"
+					class="underline"
+				>
+					the crew's Home
+				</a>{crew.listed ? ', and the directory shows it' : ''}. Make a new one
+				if it leaked: the old link stops working at once.
 			</p>
 			<button
 				onclick={() => void rotateCode()}
@@ -440,26 +393,14 @@
 		</section>
 
 		<p class="text-muted mt-6 text-xs">
-			Copy the invite link on <a href="/crew/{crew.id}" class="underline">
-				the crew's page
-			</a>. Admins, bans and handing the crew on live on
+			Admins, bans and handing the crew on are in
 			<a href="/crew/{crew.id}/members" class="underline">Members</a>.
+			{#if crew.role === 'owner'}
+				<!-- A crew with people in it passes to one of them rather than going
+				     with your account (#1935); an empty one goes (#2837). -->
+				A crew with people in it is handed on, never deleted: by you, or when you
+				delete your account. With nobody else in it, it goes with its last channel.
+			{/if}
 		</p>
-		{#if crew.role === 'owner'}
-			<!-- Both halves of this line used to be wrong (#1935): a crew with
-			     people in it passes to one of them rather than going with your
-			     account, and one with nothing left in it goes (#2837). -->
-			<p class="text-muted mt-1 text-xs">
-				A crew has no delete button. With people still in it, it passes to one
-				of them — hand it on yourself, or your account's deletion does. With
-				nobody else in it, it goes with its last channel.
-			</p>
-		{/if}
-		<button
-			onclick={() => goto(`/crew/${crew?.id}`)}
-			class="btn btn-secondary btn-xs mt-4"
-		>
-			Back to the crew
-		</button>
 	{/if}
 </main>

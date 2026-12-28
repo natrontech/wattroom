@@ -77,9 +77,7 @@
 		     turns it on (ADR-0036, amended). -->
 <section class="border-frame mt-4 rounded-lg border p-6">
 	<h2 class="font-display font-bold">Your settings for this crew</h2>
-	<p class="text-muted mt-1.5 text-xs">
-		Yours alone — nobody else sees them, and the owner cannot change them.
-	</p>
+	<p class="text-muted mt-1.5 text-xs">Only you see and change these.</p>
 	<label
 		class="border-frame mt-3 flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3"
 	>
@@ -92,29 +90,35 @@
 		<span class="min-w-0">
 			<span class="block text-sm font-medium">Notify me about this crew</span>
 			<span class="text-muted block text-xs">
-				Planned sessions here reach you by email. Turning off all of it at once
-				is on <a href="/settings/data" class="btn-link">Notifications</a>.
+				Planned sessions here reach you by email. Every crew at once: <a
+					href="/settings/data"
+					class="btn-link"
+				>
+					Notifications
+				</a>.
 			</span>
 		</span>
 	</label>
-	<label
-		class="border-frame mt-2 flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3"
-	>
-		<input
-			type="checkbox"
-			bind:checked={onBoard}
-			onchange={() => savePrefs({ onBoard })}
-			disabled={saving}
-		/>
-		<span class="min-w-0">
-			<span class="block text-sm font-medium">
-				Include me on the weekly board
+	<!-- A choice about nothing while the crew keeps no board; a rider already
+	     on it keeps the way off. -->
+	{#if boardEnabled || me?.onBoard}
+		<label
+			class="border-frame mt-2 flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3"
+		>
+			<input
+				type="checkbox"
+				bind:checked={onBoard}
+				onchange={() => savePrefs({ onBoard })}
+				disabled={saving}
+			/>
+			<span class="min-w-0">
+				<span class="block text-sm font-medium">
+					Include me on the weekly board
+				</span>
+				<span class="text-muted block text-xs">
+					Off keeps your kJ off the crew's board. It changes nothing else.
+				</span>
 			</span>
-			<span class="text-muted block text-xs">
-				{boardEnabled
-					? `Off keeps your kJ off the crew's board. It changes nothing else.`
-					: `This crew's board is off, so nothing is ranked here yet — this is what happens if it is turned on.`}
-			</span>
-		</span>
-	</label>
+		</label>
+	{/if}
 </section>

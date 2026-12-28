@@ -7,13 +7,13 @@
 	import BackLink from '#lib/components/BackLink.svelte';
 	import Banner from '#lib/components/Banner.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
+	import MoreButton from '#lib/components/MoreButton.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import ZoneBar from '#lib/components/ZoneBar.svelte';
 	import { formatDuration } from '#lib/format.ts';
 	import { MEDAL_META, medalName } from '#lib/medals.ts';
 	import { cardLabel } from '#lib/ride/card.ts';
 	import RideCardChooser from '#lib/ride/RideCardChooser.svelte';
-	import { deleteRideAfterConfirm } from '#lib/ride/delete-ride.ts';
 	import { fetchRide, type RideDetail } from '#lib/ride/detail.ts';
 	import FitImportHelp from '#lib/ride/FitImportHelp.svelte';
 	import RecapHeader from '#lib/ride/RecapHeader.svelte';
@@ -41,13 +41,10 @@
 	import { zoneSeconds } from '#lib/ride/stats.ts';
 	import Award from '@lucide/svelte/icons/award';
 	import Download from '@lucide/svelte/icons/download';
-	import ImageDown from '@lucide/svelte/icons/image-down';
 	import RideFeel from '#lib/ride/RideFeel.svelte';
 	import RidePhotos from '#lib/ride/RidePhotos.svelte';
 	import RideName from '#lib/ride/RideName.svelte';
 	import ShareToggle from '#lib/ride/ShareToggle.svelte';
-	import Pencil from '@lucide/svelte/icons/pencil';
-	import Trash2 from '@lucide/svelte/icons/trash-2';
 
 	const id = $derived(page.params.id ?? '');
 	let ride = $state<RideDetail | null>(null);
@@ -65,9 +62,13 @@
 	// A ride that is not yours reads as absent, and retrying will not find it —
 	// so it gets the empty state, not the error-with-retry one.
 	let missing = $state(false);
-	async function removeRide() {
-		if (ride && (await deleteRideAfterConfirm(ride))) void goto('/history');
-	}
+	const entriesOf = (shown: RideDetail) =>
+		rideRowMenu(
+			shown,
+			() => void goto('/history'),
+			() => (renaming = true),
+			{ label: cardLabel(shown), onSelect: () => (choosingCard = true) },
+		);
 	let exporting = $state(false);
 	// One banner for both downloads, carrying the retry that belongs to
 	// whichever one failed — two near-identical banners is the duplication
@@ -214,16 +215,7 @@
 		{@const shown = ride}
 		<!-- Right-click or long-press: the ride's own menu, the one its row
 		     opens, with Delete last there too (ux.md, Right-click). -->
-		<div
-			class="mt-4"
-			{@attach contextMenu(() =>
-				rideRowMenu(
-					shown,
-					() => void goto('/history'),
-					() => (renaming = true),
-				),
-			)}
-		>
+		<div class="mt-4" {@attach contextMenu(() => entriesOf(shown))}>
 			<RecapHeader
 				eyebrow={recapEyebrow(
 					new Date(ride.startedAt),
@@ -251,26 +243,11 @@
 					{/if}
 				{/snippet}
 				{#snippet actions()}
-					<!-- On a phone two of these fill each row, edge to edge. -->
 					<!-- The per-ride opt-in, where a rider decides a ride is worth
 					     showing (#1691, ADR-0024): undo over confirm. The same toggle
 					     the history row draws — this one used to name the STATE, so
 					     "Private" was the button you pressed to share (#2167). -->
 					<ShareToggle ride={shown} class="btn btn-secondary max-sm:grow" />
-					<button
-						onclick={() => (renaming = true)}
-						aria-expanded={renaming}
-						class="btn btn-secondary max-sm:grow"
-					>
-						<Pencil size={14} /> Rename
-					</button>
-					<button
-						onclick={() => (choosingCard = true)}
-						class="btn btn-secondary max-sm:grow"
-					>
-						<ImageDown size={14} />
-						{cardLabel(shown)}
-					</button>
 					{#if choosingCard}
 						<RideCardChooser
 							rideId={id}
@@ -287,14 +264,12 @@
 						<Download size={14} />
 						{exporting ? 'Preparing…' : 'Export .fit'}
 					</button>
-					<!-- Delete last, after a separator, as in the ride's context
-					     menu. On a phone the row wraps and a separator would end a
-					     line, so Delete stands alone there by position. -->
-					<span aria-hidden="true" class="bg-ink/10 hidden h-6 w-px sm:block"
-					></span>
-					<button onclick={() => void removeRide()} class="btn btn-danger">
-						<Trash2 size={14} /> Delete ride
-					</button>
+					<!-- Rename, the ride card and Delete. -->
+					<MoreButton
+						label="More for this ride"
+						items={() => entriesOf(shown)}
+						class="pointer-coarse:icon-btn-lg"
+					/>
 				{/snippet}
 			</RecapHeader>
 		</div>

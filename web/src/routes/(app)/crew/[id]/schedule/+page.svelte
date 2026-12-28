@@ -15,6 +15,7 @@
 	} from '#lib/calendar-link.ts';
 	import Banner from '#lib/components/Banner.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
+	import MoreButton from '#lib/components/MoreButton.svelte';
 	import NotifyOffer from '#lib/components/NotifyOffer.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import WhenPicker from '#lib/components/WhenPicker.svelte';
@@ -340,27 +341,30 @@
 						title={MENU_HINT}
 						{@attach contextMenu(() => entriesOf(entry))}
 					>
-						<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-							<CalendarClock size={16} class="text-muted shrink-0" />
+						<div class="flex flex-wrap items-start gap-x-4 gap-y-2">
 							<div class="min-w-0 flex-1">
-								<p class="eyebrow">
-									{i === 0 ? 'next session in this crew' : 'after that'}
+								<p class="text-sm font-medium">
+									{formatWhen(entry.startsAt, true)}
 								</p>
 								<p class="font-display truncate text-base font-bold">
 									{entry.workoutName}
 								</p>
 								<p class="text-muted mt-0.5 text-xs">
-									{formatWhen(entry.startsAt, true)} · {minutes(
-										entry.workoutJson,
-									)} min · {planPlace(entry)} · planned by {entry.createdBy}
+									{[
+										`${minutes(entry.workoutJson)} min`,
+										planPlace(entry),
+										`planned by ${entry.createdBy}`,
+									]
+										.filter(Boolean)
+										.join(' · ')}
 								</p>
 							</div>
-							<span
-								class="flex shrink-0 basis-full flex-wrap items-center gap-3 sm:basis-auto"
-							>
-								<!-- The cockpit stays on the screen a coach rides on (#1767):
-								     a phone plans, and does not start. -->
-								{#if planDue(entry.startsAt)}
+							<!-- The cockpit stays on the screen a coach rides on (#1767):
+							     a phone plans, and does not start. -->
+							{#if planDue(entry.startsAt)}
+								<span
+									class="order-last flex basis-full flex-wrap items-center gap-3 sm:order-none sm:basis-auto"
+								>
 									{#if device.spectator}
 										<span class="text-ink text-xs font-medium">
 											starting soon
@@ -382,27 +386,17 @@
 											{unpaired ? 'Start without a trainer' : 'Start now'}
 										</button>
 									{/if}
-								{/if}
-								{#if mayRearrange(entry, crew.role)}
-									<button
-										onclick={() => {
-											movingId = movingId === entry.id ? null : entry.id;
-											moveAt = toLocalInput(new Date(entry.startsAt));
-										}}
-										disabled={busy}
-										class="btn btn-secondary btn-xs"
-									>
-										Move…
-									</button>
-									<button
-										onclick={() => void cancel(entry)}
-										disabled={busy}
-										class="btn btn-danger btn-xs"
-									>
-										Cancel session
-									</button>
-								{/if}
-							</span>
+								</span>
+							{/if}
+							<!-- Share, move and cancel: the right-click's menu. -->
+							<MoreButton
+								label="More for {entry.workoutName}, {formatWhen(
+									entry.startsAt,
+									true,
+								)}"
+								items={() => entriesOf(entry)}
+								class="-mt-1 -mr-2"
+							/>
 						</div>
 						<div class="mt-2">
 							<RsvpRow
@@ -416,9 +410,15 @@
 								<button
 									onclick={() => void move(entry)}
 									disabled={busy || !moveAt}
-									class="btn btn-secondary btn-xs disabled:opacity-40"
+									class="btn btn-primary btn-xs"
 								>
 									Move to this time
+								</button>
+								<button
+									onclick={() => (movingId = null)}
+									class="btn btn-ghost btn-xs"
+								>
+									Keep the time
 								</button>
 							</div>
 							{#if moveRefused?.id === entry.id && moveRefused.at === moveAt}
@@ -432,6 +432,8 @@
 								segments={parseSharedSegments(entry.workoutJson)}
 								ftp={account.me?.ftpWatts ?? 200}
 								compact={i > 0}
+								legend={i === 0}
+								names={false}
 								legendClass="mb-1.5"
 							/>
 						</div>
@@ -449,13 +451,9 @@
 			<div class="panel mt-4 flex flex-wrap items-center gap-3">
 				<CalendarClock size={16} class="text-muted shrink-0" />
 				<p class="text-muted min-w-0 flex-1 text-xs">
-					This crew's schedule as a calendar link, for anyone — plans in private
-					channels stay out of it. Your own calendar, every crew at once, is in <a
-						href="/settings/data"
-						class="underline"
-					>
-						Settings → Data
-					</a>.
+					This schedule in any calendar app, for anyone with the link. All your
+					crews in one calendar:
+					<a href="/settings/data" class="underline">Settings → Data</a>.
 				</p>
 				<button
 					onclick={() =>

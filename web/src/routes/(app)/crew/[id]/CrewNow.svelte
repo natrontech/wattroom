@@ -11,11 +11,11 @@
 	import { joinSessionPath } from '#lib/channel/address.ts';
 	import { fetchCrewRecaps, type Crew } from '#lib/crew.ts';
 	import {
-		answerCrewPlan,
 		planCrewSession,
 		fetchCrewSchedule,
 		type CrewPlan,
 		planPath,
+		pressAnswer,
 	} from '#lib/crew-schedule.ts';
 	import { type LiveChannel } from '#lib/crews-live.ts';
 	import { crewLive } from '#lib/nav/crew-live.svelte.ts';
@@ -24,12 +24,8 @@
 	import { latestRead, pingFollower } from '#lib/stale.ts';
 	import type { SessionRecap } from '#lib/protocol.ts';
 	import SessionRecapCard from '#lib/session/SessionRecapCard.svelte';
-	import {
-		rsvpSummary,
-		tallyOf,
-		whoIsInOf,
-		type RsvpAnswer,
-	} from '#lib/session/rsvp.ts';
+	import RsvpRow from '#lib/session/RsvpRow.svelte';
+	import type { RsvpAnswer } from '#lib/session/rsvp.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { untrack } from 'svelte';
 	import { friends, friendsAround } from '#lib/friends/friends.svelte.ts';
@@ -67,7 +63,6 @@
 	let error = $state<string | null>(null);
 	// The failure is a not_found — no crew of yours any more — so no Retry.
 	let gone = $state(false);
-	let answering = $state(false);
 
 	async function load(id: string) {
 		const [schedule, recaps] = await Promise.all([
@@ -104,15 +99,8 @@
 	);
 	const elsewhere = $derived(friendsAround(friends.list ?? [], crew.id));
 
-	/** Pressing your own answer again takes it back (the Sessions rule). */
 	async function answer(plan: CrewPlan, pressed: RsvpAnswer) {
-		answering = true;
-		const res = await answerCrewPlan(
-			crew.id,
-			plan.id,
-			plan.yourAnswer === pressed ? null : pressed,
-		);
-		answering = false;
+		const res = await pressAnswer(crew.id, plan, pressed);
 		if (!res.ok) toasts.push(res.error.message, { tone: 'error' });
 		await reread();
 	}
@@ -143,11 +131,6 @@
 		if (!res.ok) toasts.push(res.error.message, { tone: 'error' });
 		else void goto(joinSessionPath(crew.id, res.data.id));
 	}
-
-	const ANSWERS: [RsvpAnswer, string][] = [
-		['in', "I'm in"],
-		['out', "I'm out"],
-	];
 </script>
 
 {#if error}
@@ -176,7 +159,9 @@
 	{#if !device.spectator}
 		<button
 			onclick={() => (picking = true)}
-			class="btn btn-secondary btn-xs ml-auto"
+			class="btn btn-xs ml-auto {sessions.length === 0 && live.length === 0
+				? 'btn-primary'
+				: 'btn-secondary'}"
 		>
 			<Radio size={13} /> Start a session
 		</button>
@@ -187,8 +172,7 @@
      rider to the Lounge to start one. -->
 {#if sessions.length === 0 && live.length === 0}
 	<p class="text-muted mt-2 text-xs">
-		Nothing is running. Anyone in the crew can start a session, and joining one
-		needs no voice channel.
+		Nothing running right now. Anyone in the crew can start one.
 	</p>
 {:else if sessions.length > 0}
 	<ul class="mt-2 grid gap-2">
@@ -335,24 +319,11 @@
 				? ` · in ${next.channelName}`
 				: ''} · planned by {next.createdBy}
 		</p>
-		<!-- Being there is not a role (#450): two fixed words, aria-pressed
-		     says which is yours, and pressing yours again takes it back. -->
-		<div class="mt-2 flex flex-wrap items-center gap-3">
-			{#each ANSWERS as [key, label] (key)}
-				<button
-					onclick={() => next && void answer(next, key)}
-					disabled={answering}
-					aria-pressed={next.yourAnswer === key}
-					class="btn btn-xs disabled:opacity-40 {next.yourAnswer === key
-						? 'btn-primary'
-						: 'btn-secondary'}"
-				>
-					{label}
-				</button>
-			{/each}
-			<span class="text-muted text-xs">
-				{rsvpSummary(tallyOf(next), whoIsInOf(next))}
-			</span>
+		<div class="mt-2">
+			<RsvpRow
+				plan={next}
+				onChoose={(word) => next && void answer(next, word)}
+			/>
 		</div>
 	</div>
 	<!-- The crew is where WattRoom opens (#2576), so the first plan a rider

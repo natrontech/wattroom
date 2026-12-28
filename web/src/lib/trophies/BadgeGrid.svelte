@@ -11,7 +11,7 @@
 	import Lock from '@lucide/svelte/icons/lock';
 	import ProgressBar from '#lib/components/ProgressBar.svelte';
 	import { ACHIEVEMENTS } from './catalogue';
-	import type { TrophyAchievement } from './trophies';
+	import { badgesFirst, type TrophyAchievement } from './trophies';
 
 	let {
 		achievements,
@@ -20,6 +20,12 @@
 
 	const byKey = $derived(new Map(achievements.map((a) => [a.key, a])));
 	const earned = $derived(achievements.filter((a) => a.earnedAt).length);
+	// Four before "Show all", and never an earned one behind it.
+	const top = $derived(Math.max(4, earned));
+	let all = $state(false);
+	const shown = $derived(
+		badgesFirst(ACHIEVEMENTS, achievements).slice(0, all ? undefined : top),
+	);
 </script>
 
 <section class="mt-8">
@@ -36,7 +42,7 @@
 		{/if}
 	</div>
 	<ul class="mt-3 grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
-		{#each ACHIEVEMENTS as meta (meta.key)}
+		{#each shown as meta (meta.key)}
 			{@const state = byKey.get(meta.key)}
 			{@const done = Boolean(state?.earnedAt)}
 			<!-- Locked says so with its lock, not by fading the words (#2888):
@@ -87,4 +93,13 @@
 			</li>
 		{/each}
 	</ul>
+	{#if top < ACHIEVEMENTS.length}
+		<button
+			onclick={() => (all = !all)}
+			aria-expanded={all}
+			class="btn-link link-standalone mt-2 text-xs pointer-coarse:min-h-11"
+		>
+			{all ? 'Show fewer' : `Show all ${ACHIEVEMENTS.length}`}
+		</button>
+	{/if}
 </section>

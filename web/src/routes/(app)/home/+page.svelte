@@ -157,12 +157,8 @@
 			null
 		);
 	});
-	// "Start a crew" opens the same sheet the sidebar's + does outside a crew
-	// the rider keeps (#1199, #1333, #2480) — on Home's own body, because the
-	// drawer the sidebar lives in below md is translated off-screen and takes
-	// a dialog inside it along. It is Home's one way into a crew (#3688):
-	// a second copy of the forms in a column of their own offered "Start a
-	// crew" three times.
+	// "Start a crew" opens the same sheet the crew switcher does (#1199,
+	// #1333, #2480).
 	let opening = $state(false);
 	const crewless = $derived(ready && presence.crews.length === 0);
 	// Planning happens on a crew's Schedule (#2440), and every member plans:
@@ -251,6 +247,16 @@
 
 <svelte:head><title>Home · WattRoom</title></svelte:head>
 
+<!-- Only for a rider with no crew yet, or one carrying an invite (#2144,
+     #2184): everyone else has "Start or join a crew" in the crew switcher.
+     Filled before the first crew (ADR-0010). -->
+{#snippet crewButton()}
+	<button onclick={() => (opening = true)} class="btn btn-lg {skin('crew')}">
+		<Plus size={15} />
+		{joinFirst ? 'Join a crew' : 'Start a crew'}
+	</button>
+{/snippet}
+
 <main class="page">
 	<!-- The mock's header (ADR-0020): a greeting, one sentence on what is
 	     happening, and the one thing to do about it. Home is the between-
@@ -261,9 +267,9 @@
 	{#if headline}
 		<p class="page-sub">{headline.text}</p>
 	{/if}
-	<!-- The ride leads (Shell Rethink): the ride that is on, or the doors.
-	     Planning and a crew sit on a quieter row beneath, except before the
-	     first crew, when the crew is the one thing to do (ADR-0010). -->
+	<!-- The ride leads (Shell Rethink): the ride that is on, or the doors —
+	     except before the first crew, when the crew is the one thing to do
+	     (ADR-0010). -->
 	<div class="mt-4">
 		<div class="flex flex-col gap-3" data-testid="home-actions">
 			<!-- What the rider planned for today (#4615) leads: the ride they
@@ -273,7 +279,7 @@
 				<TodayRide rows={today} lead={filled === 'today'} />
 			{/if}
 			{#if headline}
-				<a href={headline.href} class="btn btn-primary btn-lg col-span-2">
+				<a href={headline.href} class="btn btn-primary btn-lg sm:self-start">
 					<Radio size={15} />
 					{headline.cta}
 				</a>
@@ -288,9 +294,12 @@
 			{:else}
 				<!-- The alone door, by the doors' own name, where there is no
 			     lounge to offer beside it. -->
-				<a href="/ride?alone" class="btn btn-lg {skin('alone')}">
-					<User size={15} /> Ride alone
-				</a>
+				<div class="flex flex-col gap-2 sm:flex-row">
+					{#if crewless}{@render crewButton()}{/if}
+					<a href="/ride?alone" class="btn btn-lg {skin('alone')}">
+						<User size={15} /> Ride alone
+					</a>
+				</div>
 			{/if}
 			<!-- Where a missing trainer stops the ride: said under Ride, one
 			     click from pairing, before the rider finds out on /ride. -->
@@ -308,27 +317,9 @@
 					</a>
 				</p>
 			{/if}
-			<div class="flex flex-wrap items-center gap-2">
-				{#if ready}
-					<!-- Carrying an invite, the crew button is joining the crew that
-			     sent it (#2144, #2184); everyone else is offered the crew the
-			     signed-out landing promised, and joining is one step down the
-			     same sheet. Filled before the first crew (ADR-0010). -->
-					<button
-						onclick={() => (opening = true)}
-						class="btn {crewless ? 'btn-lg' : ''} {skin('crew')}"
-					>
-						<Plus size={15} />
-						{joinFirst ? 'Join a crew' : 'Start a crew'}
-					</button>
-				{:else if !presence.error}
-					<!-- Not "start your first" before the list has said there is none
-			     (#2848): a rider with crews was one tap from founding a
-			     duplicate while it loaded, and after it failed — when the banner
-			     below says why. -->
-					<Skeleton class="h-9 w-32" />
-				{/if}
-			</div>
+			{#if joinFirst && !crewless}
+				<div class="flex flex-col sm:flex-row">{@render crewButton()}</div>
+			{/if}
 		</div>
 	</div>
 

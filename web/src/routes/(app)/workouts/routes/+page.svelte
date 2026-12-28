@@ -282,7 +282,7 @@
 							>
 								{#snippet action()}
 									{#if !desk.current}
-										<a href={rideHref(x)} class="btn btn-primary btn-xs">
+										<a href={rideHref(x)} class="btn btn-secondary btn-xs">
 											{x.carryOnM !== undefined ? 'Carry on' : 'Ride'}
 										</a>
 									{/if}

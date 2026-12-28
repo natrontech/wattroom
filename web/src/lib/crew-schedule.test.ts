@@ -13,7 +13,7 @@ vi.mock('#lib/confirm.svelte.ts', () => ({ confirm: vi.fn() }));
 describe('crew schedule (#2452)', () => {
 	it('says where a plan runs, or that it names no channel yet', () => {
 		expect(planPlace({ channelName: 'Pain Cave' })).toBe('in Pain Cave');
-		expect(planPlace({})).toBe('no voice channel yet');
+		expect(planPlace({})).toBe('');
 	});
 
 	// The matrix's "move / cancel": a member their own, the owner and admins
