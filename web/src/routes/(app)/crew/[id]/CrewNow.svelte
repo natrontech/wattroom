@@ -155,7 +155,7 @@
 {/if}
 
 <div class="mt-8 flex items-center gap-3">
-	<h2 class="eyebrow">sessions</h2>
+	<h2 class="eyebrow">Sessions</h2>
 	{#if !device.spectator}
 		<button
 			onclick={() => (picking = true)}
@@ -227,7 +227,7 @@
 {/if}
 
 {#if live.length > 0}
-	<h2 class="eyebrow mt-8">live now</h2>
+	<h2 class="eyebrow mt-8">Live now</h2>
 	<ul class="mt-2 grid gap-2">
 		{#each live as channel (channel.id)}
 			{#if channel.session}
@@ -258,7 +258,7 @@
 	<!-- Standing in a voice channel, which is not being on its call (#2854):
 	     "in voice" is LiveKit's word for the call alone (docs/SPEC.md), and
 	     the people column says this the same way. -->
-	<h2 class="eyebrow mt-8">in the channel</h2>
+	<h2 class="eyebrow mt-8">In the channel</h2>
 	<ul class="divide-ink/5 panel panel-flush mt-2 divide-y">
 		{#each around as channel (channel.id)}
 			<li>
@@ -283,7 +283,7 @@
 	<!-- Your friends outside this crew (#2586): WattRoom opens here now,
 	     and Home's row of who is around was the only place they showed.
 	     The ones in this crew's voice channels are the list above. -->
-	<h2 class="eyebrow mt-8">friends around</h2>
+	<h2 class="eyebrow mt-8">Friends around</h2>
 	<div class="mt-2"><FriendsAround list={elsewhere} /></div>
 {/if}
 
@@ -291,7 +291,7 @@
      planned showed no heading at all, and planning lived on a page the
      sidebar did not list. The button opens the Schedule's picker. -->
 <div class="mt-8 flex items-center gap-3">
-	<h2 class="eyebrow">next up</h2>
+	<h2 class="eyebrow">Next up</h2>
 	<a
 		href="/crew/{crew.id}/schedule?plan"
 		class="btn btn-secondary btn-xs ml-auto"
@@ -332,6 +332,6 @@
 {/if}
 
 {#if latest}
-	<h2 class="eyebrow mt-8">latest session</h2>
+	<h2 class="eyebrow mt-8">Latest session</h2>
 	<div class="mt-2"><SessionRecapCard recap={latest} /></div>
 {/if}

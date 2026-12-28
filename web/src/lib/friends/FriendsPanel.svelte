@@ -227,7 +227,7 @@
 				     that is waiting on you. Only the add-by-code row is higher
 				     (#1017), and that is the thing a rider arrives here to
 				     use — it is not a list of people to read past. -->
-				<div class="eyebrow mt-6 px-1 pb-2">wants to be friends</div>
+				<div class="eyebrow mt-6 px-1 pb-2">Wants to be friends</div>
 				<div class="panel panel-flush">
 					{#each incoming as friend (friend.id)}
 						{@render friendRow(friend, incomingActions)}
@@ -236,7 +236,7 @@
 			{/if}
 			{#if accepted.length + outgoing.length > 0}
 				{#if incoming.length > 0}
-					<div class="eyebrow mt-6 px-1 pb-2">your friends</div>
+					<div class="eyebrow mt-6 px-1 pb-2">Your friends</div>
 				{/if}
 				<div class="panel panel-flush" class:mt-6={incoming.length === 0}>
 					{#each accepted as friend (friend.id)}

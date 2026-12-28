@@ -137,8 +137,8 @@
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 			<CalendarClock size={16} class="text-muted shrink-0" />
 			<div class="min-w-0 flex-1">
-				<p class="eyebrow">planned here</p>
-				<p class="font-display truncate text-base font-bold">
+				<p class="eyebrow">Planned here</p>
+				<p class="truncate text-base font-bold">
 					{plan.workoutName}
 				</p>
 				<p class="text-muted mt-0.5 text-xs">

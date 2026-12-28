@@ -149,7 +149,7 @@
 			boardEnabled={members.boardEnabled}
 		/>
 
-		<h2 class="eyebrow mt-8">sessions</h2>
+		<h2 class="eyebrow mt-8">Sessions</h2>
 		{#if recaps === null}
 			<Banner tone="error">
 				The crew's sessions could not be loaded.

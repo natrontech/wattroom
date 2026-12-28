@@ -275,9 +275,9 @@
 			     wrapped under "Heart rate" and stayed beside "Shifter". The
 			     trainer keeps the line blank, so a row's states line up. -->
 			{#if !args.required}
-				<p class="eyebrow">optional</p>
+				<p class="eyebrow">Optional</p>
 			{:else if !args.wide}
-				<p class="eyebrow invisible" aria-hidden="true">optional</p>
+				<p class="eyebrow invisible" aria-hidden="true">Optional</p>
 			{/if}
 			{#if view.shape === 'live'}
 				<p class="mt-0.5 truncate text-xs">{args.device}</p>

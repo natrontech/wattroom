@@ -59,7 +59,7 @@
 
 {#if login?.supported || icon?.supported}
 	<section class="panel panel-xl mt-8">
-		<h2 class="font-display font-bold">This computer</h2>
+		<h2 class="font-bold">This computer</h2>
 		{#if login?.supported}
 			<label class="text-muted mt-3 flex items-start gap-2 text-sm">
 				<input

@@ -44,7 +44,7 @@
 
 <div class="grid gap-4 {stacked ? '' : 'lg:grid-cols-3'}">
 	<label class="block">
-		<span class="eyebrow">microphone</span>
+		<span class="eyebrow">Microphone</span>
 		<div class="mt-1">
 			<Select
 				label="Microphone"
@@ -64,7 +64,7 @@
 		{/if}
 	</label>
 	<label class="block">
-		<span class="eyebrow">camera</span>
+		<span class="eyebrow">Camera</span>
 		<div class="mt-1">
 			<Select
 				label="Camera"
@@ -76,7 +76,7 @@
 	</label>
 	{#if canPickOutput}
 		<label class="block">
-			<span class="eyebrow">speakers · voice only</span>
+			<span class="eyebrow">Speakers · voice only</span>
 			<div class="mt-1">
 				<Select
 					label="Speakers"

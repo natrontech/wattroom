@@ -52,7 +52,7 @@
 </script>
 
 <section class="panel panel-xl">
-	<h3 class="font-display font-bold">Keys and controller buttons</h3>
+	<h3 class="font-bold">Keys and controller buttons</h3>
 	<p class="text-muted mt-1 text-sm">
 		Press a key, a clicker or a controller's button: what it runs while you ride
 		lights up. Controller is the Zwift Click V2's button over BikeControl's

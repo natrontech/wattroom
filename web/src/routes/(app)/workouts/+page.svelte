@@ -267,7 +267,7 @@
 	{#if custom.error || custom.all.length > 0 || custom.dropped > 0}
 		<section class="mt-8">
 			<div class="flex min-h-7 flex-wrap items-center justify-between gap-3">
-				<h2 class="eyebrow">your workouts</h2>
+				<h2 class="eyebrow">Your workouts</h2>
 				{#if custom.full}
 					<!-- The ceiling is said where the shelf is, not discovered on the
 					     editor's Save (#1414, errors.md). -->
@@ -334,7 +334,7 @@
 	     it is reached from the shelf. -->
 	{#if workoutFound(query, 'Ramp test', 'FTP test')}
 		<div class="mt-8 flex min-h-7 items-center">
-			<h2 class="eyebrow">measure</h2>
+			<h2 class="eyebrow">Measure</h2>
 		</div>
 		<ul class="mt-2">
 			<li class="panel panel-lg flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -352,7 +352,7 @@
 	{/if}
 
 	<div class="mt-8 flex min-h-7 items-center">
-		<h2 class="eyebrow">curated</h2>
+		<h2 class="eyebrow">Curated</h2>
 	</div>
 	{#if suggestion && suggested.length > 0}
 		<p class="text-muted mt-2 text-xs">
@@ -406,7 +406,7 @@
 				{#snippet badge()}
 					{#if suggestion && suggested.includes(entry.focus)}
 						<span class="eyebrow text-ok" title={suggestion.why}>
-							suggested today
+							Suggested today
 						</span>
 					{/if}
 				{/snippet}

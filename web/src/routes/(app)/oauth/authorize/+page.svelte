@@ -77,7 +77,7 @@
 			<Skeleton class="mt-8 h-11" rows={3} />
 		{:else}
 			{@const app = consent.app}
-			<h1 class="font-display mt-8 text-2xl leading-tight font-bold">
+			<h1 class="mt-8 text-2xl leading-tight font-bold">
 				Connect {app.name}?
 			</h1>
 			<p class="text-muted mt-2 text-sm">

@@ -139,7 +139,7 @@
 
 {#if steps.length > 0 && left > 0}
 	<section class="panel panel-lg mt-6">
-		<p class="eyebrow">getting set up · {left} of {steps.length} to go</p>
+		<p class="eyebrow">Getting set up · {left} of {steps.length} to go</p>
 		<ul class="divide-ink/5 mt-2 divide-y">
 			{#each steps as step (step.label)}
 				<li>

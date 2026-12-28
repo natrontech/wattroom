@@ -138,7 +138,7 @@
 	label="Set a status"
 	onclose={() => (picking ? (picking = false) : statusEditor.close())}
 >
-	<h2 class="font-display text-lg leading-tight font-bold">Set a status</h2>
+	<h2 class="text-lg leading-tight font-bold">Set a status</h2>
 	<p class="text-muted mt-1 text-sm">
 		Shown beside your name wherever your crews and friends see it.
 	</p>
@@ -211,7 +211,7 @@
 			</ul>
 		{:else}
 			<div>
-				<span class="eyebrow">clear after</span>
+				<span class="eyebrow">Clear after</span>
 				<div class="mt-1">
 					<Select
 						label="Clear after"

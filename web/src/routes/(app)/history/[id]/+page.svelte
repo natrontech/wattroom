@@ -248,7 +248,7 @@
 		     opens, with Delete last there too (ux.md, Right-click). -->
 		<header class="mt-3" {@attach contextMenu(() => entriesOf(shown))}>
 			<h1
-				class="font-display text-3xl leading-tight font-bold tracking-tight break-words sm:text-4xl"
+				class="text-3xl leading-tight font-bold tracking-tight break-words sm:text-4xl"
 			>
 				{title ?? ride.workoutName}
 			</h1>

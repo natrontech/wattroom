@@ -118,7 +118,7 @@
 	}
 </script>
 
-<h2 class="eyebrow">steps</h2>
+<h2 class="eyebrow">Steps</h2>
 <ul class="mt-3 space-y-1.5">
 	{#snippet stepRow(step: WorkoutStep, path: number[])}
 		{@const dragging = dragPath?.join('.') === path.join('.')}

@@ -25,7 +25,7 @@
 	style="width: {w}px; height: {h}px"
 >
 	<div
-		class="bg-gridlines pointer-events-none absolute inset-0 opacity-50"
+		class="bg-dusk pointer-events-none absolute inset-0"
 		aria-hidden="true"
 	></div>
 	<div class="relative mt-12">

@@ -95,7 +95,7 @@
 		{#each session as step, i (step.title)}
 			<li class="panel panel-lg">
 				<span class="num text-muted text-sm">0{i + 1}</span>
-				<h3 class="font-display mt-2 text-lg font-bold">{step.title}</h3>
+				<h3 class="mt-2 text-lg font-bold">{step.title}</h3>
 				<p class="text-muted mt-2 text-sm leading-relaxed">{step.body}</p>
 			</li>
 		{/each}

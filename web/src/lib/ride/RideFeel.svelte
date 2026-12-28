@@ -90,7 +90,7 @@
 	{/if}
 
 	<fieldset>
-		<legend class="eyebrow mb-2">how hard it felt</legend>
+		<legend class="eyebrow mb-2">How hard it felt</legend>
 		<!-- Five per row on a phone keeps every target past ux.md's 44 px; ten
 		     across from sm up, where the whole scale reads as one line. -->
 		<div class="grid max-w-lg grid-cols-5 gap-1.5 sm:grid-cols-10">
@@ -118,7 +118,7 @@
 	</fieldset>
 
 	<div class="mt-5">
-		<label for="ride-note" class="eyebrow">what you'd tell yourself</label>
+		<label for="ride-note" class="eyebrow">What you'd tell yourself</label>
 		<textarea
 			id="ride-note"
 			bind:value={note}

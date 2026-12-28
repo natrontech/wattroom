@@ -275,7 +275,7 @@
 {:else}
 	<div class="m-auto flex w-full max-w-2xl flex-col gap-6">
 		<header class="flex flex-wrap items-center gap-3">
-			<p class="eyebrow">free ride</p>
+			<p class="eyebrow">Free ride</p>
 			<h1 class="page-title-sm min-w-0 truncate">
 				<!-- Ridden, the road opens its page (F1); a crew's road has none of yours. -->
 				{#if ride?.ended && !route.borrowed}

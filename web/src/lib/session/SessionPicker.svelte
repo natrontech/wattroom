@@ -314,7 +314,7 @@
 	{:else}
 		<div class="flex flex-wrap items-end gap-3">
 			<div class="max-md:basis-full">
-				<span class="eyebrow max-md:sr-only">when</span>
+				<span class="eyebrow max-md:sr-only">When</span>
 				<div class="md:mt-1">
 					<WhenPicker bind:value={planAt} bind:timeSet={planTimeSet} {usual} />
 				</div>
@@ -382,7 +382,7 @@
 	style="bottom: max(6dvh, calc(1rem + var(--safe-bottom)))"
 >
 	<header class="border-ink/5 flex items-center gap-4 border-b px-5 py-3.5">
-		<h2 class="font-display text-lg font-bold">{title}</h2>
+		<h2 class="text-lg font-bold">{title}</h2>
 		{#if tabs.length > 1}
 			<div class="border-muted/20 flex gap-1 rounded border p-0.5">
 				{#each tabs as t (t.id)}
@@ -412,9 +412,7 @@
 		>
 			<Bike size={28} class="text-neon shrink-0" />
 			<span class="min-w-0 flex-1">
-				<span class="font-display block text-lg font-bold">
-					Each on their own
-				</span>
+				<span class="block text-lg font-bold"> Each on their own </span>
 				<span class="text-muted block text-sm">
 					Everyone rides their own watts and weight, and you see each other. On
 					a road you spread out: for one bunch, pick a road below.
@@ -422,7 +420,7 @@
 			</span>
 			<span class="btn btn-primary btn-lg shrink-0">Start</span>
 		</button>
-		<p class="eyebrow px-5 pt-3">or one workout, or one road in one bunch</p>
+		<p class="eyebrow px-5 pt-3">Or one workout, or one road in one bunch</p>
 	{/if}
 
 	{#if tab === 'roads' && roadsOn}
@@ -572,7 +570,7 @@
 					<div
 						class="flex min-h-0 flex-1 flex-col overflow-y-auto p-4 [@media(max-height:30rem)]:flex-none"
 					>
-						<p class="font-display font-bold">{picked.workout.name}</p>
+						<p class="font-bold">{picked.workout.name}</p>
 						<p class="text-muted mt-1 text-xs">{picked.summary ?? ''}</p>
 						<div class="panel panel-flush mt-3 shrink-0 overflow-hidden">
 							<IntervalGraph {segments} {total} elapsed={0} {ftp} trace={[]} />

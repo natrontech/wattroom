@@ -205,7 +205,7 @@
 			<!-- Knocked out of the running game (#1590): computed for every
 			     tile and drawn by none. -->
 			<span class="eyebrow text-muted ride-stage:@[18rem]:text-2xl shrink-0">
-				out
+				Out
 			</span>
 		{/if}
 		{#if rider.coach}

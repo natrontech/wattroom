@@ -265,7 +265,7 @@
 {/if}
 
 {#if administers && crew.banned?.length}
-	<h2 class="eyebrow mt-8">banned from the crew</h2>
+	<h2 class="eyebrow mt-8">Banned from the crew</h2>
 	<p class="text-muted mt-1 text-xs">
 		Lifting a ban lets them back into the open channels — the private ones they
 		were named into stay shut.

@@ -76,7 +76,7 @@
 		     same trap standing for everyone already inside when the owner
 		     turns it on (ADR-0036, amended). -->
 <section class="border-frame mt-4 rounded-lg border p-6">
-	<h2 class="font-display font-bold">Your settings for this crew</h2>
+	<h2 class="font-bold">Your settings for this crew</h2>
 	<p class="text-muted mt-1.5 text-xs">Only you see and change these.</p>
 	<label
 		class="border-frame mt-3 flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3"

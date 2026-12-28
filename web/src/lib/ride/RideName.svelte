@@ -53,7 +53,7 @@
 		void rename();
 	}}
 >
-	<label for="ride-name" class="eyebrow">your name for it</label>
+	<label for="ride-name" class="eyebrow">Your name for it</label>
 	<div class="mt-1 flex flex-wrap gap-2">
 		<input
 			id="ride-name"

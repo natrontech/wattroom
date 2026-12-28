@@ -91,14 +91,12 @@
 		.join(' ');
 </script>
 
-<div class="shell-card bg-surface-raised/60 w-full p-2.5 backdrop-blur sm:p-3">
+<div class="w-full">
 	<div class="mb-2 flex items-center justify-between px-1">
-		<span class="eyebrow font-display">Tuesday crew · sweet spot</span>
-		<span
-			class="text-ink font-display flex items-center gap-1.5 text-[10px] font-bold tracking-widest uppercase"
-		>
+		<span class="eyebrow">Tuesday crew · sweet spot</span>
+		<span class="text-ink flex items-center gap-1.5 text-xs font-medium">
 			<span class="live-dot bg-watt glow-stroke h-1.5 w-1.5 rounded-full"
-			></span>live
+			></span>Live
 		</span>
 	</div>
 

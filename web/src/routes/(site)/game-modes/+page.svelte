@@ -62,7 +62,7 @@
 		<ul class="flex flex-col gap-3">
 			{#each RACE_LIST as race (race.slug)}
 				<li id={race.slug} class="panel panel-lg scroll-mt-24">
-					<h2 class="font-display text-xl font-bold">{race.name}</h2>
+					<h2 class="text-xl font-bold">{race.name}</h2>
 					<p class="text-muted mt-1 text-sm">{race.line}</p>
 					<p class="mt-3 text-sm leading-relaxed">{race.rules}</p>
 				</li>

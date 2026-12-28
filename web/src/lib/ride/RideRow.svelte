@@ -109,7 +109,7 @@
 	<div class="min-w-0 flex-1">
 		<!-- One line, cut with an ellipsis: the full name is its title and the
 		     ride's page. -->
-		<p class="font-display truncate text-[15px] font-bold" {title}>{title}</p>
+		<p class="truncate text-[15px] font-bold" {title}>{title}</p>
 		<p class="text-muted num truncate text-xs">
 			{formatDay(Date.parse(ride.startedAt), undefined, 'short')}<span
 				class={brief ? '' : 'lg:hidden'}

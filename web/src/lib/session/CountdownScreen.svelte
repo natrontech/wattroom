@@ -40,8 +40,8 @@
 			{remaining}
 		</span>
 		<span class="min-w-0">
-			<span class="eyebrow block">starting</span>
-			<span class="font-display block truncate text-base font-bold">
+			<span class="eyebrow block">Starting</span>
+			<span class="block truncate text-base font-bold">
 				{title}
 			</span>
 		</span>
@@ -58,7 +58,7 @@
 			Starting {title || 'the session'} in a moment
 		</p>
 		<div class="px-4 text-center">
-			<p class="eyebrow">starting</p>
+			<p class="eyebrow">Starting</p>
 			<p
 				aria-hidden="true"
 				data-testid="count-in"
@@ -66,7 +66,7 @@
 			>
 				{remaining}
 			</p>
-			<p class="font-display mt-4 text-2xl font-bold">{title}</p>
+			<p class="mt-4 text-2xl font-bold">{title}</p>
 			{#if note}
 				<p class="text-muted mt-1 text-sm">{note}</p>
 			{/if}

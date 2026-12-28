@@ -164,7 +164,7 @@
 							/>
 						{/each}
 					</svg>
-					<span class="font-display min-w-0 flex-1 truncate text-[13px]">
+					<span class="min-w-0 flex-1 truncate text-[13px]">
 						{clip.name}
 					</span>
 				</button>

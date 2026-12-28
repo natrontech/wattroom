@@ -280,7 +280,7 @@
 
 {#if handingOff && takers.length > 0}
 	<Modal label="Hand the session off" onclose={() => (handingOff = false)}>
-		<h2 class="font-display text-lg font-bold">Hand the session to…</h2>
+		<h2 class="text-lg font-bold">Hand the session to…</h2>
 		<p class="text-muted mt-1 text-sm">
 			They get pause, sprint and end. You keep riding.
 		</p>

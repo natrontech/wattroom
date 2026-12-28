@@ -141,7 +141,7 @@
 		role="menu"
 		tabindex="-1"
 		onkeydown={onKey}
-		class="panel fixed z-[70] max-h-[70vh] min-w-44 overflow-y-auto p-1"
+		class="panel fixed z-[70] max-h-[70vh] min-w-48 overflow-y-auto p-1.5 shadow-xl shadow-black/25"
 		style="left: {pos.left}px; top: {pos.top}px{maxW
 			? `; max-width: ${maxW}px`
 			: ''}"

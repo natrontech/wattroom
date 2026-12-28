@@ -70,7 +70,7 @@
 <DevicePickers {devices} {micId} {camId} {outId} {canPickOutput} {onDevice} />
 
 <div class="border-ink/5 mt-5 border-t pt-4">
-	<span class="eyebrow">how you transmit</span>
+	<span class="eyebrow">How you transmit</span>
 	{#if device.coarse}
 		<!-- Same rule as the Sound panel: a handheld runs no gate, so
 		     the mode, the meter and the mic test all describe something that
@@ -129,7 +129,7 @@
 </div>
 
 <div class="border-ink/5 mt-5 border-t pt-4">
-	<span class="eyebrow">mixer</span>
+	<span class="eyebrow">Mixer</span>
 	<div class="mt-2">
 		<span id="mixer"></span>
 		<MixFaders {onShareGain} />

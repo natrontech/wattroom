@@ -77,7 +77,7 @@
 </script>
 
 {#if error}
-	<h2 class="font-display mb-3 text-xl font-bold">Pins</h2>
+	<h2 class="mb-3 text-xl font-bold">Pins</h2>
 	<Banner tone="error">
 		{error}
 		{#snippet action()}
@@ -92,7 +92,7 @@
 {:else if loadedCrew === null}
 	<!-- Never blank (errors.md): a cold server takes seconds and the void
 	     read as broken. -->
-	<h2 class="font-display mb-3 text-xl font-bold">Pins</h2>
+	<h2 class="mb-3 text-xl font-bold">Pins</h2>
 	<Skeleton class="h-28" />
 {:else}
 	<PinBoard {pins} {crewName} onsave={save} onremove={remove} />

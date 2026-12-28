@@ -89,7 +89,7 @@
 		     with the eye. -->
 		{#snippet startPanel()}
 			<div class={joinFirst ? 'border-ink/5 border-t pt-4' : ''}>
-				<h3 class="font-display font-bold">
+				<h3 class="font-bold">
 					{joinFirst ? 'Or start a crew of your own' : 'Start a crew'}
 				</h3>
 				<p class="text-muted mt-1 text-xs">
@@ -133,7 +133,7 @@
 		{/snippet}
 		{#snippet joinPanel()}
 			<div class={joinFirst ? '' : 'border-ink/5 border-t pt-4'}>
-				<h3 class="font-display font-bold">
+				<h3 class="font-bold">
 					{joinFirst ? 'Join a crew with a code' : 'Or join a crew with a code'}
 				</h3>
 				<p class="text-muted mt-1 text-xs">

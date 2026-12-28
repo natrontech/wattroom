@@ -84,7 +84,7 @@
 		<!-- Idle lounge: no HUD of glowing zeros (glow marks LIVE data,
 		     ADR-0005) — the TV shows who is here and how to join. -->
 		<div class="flex flex-1 flex-col items-center justify-center text-center">
-			<h1 class="font-display text-[6vh] leading-none font-bold">
+			<h1 class="text-[6vh] leading-none font-bold">
 				{placeName}
 			</h1>
 			<p class="text-muted mt-[2vh] text-[3vh]">

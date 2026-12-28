@@ -34,7 +34,7 @@
 <!-- The button hangs into the margin, so this label sits level with its
      neighbours' and the rows start where theirs do. -->
 <div class="flex items-center gap-3">
-	<h3 class="eyebrow">riders, yours only</h3>
+	<h3 class="eyebrow">Riders, yours only</h3>
 	{#if listed.length > 0}
 		<button
 			onclick={() => listed.forEach((rider) => setRider(rider.id, 1))}

@@ -102,7 +102,7 @@
 		<RouteProfile road={route.road} climbs={route.climbs} />
 		{#if imported.fixes.length > 0}
 			<div>
-				<h3 class="eyebrow">what we fixed</h3>
+				<h3 class="eyebrow">What we fixed</h3>
 				<ul class="mt-2 space-y-1.5">
 					{#each imported.fixes as fix (fix)}
 						<li class="text-muted flex gap-2 text-xs">
@@ -126,7 +126,7 @@
 			{/if}
 		</div>
 		<div>
-			<label for="route-rename" class="eyebrow">your name for it</label>
+			<label for="route-rename" class="eyebrow">Your name for it</label>
 			<input
 				id="route-rename"
 				bind:value={rename}

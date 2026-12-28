@@ -105,7 +105,7 @@
 				class="border-ink/10 mt-[2vh] flex flex-wrap items-baseline gap-x-[1vw] gap-y-[1.5vh] border-t pt-[2vh] text-[6vh] leading-none"
 			>
 				<span class={TV_LABEL}>next</span>
-				<span class="font-display min-w-0 truncate font-semibold">
+				<span class="min-w-0 truncate font-semibold">
 					{nextText(block.next)}
 				</span>
 				<CountChips
@@ -121,9 +121,9 @@
 	>
 		<div class="min-w-0">
 			<p class="eyebrow">
-				block {block.index} of {block.count}
+				Block {block.index} of {block.count}
 			</p>
-			<p class="font-display truncate text-lg font-bold">
+			<p class="truncate text-lg font-bold">
 				{block.label}
 			</p>
 			{#each bands as b (b.text)}
@@ -142,12 +142,12 @@
 			<p class="font-display text-4xl leading-none font-bold tabular-nums">
 				{formatClock(block.secondsLeft)}
 			</p>
-			<p class="eyebrow">left in block</p>
+			<p class="eyebrow">Left in block</p>
 		</div>
 
 		{#if block.next}
 			<div class="border-ink/10 border-l pl-[3%] text-right">
-				<p class="eyebrow">next</p>
+				<p class="eyebrow">Next</p>
 				<p class="font-display text-base font-semibold tabular-nums">
 					{nextText(block.next)}
 				</p>
@@ -168,7 +168,7 @@
 					<div class="font-display text-sm leading-none font-bold tabular-nums">
 						{Math.round(bias * 100)}%
 					</div>
-					<div class="eyebrow">bias</div>
+					<div class="eyebrow">Bias</div>
 				</div>
 				<button
 					onclick={() => onBias(0.01)}

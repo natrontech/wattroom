@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Code from '@lucide/svelte/icons/code';
 	import Headphones from '@lucide/svelte/icons/headphones';
-	import Link from '@lucide/svelte/icons/link';
 	import Shield from '@lucide/svelte/icons/shield';
 	import Zap from '@lucide/svelte/icons/zap';
 	import LandingHero from '#lib/brand/LandingHero.svelte';
@@ -19,7 +18,7 @@
 	import SprintGame from '#lib/site/SprintGame.svelte';
 	import { live } from '#lib/site/live.svelte.ts';
 	import { RIVALS } from '#lib/site/rivals.ts';
-	import { LANDING, REPO, siteGraph } from '#lib/site/seo.ts';
+	import { LANDING, siteGraph } from '#lib/site/seo.ts';
 
 	// The public face of wattroom.ch (#111, #2995), prerendered (ADR-0061).
 	// The server sends a request carrying a session to /enter before this page
@@ -34,79 +33,84 @@
 
 	const steps = [
 		{
-			n: '1',
 			title: 'Start a crew',
-			body: 'Your crew gets chat channels and voice channels, like a Discord server for your pain cave. Send its six-character code and everyone is in.',
+			body: 'Send the invite link. Everyone is in.',
 		},
 		{
-			n: '2',
-			title: 'Join voice, pair your trainer',
-			body: 'Chrome or Edge talks to your smart trainer over Bluetooth, or use the desktop app. Voice is one tap, and the crew’s jukebox plays in sync and ducks when someone speaks.',
+			title: 'Pair your trainer',
+			body: 'Over Bluetooth, in Chrome, Edge or the desktop app.',
 		},
 		{
-			n: '3',
-			title: 'Start a session',
-			body: 'Anyone in the voice channel starts one: a free ride on a road, a workout, a race or a game. Everyone rides it at once and talks the whole way.',
+			title: 'Ride together',
+			body: 'A road, a workout, a race or a game. You talk the whole way.',
 		},
 	];
 
-	/** The road, the work and the controls: what a rider does on WattRoom (#4198). */
+	/** What a rider does on WattRoom beyond the shared workout (#4198). */
 	const features = [
 		{
 			screen: 'world-blocks',
-			eyebrow: 'Workouts on the road',
-			title: 'The next blocks are painted on the road ahead',
-			body: 'Ride a workout on one of your roads and its next three blocks are painted on the asphalt, each with its name and your target where it starts. A sprint gets a banner across the road from 1 km out.',
+			title: 'Your workout, painted on the road',
+			body: 'The next three blocks wait on the asphalt, each with your target.',
 			alt: 'A workout ridden on a valley road in the 3D world: chevrons on the asphalt lead to the next block, painted across the road with its name and target; the watts and the warm-up’s clock above, the workout’s graph below, and the rider with a parrot on her shoulder',
 		},
 		{
-			screen: 'workout-flat',
-			eyebrow: 'Or on the graph',
-			title: 'Without a road, the workout is the picture',
-			body: 'Every block on the interval graph is labelled with its watts and length, and the panel above holds your target. Fill the shelf from the library, the editor, or the .zwo and .erg files you already have.',
-			alt: 'A workout ridden without a road: the interval graph with each block labelled with its watts and length, and the watts and target in the panel above',
-		},
-		{
 			screen: 'world-ghost',
-			eyebrow: 'Your ghost',
-			title: 'Ride a road again and race your earlier self',
-			body: 'Start a road of yours from the beginning and the rider you were last time rides with you, a see-through figure on the road and a tick on the profile below. At a quarter, halfway, three quarters and 500 m to go you hear the gap: “Halfway, 12 seconds ahead of your best”.',
+			title: 'Race your earlier self',
+			body: 'Ride a road again and your last time rides with you, as a ghost.',
 			alt: 'A free ride on a valley road in the 3D world: the rider’s see-through ghost from an earlier ride just up the road, its day named on the profile below, and Easier and Harder in the bar at the bottom',
 		},
 		{
 			screen: 'phone-remote',
 			portrait: true,
-			eyebrow: 'Gears and your phone',
-			title: 'Shift from the screen, the keys, a Cog or your phone',
-			body: 'On a road, Easier and Harder shift virtual gears: tap them, press − and +, or ride a Zwift Cog. In an ERG workout the same controls trim your target. Open WattRoom on your phone while the desk rides and the phone becomes your remote, with the desk’s own controls: 3D or flat, the camera, a photo, TV mode, pause and skip. In a voice channel, one tap moves your voice to it.',
+			title: 'Your phone is the remote',
+			body: 'Shift, skip, pause and change the view without leaving the bars.',
 			alt: 'A phone as the rider’s remote during a workout: 3D, Flat and Map along the top; Camera, Photo, TV, Flag, Pause, +1 min, Skip and End below; and big Easier and Harder buttons under the thumb',
+		},
+	];
+
+	const promises = [
+		{
+			icon: Shield,
+			title: 'Private by default',
+			body: 'Voice and video are never recorded. A ride is yours until you share it.',
+		},
+		{
+			icon: Code,
+			title: 'Free and open source',
+			body: 'No subscription. The code is on GitHub, and a club can run its own server.',
+		},
+		{
+			icon: Headphones,
+			title: 'One tab, one headset',
+			body: 'The ride, the call and the crew’s music share one mixer.',
 		},
 	];
 
 	const faq = [
 		{
 			q: 'Do I need a smart trainer?',
-			a: 'To be held on target in ERG mode, yes: any trainer that speaks Bluetooth FTMS, which most current smart trainers do. You can join a crew’s channels and its voice without one, and a power meter or heart-rate strap pairs the same way.',
+			a: 'To be held on target, yes: any trainer that speaks Bluetooth FTMS, as most current ones do. Without one you can still join the crew and its voice.',
 		},
 		{
 			q: 'Where do the roads come from?',
-			a: 'From you. Import a GPX, TCX or FIT file of a route you know, and WattRoom reads its climbs and grades. The road is drawn in 3D on every device that can draw it; switch a device to Flat and the road rides as its profile.',
+			a: 'From you. Import a GPX, TCX or FIT file of a route you know and WattRoom draws it in 3D, climbs and all. Or ride without a road: the workout’s graph is the picture.',
 		},
 		{
 			q: 'Which browsers work?',
-			a: 'Chrome or Edge on Windows, macOS and Android: they speak Web Bluetooth, which is how WattRoom reaches your trainer with nothing to install. Or use the desktop app. On Linux, Chrome still keeps Web Bluetooth behind a flag. Safari and Firefox cannot talk to a trainer at all, so on an iPhone or iPad you can join the crew and the call, but not ride.',
+			a: 'Chrome or Edge on Windows, macOS and Android, or the desktop app. On Linux, Chrome keeps Web Bluetooth behind a flag. Safari and Firefox cannot reach a trainer, so an iPhone or iPad can join the crew and the call, but not ride.',
 		},
 		{
 			q: 'What does it cost?',
-			a: 'Nothing. WattRoom is free and open source under the AGPL. There is no subscription, and nobody in your crew has to pay to ride with you.',
+			a: 'Nothing. WattRoom is free and open source under the AGPL, for you and for everyone in your crew.',
 		},
 		{
 			q: 'Can riders of different strength ride together?',
-			a: 'That is the point. Every target is a percentage of each rider’s own FTP, so the 180 W rider and the 320 W rider do the same workout, side by side, and it hurts both of them the same. Game modes like Backyard Ramp eliminate on your own FTP too.',
+			a: 'That is the point. Every target is a percentage of each rider’s own FTP, so 180 W and 320 W ride the same workout side by side, and it hurts both the same.',
 		},
 		{
 			q: 'Is anything recorded?',
-			a: 'Voice and video are never recorded. Your ride data stays with your session, and rides are private by default. You can export or delete everything from your settings.',
+			a: 'Voice and video never are. Rides are private by default, and you can export or delete everything in your settings.',
 		},
 		{
 			q: 'I don’t know my FTP.',
@@ -117,23 +121,24 @@
 
 <Seo page={LANDING} ld={[siteGraph()]} />
 
-<!-- Hero: the promise, and a session in miniature proving it. -->
+<!-- Hero: the promise, then the product, large. -->
 <section
-	class="mx-auto flex w-full max-w-4xl flex-col items-center px-4 pt-14 text-center sm:px-6 sm:pt-20"
+	class="mx-auto flex w-full max-w-6xl flex-col items-center px-4 pt-16 text-center sm:px-6 sm:pt-24"
 >
 	<!-- The category, before the promise (#2139): the search snippet calls
 	     WattRoom a Zwift alternative, and Google rewrites a description the
 	     page does not back up. -->
-	<p class="eyebrow mb-3">Discord for indoor cycling · a Zwift alternative</p>
+	<p class="eyebrow mb-5">Discord for indoor cycling · a Zwift alternative</p>
 	<h1
-		class="font-display text-5xl leading-[0.95] font-bold tracking-tight uppercase sm:text-7xl"
+		class="text-[clamp(2.75rem,12vw,6rem)] leading-[0.95] font-semibold tracking-[-0.035em] text-balance"
 	>
 		Train together,<br /><span class="text-neon">not alone.</span>
 	</h1>
-	<p class="text-muted mt-5 max-w-xl text-base text-balance sm:text-lg">
-		Ride your own roads in a 3D world with your crew, or one structured workout
-		with every trainer on its own rider’s FTP. Voice is built in, so you talk
-		the whole way.
+	<p
+		class="text-muted mt-6 max-w-lg text-lg leading-snug text-balance sm:text-xl"
+	>
+		Your crew, your voices, your roads in 3D. Every trainer on its own rider’s
+		FTP.
 	</p>
 	<!-- The promise Home keeps (#2184, ADR-0038 amended): a stranger arrives
 	     with no invite, so the big button says what Home's does. -->
@@ -143,14 +148,14 @@
 			<Zap size={18} /> Try the sprint
 		</a>
 	</div>
-	<p class="text-muted mt-4 text-xs">
-		Free · open source · runs in Chrome or Edge ·
-		<a href="/download" class="hover:text-ink underline">desktop app</a>
+	<p class="text-muted mt-5 text-sm">
+		Free · Chrome, Edge or the
+		<a href="/download" class="btn-link">desktop app</a>
 	</p>
 	{#if live.online > 0}
 		<!-- The dot is watt, flat; the words are ink (#1965). -->
 		<p
-			class="text-ink font-display mt-4 flex items-center gap-2 text-[11px] font-bold tracking-widest uppercase"
+			class="text-ink mt-3 flex items-center gap-2 text-sm font-medium"
 			aria-live="polite"
 		>
 			<span
@@ -160,145 +165,111 @@
 			{live.online} rider{live.online === 1 ? '' : 's'} online now
 		</p>
 	{/if}
-	<div class="mt-12 w-full max-w-2xl">
-		<LandingHero />
-	</div>
-</section>
-
-<!-- The world, then what a rider does on it (#4198). -->
-<section
-	id="world"
-	class="mx-auto mt-28 flex w-full max-w-6xl flex-col gap-24 px-4 sm:px-6"
->
-	<div>
-		<SectionHead
-			center
-			eyebrow="Ride a road together"
-			title="Your roads in 3D, with your crew on them"
-			lede="Import a route and ride it in a 3D world: the climbs, the hairpins and every crewmate where their own watts have taken them. The numbers sit at the edges, so the road stays in view."
+	<div class="mt-14 w-full sm:mt-16" id="world">
+		<Screen
+			name="world-crew"
+			alt="Two riders of a crew side by side in a session on a road through the pines in the 3D world, one with a parrot on her shoulder and one with a hamster on her head; the watts and the block’s clock above, the riders’ watts per kilo at the right, the workout’s graph below"
+			width={1440}
+			height={900}
+			eager
 		/>
-		<div class="mt-8">
-			<Screen
-				name="world-crew"
-				alt="Two riders of a crew side by side in a session on a road through the pines in the 3D world, one with a parrot on her shoulder and one with a hamster on her head; the watts and the block’s clock above, the riders’ watts per kilo at the right, the workout’s graph below"
-				width={1440}
-				height={900}
-			/>
-		</div>
 	</div>
-	{#each features as f, i (f.screen)}
-		<div class="grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
-			<div class={i % 2 ? 'lg:order-2' : ''}>
-				<SectionHead eyebrow={f.eyebrow} title={f.title} lede={f.body} />
-			</div>
-			{#if f.portrait}
-				<Screen name={f.screen} alt={f.alt} width={375} height={812} narrow />
-			{:else}
-				<Screen name={f.screen} alt={f.alt} width={1440} height={900} />
-			{/if}
-		</div>
-	{/each}
 </section>
 
-<!-- The core idea, playable. -->
-<section
-	class="mx-auto mt-28 grid w-full max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1.2fr]"
->
-	<div>
-		<SectionHead
-			eyebrow="Same workout, your watts"
-			title="Different FTPs. One session."
-			lede="Friends never ride at the same watts. WattRoom never asks them to: a workout is written in percentages of FTP, and every trainer holds its own rider’s share. Drag your FTP and watch."
-		/>
-		<a href="/group-workouts" class="btn-link link-standalone mt-5 text-sm">
-			How group workouts work
-		</a>
-	</div>
-	<FtpSlider />
-</section>
-
-<!-- Sessions with voice. -->
-<section class="mx-auto mt-28 w-full max-w-6xl px-4 sm:px-6">
-	<SectionHead
-		center
-		eyebrow="Sessions with voice"
-		title="From group chat to group ride in three steps"
-	/>
-	<ol class="mt-10 grid gap-4 md:grid-cols-3">
-		{#each steps as step (step.n)}
-			<li class="panel panel-lg">
-				<span
-					class="font-display border-neon/50 text-ink grid h-9 w-9 place-items-center rounded-full border text-sm font-bold"
-				>
-					{step.n}
-				</span>
-				<h3 class="font-display mt-4 text-lg font-bold">{step.title}</h3>
-				<p class="text-muted mt-2 text-sm leading-relaxed">{step.body}</p>
+<section class="mx-auto mt-20 w-full max-w-6xl px-4 sm:mt-28 sm:px-6">
+	<h2 class="sr-only">How it works</h2>
+	<ol class="grid gap-8 md:grid-cols-3 md:gap-10">
+		{#each steps as step, i (step.title)}
+			<li class="flex gap-4">
+				<span class="num text-muted text-2xl leading-7 font-bold">{i + 1}</span>
+				<div>
+					<h3 class="text-lg leading-7 font-semibold">{step.title}</h3>
+					<p class="text-muted mt-1">{step.body}</p>
+				</div>
 			</li>
 		{/each}
 	</ol>
 </section>
 
-<!-- Races and games -->
-<section class="mx-auto mt-28 w-full max-w-6xl px-4 sm:px-6">
+<!-- The core idea, playable, beside the call it happens in. -->
+<section class="mx-auto mt-24 w-full max-w-6xl px-4 sm:mt-36 sm:px-6">
 	<SectionHead
-		center
-		eyebrow="Races and games"
-		title="Race your roads, or play on watts alone"
-		lede="Pick a road in the session picker, tap Race it, and choose Race, Last Light or Wheelrace: a race on W/kg, with results by category on the closing card. Or play one of seven games scaled to each rider’s FTP, so the smallest engine in the crew can win Backyard Ramp."
+		title="Different FTPs. One session."
+		lede="A workout is written in percent, so everyone rides it at their own watts. Drag your FTP and see."
 	/>
-	<div class="mt-10 grid gap-3 lg:grid-cols-2">
-		<Screen
-			name="race-picker"
-			alt="The session picker with a road picked and its races offered: Race, Last Light and Wheelrace"
-			width={1440}
-			height={900}
-			caption="Race it, from the session picker."
-		/>
-		<Screen
-			name="world-sprint"
-			alt="A sprint’s window open in a session on the road: the sprint card over the 3D world with the seconds left and who leads, the riders ranked live"
-			width={1440}
-			height={900}
-			caption="A sprint lands mid-session."
-		/>
+	<div class="mt-10 grid gap-4 lg:grid-cols-[1.25fr_1fr]">
+		<FtpSlider />
+		<div class="panel panel-xl flex flex-col justify-between gap-6">
+			<LandingHero />
+			<div>
+				<h3 class="text-xl font-semibold tracking-tight">
+					Talk while you suffer
+				</h3>
+				<p class="text-muted mt-1.5">
+					Voice and camera are built in. The music ducks when someone speaks.
+				</p>
+				<a href="/group-workouts" class="btn-link link-standalone mt-3 text-sm">
+					How group workouts work
+				</a>
+			</div>
+		</div>
 	</div>
-	<div class="mt-8">
-		<GameModeCards tryHref="#sprint" />
-	</div>
-	<p class="mt-6 text-center">
-		<a href="/game-modes" class="btn-link text-sm">
-			All seven games and three races, and how they play
-		</a>
-	</p>
+	<ul class="mt-4 grid gap-4 md:grid-cols-3">
+		{#each features as f (f.screen)}
+			<li class="panel panel-flush flex flex-col overflow-hidden">
+				<div
+					class="flex aspect-[8/5] justify-center overflow-hidden {f.portrait
+						? 'bg-surface px-6 pt-6'
+						: ''}"
+				>
+					<img
+						src="/screens/{f.screen}.webp"
+						alt={f.alt}
+						width={f.portrait ? 375 : 1440}
+						height={f.portrait ? 812 : 900}
+						loading="lazy"
+						decoding="async"
+						class={f.portrait
+							? 'border-frame h-auto w-60 max-w-full self-start rounded-t-lg border border-b-0'
+							: 'h-full w-full object-cover'}
+					/>
+				</div>
+				<div class="p-6">
+					<h3 class="text-xl font-semibold tracking-tight">{f.title}</h3>
+					<p class="text-muted mt-1.5">{f.body}</p>
+				</div>
+			</li>
+		{/each}
+	</ul>
 </section>
 
+<!-- Races and games, one of them playable here. -->
 <section
 	id="sprint"
-	class="mx-auto mt-28 w-full max-w-3xl scroll-mt-24 px-4 sm:px-6"
+	class="mx-auto mt-24 w-full max-w-6xl scroll-mt-8 px-4 sm:mt-36 sm:px-6"
 >
 	<SectionHead
-		center
-		eyebrow="Try it"
-		title="Sprint Roulette, with your thumb"
-		lede="In a session, five of these land at random with a klaxon three seconds before each. Here is one."
+		title="Seven games. Three races."
+		lede="Games are scaled to each rider’s FTP, races run on W/kg on your own roads. Try a sprint with your thumb."
 	/>
-	<div class="mt-8">
+	<div class="mt-10">
 		<SprintGame />
+	</div>
+	<div class="mt-4">
+		<GameModeCards />
 	</div>
 </section>
 
 <!-- Honest comparison -->
-<section class="mx-auto mt-28 w-full max-w-6xl px-4 sm:px-6">
+<section class="mx-auto mt-24 w-full max-w-6xl px-4 sm:mt-36 sm:px-6">
 	<SectionHead
-		eyebrow="Compared"
-		title="What WattRoom is, beside what you know"
-		lede="Zwift and MyWhoosh are worlds you share with everyone who rides them, and TrainerRoad is a coach. WattRoom is a place for your crew, on the roads you bring. Pick the one that fits: sometimes it is one of them."
+		title="Next to what you know"
+		lede="Zwift and MyWhoosh are worlds, TrainerRoad is a coach. WattRoom is a place for your crew."
 	/>
-	<div class="mt-8">
-		<CompareTable rivals={RIVALS} />
+	<div class="mt-10">
+		<CompareTable rivals={RIVALS} brief />
 	</div>
-	<p class="mt-4">
+	<p class="mt-5">
 		<a href="/zwift-alternative" class="btn-link text-sm">
 			The full comparison, with sources
 		</a>
@@ -307,51 +278,19 @@
 
 <!-- What we promise -->
 <section
-	class="mx-auto mt-28 grid w-full max-w-6xl gap-4 px-4 sm:px-6 md:grid-cols-3"
+	class="mx-auto mt-24 grid w-full max-w-6xl gap-10 px-4 sm:mt-36 sm:px-6 md:grid-cols-3"
 >
-	<div class="panel panel-xl">
-		<Shield size={22} class="text-neon" />
-		<h3 class="font-display mt-4 text-lg font-bold">Private by default</h3>
-		<p class="text-muted mt-2 text-sm leading-relaxed">
-			Voice and video are never recorded. Live numbers live and die with the
-			session. Each ride saves privately, with a .fit file to download and one
-			tap to Strava.
-		</p>
-	</div>
-	<div class="panel panel-xl">
-		<Code size={22} class="text-neon" />
-		<h3 class="font-display mt-4 text-lg font-bold">Open source, all of it</h3>
-		<p class="text-muted mt-2 text-sm leading-relaxed">
-			The whole thing is on GitHub under the AGPL. A club can
-			<a href="/self-host" class="hover:text-ink underline">
-				run its own server
-			</a>
-			with one Docker Compose stack.
-		</p>
-	</div>
-	<div class="panel panel-xl">
-		<Headphones size={22} class="text-neon" />
-		<h3 class="font-display mt-4 text-lg font-bold">
-			Ride, voice and music in one tab
-		</h3>
-		<p class="text-muted mt-2 text-sm leading-relaxed">
-			The ride, the call and the crew’s soundtrack share one tab and one mixer,
-			so a single headset hears all three.
-		</p>
-	</div>
+	{#each promises as p (p.title)}
+		<div>
+			<p.icon size={22} class="text-neon" />
+			<h3 class="mt-4 text-lg font-semibold">{p.title}</h3>
+			<p class="text-muted mt-1.5">{p.body}</p>
+		</div>
+	{/each}
 </section>
 
-<div class="mt-28">
+<div class="mt-24 sm:mt-36">
 	<Faq items={faq} />
 </div>
 
 <CtaBand />
-
-<p
-	class="text-muted mx-auto mt-10 flex max-w-md items-center justify-center gap-2 px-4 text-center text-xs"
->
-	<Link size={14} />
-	Built in the open.
-	<a href={REPO} class="hover:text-ink underline">Star it on GitHub</a>
-	if you want more of it.
-</p>

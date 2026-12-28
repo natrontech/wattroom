@@ -39,7 +39,7 @@
 	     gets the place. -->
 	<div class="flex h-full min-h-0 flex-col">
 		<header class="flex flex-wrap items-center gap-3 px-6 py-3">
-			<p class="eyebrow">game</p>
+			<p class="eyebrow">Game</p>
 			{#if !channel.trainer || targetsNote}<TrainerOverview compact />{/if}
 			<HrShare />
 			<div class="ml-auto"><SessionControls compact /></div>

@@ -124,7 +124,7 @@
 	<div class="mt-8 grid gap-4 md:grid-cols-3">
 		{#each pairs as p (p.title)}
 			<div class="panel panel-xl">
-				<h3 class="font-display text-lg font-bold">{p.title}</h3>
+				<h3 class="text-lg font-bold">{p.title}</h3>
 				<p class="text-muted mt-2 text-sm leading-relaxed">{p.body}</p>
 			</div>
 		{/each}

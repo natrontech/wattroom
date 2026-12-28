@@ -27,7 +27,7 @@
 {/snippet}
 
 <div>
-	<span class="eyebrow">theme · {palette.family}</span>
+	<span class="eyebrow">Theme · {palette.family}</span>
 	<p class="text-muted mt-1 text-xs">
 		Colours for the whole app, power zones included.
 	</p>

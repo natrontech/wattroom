@@ -133,7 +133,7 @@
 	<!-- One layout riding or not (#4347): it opens in the now bar's popover,
 	     where the riding seat's sheet opened off the bottom of the window. -->
 	<div class="flex min-w-0 items-center justify-between gap-2">
-		<span class="eyebrow">jukebox</span>
+		<span class="eyebrow">Jukebox</span>
 		<!-- On the bike, riding or beside a roadside deck: no watt (#4197). -->
 		{#if current && jukebox?.playing && !playerInfo.live && !listening.out && !riding && !roadsideShown()}
 			<!-- Proof everyone is together, in the one place riders look for it.
@@ -260,7 +260,7 @@
 	{#if history.length}
 		<details class="min-w-0">
 			<summary class="eyebrow cursor-pointer py-2 select-none">
-				just played · {history.length}
+				Just played · {history.length}
 			</summary>
 			<ul class="mt-1.5 flex flex-col gap-1.5">
 				{#each history as entry (entry.id)}

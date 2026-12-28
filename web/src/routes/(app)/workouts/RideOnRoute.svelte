@@ -76,7 +76,7 @@
 </script>
 
 <Modal label="Ride it on a route" {onclose}>
-	<h2 class="font-display text-lg font-bold">{workout.name} on a route</h2>
+	<h2 class="text-lg font-bold">{workout.name} on a route</h2>
 	<p class="text-muted mt-1 text-sm">
 		Blocks end by the clock, as written. The road rolls by at your watts.
 	</p>
@@ -132,7 +132,7 @@
 					</button>
 				{/snippet}
 			</WattRoomRoads>
-			<p class="eyebrow mt-4 mb-2">your routes</p>
+			<p class="eyebrow mt-4 mb-2">Your routes</p>
 			{#if routes.length === 0}
 				<p
 					class="text-muted flex flex-wrap items-center gap-x-3 gap-y-2 text-sm"

@@ -65,7 +65,7 @@
 			/>
 		</label>
 		<label class="block">
-			<span class="eyebrow block">weight (kg)</span>
+			<span class="eyebrow block">Weight (kg)</span>
 			<input
 				type="number"
 				bind:value={kg}

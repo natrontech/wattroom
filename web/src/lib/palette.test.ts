@@ -147,15 +147,15 @@ describe('the catalogue', () => {
 
 	it('keeps Outrun accents and surfaces at the values app.css ships', () => {
 		const k = themeById(DEFAULT_DARK_ID)!.tokens;
-		expect(k.surface).toBe('#0a0118');
-		expect(k['surface-raised']).toBe('#1a0736');
+		expect(k.surface).toBe('#0b0a11');
+		expect(k['surface-raised']).toBe('#17141f');
 		expect(k.watt).toBe('#ff3d8b');
 		expect(k.neon).toBe('#8b2bff');
 		// app.css ships the derived dim step as a light-dark() pair, because
 		// it paints before the bundle can apply a theme (#398). Both halves
 		// are here so the stylesheet and the derivation cannot drift (#1522).
-		expect(k['muted-dim']).toBe('#8576ab');
-		expect(themeById('outrun-day')!.tokens['muted-dim']).toBe('#71659d');
+		expect(k['muted-dim']).toBe('#888397');
+		expect(themeById('outrun-day')!.tokens['muted-dim']).toBe('#706b82');
 		expect(k['on-neon']).toBe('#ffffff');
 		expect(themeById('outrun-day')!.tokens['on-neon']).toBe('#ffffff');
 		// The status words: the cave's Z4 and Z5 already clear the text floor
@@ -303,15 +303,15 @@ describe('the APCA report', () => {
 
 	/**
 	 * The finding #621 was closed on, pinned so it cannot drift unnoticed.
-	 * Outrun's dark Z1 is `#4a3a78`; against `surface-raised` `#1a0736` that is
-	 * Lc 9.23, under APCA's floor for an element being discernible at all —
+	 * Outrun's dark Z1 is `#4a3a78`; against `surface-raised` `#17141f` that is
+	 * Lc 9.25, under APCA's floor for an element being discernible at all —
 	 * and it passes, because `zoneFloor` scales to the family's own reference
 	 * and ADR-0023 §3 says recovery is meant to recede. The palette question
 	 * that raises is ADR-0005's to answer, not this gate's.
 	 */
 	it('reports Outrun dark z1 under the absolute floor, and still passes it', () => {
 		const outrun = themeById('outrun')!;
-		expect(worstLc(outrun, 'z1')).toBeCloseTo(9.23, 2);
+		expect(worstLc(outrun, 'z1')).toBeCloseTo(9.25, 2);
 		const z1 = gateChecks(outrun, THEMES).find((c) => c.id === 'z1')!;
 		expect(z1.lc).toBeLessThan(APCA_MIN_LC);
 		expect(z1.warning).toMatch(/not enforced/);

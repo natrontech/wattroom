@@ -53,7 +53,7 @@
 
 {#if notify.offered}
 	<div
-		class="border-neon/30 bg-surface-raised mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3"
+		class="panel mt-3 flex flex-wrap items-center gap-x-4 gap-y-2"
 		role="status"
 	>
 		<BellRing size={16} class="text-muted shrink-0" />

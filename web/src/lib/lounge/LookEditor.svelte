@@ -363,7 +363,7 @@
 	>
 		<header class="flex items-start justify-between gap-4">
 			<div>
-				<h2 class="font-display text-lg font-bold">Your look</h2>
+				<h2 class="text-lg font-bold">Your look</h2>
 				<p class="text-muted text-sm">
 					Your crew sees it in the lounge and riding next to you on the road.
 				</p>

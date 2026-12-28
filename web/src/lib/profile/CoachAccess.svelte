@@ -75,7 +75,7 @@
 </script>
 
 <section class="panel panel-xl mt-8">
-	<h2 class="font-display font-bold">Coach access</h2>
+	<h2 class="font-bold">Coach access</h2>
 	<p class="text-muted mt-1 text-xs">
 		Connect Claude as your coach: it reads your training and, if you let it,
 		plans it. It sees your own rides and no other rider's, and what it reads

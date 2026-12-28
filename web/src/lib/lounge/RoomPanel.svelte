@@ -51,7 +51,7 @@
 
 <!-- Under a picture on the wall the dock lays its panel out wide (`group-data-wide`). -->
 <div class="group-data-wide:hidden">
-	<h2 class="font-display font-bold">The room</h2>
+	<h2 class="font-bold">The room</h2>
 	<p class="text-muted text-xs">
 		Changes for everyone in the channel. The music plays on.
 	</p>

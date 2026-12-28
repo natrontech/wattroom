@@ -369,12 +369,12 @@
 		</section>
 
 		<aside class="lg:col-start-3 lg:row-start-1">
-			<h2 class="eyebrow">step</h2>
+			<h2 class="eyebrow">Step</h2>
 			{@render inspector()}
 		</aside>
 
 		<aside class="lg:col-start-1 lg:row-start-1">
-			<h2 class="eyebrow">library</h2>
+			<h2 class="eyebrow">Library</h2>
 			<ul class="mt-3 space-y-1">
 				{#each custom.all as entry (entry.id)}
 					<li>
@@ -418,7 +418,7 @@
 		<div class="panel mt-3 space-y-4">
 			{#if current.type !== 'repeat'}
 				<label class="block">
-					<span class="eyebrow">duration</span>
+					<span class="eyebrow">Duration</span>
 					<input
 						value={formatClock(current.seconds)}
 						onchange={(event) => {
@@ -439,7 +439,7 @@
 				     0 % and write a target the engine ignores, while the graph drew
 				     the true height. -->
 				<label class="block">
-					<span class="eyebrow">target (watts)</span>
+					<span class="eyebrow">Target (watts)</span>
 					<input
 						type="number"
 						min="1"
@@ -465,7 +465,7 @@
 				</label>
 			{:else if current.type === 'steady'}
 				<label class="block">
-					<span class="eyebrow">target (% FTP)</span>
+					<span class="eyebrow">Target (% FTP)</span>
 					<input
 						type="number"
 						min="20"
@@ -501,7 +501,7 @@
 					<!-- A 24 px target (G5, #3906) whose padding sits in the gaps
 					     around it, so the panel keeps its rhythm. -->
 					<summary class="eyebrow -my-2 cursor-pointer py-2">
-						cadence and heart-rate bands
+						Cadence and heart-rate bands
 					</summary>
 					<p class="text-muted mt-1 mb-2 text-[11px]">
 						Shown on the dashboard, never scored. The rpm floor stays above 50:
@@ -601,7 +601,7 @@
 				</details>
 			{:else if current.type === 'repeat'}
 				<label class="block">
-					<span class="eyebrow">repeats</span>
+					<span class="eyebrow">Repeats</span>
 					<input
 						type="number"
 						min="1"

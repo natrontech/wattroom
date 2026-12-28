@@ -46,7 +46,7 @@
 	class="mx-auto mt-16 grid w-full max-w-5xl gap-4 px-4 sm:px-6 md:grid-cols-2"
 >
 	<div class="panel panel-xl">
-		<h2 class="font-display text-xl font-bold">Pick {r.name} if…</h2>
+		<h2 class="text-xl font-bold">Pick {r.name} if…</h2>
 		<ul class="mt-4 flex flex-col gap-3">
 			{#each r.pickThem as reason (reason)}
 				<li class="flex gap-3 text-sm leading-relaxed">
@@ -56,7 +56,7 @@
 		</ul>
 	</div>
 	<div class="panel panel-xl border-neon/40">
-		<h2 class="font-display text-xl font-bold">Pick WattRoom if…</h2>
+		<h2 class="text-xl font-bold">Pick WattRoom if…</h2>
 		<ul class="mt-4 flex flex-col gap-3">
 			{#each r.pickUs as reason (reason)}
 				<li class="flex gap-3 text-sm leading-relaxed">

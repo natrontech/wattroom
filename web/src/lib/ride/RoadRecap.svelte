@@ -36,7 +36,7 @@
 	data-testid="recap-road"
 >
 	<div class="flex items-baseline gap-3">
-		<h2 class="eyebrow">the road</h2>
+		<h2 class="eyebrow">The road</h2>
 		<span class="text-muted num ml-auto text-[11px]">{recap.stretch}</span>
 	</div>
 	<div
@@ -103,7 +103,7 @@
 	</p>
 
 	{#if recap.climbs.length > 0}
-		<h3 class="eyebrow mt-4">climbs</h3>
+		<h3 class="eyebrow mt-4">Climbs</h3>
 		<ul class="mt-2 grid gap-1.5">
 			{#each recap.climbs as climb (climb.startM)}
 				<li class="flex items-baseline gap-2 text-sm">

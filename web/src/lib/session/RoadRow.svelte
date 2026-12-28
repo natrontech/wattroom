@@ -40,7 +40,7 @@
 </script>
 
 <label class="text-muted mt-3 flex flex-wrap items-center gap-2 text-xs">
-	<span class="eyebrow">road</span>
+	<span class="eyebrow">Road</span>
 	<select
 		value={chosen}
 		onchange={(event) => void choose(event.currentTarget.value)}

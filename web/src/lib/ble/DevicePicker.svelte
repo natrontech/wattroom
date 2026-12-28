@@ -26,7 +26,7 @@
 
 {#if devices}
 	<Modal label="Pair a device" onclose={() => onpick(null)}>
-		<h2 class="font-display flex items-center gap-2 text-lg font-bold">
+		<h2 class="flex items-center gap-2 text-lg font-bold">
 			<!-- The radio is still listening for as long as this is open, and an
 			     empty modal that never moves reads as hung. Chrome pulses its
 			     own for the same reason. -->

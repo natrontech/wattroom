@@ -99,7 +99,7 @@
 </script>
 
 <div class="panel mt-8 p-8">
-	<p class="eyebrow">your new FTP</p>
+	<p class="eyebrow">Your new FTP</p>
 	<div class="mt-2 flex items-baseline gap-2">
 		<span
 			class="text-watt glow-text-strong font-display text-7xl leading-none font-bold tabular-nums"

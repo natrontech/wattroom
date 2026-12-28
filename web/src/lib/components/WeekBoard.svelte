@@ -16,7 +16,7 @@
 		     without the ordering doing the talking. -->
 <div class="panel mt-3">
 	<div class="flex items-baseline justify-between gap-3">
-		<p class="eyebrow">this week</p>
+		<p class="eyebrow">This week</p>
 		<p class="text-muted text-[11px]">resets Monday</p>
 	</div>
 	<ol class="mt-2.5 space-y-1">

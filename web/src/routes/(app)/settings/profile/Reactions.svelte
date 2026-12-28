@@ -38,7 +38,7 @@
 </script>
 
 <section class="panel panel-xl mt-3">
-	<h2 class="font-display font-bold">Reactions</h2>
+	<h2 class="font-bold">Reactions</h2>
 	<p class="text-muted mt-1.5 text-xs">
 		What you react with, in every crew — your cheers mid-ride, and first in line
 		when you react in chat. Up to {MaxCheers}; the first four are your mid-ride

@@ -21,12 +21,12 @@
 </script>
 
 <section class="panel panel-lg sm:col-span-2" data-testid="race-results">
-	<h2 class="eyebrow">race results</h2>
+	<h2 class="eyebrow">Race results</h2>
 	{#each brackets as bracket (bracket.category)}
 		{@const placed = bracket.placed ?? []}
 		{@const unranked = bracket.unranked ?? []}
 		<div class="mt-4" data-testid="race-bracket">
-			<h3 class="font-display text-sm font-bold">
+			<h3 class="text-sm font-bold">
 				Category {bracket.category}
 			</h3>
 			{#if bracket.alone}

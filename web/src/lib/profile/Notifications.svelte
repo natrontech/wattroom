@@ -73,7 +73,7 @@
 </script>
 
 <section class="panel panel-xl mt-8">
-	<h2 class="font-display font-bold">Notifications</h2>
+	<h2 class="font-bold">Notifications</h2>
 	<div class="mt-3 flex flex-wrap items-center gap-3">
 		<p class="text-muted min-w-56 flex-1 text-sm leading-relaxed" role="status">
 			{#if !notify.supported}
@@ -121,7 +121,7 @@
 	{/if}
 	{#if pushKey && push.supported}
 		<div class="border-ink/5 mt-5 border-t pt-4">
-			<span class="eyebrow">while WattRoom is closed</span>
+			<span class="eyebrow">While WattRoom is closed</span>
 			{#each pushKinds as { kind, label } (kind)}
 				<label class="text-muted flex min-h-11 items-center gap-2 text-sm">
 					<input
@@ -140,7 +140,7 @@
 	{/if}
 	{#if account.me?.mailAvailable}
 		<div class="border-ink/5 mt-5 border-t pt-4">
-			<span class="eyebrow">email</span>
+			<span class="eyebrow">Email</span>
 			<label class="text-muted mt-2 flex items-start gap-2 text-sm">
 				<input
 					type="checkbox"

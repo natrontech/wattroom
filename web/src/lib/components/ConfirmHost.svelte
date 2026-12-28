@@ -9,7 +9,7 @@
 {#if confirmation.current}
 	{@const ask = confirmation.current}
 	<Modal label={ask.title} onclose={() => confirmation.settle(false)}>
-		<h2 class="font-display text-lg leading-tight font-bold">{ask.title}</h2>
+		<h2 class="text-lg leading-tight font-bold">{ask.title}</h2>
 		{#if ask.body}
 			<p class="text-muted mt-2 text-sm">{ask.body}</p>
 		{/if}

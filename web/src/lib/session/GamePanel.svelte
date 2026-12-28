@@ -197,7 +197,7 @@
 				<div class="font-display text-2xl leading-none font-bold tabular-nums">
 					{alive.length}
 				</div>
-				<p class="eyebrow mt-1.5">still in</p>
+				<p class="eyebrow mt-1.5">Still in</p>
 			</div>
 			{#if out.length > 0}
 				<p class="text-muted self-center text-xs">
@@ -244,7 +244,7 @@
 		<!-- The whole mode is the absence of a meter. -->
 		<div class="mt-4 text-center">
 			<p class="eyebrow">
-				hole {game.round} of 9
+				Hole {game.round} of 9
 			</p>
 			<div
 				class="font-display mt-2 text-5xl leading-none font-bold tabular-nums"
@@ -284,7 +284,7 @@
 			<div class="mt-6 grid grid-cols-3 gap-3">
 				{#each standing.slice(0, 3) as [id, rider], i (id)}
 					<div class="bg-surface rounded p-3">
-						<p class="eyebrow">best {i + 1}</p>
+						<p class="eyebrow">Best {i + 1}</p>
 						<p class="font-display mt-1 flex items-center gap-1.5 font-bold">
 							<span class="truncate">{name(id)}</span>
 						</p>
@@ -325,7 +325,7 @@
 		<!-- Team Relay: one number the whole session owns. -->
 		<div class="mt-4 flex flex-wrap items-baseline gap-6">
 			<div>
-				<p class="eyebrow">on the front</p>
+				<p class="eyebrow">On the front</p>
 				<p class="font-display text-ink mt-1 text-2xl font-bold">
 					{front ? name(front[0]) : '—'}
 				</p>
@@ -336,7 +336,7 @@
 				</p>
 			</div>
 			<div class="ml-auto text-right">
-				<p class="eyebrow">session distance</p>
+				<p class="eyebrow">Session distance</p>
 				<p class="font-display mt-1 text-2xl font-bold tabular-nums">
 					{Math.round((game.teamDistance ?? 0) / 1000)} kJ
 				</p>

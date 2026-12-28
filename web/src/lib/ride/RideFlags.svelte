@@ -15,7 +15,7 @@
 
 {#if flags.unsent.length > 0}
 	<div class="border-frame mt-4 grid gap-2 border-t pt-3">
-		<span class="eyebrow">your flags</span>
+		<span class="eyebrow">Your flags</span>
 		{#each flags.unsent as flag (flag.clientMs)}
 			<div class="flex items-center gap-2">
 				<span class="text-muted font-mono text-xs">

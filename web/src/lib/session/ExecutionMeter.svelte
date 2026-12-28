@@ -31,7 +31,7 @@
 </script>
 
 <div class="bg-surface-raised ring-ink/10 rounded-lg p-4 ring-1">
-	<p class="eyebrow">execution</p>
+	<p class="eyebrow">Execution</p>
 	<ul class="mt-3 space-y-1.5">
 		{#each ranked as entry (entry.id)}
 			<li class="flex items-center gap-2.5" data-testid="execution-row">

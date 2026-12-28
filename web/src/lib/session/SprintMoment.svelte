@@ -63,7 +63,7 @@
 	</p>
 	<div class="grid h-full place-items-center">
 		<div class="text-center">
-			<p class="eyebrow">get ready</p>
+			<p class="eyebrow">Get ready</p>
 			<p
 				aria-hidden="true"
 				class="font-display text-watt glow-text-strong text-[9rem] leading-none font-bold tabular-nums"
@@ -80,7 +80,7 @@
 	<div class="grid h-full min-h-0 grid-rows-[auto_1fr] gap-4">
 		<div class="flex items-end gap-6">
 			<div>
-				<p class="eyebrow">all out</p>
+				<p class="eyebrow">All out</p>
 				<p
 					class="font-display text-watt glow-text-strong text-8xl leading-none font-bold tabular-nums"
 				>
@@ -88,7 +88,7 @@
 				</p>
 			</div>
 			<div class="ml-auto pb-2 text-right">
-				<p class="eyebrow">left</p>
+				<p class="eyebrow">Left</p>
 				<p class="font-display text-5xl leading-none font-bold tabular-nums">
 					{remaining.toFixed(1)}
 				</p>
@@ -153,7 +153,7 @@
 {:else if sprint.results}
 	<div class="grid h-full place-items-center" role="status">
 		<div class="w-full max-w-lg text-center">
-			<p class="eyebrow">sprint podium</p>
+			<p class="eyebrow">Sprint podium</p>
 			<ol class="mt-4 space-y-2">
 				{#each sprint.results.slice(0, 3) as score, i (score.riderId)}
 					{@const place = PLACES[i]}

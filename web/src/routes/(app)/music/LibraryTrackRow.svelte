@@ -70,7 +70,7 @@
 			class="grid gap-2 sm:grid-cols-4"
 		>
 			<label class="block">
-				<span class="eyebrow">title</span>
+				<span class="eyebrow">Title</span>
 				<input
 					name="title"
 					value={track.title}
@@ -79,7 +79,7 @@
 				/>
 			</label>
 			<label class="block">
-				<span class="eyebrow">artist</span>
+				<span class="eyebrow">Artist</span>
 				<input
 					name="artist"
 					value={track.artist ?? ''}
@@ -87,7 +87,7 @@
 				/>
 			</label>
 			<label class="block">
-				<span class="eyebrow">album</span>
+				<span class="eyebrow">Album</span>
 				<input
 					name="album"
 					value={track.album ?? ''}
@@ -107,7 +107,7 @@
 				/>
 			</label>
 			<label class="block sm:col-span-4">
-				<span class="eyebrow">tags</span>
+				<span class="eyebrow">Tags</span>
 				<input
 					name="tags"
 					value={track.tags.join(', ')}

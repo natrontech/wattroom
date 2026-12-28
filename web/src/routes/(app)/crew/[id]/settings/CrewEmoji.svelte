@@ -111,7 +111,7 @@
 </script>
 
 <section id="emoji" class="panel panel-xl mt-5 scroll-mt-4">
-	<h2 class="font-display font-bold">Emoji</h2>
+	<h2 class="font-bold">Emoji</h2>
 	<p class="text-muted mt-1.5 text-xs">
 		The crew's own — a reaction, or in a message as <code>:name:</code>. Any
 		member adds one. {list.length} of {MaxCrewEmoji}.

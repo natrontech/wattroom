@@ -31,7 +31,7 @@
 </script>
 
 <Modal label="Change workout" {onclose} class="max-w-lg">
-	<h2 class="font-display text-lg font-bold">Change workout</h2>
+	<h2 class="text-lg font-bold">Change workout</h2>
 	<p class="text-muted mt-1 text-sm">
 		The ride carries on from here. The new workout starts at its first block.
 	</p>

@@ -183,7 +183,7 @@
 	{:else}
 		<div class="border-frame mt-4 rounded-lg border p-4">
 			<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-				<span class="eyebrow">road</span>
+				<span class="eyebrow">Road</span>
 				{#if pending}
 					<Skeleton class="h-5 w-48" />
 				{:else if road}

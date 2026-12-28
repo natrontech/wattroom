@@ -35,7 +35,7 @@
 <div class="@container">
 	<div class="grid grid-cols-2 gap-3 @xl:grid-cols-4">
 		<div class="panel">
-			<p class="eyebrow">together</p>
+			<p class="eyebrow">Together</p>
 			<p class="font-display text-2xl font-bold tabular-nums">
 				{Math.round((together?.seconds ?? 0) / 3600).toLocaleString()}<span
 					class="text-muted ml-1 text-sm"
@@ -55,7 +55,7 @@
 			<p class="text-muted text-[11px]">a session every week</p>
 		</div>
 		<div class="panel">
-			<p class="eyebrow">this month</p>
+			<p class="eyebrow">This month</p>
 			<p class="font-display text-2xl font-bold tabular-nums">
 				{together?.sessionsThisMonth ?? 0}<span class="text-muted ml-1 text-sm">
 					session{(together?.sessionsThisMonth ?? 0) === 1 ? '' : 's'}
@@ -66,7 +66,7 @@
 			</p>
 		</div>
 		<div class="panel">
-			<p class="eyebrow">showed up</p>
+			<p class="eyebrow">Showed up</p>
 			{#if together?.attended.length}
 				<div class="mt-1.5 flex flex-wrap items-center gap-1">
 					{#each together.attended as here, i (i)}

@@ -69,7 +69,7 @@
 </script>
 
 <Modal {label} {onclose}>
-	<h2 class="font-display text-lg leading-tight font-bold">{label}</h2>
+	<h2 class="text-lg leading-tight font-bold">{label}</h2>
 
 	<div
 		class="bg-surface-raised mt-4 aspect-square w-full overflow-hidden rounded-lg"

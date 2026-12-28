@@ -148,14 +148,14 @@
 			     recaps keep: 90 days (docs/SPEC.md). -->
 			<div class="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
 				<div class="panel">
-					<p class="eyebrow">sessions</p>
+					<p class="eyebrow">Sessions</p>
 					<p class="font-display text-2xl font-bold tabular-nums">
 						{totals.sessions}
 					</p>
 					<p class="text-muted text-[11px]">ridden together</p>
 				</div>
 				<div class="panel">
-					<p class="eyebrow">workouts</p>
+					<p class="eyebrow">Workouts</p>
 					<p class="font-display text-2xl font-bold tabular-nums">
 						{totals.workouts}
 					</p>
@@ -164,14 +164,14 @@
 					</p>
 				</div>
 				<div class="panel">
-					<p class="eyebrow">together</p>
+					<p class="eyebrow">Together</p>
 					<p class="font-display text-2xl font-bold tabular-nums">
 						{formatDuration(totals.seconds)}
 					</p>
 					<p class="text-muted text-[11px]">on the shared timeline</p>
 				</div>
 				<div class="panel">
-					<p class="eyebrow">you rode</p>
+					<p class="eyebrow">You rode</p>
 					<p class="font-display text-2xl font-bold tabular-nums">
 						{totals.yours}<span class="text-muted ml-1 text-sm">
 							of {totals.sessions}
@@ -256,13 +256,13 @@
 								<div class="border-ink/5 order-last basis-full border-t pt-3">
 									<div class="flex flex-wrap items-end gap-3">
 										<div>
-											<span class="eyebrow">when</span>
+											<span class="eyebrow">When</span>
 											<div class="mt-1">
 												<WhenPicker bind:value={when} {usual} />
 											</div>
 										</div>
 										<label class="block">
-											<span class="eyebrow">where</span>
+											<span class="eyebrow">Where</span>
 											<select bind:value={channel} class="input mt-1 block">
 												{#each data.voice as v (v.id)}
 													<option value={v.id}>{v.name}</option>

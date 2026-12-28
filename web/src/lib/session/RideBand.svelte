@@ -177,7 +177,7 @@
 		</div>
 		{#if wide && strip}{@render nextLine(block)}{/if}
 	{:else}
-		<h2 class="font-display truncate text-3xl leading-none font-bold">
+		<h2 class="truncate text-3xl leading-none font-bold">
 			{title}
 		</h2>
 	{/if}

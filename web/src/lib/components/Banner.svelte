@@ -15,9 +15,9 @@
 	} = $props();
 
 	const tones = {
-		error: 'border-danger/40 bg-danger/10',
-		warn: 'border-z5/40 bg-z5/10',
-		ok: 'border-z4/40 bg-z4/10',
+		error: 'bg-danger/12',
+		warn: 'bg-z5/12',
+		ok: 'bg-z4/12',
 	};
 </script>
 
@@ -26,9 +26,7 @@
      waits its turn (audit 2026-09-09). -->
 <div
 	role={tone === 'error' ? 'alert' : 'status'}
-	class="{tones[
-		tone
-	]} flex items-center gap-3 rounded-lg border px-4 py-3 text-sm"
+	class="{tones[tone]} flex items-center gap-3 rounded-lg px-4 py-3 text-sm"
 >
 	<div class="flex-1">{@render children()}</div>
 	{#if action}{@render action()}{/if}

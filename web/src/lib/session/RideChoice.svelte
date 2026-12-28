@@ -100,7 +100,7 @@
 {#if call && ask}
 	{@const channelName = call.address.name}
 	<Modal label="Ride" onclose={close} class="max-w-md">
-		<p class="eyebrow">ride</p>
+		<p class="eyebrow">Ride</p>
 		{#if running}
 			<p class="text-muted mt-1 text-xs">
 				<span class="font-display">{running.riders}</span> riding {running.workout}
@@ -130,7 +130,7 @@
 				)}
 				<!-- Beside the session: its voice and board, your own targets. -->
 				<p class="eyebrow mt-2">
-					or beside them, in their voice and board, not their bunch
+					Or beside them, in their voice and board, not their bunch
 				</p>
 				{@render choice(
 					CalendarCheck,

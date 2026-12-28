@@ -64,7 +64,7 @@
 </script>
 
 <div class="mt-4">
-	<span class="eyebrow">autoplay</span>
+	<span class="eyebrow">Autoplay</span>
 	<p class="text-muted mt-1 text-xs">
 		Plays something whenever the deck is idle: when someone joins, and again
 		each time it runs out. It never interrupts what the channel is already

@@ -183,7 +183,7 @@
 	class="cave bg-surface text-ink safe-px-6 relative grid min-h-dvh place-items-center"
 >
 	<div
-		class="bg-gridlines pointer-events-none absolute inset-x-0 top-0 h-[45dvh] opacity-40"
+		class="bg-dusk pointer-events-none absolute inset-x-0 top-0 h-[45dvh]"
 		aria-hidden="true"
 	></div>
 
@@ -198,7 +198,7 @@
 		{#if shell}
 			<div class="hidden lg:block">
 				<Logo size={40} wordmark />
-				<h1 class="font-display mt-8 text-4xl leading-tight font-bold">
+				<h1 class="mt-8 text-4xl leading-tight font-bold">
 					Train together, not alone.
 				</h1>
 				<p class="text-muted mt-3 max-w-md text-base leading-relaxed">
@@ -244,8 +244,8 @@
 			{/if}
 			{#if shell}
 				<div class="hidden text-left lg:block">
-					<p class="eyebrow">the desktop app</p>
-					<h2 class="font-display mt-1 text-2xl font-bold">Sign in</h2>
+					<p class="eyebrow">The desktop app</p>
+					<h2 class="mt-1 text-2xl font-bold">Sign in</h2>
 				</div>
 			{/if}
 

@@ -14,7 +14,7 @@
 	class="safe-px-6 relative grid min-h-dvh place-items-center overflow-hidden"
 >
 	<div
-		class="bg-gridlines pointer-events-none absolute inset-x-0 top-0 h-[45dvh] opacity-40"
+		class="bg-dusk pointer-events-none absolute inset-x-0 top-0 h-[45dvh]"
 		aria-hidden="true"
 	></div>
 
@@ -23,7 +23,7 @@
 			{page.status}
 		</p>
 		{#if notFound}
-			<h1 class="font-display mt-4 text-xl font-bold">
+			<h1 class="mt-4 text-xl font-bold">
 				Off the front — there's no page here.
 			</h1>
 			<p class="text-muted mt-2 text-sm">
@@ -33,7 +33,7 @@
 				<a href="/home" class="btn btn-primary">Back to home</a>
 			</div>
 		{:else}
-			<h1 class="font-display mt-4 text-xl font-bold">We dropped the chain.</h1>
+			<h1 class="mt-4 text-xl font-bold">We dropped the chain.</h1>
 			<p class="text-muted mt-2 text-sm">
 				Something broke on our side — your setup is fine. A reload usually fixes
 				it; if it keeps happening, send us feedback so we can chase it.

@@ -6,9 +6,7 @@
 <p class="page-sub">Impressum</p>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
+	<h2 class="text-ink mt-8 text-lg font-semibold tracking-tight">
 		Service operator
 	</h2>
 	<p class="text-muted mt-2 text-sm leading-relaxed">
@@ -24,11 +22,7 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
-		Contact
-	</h2>
+	<h2 class="text-ink mt-8 text-lg font-semibold tracking-tight">Contact</h2>
 	<p class="text-muted mt-2 text-sm leading-relaxed">
 		<a href="mailto:info@natron.io" class="hover:text-ink underline">
 			info@natron.io
@@ -38,9 +32,7 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
+	<h2 class="text-ink mt-8 text-lg font-semibold tracking-tight">
 		Open source
 	</h2>
 	<p class="text-muted mt-2 text-sm leading-relaxed">

@@ -26,9 +26,7 @@
 </p>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
+	<h2 class="text-ink mt-8 text-lg font-semibold tracking-tight">
 		Who is responsible
 	</h2>
 	<p class="text-muted mt-2 text-sm leading-relaxed">
@@ -43,9 +41,7 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
+	<h2 class="text-ink mt-8 text-lg font-semibold tracking-tight">
 		What we store about you
 	</h2>
 	<ul class="text-muted mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed">
@@ -143,9 +139,7 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
+	<h2 class="text-ink mt-8 text-lg font-semibold tracking-tight">
 		What we deliberately don't do
 	</h2>
 	<p class="text-muted mt-2 text-sm leading-relaxed">
@@ -155,9 +149,7 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
+	<h2 class="text-ink mt-8 text-lg font-semibold tracking-tight">
 		What other people see
 	</h2>
 	<ul class="text-muted mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed">
@@ -191,11 +183,7 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
-		Cookies
-	</h2>
+	<h2 class="text-ink mt-8 text-lg font-semibold tracking-tight">Cookies</h2>
 	<p class="text-muted mt-2 text-sm leading-relaxed">
 		Four, all strictly necessary: <code class="text-ink">wattroom_session</code>
 		keeps you signed in (a server-side session we can revoke),
@@ -209,9 +197,7 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
+	<h2 class="text-ink mt-8 text-lg font-semibold tracking-tight">
 		Third parties
 	</h2>
 	<ul class="text-muted mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed">
@@ -262,9 +248,7 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
+	<h2 class="text-ink mt-8 text-lg font-semibold tracking-tight">
 		Legal bases
 	</h2>
 	<p class="text-muted mt-2 text-sm leading-relaxed">
@@ -278,9 +262,7 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
+	<h2 class="text-ink mt-8 text-lg font-semibold tracking-tight">
 		Your rights
 	</h2>
 	<p class="text-muted mt-2 text-sm leading-relaxed">
@@ -314,11 +296,7 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
-		Changes
-	</h2>
+	<h2 class="text-ink mt-8 text-lg font-semibold tracking-tight">Changes</h2>
 	<p class="text-muted mt-2 text-sm leading-relaxed">
 		If something material changes, this page and the date at the top change with
 		it.

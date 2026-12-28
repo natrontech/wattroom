@@ -37,7 +37,7 @@
 </script>
 
 <section class="mt-8" data-testid="your-week">
-	<h2 class="eyebrow">your week</h2>
+	<h2 class="eyebrow">Your week</h2>
 	{#if plan.error}
 		<div class="mt-2">
 			<Banner tone="error">

@@ -168,7 +168,7 @@
 
 	<div class="border-ink/5 space-y-4 border-t px-4 py-4">
 		<label class="block">
-			<span class="eyebrow">name</span>
+			<span class="eyebrow">Name</span>
 			<input
 				bind:value={name}
 				onchange={rename}
@@ -241,7 +241,7 @@
 
 		{#if channel.kind === 'voice'}
 			<div>
-				<span class="eyebrow">sounds</span>
+				<span class="eyebrow">Sounds</span>
 				<div class="mt-1">
 					<Select
 						label="sound pack for {channel.name}"

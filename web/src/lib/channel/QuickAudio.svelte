@@ -68,7 +68,7 @@
 		class="riding sm:w-[26rem] lg:w-[62rem]"
 	>
 		<div class="flex items-center gap-4">
-			<h2 class="font-display font-bold">Sound</h2>
+			<h2 class="font-bold">Sound</h2>
 			<a
 				href="/settings/equipment#gate"
 				onclick={close}
@@ -81,7 +81,7 @@
 
 		<div class="mt-3 grid gap-y-6 lg:grid-cols-3 lg:gap-x-8">
 			<section>
-				<h3 class="eyebrow">how you transmit</h3>
+				<h3 class="eyebrow">How you transmit</h3>
 				{#if device.coarse}
 					<HandheldMicNote />
 				{:else}
@@ -165,13 +165,13 @@
 				/>
 			</section>
 			<section>
-				<h3 class="eyebrow">mix, yours only</h3>
+				<h3 class="eyebrow">Mix, yours only</h3>
 				<div class="mt-2">
 					<MixFaders onShareGain={(gain) => voice.setShareGain(gain)} />
 				</div>
 			</section>
 			<section>
-				<h3 class="eyebrow">recent sounds</h3>
+				<h3 class="eyebrow">Recent sounds</h3>
 				<div class="mt-2">
 					<RecentSounds />
 				</div>

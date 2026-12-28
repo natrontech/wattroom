@@ -4,7 +4,7 @@
 	// Empty states teach, never apologize (ux.md): one line on what the thing
 	// is, plus the CTA that creates the first one.
 	//
-	// Two variants, one API: `inline` is the dashed box that sits inside a
+	// Two variants, one API: `inline` is the quiet fill that sits inside a
 	// list or section (history, trophies); `page` fills the whole content
 	// area with no border, for a place whose primary content just isn't
 	// picked yet (messages with no thread selected).
@@ -30,9 +30,7 @@
 		</div>
 	</div>
 {:else}
-	<div
-		class="border-muted/25 text-muted rounded-lg border border-dashed px-5 py-8 text-center text-sm"
-	>
+	<div class="bg-ink/3 text-muted rounded-lg px-5 py-8 text-center text-sm">
 		{#if icon}<div class="mb-2 flex justify-center">{@render icon()}</div>{/if}
 		<div>{@render children()}</div>
 		{#if cta}<div class="mt-3">{@render cta()}</div>{/if}

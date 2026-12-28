@@ -109,7 +109,7 @@
 	</div>
 {:else}
 	<section class="mt-8">
-		<p class="eyebrow">for {NAMES[os]}</p>
+		<p class="eyebrow">For {NAMES[os]}</p>
 		{#if os === 'phone'}
 			<p class="text-muted mt-2 text-sm leading-relaxed">
 				The desktop app is for a computer. On a phone, WattRoom is a spectator
@@ -142,7 +142,7 @@
 
 	{#if others.length}
 		<section class="mt-8">
-			<p class="eyebrow">also for</p>
+			<p class="eyebrow">Also for</p>
 			<ul class="mt-3 flex flex-wrap gap-3">
 				{#each others as installer, i (i)}
 					<li>
@@ -161,10 +161,10 @@
 	{/if}
 
 	<section class="mt-10">
-		<p class="eyebrow">first launch</p>
+		<p class="eyebrow">First launch</p>
 		{#each shown as note (note.os)}
 			{#if shown.length > 1}
-				<h2 class="font-display mt-4 text-sm font-semibold">{note.title}</h2>
+				<h2 class="mt-4 text-sm font-semibold">{note.title}</h2>
 			{/if}
 			<ol
 				class="text-muted mt-2 max-w-prose list-decimal space-y-2 pl-5 text-sm leading-relaxed"

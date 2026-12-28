@@ -104,7 +104,7 @@
 </script>
 
 <div>
-	<span class="eyebrow">connections</span>
+	<span class="eyebrow">Connections</span>
 
 	{#if outcome === 'connected'}
 		<div class="mt-2">

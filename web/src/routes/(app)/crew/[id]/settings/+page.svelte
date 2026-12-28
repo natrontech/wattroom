@@ -240,7 +240,7 @@
 
 		<section class="panel panel-xl mt-5">
 			<label class="block">
-				<span class="eyebrow">crew name</span>
+				<span class="eyebrow">Crew name</span>
 				<input
 					bind:value={name}
 					onchange={saveName}
@@ -258,7 +258,7 @@
 			</label>
 
 			<div class="mt-5">
-				<span class="eyebrow" id="crew-picture-label">picture</span>
+				<span class="eyebrow" id="crew-picture-label">Picture</span>
 				<div class="mt-2 flex flex-wrap items-center gap-4">
 					{#key bump}
 						<CrewMark
@@ -301,7 +301,7 @@
 			</div>
 
 			<div class="mt-5">
-				<span class="eyebrow" id="crew-icon-label">icon</span>
+				<span class="eyebrow" id="crew-icon-label">Icon</span>
 				<div class="mt-1.5">
 					<IconPicker
 						value={wantedIcon ?? crew.icon ?? ''}
@@ -318,7 +318,7 @@
 		     amended by ADR-0058): being in a crew must not put a rider on a
 		     board. The copy says what appears and to whom before it appears. -->
 		<section class="panel panel-xl mt-5">
-			<h2 class="font-display font-bold">Weekly board</h2>
+			<h2 class="font-bold">Weekly board</h2>
 			<p class="text-muted mt-1.5 text-xs">
 				Ranks everyone's kJ and time this week on Members, by category. It
 				starts fresh every Monday and only the crew sees it. The invite link
@@ -344,7 +344,7 @@
 		     says what it publishes, including the half riders assume it does
 		     not — the entry is a door. -->
 		<section class="panel panel-xl mt-5">
-			<h2 class="font-display font-bold">In the directory</h2>
+			<h2 class="font-bold">In the directory</h2>
 			<p class="text-muted mt-1.5 text-xs">
 				Puts the crew's name, picture and invite link in the public directory:
 				anyone who finds it can walk in. What is said and ridden inside stays in
@@ -373,7 +373,7 @@
 		     is a setting, and the one destructive one here — a confirm, since
 		     there is no undo for a link already shared (errors.md). -->
 		<section class="panel panel-xl mt-5">
-			<h2 class="font-display font-bold">Invite link</h2>
+			<h2 class="font-bold">Invite link</h2>
 			<p class="text-muted mt-1.5 text-xs">
 				Anyone in the crew can copy it from <a
 					href="/crew/{crew.id}"

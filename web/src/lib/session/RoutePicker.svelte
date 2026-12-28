@@ -267,7 +267,7 @@
 						</p>
 					{/if}
 
-					<p class="eyebrow mt-4">how</p>
+					<p class="eyebrow mt-4">How</p>
 					<div class="mt-2 flex flex-wrap gap-2">
 						<button
 							onclick={() => (how = 'together')}
@@ -293,7 +293,7 @@
 							{#if !racing}A race starts now, from the screen you ride on.{/if}
 						</p>
 
-						<p class="eyebrow mt-4">which stretch</p>
+						<p class="eyebrow mt-4">Which stretch</p>
 						<div class="mt-2 flex flex-wrap items-center gap-2">
 							<button
 								onclick={() => (stretch = 'whole')}

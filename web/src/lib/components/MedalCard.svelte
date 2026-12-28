@@ -92,16 +92,14 @@
 	<div class="relative flex h-full flex-col p-7">
 		<div class="flex items-center gap-2">
 			<Logo size={22} />
-			<span class="font-display text-sm font-bold">WattRoom</span>
+			<span class="font-brand text-sm font-bold">WattRoom</span>
 		</div>
 
 		<div class="mt-10">
 			<p class="text-muted text-[11px] tracking-[0.25em] uppercase">
 				{medal.criterion}
 			</p>
-			<h2
-				class="font-display mt-1 text-4xl leading-none font-bold tracking-tight"
-			>
+			<h2 class="mt-1 text-4xl leading-none font-bold tracking-tight">
 				{medal.name}
 			</h2>
 		</div>

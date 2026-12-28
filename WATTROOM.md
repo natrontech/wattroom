@@ -118,4 +118,4 @@ These were locked and are open again. A redesign may replace them; the rules abo
 ## Naming
 
 - Name: WattRoom, at wattroom.ch. The vocabulary is crew, chat channel, voice channel, session and coach. Never "room".
-- Type: Chakra Petch for display and every numeral, Barlow for running text.
+- Type: Barlow for every word, headings too. Chakra Petch for the wordmark and for numbers that stand as data.

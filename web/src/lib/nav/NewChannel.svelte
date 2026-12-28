@@ -35,7 +35,7 @@
 	}
 </script>
 
-<h3 class="font-display font-bold">
+<h3 class="font-bold">
 	{newLabel(kind)}<span class="text-muted font-normal">
 		&nbsp;in {crew.name}
 	</span>

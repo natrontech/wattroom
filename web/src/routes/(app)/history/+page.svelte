@@ -371,7 +371,7 @@
 		{#each weeks as week, i (week.at)}
 			<section class="mt-8">
 				<div class="border-frame flex items-baseline gap-3 border-b pb-2">
-					<h2 class="font-display font-bold">{weekLabel(week.at)}</h2>
+					<h2 class="font-bold">{weekLabel(week.at)}</h2>
 					<!-- With older rides to load, the last week may not be whole. -->
 					{#if !list.more || i < weeks.length - 1}
 						<p class="text-muted num ml-auto text-xs">

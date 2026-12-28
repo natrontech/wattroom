@@ -35,7 +35,7 @@
 </script>
 
 <Modal label="The lounge's album" {onclose} class="max-w-2xl">
-	<h2 class="font-display text-lg font-bold">The lounge's album</h2>
+	<h2 class="text-lg font-bold">The lounge's album</h2>
 	<p class="text-muted mt-1 text-sm">
 		{visitors} of {VISITORS.length} have come by. They only come when the lounge is
 		right.
@@ -62,7 +62,7 @@
 			</li>
 		{/each}
 	</ul>
-	<h3 class="font-display mt-6 font-bold">Moments</h3>
+	<h3 class="mt-6 font-bold">Moments</h3>
 	<p class="text-muted mt-1 text-sm">
 		What the crew did together, the first time.
 	</p>

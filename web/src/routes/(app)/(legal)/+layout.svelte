@@ -46,7 +46,7 @@
 		class="cave bg-surface text-ink safe-frame relative min-h-dvh overflow-x-hidden"
 	>
 		<div
-			class="bg-gridlines pointer-events-none absolute inset-x-0 top-0 h-[30dvh] opacity-40"
+			class="bg-dusk pointer-events-none absolute inset-x-0 top-0 h-[30dvh]"
 			aria-hidden="true"
 		></div>
 

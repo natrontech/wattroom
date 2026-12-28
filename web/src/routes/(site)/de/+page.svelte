@@ -100,7 +100,7 @@
 					>
 						{i + 1}
 					</span>
-					<h3 class="font-display mt-4 text-lg font-bold">{s.titel}</h3>
+					<h3 class="mt-4 text-lg font-bold">{s.titel}</h3>
 					<p class="text-muted mt-2 text-sm leading-relaxed">{s.text}</p>
 				</li>
 			{/each}

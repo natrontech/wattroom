@@ -56,7 +56,7 @@
 
 <!-- Full theme (#331, ADR-0005 amended): every colour moves together. -->
 <section class="panel panel-xl mt-8">
-	<h2 class="font-display font-bold">Appearance</h2>
+	<h2 class="font-bold">Appearance</h2>
 	<div class="mt-4 grid {COLUMNS}">
 		<div class="sm:col-start-2">
 			<PalettePicker />
@@ -66,7 +66,7 @@
 	     (#326): auto follows the OS, a ride included; TV mode and the HUD
 	     stay dark (#4160). -->
 	<div class={ROW}>
-		<span class="eyebrow">scheme</span>
+		<span class="eyebrow">Scheme</span>
 		<div class="flex flex-wrap items-center gap-2">
 			{#each SCHEMES as option (option.value)}
 				<button

@@ -10,7 +10,7 @@
 </script>
 
 <section class="panel panel-xl mt-8" data-testid="hidden-riders">
-	<h2 class="font-display font-bold">Hidden riders</h2>
+	<h2 class="font-bold">Hidden riders</h2>
 	<p class="text-muted mt-1 text-xs">
 		A hidden rider cannot message you, ask to be your friend, or reach you with
 		cheers, pokes or reactions — and neither can you them. They are not told. In

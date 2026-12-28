@@ -337,7 +337,7 @@
 				>
 					<span class="text-ink/85 truncate">{last.from}</span>
 					<span class="shrink-0">fired</span>
-					<span class="font-display text-ink/85 min-w-0 flex-1 truncate">
+					<span class="text-ink/85 min-w-0 flex-1 truncate">
 						{nameOf(last.clipId) ?? 'a sound'}
 					</span>
 				</p>

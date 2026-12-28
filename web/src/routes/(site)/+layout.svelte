@@ -71,7 +71,7 @@
 	class="cave bg-surface text-ink safe-frame relative flex min-h-dvh flex-col"
 >
 	<div
-		class="bg-gridlines pointer-events-none absolute inset-x-0 top-0 h-[60dvh] opacity-40"
+		class="bg-dusk pointer-events-none absolute inset-x-0 top-0 h-[60dvh]"
 		aria-hidden="true"
 	></div>
 
@@ -91,7 +91,7 @@
 		<div class="flex items-center gap-2">
 			<a
 				href={REPO}
-				class="border-muted/25 hover:border-neon/60 flex h-9 items-center gap-2 rounded-lg border px-2.5 text-xs font-medium"
+				class="btn btn-ghost btn-xs h-9 px-2.5"
 				aria-label="Star WattRoom on GitHub"
 			>
 				<svg
@@ -116,7 +116,7 @@
 			     before the page hydrates and for a reader that runs none. -->
 			<details class="relative lg:hidden">
 				<summary
-					class="border-muted/25 grid h-9 w-9 cursor-pointer list-none place-items-center rounded-lg border [&::-webkit-details-marker]:hidden"
+					class="btn-ghost grid h-9 w-9 cursor-pointer list-none place-items-center rounded pointer-coarse:h-11 pointer-coarse:w-11"
 					aria-label="Menu"
 				>
 					<Menu size={18} />
@@ -162,9 +162,9 @@
 			{/each}
 		</div>
 		<p class="text-muted mx-auto w-full max-w-6xl px-4 pb-8 text-xs sm:px-6">
-			Free and open source under the AGPL · built by
+			Built by
 			<a href="https://natron.io" class="hover:text-ink underline">Natron</a>
-			in Switzerland · Chrome or Edge and a smart trainer
+			in Switzerland · free and open source under the AGPL
 		</p>
 	</footer>
 </div>

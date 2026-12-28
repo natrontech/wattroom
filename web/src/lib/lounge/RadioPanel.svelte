@@ -47,7 +47,7 @@
 
 <!-- Under a picture on the wall the dock lays its panel out wide (`group-data-wide`). -->
 <div class="group-data-wide:w-64 group-data-wide:shrink-0">
-	<h2 class="font-display font-bold">House radio</h2>
+	<h2 class="font-bold">House radio</h2>
 	<p class="text-muted text-xs">
 		Everyone in the channel hears the same. A queued song takes over when the
 		record ends.

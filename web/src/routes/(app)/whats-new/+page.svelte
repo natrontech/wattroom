@@ -64,10 +64,10 @@
 			{#each changelog.releases as release (release.version)}
 				<section class="panel panel-lg">
 					<div class="flex flex-wrap items-baseline gap-x-3">
-						<h2 class="font-display text-lg font-bold">{release.version}</h2>
+						<h2 class="text-lg font-bold">{release.version}</h2>
 						<span class="eyebrow">{release.date}</span>
 						{#if release.version === changelog.version}
-							<span class="eyebrow text-ink">running now</span>
+							<span class="eyebrow text-ink">Running now</span>
 						{/if}
 					</div>
 					<!-- Unkeyed on purpose: these are render-only lists whose content repeats.

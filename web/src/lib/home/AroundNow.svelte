@@ -81,7 +81,7 @@
 					{/if}
 					<div class="min-w-0">
 						<!-- Crew first: every crew opens with a Lounge ($lib/whereabouts). -->
-						<p class="font-display truncate font-bold">
+						<p class="truncate font-bold">
 							{crew.name} · {channel.name}
 						</p>
 						<!-- Who is in there now, each with their status (ADR-0060). -->

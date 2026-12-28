@@ -70,8 +70,8 @@
 		<div class="flex items-start gap-3">
 			<Flag size={16} class="text-muted mt-1 shrink-0" />
 			<div class="min-w-0 flex-1">
-				<p class="eyebrow">start line</p>
-				<p class="font-display truncate text-base font-bold">{card.name}</p>
+				<p class="eyebrow">Start line</p>
+				<p class="truncate text-base font-bold">{card.name}</p>
 				<p class="text-muted num mt-0.5 text-xs">
 					km {card.fromKm}–{card.toKm} · {formatDuration(card.seconds)} at crew pace
 				</p>

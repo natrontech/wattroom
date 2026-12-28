@@ -102,7 +102,7 @@
 		{#each RIVALS as r (r.slug)}
 			<a href="/vs/{r.slug}" class="panel panel-xl hover:border-neon/50 block">
 				<p class="eyebrow">Compare</p>
-				<h3 class="font-display mt-2 text-xl font-bold">
+				<h3 class="mt-2 text-xl font-bold">
 					WattRoom vs {r.name}
 				</h3>
 				<p class="text-muted mt-3 text-sm leading-relaxed">{r.pickThem[0]}</p>

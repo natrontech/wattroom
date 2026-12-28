@@ -54,9 +54,9 @@
 	}
 </script>
 
-<div class="shell-card bg-surface-raised/60 w-full p-4 backdrop-blur sm:p-6">
+<div class="panel panel-xl w-full max-sm:p-4">
 	<div class="flex flex-wrap items-baseline justify-between gap-2">
-		<p class="eyebrow">Tuesday threshold · one workout, four riders</p>
+		<p class="eyebrow">Tuesday threshold</p>
 		<p class="text-muted text-xs">
 			Block {at + 1} of {blocks.length} · {block.min} min at
 			<span class="text-ink num">{Math.round(block.pct * 100)} %</span> FTP ·

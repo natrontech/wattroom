@@ -31,7 +31,7 @@
 </script>
 
 <Modal label="Plan it on a day" {onclose} class="max-w-sm">
-	<p class="eyebrow">plan it on a day</p>
+	<p class="eyebrow">Plan it on a day</p>
 	<p class="mt-1 truncate text-sm font-semibold">{name}</p>
 	<p class="text-muted mt-1 text-xs">
 		Only you see your plan. Home offers it on the day.

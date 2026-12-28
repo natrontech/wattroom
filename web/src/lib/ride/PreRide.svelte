@@ -236,7 +236,7 @@
 {#snippet ftpField()}
 	<div>
 		<label class="block">
-			<span class="eyebrow">your FTP (watts)</span>
+			<span class="eyebrow">Your FTP (watts)</span>
 			<input
 				id="ride-ftp"
 				type="number"

@@ -161,7 +161,7 @@ Whitelist is on — ask Nina.`;
 	     heading of the same size. One button to pin with — the empty state's
 	     while there is nothing, this one once there is. -->
 	<div class="mb-2 flex items-center gap-3">
-		<h2 class="eyebrow">pins</h2>
+		<h2 class="eyebrow">Pins</h2>
 		<!-- Said beside the label, because editing one changes it for everyone
 		     in the crew and the rider has to know that before they do. -->
 		{#if crewName}
@@ -230,7 +230,7 @@ Whitelist is on — ask Nina.`;
 					     think right-click held anything, and the maintainer hit
 					     exactly that within minutes of the release. -->
 					<div class="flex items-center gap-2 py-1.5 pr-1.5 pl-4">
-						<h3 class="font-display min-w-0 flex-1 truncate font-semibold">
+						<h3 class="min-w-0 flex-1 truncate font-semibold">
 							{pin.title}
 						</h3>
 						<button
@@ -283,13 +283,13 @@ Whitelist is on — ask Nina.`;
 		label={draft.id ? 'Edit pin' : 'Pin something'}
 		onclose={() => (draft = null)}
 	>
-		<h2 class="font-display text-lg leading-tight font-bold">
+		<h2 class="text-lg leading-tight font-bold">
 			{draft.id ? 'Edit pin' : 'Pin something'}
 		</h2>
 		<!-- The inputs come first in the DOM, so the trap's initial focus lands
 		     in the title and typing works on open (ux.md's keyboard rule). -->
 		<label class="mt-4 block">
-			<span class="eyebrow">title</span>
+			<span class="eyebrow">Title</span>
 			<input
 				bind:value={draft.title}
 				maxlength={MaxPinTitleChars}
@@ -298,7 +298,7 @@ Whitelist is on — ask Nina.`;
 			/>
 		</label>
 		<label class="mt-3 block">
-			<span class="eyebrow">what to know</span>
+			<span class="eyebrow">What to know</span>
 			<textarea
 				bind:value={draft.body}
 				maxlength={MaxPinBodyChars}

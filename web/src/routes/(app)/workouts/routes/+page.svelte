@@ -324,7 +324,7 @@
 					aria-label="the road"
 				>
 					<div>
-						<h2 class="font-display text-lg font-bold">
+						<h2 class="text-lg font-bold">
 							<a
 								href={withBack(
 									`${HERE}/${encodeURIComponent(selected.id)}`,

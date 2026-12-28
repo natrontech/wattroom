@@ -219,7 +219,7 @@
 						size={76}
 					/>
 					<div class="min-w-0 flex-1">
-						<p class="eyebrow">level</p>
+						<p class="eyebrow">Level</p>
 						<p
 							class="font-display mt-0.5 text-3xl leading-none font-bold tabular-nums"
 						>
@@ -239,7 +239,7 @@
 					</div>
 				</div>
 				<div class="border-ink/5 mt-5 border-t pt-4">
-					<span class="eyebrow" id="picture-label">picture</span>
+					<span class="eyebrow" id="picture-label">Picture</span>
 					<div class="mt-2.5 flex flex-wrap items-center gap-3">
 						<label class="btn btn-secondary btn-xs cursor-pointer">
 							{uploading
@@ -265,7 +265,7 @@
 					{/if}
 				</div>
 				<div class="border-ink/5 mt-5 border-t pt-4">
-					<span class="eyebrow">lounge look</span>
+					<span class="eyebrow">Lounge look</span>
 					<div class="mt-2.5 flex flex-wrap items-center gap-3">
 						<button
 							type="button"
@@ -303,7 +303,7 @@
 		<section class="panel panel-xl mt-3">
 			<div class="grid gap-4 sm:grid-cols-2">
 				<label class="block">
-					<span class="eyebrow">display name</span>
+					<span class="eyebrow">Display name</span>
 					<input
 						bind:value={name}
 						maxlength="60"
@@ -383,7 +383,7 @@
 					{/if}
 				</div>
 				<label class="block">
-					<span class="eyebrow">weight (kg)</span>
+					<span class="eyebrow">Weight (kg)</span>
 					<input
 						type="number"
 						bind:value={kg}
@@ -424,7 +424,7 @@
 				</label>
 				{#if lthr && lthr >= PROFILE_LIMITS.minLthr && lthr <= PROFILE_LIMITS.maxLthr}
 					<div class="sm:col-span-2">
-						<span class="eyebrow">your heart-rate zones</span>
+						<span class="eyebrow">Your heart-rate zones</span>
 						<div class="mt-2 flex flex-wrap gap-1.5">
 							{#each hrZoneRanges(lthr) as range (range.zone)}
 								<span
@@ -454,7 +454,7 @@
 				{/if}
 				{#if account.me?.mailAvailable}
 					<label class="block">
-						<span class="eyebrow">email</span>
+						<span class="eyebrow">Email</span>
 						<input
 							type="email"
 							bind:value={email}

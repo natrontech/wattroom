@@ -136,7 +136,7 @@
 {#if step === 'email'}
 	<form onsubmit={start} class="text-left">
 		<label class="block">
-			<span class="eyebrow">your email</span>
+			<span class="eyebrow">Your email</span>
 			<input
 				bind:this={field}
 				type="email"
@@ -186,7 +186,7 @@
 			<span class="font-medium">{address.trim()}</span>.
 		</p>
 		<label class="mt-3 block">
-			<span class="eyebrow">ten-letter code</span>
+			<span class="eyebrow">Ten-letter code</span>
 			<input
 				bind:this={field}
 				bind:value={code}
@@ -231,7 +231,7 @@
 	<form onsubmit={finish} class="text-left">
 		<p class="text-sm">New here. What should your crew call you?</p>
 		<label class="mt-3 block">
-			<span class="eyebrow">your name</span>
+			<span class="eyebrow">Your name</span>
 			<input
 				bind:this={field}
 				bind:value={name}

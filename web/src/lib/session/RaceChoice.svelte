@@ -29,7 +29,7 @@
 	const parOk = $derived(raceStart('wheelrace', clock, par) !== null);
 </script>
 
-<p class="eyebrow mt-4">which race</p>
+<p class="eyebrow mt-4">Which race</p>
 <div
 	role="group"
 	aria-label="which race"
@@ -50,7 +50,7 @@
 </div>
 
 {#if mode === 'last-light'}
-	<p class="eyebrow mt-4">how long</p>
+	<p class="eyebrow mt-4">How long</p>
 	<div class="mt-2 flex flex-wrap gap-2">
 		{#each LAST_LIGHT_MINUTES as m (m)}
 			<button
@@ -64,7 +64,7 @@
 	</div>
 {:else if mode === 'wheelrace'}
 	<label class="text-muted mt-4 block text-xs">
-		<span class="eyebrow">par</span>
+		<span class="eyebrow">Par</span>
 		<span class="mt-1 flex items-center gap-2">
 			<input
 				type="number"

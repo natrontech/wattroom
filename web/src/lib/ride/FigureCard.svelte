@@ -39,7 +39,7 @@
 <div class="flex w-full flex-col gap-6">
 	<h1 class="page-title">Ride</h1>
 	<section class="panel panel-xl w-full" data-testid="figure-card">
-		<h2 class="font-display text-lg font-bold">Your rider</h2>
+		<h2 class="text-lg font-bold">Your rider</h2>
 		<p class="text-muted mt-2 text-sm">
 			The figure other riders see on the road. Pick a build, height and skin
 			tone, or skip and ride the default.

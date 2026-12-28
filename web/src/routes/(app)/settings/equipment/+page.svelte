@@ -84,7 +84,7 @@
 <HomeScreen />
 
 <div>
-	<h2 class="font-display mt-8 text-xl font-bold">Sensors</h2>
+	<h2 class="mt-8 text-xl font-bold">Sensors</h2>
 	<p class="text-muted text-xs">
 		Your trainer, and whatever else you strap on.
 	</p>
@@ -166,7 +166,7 @@
 	     "coach- or workout-armed 15 s all-out window; trainer flips ERG→slope".
 	     Which is why it is filed with the trainer. -->
 	<section class="panel panel-xl mt-8">
-		<h2 class="font-display font-bold">Sprint moments</h2>
+		<h2 class="font-bold">Sprint moments</h2>
 		<p class="text-muted mt-1 text-xs">
 			What your trainer does when a sprint is armed.
 		</p>
@@ -195,7 +195,7 @@
 					Sprint grade
 				</summary>
 				<label class="mt-2 block max-w-40">
-					<span class="eyebrow">sprint grade (%)</span>
+					<span class="eyebrow">Sprint grade (%)</span>
 					<input
 						type="number"
 						bind:value={sprintGrade}
@@ -216,7 +216,7 @@
 	</section>
 
 	<section class="panel panel-xl mt-8">
-		<h2 class="font-display font-bold">Measurement</h2>
+		<h2 class="font-bold">Measurement</h2>
 		<a
 			href={withBack('/ramp', '/settings/equipment')}
 			class="border-frame hover:border-muted/40 mt-4 flex items-center gap-3 rounded-lg border px-4 py-3"
@@ -233,7 +233,7 @@
 </div>
 
 <section id="controllers" class="mt-10">
-	<h2 class="font-display mb-4 text-xl font-bold">Controllers</h2>
+	<h2 class="mb-4 text-xl font-bold">Controllers</h2>
 	<Controllers />
 </section>
 

@@ -98,7 +98,7 @@
 </script>
 
 <div>
-	<span class="eyebrow">passkeys</span>
+	<span class="eyebrow">Passkeys</span>
 
 	{#if !browserCan}
 		<p class="text-muted mt-2 text-[11px]">

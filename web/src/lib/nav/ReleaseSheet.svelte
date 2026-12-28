@@ -88,7 +88,7 @@
 	{#if release}
 		<div class="flex min-h-full flex-col">
 			<div class="flex items-center justify-between px-8 pt-7">
-				<p class="eyebrow">what's new</p>
+				<p class="eyebrow">What's new</p>
 				<button
 					type="button"
 					onclick={onclose}
@@ -99,7 +99,7 @@
 				</button>
 			</div>
 			<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-8 pt-2">
-				<h2 class="font-display text-4xl font-bold tracking-tight">
+				<h2 class="text-4xl font-bold tracking-tight">
 					{release.version}
 				</h2>
 				<span class="text-muted text-sm">{day(release.date)}</span>
@@ -163,7 +163,7 @@
 
 				{#if changelog.skipped.length}
 					<div class="border-ink/10 space-y-2 border-t pt-5">
-						<p class="eyebrow">while you were away</p>
+						<p class="eyebrow">While you were away</p>
 						{#each changelog.skipped as earlier (earlier.version)}
 							{@const first = entries(earlier)[0]}
 							<details class="bg-surface-raised group rounded-lg">

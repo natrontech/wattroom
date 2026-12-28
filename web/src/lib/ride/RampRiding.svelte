@@ -230,7 +230,7 @@
 	{#if cooling}
 		<div class="panel mt-8 flex flex-wrap items-center gap-4 p-5" role="status">
 			<div class="min-w-0 flex-1">
-				<p class="eyebrow">test over · cool-down</p>
+				<p class="eyebrow">Test over · cool-down</p>
 				<p class="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
 					<span class="whitespace-nowrap">
 						<span class="font-display text-4xl font-bold tabular-nums">
@@ -306,7 +306,7 @@
 		</div>
 	{:else if !usable}
 		<div class="panel mt-8 p-8">
-			<h2 class="font-display text-2xl font-bold">Not enough to measure</h2>
+			<h2 class="text-2xl font-bold">Not enough to measure</h2>
 			<p class="text-muted mt-3 max-w-md text-sm leading-relaxed">
 				You stopped after {formatClock(rampElapsed)}. The test needs the
 				{formatClock(RAMP.warmupSeconds)} warm-up plus at least {RAMP.minSteps}

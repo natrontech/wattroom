@@ -100,7 +100,7 @@
 			tabindex="-1"
 			use:focusTrap
 		>
-			<h2 class="font-display text-lg font-bold">Confirm an email address</h2>
+			<h2 class="text-lg font-bold">Confirm an email address</h2>
 			<p class="text-muted mt-2 text-sm">{EMAIL_IS_FOR}</p>
 			{#if page.url.pathname.startsWith('/c/')}
 				<!-- The invited rider (ADR-0038): the door they were sent to is

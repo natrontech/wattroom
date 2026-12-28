@@ -233,7 +233,7 @@
 	{#if !asRoute && (offerPull || pull)}
 		<section class="mt-6">
 			<div class="flex flex-wrap items-center gap-3">
-				<h2 class="eyebrow">from intervals.icu</h2>
+				<h2 class="eyebrow">From intervals.icu</h2>
 				{#if offerPull}
 					<!-- A full navigation: the pull is a round trip through
 					     intervals.icu's consent page, not a route of this app. -->
@@ -363,7 +363,7 @@
 						<div
 							class="border-frame flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b pb-2"
 						>
-							<h2 class="font-display min-w-0 truncate text-base font-bold">
+							<h2 class="min-w-0 truncate text-base font-bold">
 								{imported.workout.name}
 							</h2>
 							<span class="text-muted num ml-auto text-xs">
@@ -380,7 +380,7 @@
 						<!-- "Imported" over a file that lost half its blocks is the
 						     same bug as "Something went wrong" (errors.md). -->
 						<div class="mt-4">
-							<h3 class="eyebrow">what the file could not bring</h3>
+							<h3 class="eyebrow">What the file could not bring</h3>
 							<ul class="mt-2 space-y-1.5">
 								{#each imported.notes as note (note)}
 									<li class="text-muted flex gap-2 text-xs">

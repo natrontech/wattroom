@@ -223,7 +223,7 @@
 			data-testid="recap-trace"
 		>
 			{#if trace}
-				<h2 class="eyebrow">how it went</h2>
+				<h2 class="eyebrow">How it went</h2>
 				<!-- viewBox and a percentage width, never a pixel width beside a
 				     measured container (ux.md): it has to fit a phone. -->
 				<svg
@@ -274,7 +274,7 @@
 					Power, second by second — the dashed line is your FTP ({ftp} W).
 				</p>
 			{/if}
-			<h2 class="eyebrow {trace ? 'mt-5' : ''}">time in zone</h2>
+			<h2 class="eyebrow {trace ? 'mt-5' : ''}">Time in zone</h2>
 			{#if totalZoneSeconds > 0}
 				<div class="mt-4">
 					<ZoneBar seconds={zones} legend />
@@ -297,7 +297,7 @@
 				<RoadRecap recap={roadSection} />
 			{/if}
 			<section class="panel panel-lg">
-				<h2 class="eyebrow">power curve</h2>
+				<h2 class="eyebrow">Power curve</h2>
 				<div class="mt-4 grid grid-cols-2 gap-3 2xl:grid-cols-4">
 					{#each reached as point (point.label)}
 						<div>
@@ -321,7 +321,7 @@
 
 			<section class="panel panel-lg">
 				<div class="flex items-baseline gap-3">
-					<h2 class="eyebrow">progress</h2>
+					<h2 class="eyebrow">Progress</h2>
 					<span
 						bind:this={xpLine}
 						class="text-muted num ml-auto origin-right text-[11px]"
@@ -357,7 +357,7 @@
 						class="mt-3 flex items-baseline gap-3"
 						data-testid="recap-batzen"
 					>
-						<span class="eyebrow">batzen</span>
+						<span class="eyebrow">Batzen</span>
 						<span class="text-muted num ml-auto text-[11px]">
 							+{batzen.earned} Batzen
 						</span>
@@ -385,7 +385,7 @@
 				<!-- The moment the session ends is when who was there matters
 				     (#1559): the card used to report one person's numbers. -->
 				<section class="panel panel-lg sm:col-span-2">
-					<h2 class="eyebrow">who rode</h2>
+					<h2 class="eyebrow">Who rode</h2>
 					<ul class="mt-3 grid gap-2">
 						{#each together as rider (rider.id)}
 							<li class="flex items-baseline gap-2 text-sm">
@@ -410,7 +410,7 @@
 
 			{#if medal}
 				<section>
-					<h2 class="eyebrow">your medal</h2>
+					<h2 class="eyebrow">Your medal</h2>
 					<div class="stamp-in mt-3">
 						<MedalCard {medal} {placeName} />
 					</div>

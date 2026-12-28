@@ -80,7 +80,7 @@
 </script>
 
 <section class="panel panel-xl mt-5">
-	<h2 class="font-display font-bold">Channels</h2>
+	<h2 class="font-bold">Channels</h2>
 	<p class="text-muted mt-1.5 text-xs">
 		Chat channels are where the crew writes; voice channels are where it talks,
 		plays music and rides. Open one to change it. To reorder, drag it, or

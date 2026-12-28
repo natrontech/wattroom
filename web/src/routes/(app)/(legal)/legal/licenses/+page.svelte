@@ -98,9 +98,7 @@
 {:else}
 	{#each [{ title: 'Web application', entries: web }, { title: 'Server', entries: go }] as group (group.title)}
 		<section>
-			<h2
-				class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-			>
+			<h2 class="text-ink mt-8 text-lg font-semibold tracking-tight">
 				{group.title}
 				<span class="text-muted font-normal normal-case">
 					· {group.entries.length}

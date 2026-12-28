@@ -33,7 +33,7 @@
 </script>
 
 <Modal label="Your logbook" {onclose} class="max-w-md">
-	<h2 class="font-display text-lg font-bold">Your logbook</h2>
+	<h2 class="text-lg font-bold">Your logbook</h2>
 	<p class="text-muted mt-1 text-sm">Only you see what is in it.</p>
 	{#if error}
 		<div class="mt-4"><Banner tone="error">{error}</Banner></div>

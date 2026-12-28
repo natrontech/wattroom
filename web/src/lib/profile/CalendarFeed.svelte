@@ -56,7 +56,7 @@
 </script>
 
 <section class="panel panel-xl mt-8">
-	<h2 class="font-display font-bold">Calendar link</h2>
+	<h2 class="font-bold">Calendar link</h2>
 	<p class="text-muted mt-1 text-xs">
 		{#if error}
 			{error}

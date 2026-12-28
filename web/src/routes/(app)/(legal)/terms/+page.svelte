@@ -12,9 +12,7 @@
 </p>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
+	<h2 class="text-ink mt-8 text-lg font-semibold tracking-tight">
 		Who you are agreeing with
 	</h2>
 	<p class="text-muted mt-2 text-sm leading-relaxed">
@@ -30,9 +28,7 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
+	<h2 class="text-ink mt-8 text-lg font-semibold tracking-tight">
 		WattRoom is an alpha
 	</h2>
 	<p class="text-muted mt-2 text-sm leading-relaxed">
@@ -44,9 +40,7 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
+	<h2 class="text-ink mt-8 text-lg font-semibold tracking-tight">
 		Your account
 	</h2>
 	<p class="text-muted mt-2 text-sm leading-relaxed">
@@ -62,9 +56,7 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
+	<h2 class="text-ink mt-8 text-lg font-semibold tracking-tight">
 		What you may not do
 	</h2>
 	<ul class="text-muted mt-2 space-y-2 text-sm leading-relaxed">
@@ -94,9 +86,7 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
+	<h2 class="text-ink mt-8 text-lg font-semibold tracking-tight">
 		What you put in a crew
 	</h2>
 	<p class="text-muted mt-2 text-sm leading-relaxed">
@@ -113,11 +103,7 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
-		Moderation
-	</h2>
+	<h2 class="text-ink mt-8 text-lg font-semibold tracking-tight">Moderation</h2>
 	<p class="text-muted mt-2 text-sm leading-relaxed">
 		A crew's owner and its admins can remove messages, and can ban a rider from
 		the crew. That is theirs to decide, and we do not usually overrule it.
@@ -134,9 +120,7 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
+	<h2 class="text-ink mt-8 text-lg font-semibold tracking-tight">
 		What we do not promise
 	</h2>
 	<p class="text-muted mt-2 text-sm leading-relaxed">
@@ -154,9 +138,7 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
+	<h2 class="text-ink mt-8 text-lg font-semibold tracking-tight">
 		Changes, and the law that applies
 	</h2>
 	<p class="text-muted mt-2 text-sm leading-relaxed">
