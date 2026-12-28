@@ -122,7 +122,8 @@
 	// the pointer and make the edge run away from the hand. The whole graph is
 	// drawn against the span the drag started with, and snaps to the new one on
 	// release.
-	const span = $derived(drag?.span ?? total);
+	// A race or a game has no planned end (total 0): the seconds ridden so far.
+	const span = $derived(drag?.span ?? (total || Math.max(elapsed, 1)));
 	const x = (seconds: number) => (seconds / span) * W;
 	const scale = $derived(ceiling === CEILING ? SCALE : (BASE - 8) / ceiling);
 	const y = (fraction: number) => BASE - Math.min(fraction, ceiling) * scale;

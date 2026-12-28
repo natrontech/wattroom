@@ -10,6 +10,8 @@ import type { ServerTick } from '#lib/protocol.ts';
 export interface RaceReadout {
 	/** The tick's time, server ms: what the radio spaces its calls by. */
 	at: number;
+	/** When the race leaves km 0, server ms. */
+	klaxonAt: number;
 	phase: 'neutral' | 'racing' | 'held' | 'finished';
 	/** Seconds ahead of your Category's par (+), behind (−); null before km 0. */
 	par: number | null;
@@ -56,6 +58,7 @@ export function raceOf(
 				: 'racing';
 	return {
 		at: tick.at,
+		klaxonAt: race.klaxonAtMs,
 		phase,
 		// The wire leaves out a par of 0: after km 0, absent is on par.
 		par: tick.at < race.klaxonAtMs ? null : (me.par ?? 0),
