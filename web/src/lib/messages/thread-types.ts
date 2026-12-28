@@ -1,3 +1,4 @@
+import type { Draft } from '#lib/messages/desk.svelte.ts';
 import type { TimelineEntry, TimelineMessage } from '#lib/messages/timeline.ts';
 
 /**
@@ -7,15 +8,20 @@ import type { TimelineEntry, TimelineMessage } from '#lib/messages/timeline.ts';
 export type ThreadMessage = TimelineMessage;
 
 /**
- * The reactive surface MessageThread.svelte renders. Reactions are
- * capability-gated (ux.md): omit `reactions`/`onReact` and the affordance
- * simply does not render, rather than failing on click — a DM has no
- * reaction backend yet (#672 follow-up).
+ * The reactive surface MessageThread.svelte renders. What a thread cannot do
+ * it leaves out, and the affordance simply does not render, rather than
+ * failing on click (ux.md).
  */
 export interface ThreadSource {
+	/** Which thread this is: what the rider wrote here stays with it. */
+	key: string;
+	/** What the reader's own lines are signed with. */
+	myName: string;
 	timeline: TimelineEntry[];
 	loading: boolean;
 	error: string | null;
+	/** The failed read is being asked again by itself. */
+	trying?: boolean;
 	/** Frozen when the thread opens — where the "N new" divider sits. */
 	readAt: number | null;
 	reactions?: Record<string, Record<string, number>>;
@@ -25,12 +31,8 @@ export interface ThreadSource {
 	retry: () => void;
 	/** Bring in the lines older than the ones shown, while there are any. */
 	earlier?: () => void;
-	/** `expiresIn`: a temporary line's timer in seconds (#2644). */
-	send: (
-		text: string,
-		image?: Blob,
-		expiresIn?: number,
-	) => Promise<string | null>;
+	/** Resolves to the refusal, or null once the line is in `timeline`. */
+	send: (draft: Draft) => Promise<string | null>;
 	react?: (id: string, cheer: string) => Promise<string | null>;
 	/**
 	 * Rewrite a line this rider sent (#865). Capability-gated like `react`:

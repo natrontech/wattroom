@@ -39,13 +39,14 @@ describe('orderThreads', () => {
 		]);
 	});
 
-	it('previews who said the last thing, and images as images', () => {
+	it('previews the last thing said, yours marked, and images as images', () => {
 		const preview = (over: Partial<DmHead>) =>
 			orderThreads([head(over)], () => false)[0].preview;
-		expect(preview({ mine: true, text: 'lol' })).toBe('you: lol');
-		expect(preview({})).toBe('Sven Gerber: ftp test next week?');
-		expect(preview({ text: '', hasImage: true })).toBe(
-			'Sven Gerber: sent an image',
+		expect(preview({ mine: true, text: 'lol' })).toBe('You: lol');
+		expect(preview({})).toBe('ftp test next week?');
+		expect(preview({ text: '', hasImage: true })).toBe('sent an image');
+		expect(preview({ mine: true, poke: true, text: '' })).toBe(
+			'You poked Sven Gerber',
 		);
 	});
 });

@@ -1,30 +1,37 @@
 <script lang="ts">
 	import X from '@lucide/svelte/icons/x';
 
-	// The picture about to be sent, with the one way out (#279). Nothing
-	// while there is none, so a composer can always render it.
+	// The picture about to be sent, with the one way out (#279): one size,
+	// whatever the picture, and there from the moment it was picked. A phone's
+	// photo takes a second to shrink, and until then this is where it will be.
 	let {
-		image,
+		preview,
 		onClear,
 	}: {
-		image: { preview: string } | null;
+		/** Absent while the picture is being read. */
+		preview?: string;
 		onClear: () => void;
 	} = $props();
 </script>
 
-{#if image}
-	<div class="relative mb-2 inline-block">
+<div class="relative inline-block">
+	{#if preview}
 		<img
-			src={image.preview}
+			src={preview}
 			alt="Ready to send"
-			class="ring-ink/10 max-h-24 rounded ring-1"
+			class="ring-ink/10 h-16 w-16 rounded-lg object-cover ring-1"
 		/>
-		<button
-			onclick={onClear}
-			class="icon-btn bg-surface-raised ring-ink/10 text-muted hover:text-ink absolute -top-2 -right-2 h-6 w-6 ring-1"
-			aria-label="Remove image"
-		>
-			<X size={12} />
-		</button>
-	</div>
-{/if}
+	{:else}
+		<div class="skeleton h-16 w-16 rounded-lg" role="status">
+			<span class="sr-only">Reading the picture</span>
+		</div>
+	{/if}
+	<button
+		type="button"
+		onclick={onClear}
+		class="icon-btn bg-surface-raised ring-ink/15 text-muted hover:text-ink absolute -top-1.5 -right-1.5 h-6 w-6 ring-1 pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5"
+		aria-label="Remove image"
+	>
+		<X size={14} />
+	</button>
+</div>
