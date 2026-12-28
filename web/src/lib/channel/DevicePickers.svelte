@@ -42,7 +42,7 @@
 	const beside = $derived(micId ? null : automatic);
 </script>
 
-<div class="grid gap-4 {stacked ? '' : 'sm:grid-cols-3'}">
+<div class="grid gap-4 {stacked ? '' : 'lg:grid-cols-3'}">
 	<label class="block">
 		<span class="eyebrow">microphone</span>
 		<div class="mt-1">

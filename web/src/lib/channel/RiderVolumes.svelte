@@ -76,6 +76,6 @@
 	{/if}
 {:else}
 	<p class="text-muted-dim mt-1 text-xs">
-		Everyone at 100%. Right-click a rider to set theirs.
+		Everyone at 100%. Right-click or long-press a rider to set theirs.
 	</p>
 {/if}

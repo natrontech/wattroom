@@ -418,9 +418,11 @@
 		</div>
 	{:else}
 		<div
-			class="grid grid-cols-2 gap-2 sm:grid-cols-4 {large
-				? 'xl:grid-cols-2'
-				: ''}"
+			class="grid grid-cols-2 gap-2 {large
+				? 'sm:grid-cols-4 xl:grid-cols-2'
+				: optional.length === 4
+					? 'sm:grid-cols-3 xl:grid-cols-5'
+					: 'sm:grid-cols-4'}"
 		>
 			{@render card({
 				label: 'Trainer',

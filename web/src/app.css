@@ -1286,8 +1286,8 @@ input[type='range']::-moz-range-thumb {
 }
 
 /* Inside a dialog a rider opens mid-ride, the hit box is ux.md's 44 px: the
- * thumb and track stay as drawn, centred in it (#3748). The same faders on
- * /settings/voice are a desk's and keep the 24 px floor above. */
+ * thumb and track stay as drawn, centred in it (#3748). A mix fader has the
+ * same box on any touch screen (FaderRow); a desk's keep the floor above. */
 .riding input[type='range'] {
 	height: 2.75rem;
 }
