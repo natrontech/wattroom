@@ -102,6 +102,9 @@ function refreshCoalesced() {
 }
 
 function connect() {
+	// This dial is the pending one's: two timers would each keep redialling.
+	if (reconnect) clearTimeout(reconnect);
+	reconnect = null;
 	// Never dial while a socket is in flight or open (same rule as the voice
 	// channel's WS).
 	if (stopped || (socket && socket.readyState <= WebSocket.OPEN)) return;
@@ -131,14 +134,47 @@ function connect() {
 		else refreshCoalesced();
 	};
 	socket.onclose = () => {
-		if (socket === open) riderLane.closed();
-		if (stopped) return;
-		// At once, then jittered (reconnect.ts, #1741): a server restart
-		// brought the whole fleet back in lockstep at 2 s, 4 s, 8 s.
-		const wait = reconnectDelay(attempts++);
-		if (wait === 0) connect();
-		else reconnect = setTimeout(connect, wait);
+		if (socket === open) dropped();
 	};
+}
+
+function dropped() {
+	if (stopped) return;
+	riderLane.closed();
+	// At once, then jittered (reconnect.ts, #1741): a server restart
+	// brought the whole fleet back in lockstep at 2 s, 4 s, 8 s.
+	// Offline, an at-once dial only hangs or fails: 'online' dials.
+	const wait = reconnectDelay(
+		navigator.onLine ? attempts : Math.max(1, attempts),
+	);
+	attempts++;
+	if (wait === 0) connect();
+	else reconnect = setTimeout(connect, wait);
+}
+
+/**
+ * The device lost its network: the socket is dead now, though its close can
+ * take a minute to say so, as in live.svelte.ts. A phone remote's press sent
+ * into it would land whenever the network is back.
+ */
+function onOffline() {
+	if (!socket || socket.readyState > WebSocket.OPEN) return;
+	abandon();
+	dropped();
+}
+
+/** The network is back: a dial from before it may hang for a minute more. */
+function onOnline() {
+	if (socket?.readyState === WebSocket.CONNECTING) abandon();
+	connect();
+}
+
+/** Lets go of the socket now, its late close with it. */
+function abandon() {
+	if (!socket) return;
+	socket.onopen = socket.onmessage = socket.onclose = null;
+	socket.close();
+	socket = null;
 }
 
 // Whether this screen has WattRoom in view: while any of a rider's screens
@@ -201,6 +237,8 @@ export const presence = {
 		// becoming visible, re-fetch and re-dial — a live socket makes the
 		// dial a no-op.
 		document.addEventListener('visibilitychange', onVisible);
+		window.addEventListener('offline', onOffline);
+		window.addEventListener('online', onOnline);
 		// ponytail: 60 s fallback poll behind the push — covers a dead socket
 		// and keeps "32 min in" from freezing when nothing else changes.
 		fallback = setInterval(() => void loud(), 60_000);
@@ -208,6 +246,8 @@ export const presence = {
 	stop() {
 		stopped = true;
 		document.removeEventListener('visibilitychange', onVisible);
+		window.removeEventListener('offline', onOffline);
+		window.removeEventListener('online', onOnline);
 		if (fallback) clearInterval(fallback);
 		if (reconnect) clearTimeout(reconnect);
 		order.reset();
