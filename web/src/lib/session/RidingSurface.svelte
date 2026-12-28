@@ -129,6 +129,7 @@
 	// What slot 1 leaves free decides where the moment card goes (D12): a
 	// measured fit, not a breakpoint (Jan, 2026-10-06).
 	let width = $state(0);
+	let height = $state(0);
 	let slotWidth = $state(0);
 	let playingH = $state(0);
 	const momentPlace = $derived(momentAt(width, INSET_PX + slotWidth));
@@ -138,6 +139,8 @@
 	// The right column hangs under the seat, empty or not: on a solo ride
 	// nothing grows into it (TARGETS ride-road-world 14).
 	const underSeat = `calc(${INSET_PX}px + ${seatH} + ${GAP_PX}px)`;
+	/** Flat there is no road to keep clear: four riders' tiles fit a laptop. */
+	const FLAT_SIDE_MAX = 0.6;
 	const side = `max-width:calc(${SIDE_MAX * 100}% - ${INSET_PX}px)`;
 	// A dock with nothing drawn in it (anchors and whitespace only) is not drawn either.
 	const panel = 'ride-panel [&:not(:has(*))]:hidden';
@@ -197,12 +200,27 @@
 	});
 	// D, B and N run the same presses from the keys (#4563).
 	$effect(() => bindNavKeys((k) => !!board.onKey(k)));
-	// Flat, the ground starts under the rail, so it hides none of the graph.
+	// Flat, the ground runs from under the rail to the foot's top, so neither
+	// hides any of the graph.
 	let railH = $state(0);
-	const groundTop = $derived(
-		rail && !world && railH ? `top:${INSET_PX + railH + GAP_PX}px` : '',
-	);
+	let footH = $state(0);
 	const foot = $derived(phone || (width > 0 && width < SIDE_MIN_CANVAS_PX));
+	const flat = $derived(!!rail && !world && !skyline);
+	// What the rail leaves a flat phone's graph and foot. A phone too short for
+	// both gives it to the foot: a squashed graph says nothing.
+	const GRAPH_MIN_PX = 80;
+	const free = $derived(height - railH - 2 * (INSET_PX + GAP_PX));
+	const footMax = $derived(
+		free < 3 * GRAPH_MIN_PX ? free + GAP_PX : free - GRAPH_MIN_PX,
+	);
+	const footed = $derived(foot && flat && footH > 0);
+	const ground = $derived(
+		rail && !world && railH
+			? `top:${INSET_PX + railH + GAP_PX}px;` +
+					(footed ? `bottom:${INSET_PX + footH + GAP_PX}px;` : '') +
+					(footed && free - footH < GRAPH_MIN_PX ? 'display:none' : '')
+			: '',
+	);
 	// Without a player the rail runs over the seat, and the column hangs under
 	// whichever ends lower.
 	const columnTop = $derived(
@@ -212,8 +230,8 @@
 	);
 	const right = $derived(
 		foot
-			? `left:${INSET_PX}px;right:${INSET_PX}px;bottom:${floor}px;max-height:33%`
-			: `right:${INSET_PX}px;top:calc(${columnTop} + ${playingH ? playingH + GAP_PX : 0}px);${side};bottom:${floor}px`,
+			? `left:${INSET_PX}px;right:${INSET_PX}px;bottom:${floor}px;max-height:${flat ? `${footMax}px` : '33%'}`
+			: `right:${INSET_PX}px;top:calc(${columnTop} + ${playingH ? playingH + GAP_PX : 0}px);${flat && !stage ? `max-width:${FLAT_SIDE_MAX * 100}%` : side};bottom:${floor}px`,
 	);
 
 	// The now bar makes room for the ride's controls while this surface is up.
@@ -233,6 +251,7 @@
 	class="relative min-h-0 overflow-hidden {extra}"
 	data-surface={world ? 'docked' : 'flat'}
 	bind:clientWidth={width}
+	bind:clientHeight={height}
 >
 	<!-- The ground, edge to edge: the world, or flat the horizon's graph or
 	     Skyline. -->
@@ -240,7 +259,7 @@
 		class="absolute inset-0 flex flex-col {world
 			? 'bg-(--world-sky-zenith)'
 			: 'flat-ground'}"
-		style={groundTop}
+		style={ground}
 		data-dock={world ? 'world' : 'horizon'}
 	>
 		{#if room}{@render room()}{:else if world}{@render world()}{:else if horizon}{@render horizon()}{/if}
@@ -395,6 +414,7 @@
 		<div
 			class="{column} overflow-y-auto {foot ? '' : 'items-end'}"
 			style={right}
+			bind:offsetHeight={footH}
 		>
 			{#if moment && momentPlace === 'seat'}
 				<!-- Never wider than the column, so never into the corridor (G3). -->

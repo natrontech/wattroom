@@ -12,6 +12,7 @@
 	import { zoneOf } from '#lib/components/zones.ts';
 	import { wkg } from '#lib/format.ts';
 	import { crewMenu } from '#lib/session/crew-menu.ts';
+	import { computerShown } from '#lib/session/computer-shown.svelte.ts';
 	import { offsetWindow, pelotonRows } from '#lib/session/peloton-list.ts';
 
 	let {
@@ -40,7 +41,12 @@
 	// Whose numbers the head shows: the followed rider's on a phone, else yours.
 	const inHead = (rider: LiveRider) =>
 		followedId ? rider.id === followedId : rider.you;
-	const ROW = 'flex min-h-11 items-center gap-3 px-3 text-2xl leading-7';
+	// Their W/kg too, while the head's second row is open.
+	const wkgInHead = (rider: LiveRider) =>
+		inHead(rider) && computerShown.details;
+	// 44 px for a thumb: the ride's scale made min-h-11 33 px on a phone.
+	const ROW =
+		'flex min-h-11 items-center gap-3 px-3 text-2xl leading-7 max-sm:min-h-[44px]';
 </script>
 
 {#snippet row(rider: LiveRider)}
@@ -56,8 +62,8 @@
 	<!-- The head's rider's W/kg has one home, beside the 3 s power (D17):
 	     their row keeps the place, unseen, so the zones stay one column. -->
 	<span
-		aria-hidden={inHead(rider)}
-		class="num shrink-0 text-4xl leading-none {inHead(rider)
+		aria-hidden={wkgInHead(rider)}
+		class="num shrink-0 text-4xl leading-none {wkgInHead(rider)
 			? 'invisible'
 			: ''}"
 	>
@@ -65,7 +71,11 @@
 	</span>
 {/snippet}
 
-<ul aria-label="the crew" class="flex w-max max-w-full min-w-60 flex-col">
+<!-- Two abreast on a phone, so a crew of four fits under the graph. -->
+<ul
+	aria-label="the crew"
+	class="grid max-sm:grid-cols-2 sm:w-max sm:max-w-full sm:min-w-60"
+>
 	{#each rows as rider (rider.id)}
 		<li
 			{@attach contextMenu(() => crewMenu(channel, rider))}

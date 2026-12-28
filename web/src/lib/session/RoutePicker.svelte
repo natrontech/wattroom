@@ -238,7 +238,10 @@
 											aria-pressed={on}
 											class="btn btn-xs {on ? 'btn-ghost' : 'btn-secondary'}"
 										>
-											{#if on}<Check size={13} /> Picked{:else}Pick{/if}
+											{#if on}
+												<Check size={16} aria-hidden="true" />
+												<span class="sr-only">Picked</span>
+											{:else}Pick{/if}
 										</button>
 									{/if}
 								{/snippet}

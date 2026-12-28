@@ -71,7 +71,7 @@
 	{#if to && live}
 		<button
 			onclick={() => live.bottle(to.id)}
-			class="btn btn-secondary btn-lg ride-word ride-stage:py-2 w-full"
+			class="btn btn-secondary btn-lg ride-word ride-stage:py-2 w-full max-sm:min-h-[44px]"
 		>
 			<GlassWater size={16} /> Hand {to.name} a bottle
 		</button>
@@ -94,7 +94,7 @@
 					aria-label={initial
 						? `Chalk ${to?.name ?? 'a rider'}'s initial`
 						: `Chalk ${WORDS[stamp] ?? stamp}`}
-					class="bg-ink/6 hover:bg-ink/12 flex min-h-11 items-center justify-center rounded-lg text-xl font-bold disabled:opacity-40 sm:text-2xl"
+					class="bg-ink/6 hover:bg-ink/12 flex min-h-11 items-center justify-center rounded-lg text-xl font-bold disabled:opacity-40 max-sm:min-h-[44px] sm:text-2xl"
 				>
 					{#if stamp === 'arrow'}<ArrowUp size={26} />
 					{:else if stamp === 'heart'}<Heart size={26} />

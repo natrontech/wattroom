@@ -32,7 +32,7 @@
 		<Logo size={48} wordmark />
 	</div>
 	<h1
-		class="font-display relative mt-7 max-w-[980px] text-[64px] leading-[1.02] font-bold tracking-tight text-balance uppercase"
+		class="font-display relative mt-7 max-w-[980px] text-[64px] leading-[1.02] font-bold tracking-tight text-balance first-letter:uppercase"
 	>
 		{headline}
 	</h1>

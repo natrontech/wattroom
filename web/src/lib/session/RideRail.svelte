@@ -135,8 +135,9 @@
 	const SEC = 'text-[min(max(1.5rem,5vh),7.5vw)]';
 	const WORDS = 'text-[min(max(0.875rem,2.6vh),5vw)] leading-tight';
 	const LABEL =
-		'text-muted text-[max(11px,1.7vh)] leading-none font-semibold tracking-[0.1em] whitespace-nowrap uppercase';
-	const UNIT = 'text-muted ml-[0.15em] text-[0.42em] font-semibold';
+		'text-ink/75 text-[max(11px,1.7vh)] leading-none font-semibold tracking-[0.1em] whitespace-nowrap uppercase';
+	// Ink, not muted: over the world a muted grey is the sky's own colour.
+	const UNIT = 'text-ink/75 ml-[0.15em] text-[0.42em] font-semibold';
 	const NUM = 'font-display block leading-[0.9] font-bold tabular-nums';
 	// One cell: its label over its number, the same on every cell.
 	const CELL = 'flex min-w-0 flex-col gap-[0.8vh]';

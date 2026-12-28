@@ -406,7 +406,7 @@
 			strip={stripped ? strip : undefined}
 		>
 			{#if !rider.you}<span class="text-muted">
-					following {rider.name}
+					Watching {rider.name}
 				</span>{/if}{#if channel.race}<RaceRadio race={channel.race} />{/if}
 		</RideRail>
 	{/snippet}
@@ -488,7 +488,9 @@
 				</section>
 			{:else if inFocus === 'game' && !racing}
 				<section
-					class="min-h-0 overflow-y-auto {inWorld ? 'px-4 py-3' : 'px-4'}"
+					class="min-h-0 max-w-[26rem] overflow-y-auto {inWorld
+						? 'px-4 py-3'
+						: 'px-4'}"
 				>
 					{@render gamePanel()}
 				</section>
@@ -503,15 +505,10 @@
 					/>
 				</section>
 			{:else if phone && !channel.you.inSession}
-				<!-- A phone beside the bike is the roadside (#3022), and says
-				     once why there is nothing to pair (ux.md: teach). -->
-				<section class="p-4">
+				<!-- A phone beside the bike is the roadside (#3022); the rail says
+				     whose ride it shows. -->
+				<section class="p-3">
 					<RoadsideDeck to={watched} />
-					{#if device.spectator}
-						<p class="text-muted mt-3 text-2xl leading-7">
-							Spectating. Your cheers land in the voice channel.
-						</p>
-					{/if}
 				</section>
 			{/if}
 		{/snippet}
@@ -536,7 +533,7 @@
 		{#snippet crew()}
 			{#if racing}
 				<!-- The race heads its crew's panel, as v3-race's groups (#4210). -->
-				<div class="px-4">{@render gamePanel()}</div>
+				<div class="max-w-[26rem] px-4">{@render gamePanel()}</div>
 			{/if}
 			{#if phone && crewShown}
 				<!-- A phone's crew is the rows (no watts figure beside the head's,
@@ -578,11 +575,7 @@
 			     shared screen the strip; flat it gives way to the player — two
 			     grounds is one too many — and a game's session has no timeline
 			     to draw (#2597). -->
-				<div
-					class={inWorld
-						? 'h-full'
-						: `relative ${phoneRoad ? 'min-h-40' : 'min-h-28'} flex-1`}
-				>
+				<div class={inWorld ? 'h-full' : 'relative min-h-20 flex-1'}>
 					<div class={inWorld ? 'h-full' : 'absolute inset-0'}>
 						<IntervalGraph
 							ride
@@ -616,7 +609,7 @@
 				</div>
 			{:else if phoneRoad && channel.ridden}
 				<!-- A phone on a road: the Skyline full width (TARGETS phone-ride-road 4). -->
-				<div class="relative min-h-40 flex-1">
+				<div class="relative min-h-20 flex-1">
 					<div class="absolute inset-0">
 						<Skyline
 							road={channel.ridden.road}

@@ -17,7 +17,11 @@ export const WORLD_MODES: { mode: WorldMode; label: string; line: string }[] = [
 		label: 'Steady',
 		line: 'one calm camera from above, no effects',
 	},
-	{ mode: 'light', label: 'Low', line: 'the simplest 3D, for a slower computer' },
+	{
+		mode: 'light',
+		label: 'Low',
+		line: 'the simplest 3D, for a slower computer',
+	},
 ];
 
 const KEY = 'wattroom.world.mode.v1';
