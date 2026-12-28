@@ -4,12 +4,15 @@ import (
 	"bytes"
 	"encoding/json"
 	"image/png"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/natrontech/wattroom/server/internal/protocol"
+	"github.com/natrontech/wattroom/server/internal/store"
+	"github.com/natrontech/wattroom/server/internal/store/db"
 )
 
 func cardRequest(t *testing.T, h *harness, user, id string) *httptest.ResponseRecorder {
@@ -109,6 +112,37 @@ func TestARoadRideCardIsNamedByWhatWasRidden(t *testing.T) {
 	}
 }
 
+// A ride of laps is as long as its page says (#3598), and still a poster
+// where it ends behind its start: out up the road and further back down it.
+func TestALappedRoadRideCardSaysTheWholeDistance(t *testing.T) {
+	h := setup(t)
+	routeID, _ := storeRoute(t, h, "alice")
+	status, got := call(t, h.mux, "alice", http.MethodPost, "/api/rides", lappedRide(routeID,
+		lapJSON{lap: 0, seconds: 60, from: 1000, mps: 8},
+		lapJSON{lap: 1, reverse: true, seconds: 120, from: 1480, mps: -8}))
+	if status != http.StatusCreated {
+		t.Fatalf("an out-and-back: %d %v", status, got)
+	}
+	id, _ := got["id"].(string)
+	s := readSummary(t, h, id)
+	if s.distanceM == nil || s.climbedM == nil {
+		t.Fatal("the ride kept no distance")
+	}
+	uid, _ := store.ParseUUID(id)
+	alice := h.users.ByToken["alice"]
+	row, err := h.store.Queries.GetRide(t.Context(), db.GetRideParams{ID: uid, UserID: alice.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	card := New(h.store, h.users, slog.New(slog.DiscardHandler)).cardOf(t.Context(), alice, row)
+	if card.RoadM != float64(*s.distanceM) || card.ClimbM != float64(*s.climbedM) {
+		t.Errorf("the picture says %v m, %v m up; the ride's page %d m, %d m", card.RoadM, card.ClimbM, *s.distanceM, *s.climbedM)
+	}
+	if !card.Poster() {
+		t.Error("an out-and-back is drawn as no road's poster")
+	}
+}
+
 func TestRiddenIsWhatThePlacedSecondsCovered(t *testing.T) {
 	at := func(m, alt float64) protocol.RiderMetrics { return protocol.RiderMetrics{M: m, Alt: alt} }
 	for _, tc := range []struct {
@@ -117,8 +151,10 @@ func TestRiddenIsWhatThePlacedSecondsCovered(t *testing.T) {
 		length, climb float64
 	}{
 		{"none placed", []protocol.RiderMetrics{at(0, 0), at(0, 0)}, 0, 0},
-		{"from where the road began", []protocol.RiderMetrics{at(0, 0), at(1000, 500), at(1500, 520), at(2000, 510)}, 1000, 20},
-		{"a descent climbs nothing", []protocol.RiderMetrics{at(100, 900), at(600, 850)}, 500, 0},
+		{"from where the road began", []protocol.RiderMetrics{at(0, 0), at(1000, 500), at(1050, 520), at(1100, 510)}, 100, 20},
+		{"a descent climbs nothing", []protocol.RiderMetrics{at(100, 900), at(150, 850)}, 50, 0},
+		{"every lap of a loop", []protocol.RiderMetrics{at(4950, 505), at(5000, 500), at(10, 500), at(60, 503)}, 100, 3},
+		{"out and back", []protocol.RiderMetrics{at(100, 500), at(150, 520), at(100, 500), at(50, 490)}, 150, 20},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if length, climb := ridden(tc.samples); length != tc.length || climb != tc.climb {
