@@ -91,7 +91,10 @@
 	</div>
 
 	{#if open}
-		<ul class="grid gap-2 px-5 pt-3" aria-label="sessions of {workout.name}">
+		<ul
+			class="grid grid-cols-1 gap-2 px-5 pt-3"
+			aria-label="sessions of {workout.name}"
+		>
 			{#each workout.recaps as recap (recap.id)}
 				<li><SessionRecapCard {recap} /></li>
 			{/each}
