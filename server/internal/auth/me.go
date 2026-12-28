@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/mail"
 	"strings"
@@ -142,6 +143,12 @@ func (s *Service) handleMe(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, s.fullMe(r.Context(), user))
 }
 
+// wholeNumber rounds a typed number to the whole one the account keeps. One
+// past the column's size stops at its edge, where the range checks refuse it.
+func wholeNumber(n float64) int16 {
+	return int16(math.Round(max(math.MinInt16, min(math.MaxInt16, n))))
+}
+
 func (s *Service) handleUpdateMe(w http.ResponseWriter, r *http.Request) {
 	user, ok := s.RequireUser(w, r, "Not signed in.")
 	if !ok {
@@ -150,8 +157,10 @@ func (s *Service) handleUpdateMe(w http.ResponseWriter, r *http.Request) {
 
 	var req struct {
 		DisplayName string `json:"displayName"`
-		FtpWatts    int16  `json:"ftpWatts"`
-		WeightKg    int16  `json:"weightKg"`
+		// Read as typed and rounded below: "72.5" kg is an answer, and a number
+		// too big for the column gets the range named, not "could not be read".
+		FtpWatts float64 `json:"ftpWatts"`
+		WeightKg float64 `json:"weightKg"`
 		// Pointer: absent keeps the current value — a client that predates
 		// the field must not silently switch uploads off.
 		StravaUpload  *bool   `json:"stravaUpload"`
@@ -160,7 +169,7 @@ func (s *Service) handleUpdateMe(w http.ResponseWriter, r *http.Request) {
 		// Pointer for the same reason: absent keeps the anchor. Zero clears
 		// it — it is out of range anyway, and a JSON null cannot be told
 		// from absent here (#1571).
-		Lthr *int16 `json:"lthr"`
+		Lthr *float64 `json:"lthr"`
 		// Who is claiming these two numbers (#1484). Absent is the common
 		// case and means "read it from the write": a value that differs from
 		// the stored one was set by the rider, and one that does not leaves
@@ -180,21 +189,27 @@ func (s *Service) handleUpdateMe(w http.ResponseWriter, r *http.Request) {
 	// Trimmed and counted in runes (audit 2026-09-09): a byte count refused
 	// a 21-character Cyrillic name, and " " was a valid one.
 	req.DisplayName = strings.TrimSpace(req.DisplayName)
+	ftpWatts, weightKg := wholeNumber(req.FtpWatts), wholeNumber(req.WeightKg)
+	lthr := user.Lthr
+	if req.Lthr != nil {
+		bpm := wholeNumber(*req.Lthr)
+		lthr = &bpm
+	}
 
 	switch {
 	case utf8.RuneCountInString(req.DisplayName) == 0 || utf8.RuneCountInString(req.DisplayName) > 60:
 		httpx.WriteFieldError(w, http.StatusBadRequest, "validation_error",
 			"Display name has to be 1-60 characters.", "displayName")
 		return
-	case req.FtpWatts < protocol.MinFtpWatts || req.FtpWatts > protocol.MaxFtpWatts:
+	case ftpWatts < protocol.MinFtpWatts || ftpWatts > protocol.MaxFtpWatts:
 		httpx.WriteFieldError(w, http.StatusBadRequest, "validation_error",
 			fmt.Sprintf("FTP has to be between %d and %d W.", protocol.MinFtpWatts, protocol.MaxFtpWatts), "ftpWatts")
 		return
-	case req.WeightKg < protocol.MinWeightKg || req.WeightKg > protocol.MaxWeightKg:
+	case weightKg < protocol.MinWeightKg || weightKg > protocol.MaxWeightKg:
 		httpx.WriteFieldError(w, http.StatusBadRequest, "validation_error",
 			fmt.Sprintf("Weight has to be between %d and %d kg.", protocol.MinWeightKg, protocol.MaxWeightKg), "weightKg")
 		return
-	case req.Lthr != nil && *req.Lthr != 0 && (*req.Lthr < protocol.MinLthrBpm || *req.Lthr > protocol.MaxLthrBpm):
+	case req.Lthr != nil && *lthr != 0 && (*lthr < protocol.MinLthrBpm || *lthr > protocol.MaxLthrBpm):
 		httpx.WriteFieldError(w, http.StatusBadRequest, "validation_error",
 			fmt.Sprintf("LTHR has to be between %d and %d bpm.", protocol.MinLthrBpm, protocol.MaxLthrBpm), "lthr")
 		return
@@ -207,12 +222,8 @@ func (s *Service) handleUpdateMe(w http.ResponseWriter, r *http.Request) {
 			"A weight is either set by you or measured by a ramp test.", "weightSource")
 		return
 	}
-	lthr := user.Lthr
-	if req.Lthr != nil {
-		lthr = req.Lthr
-		if *req.Lthr == 0 {
-			lthr = nil
-		}
+	if req.Lthr != nil && *lthr == 0 {
+		lthr = nil
 	}
 
 	stravaUpload := user.StravaUpload
@@ -244,11 +255,11 @@ func (s *Service) handleUpdateMe(w http.ResponseWriter, r *http.Request) {
 		notify = false
 	}
 	updated, err := s.store.Queries.UpdateUserProfile(r.Context(), db.UpdateUserProfileParams{
-		ID: user.ID, DisplayName: req.DisplayName, FtpWatts: req.FtpWatts,
-		WeightKg: req.WeightKg, StravaUpload: stravaUpload,
+		ID: user.ID, DisplayName: req.DisplayName, FtpWatts: ftpWatts,
+		WeightKg: weightKg, StravaUpload: stravaUpload,
 		NotifyPlanned: notify, Lthr: lthr,
-		FtpSource:    nextSource(protocol.SourceOf(user.FtpSource), req.FtpSource, user.FtpWatts != req.FtpWatts),
-		WeightSource: nextSource(protocol.SourceOf(user.WeightSource), req.WeightSource, user.WeightKg != req.WeightKg),
+		FtpSource:    nextSource(protocol.SourceOf(user.FtpSource), req.FtpSource, user.FtpWatts != ftpWatts),
+		WeightSource: nextSource(protocol.SourceOf(user.WeightSource), req.WeightSource, user.WeightKg != weightKg),
 		// A claimed weight is an answer for it, the commissaire's tap among
 		// them (ADR-0067); the query moves the dates.
 		WeightClaimed: req.WeightSource != nil,
