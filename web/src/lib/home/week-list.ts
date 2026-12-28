@@ -1,5 +1,6 @@
 import type { LiveCrew } from '#lib/crews-live.ts';
 import { sessionPath } from '#lib/channel/address.ts';
+import { rideName } from '#lib/road/profile.ts';
 import { planPath } from '#lib/crew-schedule.ts';
 import { localDay, type PlannedRide } from '#lib/workout/plan.svelte.ts';
 
@@ -118,35 +119,27 @@ function ownEntry(ride: PlannedRide, now: number): WeekEntry {
 	};
 }
 
-/** Every session running in one of your crews' voice channels, as a row:
+/** Every session of your crews' own (docs/SESSIONS.md), as a row:
  *  a started plan leaves the schedule, so this is where it stays in view. */
 function liveEntries(crews: readonly LiveCrew[], now: number): WeekEntry[] {
 	return crews.flatMap((crew) =>
-		crew.channels.flatMap((channel) => {
-			const session = channel.session;
-			if (!session) return [];
+		(crew.sessions ?? []).map((session) => {
 			const at = now - session.elapsed * 1000;
 			const riders = session.riders.length;
-			return [
-				{
-					key: `live:${session.id}`,
-					at,
-					day: 'Today',
-					...clock(at),
-					title: session.workout || 'A session',
-					meta: [
-						crew.name,
-						channel.name,
-						session.coachName && `${session.coachName} coaching`,
-					]
-						.filter(Boolean)
-						.join(' · '),
-					count: riders > 0 ? `${riders} riding` : null,
-					href: sessionPath(crew.id, session.id),
-					live: true,
-					past: false,
-				},
-			];
+			return {
+				key: `live:${session.id}`,
+				at,
+				day: 'Today',
+				...clock(at),
+				title: session.workout ? rideName(session.workout) : 'A session',
+				meta: [crew.name, session.coachName && `${session.coachName} coaching`]
+					.filter(Boolean)
+					.join(' · '),
+				count: riders > 0 ? `${riders} riding` : null,
+				href: sessionPath(crew.id, session.id),
+				live: true,
+				past: false,
+			};
 		}),
 	);
 }

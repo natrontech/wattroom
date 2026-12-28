@@ -71,10 +71,9 @@
 					href={voiceChannelPath(crew.id, channel.id)}
 					class="flex items-center gap-4"
 				>
-					<!-- The bars are the one mark that says a session is running
-				     (ADR-0020); standing in a channel is a plain dot, because
-				     presence never implies watts (ADR-0012). -->
-					{#if channel.session}
+					<!-- The bars say somebody there rides; standing in a channel is a
+				     plain dot, because presence never implies watts (ADR-0012). -->
+					{#if others.some((o) => o.riding)}
 						<RidingBars size={12} />
 					{:else}
 						<span class="bg-z4 h-2.5 w-2.5 shrink-0 rounded-full"></span>
@@ -92,7 +91,7 @@
 									line={o.statusLine}
 									size={11}
 								/>{/each}
-							{#if channel.session}· riding now{/if}
+							{#if others.some((o) => o.riding)}· riding now{/if}
 						</p>
 					</div>
 					<span

@@ -21,7 +21,7 @@
 	 * rider's own lane for a ride alone (#4425). Talk and Cheer reach a call
 	 * and a channel, so a ride alone draws neither (`social`).
 	 */
-	import { onDestroy, onMount, untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { play } from '#lib/sound/cues.ts';
 	import type { RemoteLink } from '#lib/ride/remote-link.ts';
 	import { gearsEnabled } from '#lib/ride/gears-enabled.ts';
@@ -118,9 +118,28 @@
 		live.sendRemote(action);
 	});
 	onDestroy(talk.up);
-	// A phone that opens late asks the holder where it is: its gear, view
-	// and whether the ride is a solo one it may pause.
-	onMount(() => live.sendRemote('sync'));
+	// Without its connection the phone holds every control: a press would be
+	// lost, or land once the network is back. A channel sounds its own drop
+	// (ChannelShell), so only a ride alone's is sounded here.
+	const down = $derived(live.down);
+	// A phone that opens late, or was cut off, asks the holder where it is: its
+	// gear, view and whether the ride is a solo one it may pause.
+	let cut = false;
+	$effect(() => {
+		const lost = down;
+		untrack(() => {
+			if (lost) {
+				talk.up();
+				clearTimeout(disarm);
+				arming = false;
+				if (!social) play('fault', { say: 'The remote lost its connection' });
+			} else {
+				live.sendRemote('sync');
+				if (cut && !social) play('recover', { say: 'The remote is back' });
+			}
+			cut = lost;
+		});
+	});
 	// A remote that sleeps mid-ride is a phone to unlock with sweaty hands (#4219).
 	keepAwakeWhile(() => true);
 
@@ -144,7 +163,7 @@
 				aria-live="polite"
 				data-testid="remote-view"
 			>
-				{line ?? 'Waiting for your riding screen…'}
+				{down ? 'Reconnecting…' : (line ?? 'Waiting for your riding screen…')}
 			</p>
 		</div>
 		<button
@@ -168,6 +187,7 @@
 				<button
 					type="button"
 					class="{key} text-xl"
+					disabled={down}
 					aria-pressed={v.pressed}
 					onclick={() => {
 						if (v.pressed) return;
@@ -190,7 +210,7 @@
 				arming
 					? 'border-danger text-danger'
 					: ''}"
-				disabled={t.disabled}
+				disabled={down || t.disabled}
 				aria-pressed={t.pressed}
 				aria-label={c.label}
 				onclick={() => press(t.control)}
@@ -208,6 +228,7 @@
 			type="button"
 			class="{key} min-h-14 shrink-0 gap-2 text-xl"
 			style="touch-action: none"
+			disabled={down}
 			onpointerdown={talk.down}
 			onpointerup={talk.up}
 			onpointerleave={talk.up}
@@ -218,7 +239,11 @@
 		</button>
 	{/if}
 
-	{#if live.remoteRefusal}
+	{#if down}
+		<p class="text-danger line-clamp-2 shrink-0 text-lg leading-6" role="alert">
+			No connection. Your ride goes on, and the remote comes back by itself.
+		</p>
+	{:else if live.remoteRefusal}
 		<p class="text-danger line-clamp-2 shrink-0 text-lg leading-6" role="alert">
 			{live.remoteRefusal}
 		</p>
@@ -238,6 +263,7 @@
 			<button
 				type="button"
 				class="{key} flex-col gap-1 text-2xl"
+				disabled={down}
 				onclick={() => shiftTap(action)}
 			>
 				{word}

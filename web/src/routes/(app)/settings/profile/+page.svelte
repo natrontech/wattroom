@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { withBack } from '#lib/back-link.ts';
 	import { confirm } from '#lib/confirm.svelte.ts';
 	import Banner from '#lib/components/Banner.svelte';
@@ -215,6 +216,12 @@
 			kg !== kept.kg ||
 			(lthr ?? 0) !== (kept.lthr ?? 0)
 		);
+	});
+
+	// Coming back from a provider lands on what came of it.
+	$effect(() => {
+		if (account.loaded && page.url.searchParams.has('link'))
+			document.getElementById('sign-in')?.scrollIntoView();
 	});
 
 	/** The unit beside a number, one width so the fields line up. */
@@ -477,7 +484,7 @@
 		</div>
 	</SettingsSection>
 
-	<SettingsSection title="Sign-in">
+	<SettingsSection title="Sign-in" id="sign-in">
 		{#if account.me?.mailAvailable}
 			<!-- A refusal that names no field stands here too while the address is
 			     what was being saved: Save's own banner is a panel up. -->

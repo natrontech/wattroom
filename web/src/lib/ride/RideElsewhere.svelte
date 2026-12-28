@@ -15,9 +15,14 @@
 	const where = $derived(
 		device.narrow && !theRide.live ? riderLane.elsewhere : '',
 	);
-	// The ride ended or moved here: the remote has nothing to press.
+	// The ride ended or moved here: the remote has nothing to press. A riding
+	// screen that only lost its connection is back in seconds, and the remote
+	// with it, without the rider finding the button again.
+	const BACK_WITHIN_MS = 30_000;
 	$effect(() => {
-		if (!where) open = false;
+		if (where) return;
+		const gone = setTimeout(() => (open = false), BACK_WITHIN_MS);
+		return () => clearTimeout(gone);
 	});
 </script>
 

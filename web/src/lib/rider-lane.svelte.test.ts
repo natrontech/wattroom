@@ -11,6 +11,7 @@ vi.mock('#lib/api.ts', () => ({
 // The lobby socket by hand: what the page sends, and frames the hub sends.
 let socket: FakeSocket | null = null;
 class FakeSocket {
+	static CONNECTING = 0;
 	static OPEN = 1;
 	onopen: (() => void) | null = null;
 	onmessage: ((event: { data: string }) => void) | null = null;
@@ -122,5 +123,50 @@ describe('the rider’s lane on the lobby socket (#4425)', () => {
 			data: JSON.stringify({ remote: { action: 'view-map' } }),
 		});
 		expect(heard).toEqual(['view-flat']);
+	});
+
+	// A phone that lost its network sent Pause into a dead socket: nothing said
+	// so, and the ride paused whenever the network came back.
+	it('is down from the moment the network goes until a new socket opens', () => {
+		presence.start();
+		expect(riderLane.down).toBe(false);
+		socket!.open();
+		const dead = socket!;
+
+		window.dispatchEvent(new Event('offline'));
+		expect(riderLane.down).toBe(true);
+		const sent = dead.sent.length;
+		riderLane.sendRemote('pause');
+		expect(dead.sent).toHaveLength(sent);
+
+		// The dead socket's late close is not a second drop.
+		expect(socket).not.toBe(dead);
+		socket!.open();
+		dead.onclose?.();
+		expect(riderLane.down).toBe(false);
+		riderLane.sendRemote('pause');
+		expect(socket!.sent).toContainEqual({ remote: { action: 'pause' } });
+	});
+
+	it('replaces a dial that hung while the network was away', () => {
+		presence.start();
+		socket!.open();
+		window.dispatchEvent(new Event('offline'));
+		const hung = socket!;
+		window.dispatchEvent(new Event('online'));
+		expect(socket).not.toBe(hung);
+		socket!.open();
+		expect(riderLane.down).toBe(false);
+		// A socket that is open stays.
+		const open = socket;
+		window.dispatchEvent(new Event('online'));
+		expect(socket).toBe(open);
+	});
+
+	it('is down when the server closes the socket', () => {
+		presence.start();
+		socket!.open();
+		socket!.onclose?.();
+		expect(riderLane.down).toBe(true);
 	});
 });

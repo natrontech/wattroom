@@ -3,6 +3,7 @@ import {
 	test,
 	type Browser,
 	type BrowserContext,
+	type Page,
 } from '@playwright/test';
 import { signInAs } from './signin';
 
@@ -33,6 +34,29 @@ async function screen(
 		localStorage.setItem('wattroom.world.mode.v1', 'flat');
 	});
 	return context;
+}
+
+/** A page whose lobby socket the test can cut and mend. Before its first page. */
+async function cuttable(page: Page) {
+	let down = false;
+	let drop = () => {};
+	await page.routeWebSocket(/\/ws\/presence/, (ws) => {
+		if (down) return void ws.close();
+		const server = ws.connectToServer();
+		drop = () => {
+			void server.close();
+			void ws.close();
+		};
+	});
+	return {
+		cut() {
+			down = true;
+			drop();
+		},
+		mend() {
+			down = false;
+		},
+	};
 }
 
 test('the same rider’s phone pauses and resumes a ride alone on the desk', async ({
@@ -99,6 +123,66 @@ test('the same rider’s phone pauses and resumes a ride alone on the desk', asy
 			timeout: 15_000,
 		});
 		await expect(clock).toHaveCount(0);
+	} finally {
+		await deskContext.close();
+		await phoneContext.close();
+	}
+});
+
+/** A press on a phone with no connection was lost without a word. */
+test('the phone holds its controls while cut off, and catches up after', async ({
+	browser,
+	baseURL,
+}) => {
+	const rider = 'Phone Cut Off Rider';
+	const deskContext = await screen(browser, baseURL, {
+		viewport: { width: 1440, height: 900 },
+	});
+	const phoneContext = await screen(browser, baseURL, {
+		viewport: { width: 390, height: 844 },
+		isMobile: true,
+		hasTouch: true,
+	});
+	try {
+		const desk = await deskContext.newPage();
+		const deskLine = await cuttable(desk);
+		await signInAs(desk, rider, '/ride?w=smoke-test');
+		await desk.getByRole('button', { name: 'Ride simulated' }).click();
+		await desk.getByRole('button', { name: 'Start the ride' }).click();
+		await expect(desk.getByTestId('ride-clock')).toBeVisible({
+			timeout: 15_000,
+		});
+
+		const phone = await phoneContext.newPage();
+		const phoneLine = await cuttable(phone);
+		await signInAs(phone, rider, '/home');
+		await phone
+			.getByRole('button', { name: 'Use as your remote' })
+			.click({ timeout: 15_000 });
+		const remote = phone.getByTestId('phone-remote');
+		const pause = remote.getByRole('button', { name: 'Pause', exact: true });
+		await expect(pause).toBeEnabled({ timeout: 15_000 });
+
+		phoneLine.cut();
+		await expect(remote.getByRole('alert')).toContainText('No connection');
+		await expect(pause).toBeDisabled();
+		await expect(remote.getByRole('button', { name: 'Done' })).toBeEnabled();
+
+		// Paused at the desk meanwhile: the phone knows once it is back.
+		await desk.getByRole('button', { name: 'Pause', exact: true }).click();
+		phoneLine.mend();
+		await expect(
+			remote.getByRole('button', { name: 'Resume', exact: true }),
+		).toBeEnabled({ timeout: 15_000 });
+		await expect(remote.getByRole('alert')).toHaveCount(0);
+
+		// The desk's own drop takes the remote away only until it is back.
+		deskLine.cut();
+		await expect(remote).toHaveCount(0);
+		deskLine.mend();
+		await expect(
+			remote.getByRole('button', { name: 'Resume', exact: true }),
+		).toBeEnabled({ timeout: 15_000 });
 	} finally {
 		await deskContext.close();
 		await phoneContext.close();

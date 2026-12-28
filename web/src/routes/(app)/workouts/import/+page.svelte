@@ -211,7 +211,7 @@
 	<p class="page-sub">
 		{asRoute
 			? 'A GPX, TCX or FIT file.'
-			: 'A workout as ZWO or ERG, a route as GPX, TCX or FIT.'}
+			: 'A workout as ZWO, ERG or MRC, a route as GPX, TCX or FIT.'}
 	</p>
 
 	<input
@@ -441,7 +441,7 @@
 
 	{#if imported}
 		<p class="text-muted mt-6 text-xs">
-			Targets in % of FTP move with your FTP; watts in an ERG file stay watts.
+			Targets in % of FTP move with your FTP; watts in a file stay watts.
 		</p>
 	{/if}
 </main>
