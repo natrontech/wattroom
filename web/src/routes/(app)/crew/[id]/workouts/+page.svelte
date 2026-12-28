@@ -7,6 +7,7 @@
 	// channel's.
 	import { refreshAll } from '$app/navigation';
 	import { navigating } from '$app/state';
+	import BackLink from '#lib/components/BackLink.svelte';
 	import Banner from '#lib/components/Banner.svelte';
 	import WhenPicker from '#lib/components/WhenPicker.svelte';
 	import { nextHourInput } from '#lib/components/when.ts';
@@ -121,6 +122,10 @@
 		     same button CrewNow and Home use, so a crew with a history can
 		     plan something it has not ridden yet. The empty state carries it
 		     below instead. -->
+		<BackLink
+			back={{ href: `/crew/${data.crew.id}/schedule`, label: 'Schedule' }}
+			class="mb-3"
+		/>
 		<header class="page-header mb-6">
 			<div class="min-w-0">
 				<h1 class="page-title">Workouts</h1>
@@ -220,27 +225,35 @@
 		{/if}
 
 		{#if ridden.length > 0}
-			<h2 class="eyebrow mb-2">Ridden together</h2>
-			<ul class="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+			<h2 class="eyebrow">Ridden together</h2>
+			{#if ridden.some((workout) => !workoutByName(workout.name, sources))}
+				<p class="text-muted mt-1 text-xs">
+					“Plan it again” shows on a workout that is on your shelf or the crew's
+					schedule. The others belong to whoever coached them.
+				</p>
+			{/if}
+			<ul class="mt-2 grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
 				<!-- Keyed by its newest session: a session belongs to one workout, so
 				     it is unique here, and a name is nobody's key (rider-keys.test). -->
 				{#each ridden as workout (workout.recaps[0].id)}
 					{@const json = workoutByName(workout.name, sources)}
 					<RiddenCard {workout} {json} {ftp}>
 						{#snippet actions()}
-							<button
-								onclick={() =>
-									planning === workout.name
-										? (planning = null)
-										: open(workout.name)}
-								disabled={!json}
-								aria-expanded={planning === workout.name}
-								class="btn btn-secondary btn-xs disabled:opacity-40"
-							>
-								<Repeat size={13} /> Plan it again
-							</button>
+							{#if json}
+								<button
+									onclick={() =>
+										planning === workout.name
+											? (planning = null)
+											: open(workout.name)}
+									aria-expanded={planning === workout.name}
+									class="btn btn-secondary btn-xs"
+								>
+									<Repeat size={13} /> Plan it again
+								</button>
+							{/if}
 							{#if json && planning === workout.name}
-								<div class="border-ink/5 basis-full border-t pt-3">
+								<!-- Last, or it pushes "Show its sessions" off its row. -->
+								<div class="border-ink/5 order-last basis-full border-t pt-3">
 									<div class="flex flex-wrap items-end gap-3">
 										<div>
 											<span class="eyebrow">when</span>

@@ -47,7 +47,11 @@
 	const last = $derived(formatShortDate(workout.lastAt));
 </script>
 
-<li class="panel panel-flush flex flex-col overflow-hidden">
+<li
+	class="panel panel-flush flex flex-col overflow-hidden {segments.length
+		? ''
+		: 'pb-3'}"
+>
 	<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-5 pt-4">
 		<button
 			onclick={() => (open = !open)}
@@ -79,7 +83,7 @@
 		<button
 			onclick={() => (open = !open)}
 			aria-expanded={open}
-			class="text-muted hover:text-ink ml-auto flex items-center gap-1 text-xs"
+			class="text-muted hover:text-ink ml-auto flex min-h-6 items-center gap-1 text-xs pointer-coarse:min-h-11"
 		>
 			{open ? 'Hide' : 'Show'} its sessions<ChevronDown
 				size={13}
@@ -109,9 +113,5 @@
 			names={false}
 			legendClass="px-5 pt-2 pb-1.5"
 		/>
-	{:else}
-		<p class="text-muted px-5 pt-3 pb-4 text-xs">
-			Not on your shelf or the schedule — whoever coached it built it.
-		</p>
 	{/if}
 </li>
