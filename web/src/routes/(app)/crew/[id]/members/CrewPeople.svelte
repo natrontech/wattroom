@@ -159,6 +159,10 @@
 </script>
 
 {#snippet personRow(person: CrewPerson)}
+	{@const away =
+		statusFor(person) === 'offline' && person.lastActive
+			? agoLong(person.lastActive, minuteClock.now)
+			: ''}
 	<li
 		class="flex min-h-11 items-center gap-3 px-4 py-2.5"
 		title={MENU_HINT}
@@ -166,7 +170,7 @@
 	>
 		<a
 			href={withBack(`/u/${person.id}`, backTo)}
-			class="shrink-0"
+			class="-m-1.5 shrink-0 p-1.5"
 			{@attach hoverCard(() => person.id)}
 		>
 			<Avatar
@@ -193,19 +197,30 @@
 					<Shield size={12} class="text-muted" aria-label="admin" />
 				{/if}
 			</span>
+			<!-- In a narrow row the last active comes under the name and a plain
+			     member's role goes: beside them it left "since Dec 2026" a word
+			     a line. -->
 			<span class="text-muted block text-[11px]">
-				{roleWord(person.role)}
-				· since {formatMonth(person.since)}
+				<span class={person.role === 'member' ? 'hidden @lg:inline' : ''}>
+					{roleWord(person.role)} ·
+				</span>
+				<span class="whitespace-nowrap">
+					since {formatMonth(person.since)}
+					{#if away}<span class="@lg:hidden">·</span>{/if}
+				</span>
+				{#if away}
+					<span class="whitespace-nowrap @lg:hidden">{away}</span>
+				{/if}
 			</span>
 		</span>
-		{#if statusFor(person) === 'offline' && person.lastActive}
+		{#if away && person.lastActive}
 			<!-- When they last had WattRoom open (docs/spec/crew.md): the
 			     group's heading says offline, so the time stands alone. -->
 			<span
-				class="text-muted shrink-0 text-xs"
+				class="text-muted hidden shrink-0 text-xs @lg:inline"
 				title="Last active {formatStamp(person.lastActive)}"
 			>
-				{agoLong(person.lastActive, minuteClock.now)}
+				{away}
 			</span>
 		{/if}
 		{#if person.medals}
@@ -264,7 +279,7 @@
      (docs/spec/crew.md), the way a chat app's member list reads. -->
 {#each groups as group (group.key)}
 	<h2 class="eyebrow mt-8">{group.key} · {group.people.length}</h2>
-	<ul class="divide-ink/5 panel panel-flush mt-2 divide-y">
+	<ul class="divide-ink/5 panel panel-flush @container mt-2 divide-y">
 		{#each group.people as person (person.id)}
 			{@render personRow(person)}
 		{/each}
@@ -281,7 +296,7 @@
 	<h2 class="eyebrow mt-8">banned from the crew</h2>
 	<p class="text-muted mt-1 text-xs">
 		Lifting a ban lets them back into the open channels — the private ones they
-		were named into stay shut (ADR-0058).
+		were named into stay shut.
 	</p>
 	<ul class="divide-ink/5 panel panel-flush mt-2 divide-y">
 		{#each crew.banned as person (person.id)}
@@ -292,7 +307,10 @@
 				title={MENU_HINT}
 				{@attach contextMenu(() => bannedEntries(person))}
 			>
-				<a href={withBack(`/u/${person.id}`, backTo)} class="shrink-0">
+				<a
+					href={withBack(`/u/${person.id}`, backTo)}
+					class="-m-1.5 shrink-0 p-1.5"
+				>
 					<Avatar
 						name={person.displayName}
 						avatarUrl={person.avatarUrl}
@@ -308,31 +326,19 @@
 						{person.displayName}
 					</a>
 					<span class="text-muted block text-[11px]">
-						banned from the crew · {formatMonth(person.since)}
+						since {formatMonth(person.since)}
 					</span>
 				</span>
-				<!-- This lifts the ban and names what it does not reach
-				     (#1150). -->
-				<!-- min-w-0, not shrink-0: a sixty-character crew name in the
-				     button pushed the page sideways at 375px (audit 2026-09-09);
-				     the row above already names the crew. -->
-				<span class="flex min-w-0 flex-col items-end gap-0.5 text-right">
-					<button
-						onclick={() =>
-							act(
-								person,
-								'member',
-								`${person.displayName} is back in the crew.`,
-							)}
-						disabled={busy}
-						class="btn btn-ghost btn-xs"
-					>
-						Unban from the crew
-					</button>
-					<span class="text-muted-dim text-[11px]">
-						private channels stay shut
-					</span>
-				</span>
+				<!-- What lifting it does not reach is said once, above (#1150). -->
+				<button
+					onclick={() =>
+						act(person, 'member', `${person.displayName} is back in the crew.`)}
+					disabled={busy}
+					class="btn btn-ghost btn-xs shrink-0"
+					aria-label="Unban {person.displayName} from the crew"
+				>
+					Unban
+				</button>
 			</li>
 		{/each}
 	</ul>

@@ -178,7 +178,7 @@
 				and for how long.
 			</p>
 		{:else}
-			<ul class="mt-2 grid gap-2">
+			<ul class="mt-2 grid grid-cols-1 gap-2">
 				{#each newestFirst as recap (recap.id)}
 					<li><SessionRecapCard {recap} /></li>
 				{/each}
