@@ -67,7 +67,9 @@
 						<a
 							href="/ride?w={ride.workoutId}"
 							onclick={(e) => rideClick(e, { pick: ride.workoutId })}
-							class="btn btn-primary btn-xs"
+							class="btn btn-xs {day === days[0]
+								? 'btn-primary'
+								: 'btn-secondary'}"
 						>
 							Ride
 						</a>

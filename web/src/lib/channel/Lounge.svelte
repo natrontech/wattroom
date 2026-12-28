@@ -443,10 +443,10 @@
 		<div
 			class="pointer-events-none {onStage
 				? 'bg-surface order-first'
-				: 'absolute inset-x-0 top-0 z-10'} flex items-start gap-2 p-3 sm:px-4"
+				: 'absolute inset-x-0 top-0 z-10'} flex items-start gap-2 p-3 max-sm:flex-col-reverse sm:px-4"
 		>
 			<div
-				class="pointer-events-auto flex max-w-md min-w-0 flex-1 flex-col [&>*]:mb-2 [&>*]:shadow-lg"
+				class="pointer-events-auto flex max-w-md min-w-0 flex-col max-sm:max-w-full sm:flex-1 [&>*]:mb-2 [&>*]:shadow-lg"
 			>
 				{@render notices()}
 				{@render startLine()}

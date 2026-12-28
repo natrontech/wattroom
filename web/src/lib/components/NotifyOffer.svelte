@@ -57,11 +57,10 @@
 		role="status"
 	>
 		<BellRing size={16} class="text-muted shrink-0" />
-		<p class="text-muted min-w-56 flex-1 text-sm leading-relaxed">
-			Get told when your crew starts riding — a session starting, a message or
-			someone walking in reaches you while WattRoom is behind another window.
+		<p class="text-muted min-w-40 flex-1 text-sm leading-relaxed">
+			Get told when your crew starts riding or writes to you.
 		</p>
-		<button class="btn btn-primary" onclick={() => void turnOn()}>
+		<button class="btn btn-secondary btn-xs" onclick={() => void turnOn()}>
 			Turn on notifications
 		</button>
 		<button class="btn-link text-xs" onclick={no}>No thanks</button>

@@ -172,9 +172,10 @@ export const planDue = (startsAt: string, now = serverNow()): boolean =>
 export const planPath = (crewId: string, planId: string) =>
 	`/crew/${crewId}/schedule#plan-${planId}`;
 
-/** Where a plan runs, as its row says it. */
+/** Where a plan runs, as its row says it. Nothing for most: a session is the
+ *  crew's own, in no voice channel (docs/SESSIONS.md). */
 export const planPlace = (plan: Pick<CrewPlan, 'channelName'>) =>
-	plan.channelName ? `in ${plan.channelName}` : 'no voice channel yet';
+	plan.channelName ? `in ${plan.channelName}` : '';
 
 /** The matrix's "move / cancel": the owner and admins any plan, a member
  *  their own. */

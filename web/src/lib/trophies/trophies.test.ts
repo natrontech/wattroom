@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS } from './catalogue';
-import { RIDER_COUNTS } from './trophies';
+import { badgesFirst, RIDER_COUNTS } from './trophies';
 
 describe('RIDER_COUNTS', () => {
 	// A count annotates itself with the badge it feeds. Get the key wrong and
@@ -18,5 +18,17 @@ describe('RIDER_COUNTS', () => {
 		expect(RIDER_COUNTS.filter((r) => r.achievement).map((r) => r.key)).toEqual(
 			['voiceMinutes', 'coached', 'sprintWins', 'tracksPlayed'],
 		);
+	});
+});
+
+describe('badgesFirst', () => {
+	it('leads with the earned, then the nearest, then the catalogue order', () => {
+		const catalogue = ['a', 'b', 'c', 'd', 'e'].map((key) => ({ key }));
+		const sorted = badgesFirst(catalogue, [
+			{ key: 'b', progress: { have: 1, need: 10 } },
+			{ key: 'c', progress: { have: 9, need: 10 } },
+			{ key: 'e', earnedAt: '2026-12-01T00:00:00Z' },
+		]);
+		expect(sorted.map((b) => b.key)).toEqual(['e', 'c', 'b', 'a', 'd']);
 	});
 });

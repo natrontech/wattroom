@@ -1,13 +1,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import WorkoutPreview from '#lib/components/WorkoutPreview.svelte';
+	import MoreButton from '#lib/components/MoreButton.svelte';
 	import {
 		contextMenu,
-		openMenu,
 		MENU_HINT,
 		type MenuEntry,
 	} from '#lib/context-menu.svelte.ts';
-	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import { flatten } from '#lib/workout/engine.ts';
 	import { lengthLabel } from '#lib/workout/road-workout.ts';
 	import type { Workout } from '#lib/workout/types.ts';
@@ -76,17 +75,11 @@
 				{@render verbs()}
 				<!-- One Ride on the card; everything else is this menu, the same one a
 				     right-click opens. -->
-				<button
-					onclick={(event) => {
-						const box = event.currentTarget.getBoundingClientRect();
-						openMenu(menu(), box.right, box.bottom, event.currentTarget);
-					}}
-					class="icon-btn text-muted hover:text-ink -mr-2"
-					aria-label="More for {workout.name}"
-					aria-haspopup="menu"
-				>
-					<Ellipsis size={16} />
-				</button>
+				<MoreButton
+					label="More for {workout.name}"
+					items={menu}
+					class="-mr-2"
+				/>
 			</div>
 		{/snippet}
 	</WorkoutPreview>

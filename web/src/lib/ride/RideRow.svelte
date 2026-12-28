@@ -45,7 +45,7 @@
 <li
 	id="ride-{ride.id}"
 	title={server ? MENU_HINT : undefined}
-	class="panel relative grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 px-5 py-4 {highlighted
+	class="panel relative grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 px-5 py-3 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:py-4 {highlighted
 		? 'ring-z2/70 ring-1'
 		: ''}"
 	{@attach contextMenu(() => (server ? rideRowMenu(server, forget) : []))}
@@ -66,14 +66,11 @@
 	     to, then where it sits and the share toggle. The name is one line,
 	     cut with an ellipsis (the full one is its title and the ride's page),
 	     so every card is the same height and the grid stays even. -->
-	<span
-		class="font-display truncate font-bold max-lg:col-span-2 lg:col-start-1 lg:row-start-1"
-		{title}
-	>
+	<span class="font-display col-start-1 row-start-1 truncate font-bold" {title}>
 		{title}
 	</span>
 	<div
-		class="col-start-1 flex flex-wrap items-baseline gap-x-4 gap-y-1 max-lg:row-start-3 max-lg:self-center lg:row-start-2"
+		class="col-start-1 flex flex-wrap items-baseline gap-x-4 gap-y-1 max-lg:row-start-3 lg:row-start-2"
 	>
 		{#if server?.exportState === 'failed'}
 			<!-- The one delivery state worth a mark on the row (#1553): the ride
@@ -105,7 +102,7 @@
 	</div>
 	<!-- Fixed widths, so the figures sit in the same columns on every card. -->
 	<div
-		class="flex items-baseline gap-x-4 max-lg:col-span-2 max-lg:row-start-2 lg:col-start-2 lg:row-start-1 lg:gap-x-3"
+		class="flex items-baseline gap-x-4 max-lg:row-start-2 lg:col-start-2 lg:row-start-1 lg:gap-x-3"
 	>
 		<span class="text-muted num text-xs lg:w-14 lg:text-right">
 			{ride.seconds < 60
@@ -139,13 +136,13 @@
 		{/if}
 	</div>
 	{#if server}
-		<!-- Per-ride sharing (ADR-0024): off by default, one tap to flip.
-		     The same toggle the ride's own page draws (#2167). -ml-3 is the
-		     button's own padding: its words, not its box, sit on the row's
-		     text edge when the row stacks (#3806). -->
+		<!-- Per-ride sharing (ADR-0024): off by default, one tap to flip. A
+		     lock or people, in one column down the list: the words on every row
+		     drowned the rides. -->
 		<ShareToggle
 			ride={server}
-			class="btn btn-ghost btn-xs relative col-start-2 -my-1 -mr-2 -ml-3 justify-self-end max-lg:row-start-3 lg:row-start-2"
+			icon
+			class="icon-btn text-muted hover:text-ink icon-btn-lg relative col-start-2 row-span-3 row-start-1 -my-1 -mr-3 self-center lg:col-start-3 lg:row-span-2"
 		/>
 	{/if}
 </li>

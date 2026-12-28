@@ -794,6 +794,17 @@ body {
 @utility input-xs {
 	@apply px-3 py-1.5 text-xs;
 }
+/* The browser draws its own arrow on the field's right border, so a select
+ * draws one inside the padding instead. Both halves take the text's colour. */
+select.input {
+	appearance: none;
+	padding-right: 2rem;
+	background:
+		linear-gradient(45deg, transparent 50%, currentColor 50%) right 1.125rem
+			center / 0.3125rem 0.3125rem no-repeat,
+		linear-gradient(-45deg, transparent 50%, currentColor 50%) right 0.8125rem
+			center / 0.3125rem 0.3125rem no-repeat;
+}
 
 /*
  * Raised card, in four densities (#613). Padding used to be the call site's

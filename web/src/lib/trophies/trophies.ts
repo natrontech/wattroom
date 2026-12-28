@@ -142,3 +142,18 @@ export const RIDER_COUNTS: {
 	{ key: 'sprintWins', label: 'sprint wins', achievement: 'sprint-snob' },
 	{ key: 'tracksPlayed', label: 'tracks played', achievement: 'dj' },
 ];
+
+/** The order the achievement grid shows: the earned ones, then the ones
+ *  nearest to done. */
+export function badgesFirst<T extends { key: string }>(
+	catalogue: readonly T[],
+	achievements: readonly TrophyAchievement[],
+): T[] {
+	const byKey = new Map(achievements.map((a) => [a.key, a]));
+	const near = ({ key }: T) => {
+		const a = byKey.get(key);
+		if (a?.earnedAt) return 2;
+		return a?.progress ? a.progress.have / a.progress.need : 0;
+	};
+	return [...catalogue].sort((a, b) => near(b) - near(a));
+}

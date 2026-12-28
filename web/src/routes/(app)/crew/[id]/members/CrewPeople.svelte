@@ -14,12 +14,12 @@
 	import { goto } from '$app/navigation';
 	import { account } from '#lib/account.svelte.ts';
 	import Avatar from '#lib/components/Avatar.svelte';
+	import MoreButton from '#lib/components/MoreButton.svelte';
 	import { hoverCard } from '#lib/rider-card/rider-card.svelte.ts';
 	import StatusMark from '#lib/status-line/StatusMark.svelte';
 	import {
 		contextMenu,
 		MENU_HINT,
-		openMenu,
 		type MenuEntry,
 	} from '#lib/context-menu.svelte.ts';
 	import { setCrewRole, type Crew, type CrewPerson } from '#lib/crew.ts';
@@ -28,7 +28,6 @@
 	import { toasts } from '#lib/toast.svelte.ts';
 	import Award from '@lucide/svelte/icons/award';
 	import Crown from '@lucide/svelte/icons/crown';
-	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import Shield from '@lucide/svelte/icons/shield';
 	import ShieldBan from '@lucide/svelte/icons/shield-ban';
 	import ShieldOff from '@lucide/svelte/icons/shield-off';
@@ -57,7 +56,6 @@
 		onchange();
 	}
 
-	// One label and one call per role change, for the row and its menu alike.
 	const roleLabel = (person: CrewPerson) =>
 		person.role === 'admin' ? 'Make member' : 'Make admin';
 	const toggleRole = (person: CrewPerson) =>
@@ -237,40 +235,14 @@
 			</span>
 		{/if}
 		{#if canAct(person)}
-			<!-- On a phone the row's menu below holds it: the button pushed
-			     "since Dec 2026" onto three lines beside a last active. -->
-			<button
-				onclick={() => toggleRole(person)}
+			<!-- Role, hand over and ban: the menu the right-click opens, with a
+			     visible way in (#2154). -->
+			<MoreButton
+				label="more actions for {person.displayName}"
+				items={() => personEntries(person)}
 				disabled={busy}
-				class="btn btn-ghost btn-xs shrink-0 max-sm:hidden"
-			>
-				{roleLabel(person)}
-			</button>
-			<!-- The rest of the owner's paperwork — hand over, ban — has a
-			     visible way in, the way the Members place has had one since
-			     #1372: nothing lives only in a menu (ux.md). It was
-			     right-click on a desk and a long-press on touch, with a
-			     tooltip no phone shows — while this same page tells the
-			     owner to "hand it to someone in the people list first"
-			     (#2154). The same menu the right-click opens, so the two
-			     cannot disagree. -->
-			<button
-				onclick={(e) => {
-					const at = e.currentTarget.getBoundingClientRect();
-					openMenu(
-						personEntries(person),
-						at.left,
-						at.bottom + 4,
-						e.currentTarget,
-					);
-				}}
-				disabled={busy}
-				class="btn btn-ghost btn-xs shrink-0"
-				aria-label="more actions for {person.displayName}"
-				title={owner ? 'hand the crew over · ban' : 'ban from the crew'}
-			>
-				<Ellipsis size={14} />
-			</button>
+				class="-mr-2"
+			/>
 		{/if}
 	</li>
 {/snippet}

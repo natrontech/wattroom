@@ -13,7 +13,6 @@
 	// presence is measured, and every surface says "in voice" — never
 	// "talking", and never a microphone.
 	import Check from '@lucide/svelte/icons/check';
-	import EmptyState from '#lib/components/EmptyState.svelte';
 	import ProgressBar from '#lib/components/ProgressBar.svelte';
 	import { formatDuration } from '#lib/format.ts';
 	import { ACHIEVEMENTS } from './catalogue';
@@ -49,12 +48,10 @@
 	<h2 class="eyebrow">What you have done here</h2>
 
 	{#if nothingYet}
-		<div class="mt-3">
-			<EmptyState>
-				Time in a lounge, sessions you ride with other people, sprints you win
-				and tracks the voice channel plays to the end all land here.
-			</EmptyState>
-		</div>
+		<p class="text-muted mt-2 text-xs">
+			Time in a lounge, sessions you ride with other people, sprints you win and
+			tracks the voice channel plays to the end all land here.
+		</p>
 	{:else}
 		<ul class="panel panel-flush divide-ink/5 mt-3 divide-y">
 			{#each RIDER_COUNTS as row (row.key)}

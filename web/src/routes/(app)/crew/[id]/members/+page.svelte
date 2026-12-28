@@ -85,9 +85,6 @@
 			? { ...crew, people: members.members, banned: members.banned }
 			: null,
 	);
-	const administers = $derived(
-		crew?.role === 'owner' || crew?.role === 'admin',
-	);
 	// Newest first: the most recent evening is the one a rider looks for.
 	const newestFirst = $derived([...(recaps ?? [])].reverse());
 </script>
@@ -151,16 +148,6 @@
 			me={members.me}
 			boardEnabled={members.boardEnabled}
 		/>
-		{#if !members.boardEnabled && administers}
-			<p class="text-muted mt-2 text-xs">
-				The board is off until you or another admin turns it on in <a
-					href="/crew/{crew.id}/settings"
-					class="underline"
-				>
-					Settings
-				</a>. The crew's invite link says so before anyone joins.
-			</p>
-		{/if}
 
 		<h2 class="eyebrow mt-8">sessions</h2>
 		{#if recaps === null}

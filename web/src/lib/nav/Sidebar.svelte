@@ -99,7 +99,7 @@
 	$effect(() => {
 		untrack(() => updates.start());
 	});
-	// In no crew, the way in is a sheet: join with a code, or start one (#2480).
+	// The way into a crew is a sheet: join with a code, or start one (#2480).
 	let opening = $state(false);
 	$effect(() => {
 		pathname;
@@ -155,7 +155,7 @@
 	     (#1016), so the mark had no job left here. Before the first crew
 	     there is none to name, so the mark and the wordmark keep the row. -->
 	{#if crews.length > 0}
-		<CrewSwitcher {crews} {crew} onpick={pick} />
+		<CrewSwitcher {crews} {crew} onpick={pick} onadd={() => (opening = true)} />
 	{:else}
 		<!-- The wordmark is day zero AND "not read yet" (#2173). Saying so is
 		     the difference between a rider with no crew and a rider whose
@@ -185,12 +185,12 @@
 			<!-- A crew's pages, its text channels, its voice channels (#2447). -->
 			<CrewColumn {crew} {pathname} />
 		{:else}
-			<!-- What is yours, then what you ride from (#4617): one list, the
-			     group ended by a hairline rather than a heading of its own. -->
+			<!-- Home first, as in a crew's column, then what is yours (#4617): one
+			     list, the groups parted by a hairline rather than headings. -->
 			<ul class="space-y-0.5">
-				{#each [...youPages, ...pages] as entry, i (entry.href)}
+				{#each [...pages, ...youPages] as entry, i (entry.href)}
 					{@const on = destination === entry.href}
-					{#if i === youPages.length && i > 0}
+					{#if i === pages.length}
 						<li
 							role="separator"
 							class="border-ink/10 mx-2 !my-2 border-t"
