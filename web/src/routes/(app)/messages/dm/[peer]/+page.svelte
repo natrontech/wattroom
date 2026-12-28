@@ -171,6 +171,7 @@
 		reactions: thread?.reactions ?? {},
 		myReacts: thread?.myReacts ?? {},
 		retry: () => thread?.retry(),
+		earlier: thread?.hasEarlier ? () => thread?.earlier() : undefined,
 		// With the bell pressed, words alone go as a poke; a picture or a
 		// timer is a message, and the bell does not change that.
 		send: async (text, image, expiresIn) => {

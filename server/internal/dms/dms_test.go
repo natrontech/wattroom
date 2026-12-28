@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/natrontech/wattroom/server/internal/protocol"
 	"github.com/natrontech/wattroom/server/internal/store"
 	"github.com/natrontech/wattroom/server/internal/store/db"
 	"github.com/natrontech/wattroom/server/internal/store/storetest"
@@ -254,6 +255,14 @@ func TestDmThreadOpensOnItsNewestPage(t *testing.T) {
 	last, _ := msgs[199].(map[string]any)
 	if first["text"] != "line 51" || last["text"] != "line 250" {
 		t.Fatalf("the page runs %v … %v, not line 51 … line 250", first["text"], last["text"])
+	}
+	// Asked for the whole log, every line it keeps (#4767); a limit past the
+	// bound is no limit anyone may ask for.
+	for limit, want := range map[int]int{protocol.MaxChannelLines: 250, protocol.MaxChannelLines + 1: 200, -1: 200} {
+		code, body := call(t, mux, "bob", http.MethodGet, fmt.Sprintf("/api/dms/%s?limit=%d", store.UUIDString(alice.ID), limit), "")
+		if all, _ := body["messages"].([]any); code != http.StatusOK || len(all) != want {
+			t.Errorf("limit %d: %d, %d lines, want %d", limit, code, len(all), want)
+		}
 	}
 	// And a poll from the page's last line brings nothing older than it —
 	// `after` is a millisecond and the rows are microseconds, so the newest
