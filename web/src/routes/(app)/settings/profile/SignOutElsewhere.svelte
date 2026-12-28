@@ -44,18 +44,20 @@
 
 <!-- The response to "a passkey was added to your account" (ADR-0030,
      #1607): every other screen signed out, this one kept. -->
-<div class="text-muted self-end pb-2 text-xs sm:col-span-2">
-	<button
-		onclick={signOutElsewhere}
-		disabled={signingOut}
-		class="btn btn-secondary btn-xs"
-	>
-		Sign out everywhere else
-	</button>
-	<span class="ml-2">
-		Every other browser and device signed in to this account is signed out; this
-		one stays.
-	</span>
+<div class="border-ink/5 text-muted border-t pt-4 text-xs sm:col-span-2">
+	<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+		<button
+			onclick={signOutElsewhere}
+			disabled={signingOut}
+			class="btn btn-secondary btn-xs"
+		>
+			Sign out everywhere else
+		</button>
+		<span class="min-w-48 flex-1">
+			Every other browser and device signed in to this account is signed out;
+			this one stays.
+		</span>
+	</div>
 	{#if survivors.length > 0}
 		<p class="text-ink mt-3" data-testid="surviving-tokens">
 			Personal tokens are not signed out, and these can still read your rides.

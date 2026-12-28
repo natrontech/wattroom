@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { withBack } from '#lib/back-link.ts';
 	import { confirm } from '#lib/confirm.svelte.ts';
 	import Banner from '#lib/components/Banner.svelte';
@@ -314,30 +315,6 @@
 					/>
 					{@render fieldError('displayName')}
 				</label>
-				<ProviderConnections
-					onUploadToggle={async (on) => {
-						// The account's stored values, not the form's live ones,
-						// the way Notifications sends them (#2165): a checkbox
-						// commits a checkbox. It used to PATCH whatever was in
-						// the name, FTP and weight boxes — so ticking it saved
-						// edits the rider had not pressed Save on, and a
-						// half-typed FTP made the checkbox fail with an FTP
-						// error about a field nobody had submitted.
-						const me = account.me;
-						if (!me) return null;
-						// The refusal goes back to the checkbox (#2181), not into
-						// this form's banner: it is the box that is wrong now.
-						const err = await account.save({
-							displayName: me.displayName,
-							ftpWatts: me.ftpWatts,
-							weightKg: me.weightKg,
-							stravaUpload: on,
-						});
-						return err?.message ?? null;
-					}}
-				/>
-				<SignOutElsewhere />
-				<PasskeyList />
 				<!-- The chart is a SIBLING of the label, not inside it (#2181):
 				     a label passes a click to its control, so tapping the trend
 				     raised a numeric keyboard on a phone. -->
@@ -534,5 +511,43 @@
 				/>
 			</div>
 		{/if}
+
+		<!-- The ways in, apart from the form above: each saves itself, and Save
+		     does nothing for them. Coming back from a provider lands here, on
+		     what came of it. -->
+		<section
+			class="panel panel-xl mt-3 scroll-mt-20"
+			{@attach (box) => {
+				if (page.url.searchParams.has('link')) box.scrollIntoView();
+			}}
+		>
+			<h2 class="font-display font-bold">Signing in</h2>
+			<div class="mt-4 grid gap-6 sm:grid-cols-2">
+				<ProviderConnections
+					onUploadToggle={async (on) => {
+						// The account's stored values, not the form's live ones,
+						// the way Notifications sends them (#2165): a checkbox
+						// commits a checkbox. It used to PATCH whatever was in
+						// the name, FTP and weight boxes — so ticking it saved
+						// edits the rider had not pressed Save on, and a
+						// half-typed FTP made the checkbox fail with an FTP
+						// error about a field nobody had submitted.
+						const me = account.me;
+						if (!me) return null;
+						// The refusal goes back to the checkbox (#2181), not into
+						// this form's banner: it is the box that is wrong now.
+						const err = await account.save({
+							displayName: me.displayName,
+							ftpWatts: me.ftpWatts,
+							weightKg: me.weightKg,
+							stravaUpload: on,
+						});
+						return err?.message ?? null;
+					}}
+				/>
+				<PasskeyList />
+				<SignOutElsewhere />
+			</div>
+		</section>
 	{/if}
 </div>
