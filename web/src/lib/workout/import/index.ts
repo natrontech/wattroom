@@ -24,7 +24,7 @@ export {
  */
 
 /** Workout files, which become a workout on the shelf. */
-export const WORKOUT_EXTENSIONS = ['.zwo', '.erg'] as const;
+export const WORKOUT_EXTENSIONS = ['.zwo', '.erg', '.mrc'] as const;
 /**
  * Route files, which become a road (#3057). Their ceiling is a route's own,
  * MAX_ROUTE_FILE_BYTES — a recorded track is far bigger than a workout file.
@@ -77,7 +77,7 @@ export function importWorkout(
 	if (!(WORKOUT_EXTENSIONS as readonly string[]).includes(extension)) {
 		return {
 			ok: false,
-			error: `WattRoom reads ${WORKOUT_EXTENSIONS.join(' and ')} workouts, and ${new Intl.ListFormat('en').format(ROUTE_EXTENSIONS)} routes. “${fileName}” is none of them.`,
+			error: `WattRoom reads ${new Intl.ListFormat('en').format(WORKOUT_EXTENSIONS)} workouts, and ${new Intl.ListFormat('en').format(ROUTE_EXTENSIONS)} routes. “${fileName}” is none of them.`,
 		};
 	}
 	if (source.trim() === '') return { ok: false, error: 'That file is empty.' };
@@ -85,7 +85,12 @@ export function importWorkout(
 	const outcome =
 		extension === '.zwo'
 			? parseZwo(source, stem)
-			: parseErg(source, stem, riderFtp);
+			: parseErg(
+					source,
+					stem,
+					riderFtp,
+					extension === '.mrc' ? '.mrc' : '.erg',
+				);
 	if (!outcome.ok) return outcome;
 
 	// The same gate the editor's Save and the shelf's every read run: bounds

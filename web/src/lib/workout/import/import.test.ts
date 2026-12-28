@@ -481,9 +481,50 @@ describe('.erg', () => {
 	});
 });
 
+// The same course file in % of FTP; what its header says wins over its name.
+describe('.mrc', () => {
+	it('reads blocks and ramps as % of FTP, and needs no FTP to do it', () => {
+		const { workout, notes } = ok(
+			'openers.mrc',
+			erg('0.00\t50\n10.00\t75\n10.00\t90\n30.00\t90', 'MINUTES PERCENT'),
+			null,
+		);
+		expect(workout).toEqual({
+			name: 'openers',
+			steps: [
+				{ type: 'ramp', seconds: 600, from: 0.5, to: 0.75 },
+				{ type: 'steady', seconds: 1200, target: 0.9 },
+			],
+		});
+		expect(notes).toEqual([]);
+	});
+
+	it.each([
+		['names no unit', 'VERSION = 2', '90%', { target: 0.9 }, '% of FTP'],
+		['says watts', 'MINUTES WATTS', '180', { watts: 180 }, null],
+	])('whose header %s', (_, header, value, power, said) => {
+		const { workout, notes } = ok(
+			'a.mrc',
+			erg(`0.00\t${value}\n20.00\t${value}`, header),
+		);
+		expect(workout.steps).toEqual([
+			{ type: 'steady', seconds: 1200, ...power },
+		]);
+		expect(notes).toEqual(said ? [expect.stringContaining(said)] : []);
+	});
+
+	it('calls itself an .mrc when it cannot be read', () => {
+		expect(refusal('one.mrc', erg('0.00\t90', 'MINUTES PERCENT'))).toContain(
+			'That .mrc has a single',
+		);
+	});
+});
+
 describe('picking a file', () => {
 	it('refuses an extension it does not read, by name', () => {
-		expect(refusal('plan.fit', 'anything')).toContain('.zwo and .erg');
+		expect(refusal('plan.fit', 'anything')).toContain(
+			'.zwo, .erg, and .mrc workouts',
+		);
 	});
 
 	it('refuses an empty file', () => {
