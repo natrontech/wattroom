@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"time"
 
@@ -143,15 +144,22 @@ func (s *Service) cardOf(ctx context.Context, user db.User, row db.GetRideRow) o
 		for i, sample := range samples {
 			card.Metres[i], card.Heights[i] = sample.M, sample.Alt
 		}
-		// Named by what was ridden, in the generated name's own numbers: a
-		// workout over a 38 km road titled its 13 km poster with the road's
-		// 38 (#4229). The drawing below it is the same metres.
-		if !library {
-			name = road.NameOf(ridden(samples))
-		}
 		stored, err := s.store.Queries.GetRideRoad(ctx, db.GetRideRoadParams{ID: row.ID, UserID: user.ID})
 		if err != nil {
 			s.log.Warn("ride card road unreadable", "err", err, "ride", store.UUIDString(row.ID))
+		}
+		// The ride's own record says how far, as its page does. A ride on one
+		// of WattRoom's roads keeps none, nor does one from before the record:
+		// its samples answer.
+		card.RoadM, card.ClimbM = ridden(samples)
+		if stored.DistanceM != nil && stored.ClimbedM != nil {
+			card.RoadM, card.ClimbM = float64(*stored.DistanceM), float64(*stored.ClimbedM)
+		}
+		// Named by what was ridden, in the generated name's own numbers: a
+		// workout over a 38 km road titled its 13 km poster with the road's
+		// 38 (#4229).
+		if !library {
+			name = road.NameOf(card.RoadM, card.ClimbM)
 		}
 		card.HeightCredit = heightCredit(stored.EleSource)
 		// A workout on a road is drawn as the workout alone, the road said in
@@ -161,7 +169,6 @@ func (s *Service) cardOf(ctx context.Context, user db.User, row db.GetRideRow) o
 		card.Workout = card.Workout || stored.RideMode != nil && *stored.RideMode == "workout"
 		// A free ride's poster is titled as its Strava activity is, by the
 		// length ridden alone, and its tiles say the length and the climb.
-		card.RoadM, card.ClimbM = ridden(samples)
 		if !card.Workout && !library {
 			name = road.VirtualRouteRideOf(card.RoadM)
 		}
@@ -174,10 +181,9 @@ func (s *Service) cardOf(ctx context.Context, user db.User, row db.GetRideRow) o
 		name = *row.WorkoutOwnName
 		switch {
 		case onRoad && library:
-			lengthM, gainM := ridden(samples)
-			card.RoadLine = road.RouteOf(row.WorkoutName, lengthM, gainM)
+			card.RoadLine = road.RouteOf(row.WorkoutName, card.RoadM, card.ClimbM)
 		case onRoad:
-			card.RoadLine = road.VirtualRouteOf(ridden(samples))
+			card.RoadLine = road.VirtualRouteOf(card.RoadM, card.ClimbM)
 		}
 	}
 	card.WorkoutName = name
@@ -235,8 +241,10 @@ func heightCredit(eleSource string) string {
 }
 
 // ridden is the metres and the climb a ride covered on its road (#4229):
-// from its first placed second to its last, the climb summed over the
-// heights it rode. Seconds before the road (M 0) are not on it.
+// from its first placed second to its last, summed over the metres and the
+// heights it rode, either way along the road. Seconds before the road (M 0)
+// are not on it, and a step longer than MaxRoadStepM is a new lap's start
+// (#3598), not a ride: the ride's page (web ride-profile.ts) reads it the same.
 func ridden(samples []protocol.RiderMetrics) (lengthM, gainM float64) {
 	first, last := -1, -1
 	for i, sample := range samples {
@@ -251,9 +259,14 @@ func ridden(samples []protocol.RiderMetrics) (lengthM, gainM float64) {
 		return 0, 0
 	}
 	for i := first + 1; i <= last; i++ {
+		step := math.Abs(samples[i].M - samples[i-1].M)
+		if step > protocol.MaxRoadStepM {
+			continue
+		}
+		lengthM += step
 		gainM += max(0, samples[i].Alt-samples[i-1].Alt)
 	}
-	return samples[last].M - samples[first].M, gainM
+	return lengthM, gainM
 }
 
 func cardFilename(startedAt time.Time, workout string) string {

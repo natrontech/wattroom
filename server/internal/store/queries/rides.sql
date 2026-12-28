@@ -637,6 +637,7 @@ select coalesce(rt.gen_name, '')::text as gen_name,
        coalesce(case when rt.owner_id = r.user_id then rt.name end, '')::text as route_name,
        coalesce(rt.ele_source, '')::text as ele_source,
        r.distance_m,
+       r.climbed_m,
        r.ride_mode
 from rides r
 left join routes rt on rt.id = r.route_id
