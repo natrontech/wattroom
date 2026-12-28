@@ -9,6 +9,8 @@ const ride = {
 	startedAt: '2026-10-04T08:00:00Z',
 	seconds: 90,
 	kj: 8,
+	avgWatts: 123,
+	ftp: 250,
 } as ServerRide;
 
 // TARGETS Flows rule 2 (#3773): Home's row names the ride, as History's do.
@@ -16,7 +18,7 @@ describe('Home recent rides', () => {
 	it('leads each row with the ride name', () => {
 		const html = render(RecentRides, { props: { rides: [ride] } }).body;
 		expect(html).toContain('Smoke Test');
-		expect(html.indexOf('Smoke Test')).toBeLessThan(html.indexOf('kJ'));
+		expect(html.indexOf('Smoke Test')).toBeLessThan(html.indexOf('123 W'));
 	});
 });
 
@@ -25,6 +27,6 @@ describe('a long ride name', () => {
 		const html = render(RecentRides, {
 			props: { rides: [{ ...ride, workoutName: 'x'.repeat(200) }] },
 		}).body;
-		expect(html).toMatch(/min-w-0 flex-1 truncate[^>]*>x{200}</);
+		expect(html).toMatch(/<p class="[^"]*\btruncate\b[^>]*>x{200}</);
 	});
 });

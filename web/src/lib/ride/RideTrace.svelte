@@ -7,7 +7,7 @@
 	import { heartAnchor, heartRuns } from '#lib/components/trace.ts';
 	import { account } from '#lib/account.svelte.ts';
 	import type { RideDetail } from './detail';
-	import { minuteTicks, traceOf } from './trace-of';
+	import { graphTop, minuteTicks, traceOf } from './trace-of';
 
 	let { ride }: { ride: RideDetail } = $props();
 
@@ -22,21 +22,25 @@
 	);
 </script>
 
-<div role="img" aria-label={label}>
+<!-- Edge to edge on a phone: the ride is the picture. -->
+<div role="img" aria-label={label} class="-mx-4 sm:mx-0">
 	<IntervalGraph
 		segments={drawn.segments}
 		total={drawn.total}
 		elapsed={0}
 		ftp={ride.ftp}
 		trace={drawn.trace}
-		ceiling={drawn.ceiling}
+		ceiling={graphTop(drawn, ride.ftp, account.me?.lthr)}
 		lthr={account.me?.lthr}
 		past
 	/>
 	<!-- HTML, not <text>: the graph's viewBox stretches. -->
 	<div class="text-muted num relative h-6 text-xs" aria-hidden="true">
-		<span class="absolute top-1.5 left-0 leading-none">0 min</span>
-		{#each ticks as minute (minute)}
+		<span class="absolute top-1.5 left-0 leading-none max-sm:left-4">
+			0 min
+		</span>
+		<!-- A minute at the very end would hang over the edge. -->
+		{#each ticks.filter((m) => (m * 60) / drawn.total < 0.97) as minute (minute)}
 			<span
 				class="absolute top-0 flex -translate-x-1/2 flex-col items-center leading-none"
 				style:left="{((minute * 60) / drawn.total) * 100}%"
@@ -46,26 +50,15 @@
 		{/each}
 	</div>
 </div>
-{#if blocks || heart}
-	<ul class="text-muted mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs">
-		{#if blocks}
-			<li class="flex items-center gap-2">
-				<span aria-hidden="true" class="flex h-2 w-6 opacity-60">
-					<span class="bg-z2 flex-1"></span><span class="bg-z3 flex-1"
-					></span><span class="bg-z5 flex-1"></span>
-				</span>
-				the workout
-			</li>
-		{/if}
+{#if heart}
+	<ul class="text-muted mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-xs">
 		<li class="flex items-center gap-2">
-			<span aria-hidden="true" class="bg-ink/70 h-0.5 w-6"></span>
+			<span aria-hidden="true" class="bg-ink h-0.5 w-6"></span>
 			power
 		</li>
-		{#if heart}
-			<li class="flex items-center gap-2">
-				<span aria-hidden="true" class="bg-muted h-px w-6"></span>
-				heart rate, {heartAnchor(account.me?.lthr)} bpm at the dashed line
-			</li>
-		{/if}
+		<li class="flex items-center gap-2">
+			<span aria-hidden="true" class="bg-muted h-px w-6"></span>
+			heart rate, {heartAnchor(account.me?.lthr)} bpm at the dashed line
+		</li>
 	</ul>
 {/if}

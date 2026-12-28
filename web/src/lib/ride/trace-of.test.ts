@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { splitTrace } from '#lib/components/trace.ts';
 import { zoneOfSegment } from '#lib/components/zones.ts';
 import type { RideTraceSample } from './detail';
-import { bodyNumbers, minuteTicks, traceOf } from './trace-of';
+import { bodyNumbers, graphTop, minuteTicks, traceOf } from './trace-of';
 
 const BLOCKS = [
 	{ s: 0, n: 60, f: 100, t: 150 },
@@ -127,6 +127,32 @@ describe('traceOf', () => {
 			trace: [],
 			total: 0,
 		});
+	});
+});
+
+describe('graphTop', () => {
+	const top = (watts: number, asked: number, hr?: number) =>
+		graphTop(
+			traceOf({
+				samples: Array.from({ length: 60 }, () => ({ watts, hr })),
+				blocks: [{ s: 0, n: 60, f: asked, t: asked }],
+				ftp: 200,
+			}),
+			200,
+			160,
+		);
+
+	it('goes a little past FTP for an easy ride, and over whatever stands higher', () => {
+		expect(top(100, 110)).toBeCloseTo(1.155);
+		expect(top(100, 240)).toBeCloseTo(1.26);
+		expect(top(260, 110)).toBeCloseTo(1.365);
+		// 184 bpm on an LTHR of 160 stands at 1.3 of the graph's FTP line.
+		expect(top(100, 110, 184)).toBeCloseTo(1.365);
+	});
+
+	it('cuts a sprint at 1.5 of FTP, unless the workout asked for more', () => {
+		expect(top(900, 110)).toBe(1.5);
+		expect(top(900, 500)).toBe(2.5);
 	});
 });
 

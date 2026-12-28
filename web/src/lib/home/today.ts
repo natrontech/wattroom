@@ -40,7 +40,7 @@ export function todayRows(
 		});
 }
 
-/** The action row's one filled button. */
+/** What Home's lead card is about, and the one button filled in it. */
 export type HomeLead = 'join' | 'today' | 'crew' | 'door' | 'alone' | null;
 
 /**

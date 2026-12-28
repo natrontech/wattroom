@@ -119,7 +119,7 @@ func (s *Service) cardOf(ctx context.Context, user db.User, row db.GetRideRow) o
 	// one, which waits on Jan's call (#4430).
 	// What the workout asked, second by second at the seconds it was scored
 	// at (#4430).
-	blocks := s.blocksOf(row)
+	blocks := s.blocksOf(row.ID, row.Blocks)
 	card.Targets = stats.BlockTargets(blocks, samples)
 	card.Workout = len(blocks) > 0
 	// A ride on a road is drawn as the road it rode (#3142): its metres and

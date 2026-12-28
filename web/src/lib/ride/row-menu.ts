@@ -1,6 +1,7 @@
 import type { MenuEntry } from '#lib/context-menu.svelte.ts';
 import { deleteRideAfterConfirm } from './delete-ride';
 import { setRideShared, shareAction } from './share';
+import Download from '@lucide/svelte/icons/download';
 import ImageDown from '@lucide/svelte/icons/image-down';
 import Lock from '@lucide/svelte/icons/lock';
 import Pencil from '@lucide/svelte/icons/pencil';
@@ -16,7 +17,8 @@ import Users from '@lucide/svelte/icons/users';
  * `onDeleted` is how the caller's own list forgets the ride; a refused or
  * cancelled delete never calls it. The ride's own page opens the same menu
  * (#3687), with Delete last there too, and what only that page can open:
- * `onRename`, the box (#4209), and `card`, the ride's picture (#2112).
+ * `onRename`, the box (#4209), `card`, the ride's picture (#2112), and
+ * `onExport`, which its header has no room for on a phone.
  */
 export function rideRowMenu<
 	R extends Parameters<typeof deleteRideAfterConfirm>[0] & {
@@ -27,6 +29,7 @@ export function rideRowMenu<
 	onDeleted?: (ride: R) => void,
 	onRename?: () => void,
 	card?: { label: string; onSelect: () => void },
+	onExport?: () => void,
 ): MenuEntry[] {
 	return [
 		{
@@ -38,6 +41,9 @@ export function rideRowMenu<
 			? [{ label: 'Rename', icon: Pencil, onSelect: onRename }]
 			: []),
 		...(card ? [{ ...card, icon: ImageDown }] : []),
+		...(onExport
+			? [{ label: 'Export .fit', icon: Download, onSelect: onExport }]
+			: []),
 		'separator',
 		{
 			label: 'Delete ride',

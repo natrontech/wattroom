@@ -77,6 +77,39 @@ export function recapTiles(ride: RecapNumbers): RecapTile[] {
 	return tiles.filter((tile): tile is RecapTile => tile !== false);
 }
 
+/** What the ride page's own numbers are called, where a word is enough. */
+const SHORT: Record<string, string> = {
+	execution: 'on target',
+	'average heart rate': 'heart rate',
+	'highest heart rate': 'max heart rate',
+	'average cadence': 'cadence',
+};
+
+/**
+ * The same numbers as the ride page sets them: the one it leads with, which
+ * is how much of the ride was on target and else its length, the length and
+ * the average beside it, and the rest in their order.
+ */
+export function rideFigures(ride: RecapNumbers): {
+	lead?: RecapTile;
+	beside: RecapTile[];
+	rest: RecapTile[];
+} {
+	const tiles = recapTiles(ride).map((tile) => ({
+		...tile,
+		label: SHORT[tile.label] ?? tile.label,
+	}));
+	const lead = tiles.find((t) => t.label === 'on target') ?? tiles[0];
+	const beside = tiles.filter(
+		(t) => t !== lead && ['duration', 'average'].includes(t.label),
+	);
+	return {
+		lead,
+		beside,
+		rest: tiles.filter((t) => t !== lead && !beside.includes(t)),
+	};
+}
+
 /** The ride's mode, as docs/SPEC.md's glossary names the five. */
 export type RideKind = 'Free ride' | 'Workout' | 'Bunch ride' | 'Race' | 'Game';
 

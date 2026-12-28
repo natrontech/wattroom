@@ -10,6 +10,7 @@ import (
 	"unicode"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/natrontech/wattroom/server/internal/fitexport"
 	"github.com/natrontech/wattroom/server/internal/httpx"
@@ -332,7 +333,7 @@ func (s *Service) handleGet(w http.ResponseWriter, r *http.Request) {
 			Clock: sample.Clock,
 		})
 	}
-	out.Blocks = s.blocksOf(row)
+	out.Blocks = s.blocksOf(row.ID, row.Blocks)
 	// Measured against what its seconds earn, at the save's own answer to
 	// "a group session?" (#3517), so a cap that held it can say so.
 	group, err := s.store.Queries.RideGroupSession(r.Context(), row.ID)
@@ -362,13 +363,13 @@ func (s *Service) handleGet(w http.ResponseWriter, r *http.Request) {
 // blocksOf is the workout's blocks as the ride kept them (#4430). A ride saved
 // before rides kept them has none, and an unreadable column costs the ride its
 // blocks, not its page or its picture.
-func (s *Service) blocksOf(row db.GetRideRow) []stats.Block {
-	if row.Blocks == nil {
+func (s *Service) blocksOf(id pgtype.UUID, raw []byte) []stats.Block {
+	if raw == nil {
 		return nil
 	}
 	var blocks []stats.Block
-	if err := json.Unmarshal(row.Blocks, &blocks); err != nil {
-		s.log.Warn("ride blocks unreadable", "err", err, "ride", store.UUIDString(row.ID))
+	if err := json.Unmarshal(raw, &blocks); err != nil {
+		s.log.Warn("ride blocks unreadable", "err", err, "ride", store.UUIDString(id))
 		return nil
 	}
 	return blocks

@@ -66,9 +66,9 @@
 	}
 </script>
 
-<section class="panel panel-xl mt-3">
-	<h2 class="eyebrow">how it felt</h2>
-	<p class="text-muted mt-0.5 mb-4 flex max-w-2xl items-start gap-1.5 text-xs">
+<section>
+	<h2 class="section-title">How did it feel?</h2>
+	<p class="text-muted mt-1 mb-4 flex max-w-2xl items-start gap-1.5 text-xs">
 		<Lock size={13} class="mt-px shrink-0" />
 		<span>
 			Two rides with the same watts can feel nothing alike. Sharing a ride

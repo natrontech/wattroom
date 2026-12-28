@@ -117,7 +117,7 @@ const bestUserRideOfWorkout = `-- name: BestUserRideOfWorkout :one
 select rides.id, workout_name, started_at, seconds, avg_watts, kj, execution, execution_scored, ftp_watts, xp,
        (rides.crew_id is not null or rides.channel_id is not null or rides.session_id is not null)::boolean as in_session, shared_at,
        rides.distance_m, rides.climbed_m, rides.on_road, rides.title, rides.workout_own_name,
-       e.state as export_state,
+       rides.blocks, e.state as export_state,
        rides.crew_id, coalesce(c.name, '')::text as crew_name,
        rides.channel_id, coalesce(ch.name, '')::text as channel_name
 from rides
@@ -155,6 +155,7 @@ type BestUserRideOfWorkoutRow struct {
 	OnRoad          *bool
 	Title           *string
 	WorkoutOwnName  *string
+	Blocks          []byte
 	ExportState     *string
 	CrewID          pgtype.UUID
 	CrewName        string
@@ -194,6 +195,7 @@ func (q *Queries) BestUserRideOfWorkout(ctx context.Context, arg BestUserRideOfW
 		&i.OnRoad,
 		&i.Title,
 		&i.WorkoutOwnName,
+		&i.Blocks,
 		&i.ExportState,
 		&i.CrewID,
 		&i.CrewName,
@@ -207,7 +209,7 @@ const bestUserRideOnRoad = `-- name: BestUserRideOnRoad :one
 select rides.id, workout_name, started_at, seconds, avg_watts, kj, execution, execution_scored, ftp_watts, xp,
        (rides.crew_id is not null or rides.channel_id is not null or rides.session_id is not null)::boolean as in_session, shared_at,
        rides.distance_m, rides.climbed_m, rides.on_road, rides.title, rides.workout_own_name,
-       e.state as export_state,
+       rides.blocks, e.state as export_state,
        rides.crew_id, coalesce(c.name, '')::text as crew_name,
        rides.channel_id, coalesce(ch.name, '')::text as channel_name
 from rides
@@ -249,6 +251,7 @@ type BestUserRideOnRoadRow struct {
 	OnRoad          *bool
 	Title           *string
 	WorkoutOwnName  *string
+	Blocks          []byte
 	ExportState     *string
 	CrewID          pgtype.UUID
 	CrewName        string
@@ -287,6 +290,7 @@ func (q *Queries) BestUserRideOnRoad(ctx context.Context, arg BestUserRideOnRoad
 		&i.OnRoad,
 		&i.Title,
 		&i.WorkoutOwnName,
+		&i.Blocks,
 		&i.ExportState,
 		&i.CrewID,
 		&i.CrewName,
@@ -1428,7 +1432,7 @@ const listUserRides = `-- name: ListUserRides :many
 select rides.id, workout_name, started_at, seconds, avg_watts, kj, execution, execution_scored, ftp_watts, xp,
        (rides.crew_id is not null or rides.channel_id is not null or rides.session_id is not null)::boolean as in_session, shared_at,
        rides.distance_m, rides.climbed_m, rides.on_road, rides.title, rides.workout_own_name,
-       e.state as export_state,
+       rides.blocks, e.state as export_state,
        rides.crew_id, coalesce(c.name, '')::text as crew_name,
        rides.channel_id, coalesce(ch.name, '')::text as channel_name
 from rides
@@ -1468,6 +1472,7 @@ type ListUserRidesRow struct {
 	OnRoad          *bool
 	Title           *string
 	WorkoutOwnName  *string
+	Blocks          []byte
 	ExportState     *string
 	CrewID          pgtype.UUID
 	CrewName        string
@@ -1521,6 +1526,7 @@ func (q *Queries) ListUserRides(ctx context.Context, arg ListUserRidesParams) ([
 			&i.OnRoad,
 			&i.Title,
 			&i.WorkoutOwnName,
+			&i.Blocks,
 			&i.ExportState,
 			&i.CrewID,
 			&i.CrewName,

@@ -34,9 +34,9 @@
 	}
 </script>
 
-<section class="mt-3">
-	<h2 class="eyebrow">where it went</h2>
-	<p class="panel text-muted mt-3 text-xs">
+<section>
+	<h2 class="section-title">Where it went</h2>
+	<p class="text-muted mt-2 text-sm">
 		{#if delivery.state === 'delivered'}
 			<!-- {' '}: Svelte trims a block's leading whitespace, so the
 			     newline before "as" vanished and the sentence read "On
@@ -63,7 +63,7 @@
 					This ride grew after it was sent: a late reconnect added the rest of
 					it here, and Strava still has the shorter version. WattRoom will not
 					replace the activity — that would take its kudos and comments with it
-					— so export the FIT above and add it to Strava yourself if you want
+					— so export the .fit file and add it to Strava yourself if you want
 					the whole ride there.
 				</span>
 			{/if}

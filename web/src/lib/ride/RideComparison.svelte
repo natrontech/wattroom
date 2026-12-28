@@ -7,7 +7,6 @@
 	// never --color-danger: danger means something is wrong, and a lighter day
 	// is not wrong.
 	import Banner from '#lib/components/Banner.svelte';
-	import EmptyState from '#lib/components/EmptyState.svelte';
 	import type { RideRecord } from '#lib/history.svelte.ts';
 	import { compareRows, curveSentence } from './compare';
 	import { riddenName, type RideRoad } from './list';
@@ -48,7 +47,7 @@
 
 <section>
 	<div class="flex items-baseline gap-3">
-		<h2 class="eyebrow">Against your best</h2>
+		<h2 class="section-title">Against your best</h2>
 		<!-- ADR-0016: every load-derived surface says what it is scoped to. -->
 		<span class="text-muted-dim text-[11px]">based on your WattRoom rides</span>
 	</div>
@@ -67,38 +66,38 @@
 	{:else if loading}
 		<p class="text-muted mt-3 text-xs" aria-busy="true">Loading your rides…</p>
 	{:else if !best}
-		<div class="mt-3">
-			<EmptyState>
-				First time you have ridden {riddenName(ride)}. Ride it again and this is
-				where the two sit side by side.
-			</EmptyState>
-		</div>
+		<p class="text-muted mt-2 text-sm">
+			First time you have ridden {riddenName(ride)}. Ride it again and this is
+			where the two sit side by side.
+		</p>
 	{:else}
-		<div class="panel panel-flush mt-3 overflow-x-auto">
+		<div class="mt-2 overflow-x-auto">
 			<table
-				class="w-full text-sm max-sm:[&_:is(td,th)]:px-2 [&_td]:whitespace-nowrap"
+				class="w-full text-sm [&_:is(td,th)]:py-2 [&_:is(td,th)]:pl-3 [&_:is(td,th):first-child]:pl-0 [&_td]:whitespace-nowrap"
 			>
 				<thead>
-					<tr class="eyebrow text-left">
-						<th class="px-4 py-2"></th>
-						<th class="px-4 py-2 text-right whitespace-nowrap">this ride</th>
-						<th class="px-4 py-2 text-right">your best · {bestWhen}</th>
-						<th class="px-4 py-2 text-right">Δ</th>
+					<tr class="text-muted text-xs [&>th]:font-normal">
+						<td></td>
+						<th class="text-right whitespace-nowrap">this ride</th>
+						<th class="text-right">your best, {bestWhen}</th>
+						<th class="text-right">
+							<span class="sr-only">difference</span>
+						</th>
 					</tr>
 				</thead>
 				<tbody>
 					{#each rows as row (row.label)}
-						<tr class="border-ink/5 border-t">
-							<td class="text-muted px-4 py-2 text-xs">{row.label}</td>
-							<td
-								class="font-display px-4 py-2 text-right font-semibold tabular-nums"
-							>
+						<tr class="border-frame border-t">
+							<th scope="row" class="text-muted text-left text-xs font-normal">
+								{row.label}
+							</th>
+							<td class="font-display text-right font-bold tabular-nums">
 								{row.today}
 							</td>
-							<td class="text-muted px-4 py-2 text-right tabular-nums">
+							<td class="text-muted text-right tabular-nums">
 								{row.best}
 							</td>
-							<td class="text-muted px-4 py-2 text-right text-xs tabular-nums">
+							<td class="text-muted text-right text-xs tabular-nums">
 								{row.delta}
 							</td>
 						</tr>

@@ -142,16 +142,18 @@ are the crew's **schedule**, which mails the crew; the plan never does.
   far ahead a rider thinks. The server allows a day either side of its own,
   since the rider's date may be a zone ahead or behind.
 - A plan names a workout on the shelf; deleting the workout unplans it.
-- Home leads with **today's ride** when one is planned, with its minutes and
-  the page's one filled button, unless a crew session is running: then
-  joining it is filled.
+- Home leads with **today's ride** when one is planned: its name, its minutes,
+  its blocks as a picture and the page's one filled button, unless a crew
+  session is running: then joining it leads. With neither, Home leads with
+  the ride doors.
 - A planned ride is **done** when a ride of that workout started that day, by
   the rider's clock. A ride names its workout and holds no link to it, so it
   is matched by the workout's name, never by a title the rider gave the ride,
   and one ride does one plan. Home then says it is ridden and opens the ride;
   _Ride it again_ is a quiet button.
 - Home's _This week_ lists the planned rides from tomorrow on among the
-  crews' sessions, each day's under what has a time.
+  crews' sessions, one list in the order they are ridden, each day's after
+  what has a time.
 - Workouts shows **your week**, today and six days on. A workout is planned
   from its menu, unplanned with an undo.
 - A coach the rider let plan writes it with the plan tools of

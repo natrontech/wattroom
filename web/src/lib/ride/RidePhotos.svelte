@@ -107,13 +107,11 @@
 	<section
 		id="photos"
 		bind:this={section}
-		class="panel panel-xl mt-6 scroll-mt-4"
+		class="mt-10 scroll-mt-4"
 		data-testid="ride-photos"
 	>
-		<h2 class="eyebrow">photos</h2>
-		<p
-			class="text-muted mt-0.5 mb-4 flex max-w-2xl items-center gap-1.5 text-xs"
-		>
+		<h2 class="section-title">Photos</h2>
+		<p class="text-muted mt-1 mb-4 flex max-w-2xl items-center gap-1.5 text-xs">
 			<Lock size={12} class="shrink-0" />
 			The ones you took on this ride. Only you see them, whatever the ride's sharing
 			says.

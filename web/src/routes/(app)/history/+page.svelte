@@ -32,6 +32,8 @@
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { createRideList } from '#lib/ride/older-rides.svelte.ts';
 	import RideRow from '#lib/ride/RideRow.svelte';
+	import { byWeek, weekBars, weekLabel } from '#lib/ride/weeks.ts';
+	import { formatDuration } from '#lib/format.ts';
 	import { untrack } from 'svelte';
 	import type { PageData } from './$types';
 	import {
@@ -115,6 +117,9 @@
 	const list = untrack(() => createRideList(data));
 	const rides = $derived(list.rides);
 	let error = $state<string | null>(untrack(() => data.ridesError));
+	const weeks = $derived(byWeek(rides ?? []));
+	const bars = $derived(weekBars(weeks, list.more));
+	const tallest = $derived(Math.max(...bars.map((bar) => bar.seconds), 0));
 
 	// What the row's menu leaves to this page once a ride is gone.
 	function forget(ride: ServerRide) {
@@ -243,9 +248,6 @@
 
 <main class="page">
 	<h1 class="page-title">Rides</h1>
-	<p class="page-sub">
-		Only you see them. Tap a ride's lock to share it with your friends.
-	</p>
 
 	{#if recoverError}
 		<div class="mt-6"><Banner tone="error">{recoverError}</Banner></div>
@@ -333,16 +335,65 @@
 				</Banner>
 			</div>
 		{/if}
-		<ul class="mt-8 grid items-start gap-2 xl:grid-cols-2">
-			{#each rides as ride (ride.id)}
-				<RideRow
-					{ride}
-					server={ride}
-					highlighted={highlightId === ride.id}
-					{forget}
-				/>
-			{/each}
-		</ul>
+		<!-- The newest week with a ride in it leads: this one, or on a Monday
+		     morning the last. -->
+		{@const newest = weeks[0]}
+		<div class="mt-5 flex items-end justify-between gap-6">
+			<p class="shrink-0">
+				<span
+					class="font-display block text-5xl leading-none font-bold tracking-tight tabular-nums sm:text-6xl"
+				>
+					{formatDuration(newest.seconds)}
+				</span>
+				<span class="text-muted mt-2 block text-sm">
+					{weekLabel(newest.at)}, {newest.rides.length}
+					{newest.rides.length === 1 ? 'ride' : 'rides'}
+				</span>
+			</p>
+			{#if tallest > 0}
+				<div
+					class="flex h-20 max-w-xl flex-1 items-end gap-1 sm:h-24 sm:gap-2"
+					role="img"
+					aria-label="Your time on the bike, week by week, this week last"
+				>
+					{#each bars as bar (bar.at)}
+						<span
+							class="max-w-16 flex-1 rounded-t {bar.at === newest.at
+								? 'bg-ink'
+								: 'bg-neon/50'}"
+							style:height="max(3px, {(bar.seconds / tallest) * 100}%)"
+							title="{weekLabel(bar.at)}: {formatDuration(bar.seconds)}"
+						></span>
+					{/each}
+				</div>
+			{/if}
+		</div>
+		{#each weeks as week, i (week.at)}
+			<section class="mt-8">
+				<div class="border-frame flex items-baseline gap-3 border-b pb-2">
+					<h2 class="font-display font-bold">{weekLabel(week.at)}</h2>
+					<!-- With older rides to load, the last week may not be whole. -->
+					{#if !list.more || i < weeks.length - 1}
+						<p class="text-muted num ml-auto text-xs">
+							{week.rides.length}
+							{week.rides.length === 1 ? 'ride' : 'rides'} · {formatDuration(
+								week.seconds,
+							)}
+						</p>
+					{/if}
+				</div>
+				<ul class="divide-frame divide-y">
+					{#each week.rides as ride (ride.id)}
+						<RideRow
+							{ride}
+							server={ride}
+							highlighted={highlightId === ride.id}
+							{forget}
+						/>
+					{/each}
+				</ul>
+			</section>
+		{/each}
 		{#if list.more}
 			<div class="mt-3">
 				{#if list.error}
@@ -372,12 +423,12 @@
 	{/if}
 
 	{#if device.all.length > 0}
-		<h2 class="eyebrow mt-10">on this device only</h2>
+		<h2 class="section-title mt-10">On this device only</h2>
 		<p class="text-muted mt-1 text-xs">
 			Summaries the server did not take. Open one to save it to your account
 			while this device still has its seconds. A ride under a minute stays here.
 		</p>
-		<ul class="mt-3 grid items-start gap-2 xl:grid-cols-2">
+		<ul class="divide-frame mt-3 divide-y">
 			{#each device.all as ride (ride.id)}
 				<RideRow
 					{ride}
@@ -434,7 +485,7 @@
 			{/each}
 		</div>
 	{:else if progression.rides.length > 0}
-		<h2 class="eyebrow mt-10">progression</h2>
+		<h2 class="section-title mt-10">Progression</h2>
 		<div class="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
 			<span class="text-muted text-xs">
 				Category
