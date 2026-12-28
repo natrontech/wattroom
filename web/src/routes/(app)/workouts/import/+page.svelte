@@ -130,6 +130,7 @@
 		const planned = pull.workouts[index];
 		error = null;
 		saveError = null;
+		routeSource = null;
 		fileName = `${planned.name || 'Planned workout'} · ${planned.date} · intervals.icu`;
 		previewing = index;
 		const outcome = importPlanned(planned, riderFtp);
@@ -453,8 +454,9 @@
 
 	{#if routeSource === null && !asRoute}
 		<p class="text-muted mt-6 text-xs">
-			A converted workout is a WattRoom workout: every target scales to your
-			FTP, and you can reshape it in the editor afterwards.
+			A converted workout is a WattRoom workout, and you can reshape it in the
+			editor afterwards. Targets in % of FTP move with your FTP; steady blocks
+			an .erg gives in watts keep their watts.
 			<a href="/workouts" class="hover:text-ink whitespace-nowrap underline">
 				Back to workouts
 			</a>
