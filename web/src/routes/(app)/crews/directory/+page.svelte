@@ -14,6 +14,9 @@
 	import Banner from '#lib/components/Banner.svelte';
 	import CrewMark from '#lib/components/CrewMark.svelte';
 	import { api } from '#lib/api.ts';
+	import { withBack } from '#lib/back-link.ts';
+	import { presence } from '#lib/presence.svelte.ts';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 
 	interface Entry {
 		code: string;
@@ -63,7 +66,7 @@
 	<BackLink back={{ href: '/home', label: 'Home' }} class="mb-3" />
 	<h1 class="page-title">Find a crew</h1>
 	<p class="page-sub">
-		Crews that chose to be findable. Every other crew takes its invite.
+		Crews anyone can join. Every other crew needs an invite.
 	</p>
 
 	{#if error}
@@ -93,25 +96,29 @@
 						class="text-muted-dim mb-2"
 					/>{/snippet}
 				<p class="text-sm">
-					No crew has listed itself yet. A crew is invite-only until its admins
-					choose otherwise, which is the default and stays the default.
+					No crew has listed itself yet. Ask a friend for their crew's code, or
+					start a crew of your own.
 				</p>
 				{#snippet cta()}
 					<a href="/home#crews" class="btn btn-secondary">
-						Join a crew with a code
+						Start or join a crew
 					</a>
 				{/snippet}
 			</EmptyState>
 		</div>
 	{:else}
-		<ul class="mt-6 space-y-2">
+		<ul class="mt-6 grid gap-2 lg:grid-cols-2">
 			{#each crews as crew (crew.code)}
-				<li>
+				{@const mine = presence.crews.find((c) => c.code === crew.code)}
+				<li class="min-w-0">
 					<!-- The door, not the crew: whoever follows it meets the join
-					     and the board disclosure every invite meets. -->
+					     and the board disclosure every invite meets. A crew you are in
+					     opens itself. -->
 					<a
-						href="/c/{crew.code}"
-						class="border-frame hover:border-muted/40 flex items-center gap-3 rounded-lg border px-4 py-3"
+						href={mine
+							? `/crew/${mine.id}`
+							: withBack(`/c/${crew.code}`, '/crews/directory')}
+						class="border-frame hover:border-muted/40 flex h-full items-center gap-3 rounded-lg border px-4 py-3"
 					>
 						<CrewMark
 							name={crew.name}
@@ -119,9 +126,13 @@
 							imageUrl={crew.imageUrl}
 							size={24}
 						/>
-						<span class="min-w-0 truncate text-sm font-medium">
+						<span class="min-w-0 flex-1 text-sm font-medium break-words">
 							{crew.name}
 						</span>
+						{#if mine}
+							<span class="text-muted shrink-0 text-xs">You're in</span>
+						{/if}
+						<ChevronRight size={16} class="text-muted shrink-0" />
 					</a>
 				</li>
 			{/each}
@@ -149,5 +160,14 @@
 				Show more
 			</button>
 		{/if}
+		<p class="text-muted mt-4 text-xs">
+			Have a code, or none of these for you?
+			<a
+				href="/home#crews"
+				class="link-standalone underline pointer-coarse:min-h-11"
+			>
+				Start or join a crew
+			</a>
+		</p>
 	{/if}
 </main>
