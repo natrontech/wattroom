@@ -30,9 +30,16 @@ func (s *Service) handleThread(w http.ResponseWriter, r *http.Request) {
 			after = time.UnixMilli(ms)
 		}
 	}
+	// The newest 200 unless the reader asks for more: the whole log is
+	// protocol.MaxChannelLines, and an older line is only ever read by asking.
+	limit := 200
+	if n, err := strconv.Atoi(r.URL.Query().Get("limit")); err == nil && n > 0 && n <= protocol.MaxChannelLines {
+		limit = n
+	}
 	rows, err := s.store.Queries.ListDms(r.Context(), db.ListDmsParams{
 		Column1: me.ID, Column2: peer,
 		CreatedAt: pgtype.Timestamptz{Time: after, Valid: true},
+		Page:      int32(limit), //nolint:gosec // bounded to MaxChannelLines above
 	})
 	if err != nil {
 		httpx.Fail(w, s.log, "list dms", err, "Messages could not be loaded.")

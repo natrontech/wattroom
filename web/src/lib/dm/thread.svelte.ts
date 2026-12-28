@@ -2,7 +2,11 @@ import { account } from '#lib/account.svelte.ts';
 import { api } from '#lib/api.ts';
 import { uploadImage } from '#lib/chat/upload.ts';
 import { dmHeads } from '#lib/dm/heads.svelte.ts';
-import type { ChatEdit, ChatReactionCount } from '#lib/protocol.ts';
+import {
+	MaxChannelLines,
+	type ChatEdit,
+	type ChatReactionCount,
+} from '#lib/protocol.ts';
 import {
 	messageTimeline,
 	type TimelineMessage,
@@ -25,6 +29,9 @@ import { sendPoke } from '#lib/poke.ts';
  * excludes it from `messages` on every later page.
  */
 export const POLL_MS = 5_000;
+
+/** What a thread opens on; the rest of the log is a tap away. */
+const PAGE = 200;
 
 interface DmLine {
 	id: string;
@@ -55,6 +62,8 @@ export function createDmThread(peerId: string, peerName: () => string) {
 	let closed = false;
 	// The newest line the server knows this rider has read.
 	let markedId: string | undefined;
+	let limit = PAGE;
+	let hasEarlier = $state(false);
 
 	function toTimelineMessage(m: DmLine): TimelineMessage {
 		return {
@@ -71,7 +80,16 @@ export function createDmThread(peerId: string, peerName: () => string) {
 		};
 	}
 
+	/**
+	 * Where the next read starts: after the newest line, or from the start
+	 * while the earlier lines somebody asked for have not come in, so a poll
+	 * makes good for a read that failed.
+	 */
+	const from = () =>
+		hasEarlier && limit === MaxChannelLines ? 0 : (raw.at(-1)?.at ?? 0);
+
 	async function load(after: number) {
+		const asked = limit;
 		const res = await api<{
 			messages: DmLine[];
 			reactions?: Record<string, Record<string, number>>;
@@ -79,7 +97,7 @@ export function createDmThread(peerId: string, peerName: () => string) {
 			edits?: Record<string, ChatEdit>;
 			deleted?: string[];
 			readAt?: number;
-		}>(`/api/dms/${peerId}${after ? `?after=${after}` : ''}`);
+		}>(`/api/dms/${peerId}?limit=${asked}${after ? `&after=${after}` : ''}`);
 		if (closed) return;
 		loading = false;
 		if (!res.ok) {
@@ -92,8 +110,14 @@ export function createDmThread(peerId: string, peerName: () => string) {
 		// back — merge by id, never blind-append.
 		const seen = new Set(raw.map((m) => m.id));
 		const fresh = res.data.messages.filter((m) => !seen.has(m.id));
-		if (!after) raw = res.data.messages;
-		else if (fresh.length > 0) raw = [...raw, ...fresh];
+		if (after) {
+			if (fresh.length > 0) raw = [...raw, ...fresh];
+		} else {
+			// The whole page: older lines go above what is here, and a line of
+			// mine that landed while this read was out stays.
+			raw = [...fresh, ...raw].sort((a, b) => a.at - b.at);
+			hasEarlier = asked < MaxChannelLines && res.data.messages.length >= asked;
+		}
 		// Reactions cover the WHOLE pair, not just this page's messages
 		// (server-side note in dms.go's handleThread) — replaced wholesale
 		// on every poll, so a reaction on an already-loaded message still
@@ -194,7 +218,16 @@ export function createDmThread(peerId: string, peerName: () => string) {
 		/** Polled, not a live wire: a note between rides (ADR-0012 amended). */
 		start() {
 			void load(0);
-			timer = setInterval(() => void load(raw.at(-1)?.at ?? 0), POLL_MS);
+			timer = setInterval(() => void load(from()), POLL_MS);
+		},
+		/** Lines older than the ones shown are still in the log. */
+		get hasEarlier() {
+			return hasEarlier;
+		},
+		/** Show the whole log, not only its newest page. */
+		earlier() {
+			limit = MaxChannelLines;
+			void load(0);
 		},
 		/** Try again after a failed load — the retry button's whole job. */
 		retry() {

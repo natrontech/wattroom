@@ -12,6 +12,7 @@ vi.mock('#lib/account.svelte', () => ({ account: { me: { id: 'me-1' } } }));
 let responses: unknown[] = [];
 let postResponses: unknown[] = [];
 const posted: unknown[] = [];
+const asked: string[] = [];
 vi.mock('#lib/api.ts', () => ({
 	api: async (path: string, init?: { method?: string; json?: unknown }) => {
 		if (init?.method === 'POST' && path.endsWith('/read')) {
@@ -22,6 +23,7 @@ vi.mock('#lib/api.ts', () => ({
 			posted.push({ path, json: init.json });
 			return postResponses.shift() ?? { ok: true, data: { id: 'sent-1' } };
 		}
+		if (!init?.method) asked.push(path);
 		const next = responses.shift();
 		return next ?? { ok: false, error: { error: 'network', message: 'down' } };
 	},
@@ -35,6 +37,7 @@ afterEach(() => {
 	responses = [];
 	postResponses = [];
 	posted.length = 0;
+	asked.length = 0;
 	reads.length = 0;
 	refreshed = 0;
 });
@@ -333,6 +336,94 @@ describe('createDmThread reactions (#777)', () => {
 		expect(thread.timeline[0]).toMatchObject({
 			message: { text: 'ride at 6?' },
 		});
+		thread.close();
+	});
+});
+
+describe('createDmThread earlier lines (#4767)', () => {
+	const page = (first: number, last: number) => ({
+		ok: true,
+		data: {
+			messages: Array.from({ length: last - first + 1 }, (_, i) => ({
+				id: `l${first + i}`,
+				mine: false,
+				text: `line ${first + i}`,
+				at: first + i,
+			})),
+		},
+	});
+	const ids = (thread: { timeline: { message: { id?: string } }[] }) =>
+		thread.timeline.map((e) => e.message.id);
+
+	it('offers them on a full first page, and brings in the whole log', async () => {
+		responses.push(page(61, 260), page(1, 260));
+		const thread = createDmThread('sven', () => 'Sven');
+		thread.start();
+		await flush();
+		expect(asked).toEqual(['/api/dms/sven?limit=200']);
+		expect(thread.hasEarlier).toBe(true);
+
+		thread.earlier();
+		await flush();
+		expect(asked.at(-1)).toBe('/api/dms/sven?limit=500');
+		expect(ids(thread)).toEqual(
+			Array.from({ length: 260 }, (_, i) => `l${i + 1}`),
+		);
+		expect(thread.hasEarlier).toBe(false);
+		// The newest line was read already; older ones are no news.
+		expect(reads).toHaveLength(1);
+		thread.close();
+	});
+
+	it('a short thread has nothing earlier to offer', async () => {
+		responses.push(page(1, 199));
+		const thread = createDmThread('sven', () => 'Sven');
+		thread.start();
+		await flush();
+		expect(thread.hasEarlier).toBe(false);
+		thread.close();
+	});
+
+	it('a read of them that failed is made good by the next poll', async () => {
+		vi.useFakeTimers();
+		const down = {
+			ok: false,
+			error: { error: 'internal_error', message: 'down' },
+		};
+		responses.push(page(61, 260), down, page(1, 260), page(260, 261));
+		const thread = createDmThread('sven', () => 'Sven');
+		thread.start();
+		await vi.advanceTimersByTimeAsync(0);
+		thread.earlier();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(thread.error).toBe('down');
+		expect(thread.timeline).toHaveLength(200);
+
+		await vi.advanceTimersByTimeAsync(POLL_MS);
+		expect(thread.error).toBeNull();
+		expect(thread.timeline).toHaveLength(260);
+		// And polling goes back to what is new.
+		await vi.advanceTimersByTimeAsync(POLL_MS);
+		expect(asked.at(-1)).toBe('/api/dms/sven?limit=500&after=260');
+		expect(ids(thread).slice(-2)).toEqual(['l260', 'l261']);
+		thread.close();
+		vi.useRealTimers();
+	});
+
+	it('keeps a line I sent while they were loading', async () => {
+		responses.push(page(61, 260));
+		const thread = createDmThread('sven', () => 'Sven');
+		thread.start();
+		await flush();
+		// The whole log was read before my line was stored, and lands after it.
+		let land = (_: unknown) => {};
+		responses.push(new Promise((resolve) => (land = resolve)), page(260, 261));
+		thread.earlier();
+		await thread.send('yo');
+		land(page(1, 260));
+		await flush();
+		expect(ids(thread)).toHaveLength(261);
+		expect(ids(thread).at(-1)).toBe('l261');
 		thread.close();
 	});
 });
