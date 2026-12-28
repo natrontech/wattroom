@@ -3,6 +3,7 @@
 	// chip per day this week plus a time field covers the 95 %, in the kit's
 	// language instead of the browser's grey popup. "Later" (#325) hands the
 	// remaining 5 % to the native date input rather than growing a calendar.
+	import { localDay } from '#lib/workout/plan.svelte.ts';
 	import { pickDay, USUAL_TIME } from './when';
 
 	let {
@@ -32,7 +33,7 @@
 						: i === 1
 							? 'Tomorrow'
 							: d.toLocaleDateString(undefined, { weekday: 'short' }),
-				date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
+				date: localDay(d),
 			});
 		}
 		return out;
@@ -45,7 +46,7 @@
 	const latest = $derived.by(() => {
 		const d = new Date();
 		d.setMonth(d.getMonth() + 3);
-		return d.toISOString().slice(0, 10);
+		return localDay(d);
 	});
 	let showDate = $state(false);
 	// A date already outside the week opens the field on its own — otherwise

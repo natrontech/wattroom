@@ -238,6 +238,12 @@ export function inviteLink(code: string): string {
 	return `${location.origin}${crewDoorPath(code)}`;
 }
 
+/** The code in what a rider puts in the code box: the invite link, or the code. */
+export function typedCode(text: string): string {
+	const linked = /\/c\/([A-Z0-9]+)/i.exec(text)?.[1];
+	return linked ?? text.replace(/[\s-]/g, '');
+}
+
 /** The crew's picture (#1237): owner and admins; the same reader as a pasted image. */
 export function setCrewImage(
 	id: string,
