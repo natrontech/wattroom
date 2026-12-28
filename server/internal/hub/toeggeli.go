@@ -2,6 +2,7 @@ package hub
 
 import (
 	"encoding/json"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -26,8 +27,24 @@ const (
 )
 
 type toeggeliInvite struct {
-	to    string
-	until time.Time
+	from, fromName, to string
+	until              time.Time
+	// Across a hidden pair (#3202): the sender's alone, its answers too.
+	unseen bool
+}
+
+// frame is the challenge as a screen gets it, standing or gone.
+func (i toeggeliInvite) frame(gone bool) protocol.ServerMessage {
+	inv := protocol.ToeggeliInvite{From: i.from, To: i.to, Gone: gone}
+	if !gone {
+		inv.FromName, inv.Until = i.fromName, i.until.UnixMilli()
+	}
+	return protocol.ServerMessage{Invite: &inv}
+}
+
+// shownTo is whether a rider's screens know of the challenge.
+func (i toeggeliInvite) shownTo(rider string) bool {
+	return rider == i.from || (rider == i.to && !i.unseen)
 }
 
 // toeggeli takes a rider's move at the room's table football.
@@ -46,9 +63,8 @@ func (h *Hub) toeggeli(c *client, rm *channelState, rider protocol.Rider, cmd pr
 	case protocol.ToeggeliDecline:
 		from := strings.TrimSpace(cmd.To)
 		rm.mu.Lock()
-		gone := rm.dropInvitesLocked(rider.ID, from)
+		rm.dropInvitesLocked(h.log, rider.ID, from)
 		rm.mu.Unlock()
-		h.sayInvitesGone(rm, gone)
 	case protocol.ToeggeliLeave:
 		rm.mu.Lock()
 		if t := rm.table; t != nil && t.state.Phase != protocol.ToeggeliOver &&
@@ -77,15 +93,11 @@ func (h *Hub) challenge(c *client, rm *channelState, rider protocol.Rider, to st
 		h.writeError(c, "rate_limited", "One challenge at a time: wait a moment and ask again.")
 		return
 	}
-	now := h.now()
-	invite := protocol.ToeggeliInvite{
-		From: rider.ID, FromName: rider.Name, To: to, Until: now.Add(toeggeliInviteFor).UnixMilli(),
-	}
 	// Across a hidden pair the challenge goes nowhere, and the sender is
 	// answered as if it landed (#3202).
-	if rm.hides(rider.ID, to) {
-		c.sendJSON(h.log, protocol.ServerMessage{Invite: &invite})
-		return
+	inv := toeggeliInvite{
+		from: rider.ID, fromName: rider.Name, to: to,
+		until: h.now().Add(toeggeliInviteFor), unseen: rm.hides(rider.ID, to),
 	}
 	rm.mu.Lock()
 	if rm.table != nil {
@@ -93,20 +105,23 @@ func (h *Hub) challenge(c *client, rm *channelState, rider protocol.Rider, to st
 		h.writeError(c, "conflict", "The table is taken. Watch this match and challenge the winner.")
 		return
 	}
+	// One challenge at a time: a new one takes the last one back.
+	if last, ok := rm.invites[rider.ID]; ok {
+		rm.sayInviteLocked(h.log, last, true)
+	}
 	if rm.invites == nil {
 		rm.invites = make(map[string]toeggeliInvite)
 	}
-	rm.invites[rider.ID] = toeggeliInvite{to: to, until: now.Add(toeggeliInviteFor)}
-	targets := rm.socketsLocked(rider.ID, to)
+	rm.invites[rider.ID] = inv
+	rm.sayInviteLocked(h.log, inv, false)
 	rm.mu.Unlock()
-	sendAll(h, targets, protocol.ServerMessage{Invite: &invite})
 }
 
 func (h *Hub) acceptChallenge(c *client, rm *channelState, rider protocol.Rider, from string) {
 	now := h.now()
 	rm.mu.Lock()
 	inv, ok := rm.invites[from]
-	if !ok || inv.to != rider.ID || !now.Before(inv.until) {
+	if !ok || inv.to != rider.ID || inv.unseen || !now.Before(inv.until) {
 		rm.mu.Unlock()
 		h.writeError(c, "invalid_request", "That challenge has lapsed. Ask for a new one.")
 		return
@@ -128,57 +143,66 @@ func (h *Hub) acceptChallenge(c *client, rm *channelState, rider protocol.Rider,
 		return
 	}
 	// Every challenge either of them sent or was sent goes with the match.
-	gone := rm.dropInvitesLocked(from, "")
-	gone = append(gone, rm.dropInvitesLocked(rider.ID, "")...)
+	rm.dropInvitesLocked(h.log, from, "")
+	rm.dropInvitesLocked(h.log, rider.ID, "")
 	t := newTable(from, fromName, rider.ID, rider.Name)
 	rm.table = t
 	rm.mu.Unlock()
-	h.sayInvitesGone(rm, gone)
 	h.playToeggeli(rm, t)
 }
 
 // dropInvitesLocked takes back the challenges between a rider and another,
-// both ways; an empty other is everyone. It returns them, to be told gone.
-func (rm *channelState) dropInvitesLocked(rider, other string) []protocol.ToeggeliInvite {
-	var gone []protocol.ToeggeliInvite
+// both ways; an empty other is everyone. The caller holds rm.mu.
+func (rm *channelState) dropInvitesLocked(log *slog.Logger, rider, other string) {
 	for from, inv := range rm.invites {
 		mine := from == rider && (other == "" || inv.to == other)
 		theirs := inv.to == rider && (other == "" || from == other)
 		if mine || theirs {
-			gone = append(gone, protocol.ToeggeliInvite{From: from, To: inv.to, Gone: true})
 			delete(rm.invites, from)
+			rm.sayInviteLocked(log, inv, true)
 		}
 	}
-	return gone
 }
 
-func (h *Hub) sayInvitesGone(rm *channelState, gone []protocol.ToeggeliInvite) {
-	for _, inv := range gone {
-		rm.mu.Lock()
-		targets := rm.socketsLocked(inv.From, inv.To)
-		rm.mu.Unlock()
-		sendAll(h, targets, protocol.ServerMessage{Invite: &inv})
+// lapseInvitesLocked drops the challenges whose time is up. The caller holds rm.mu.
+func (rm *channelState) lapseInvitesLocked(log *slog.Logger, now time.Time) {
+	for from, inv := range rm.invites {
+		if !now.Before(inv.until) {
+			delete(rm.invites, from)
+			rm.sayInviteLocked(log, inv, true)
+		}
 	}
 }
 
-// socketsLocked is every socket of the riders named. The caller holds rm.mu.
-func (rm *channelState) socketsLocked(riders ...string) []*client {
-	var out []*client
+// sayInviteLocked puts a challenge on the screens that show it, or takes it
+// off them. The caller holds rm.mu, so a screen hears them in the order they
+// happened; a send only queues.
+func (rm *channelState) sayInviteLocked(log *slog.Logger, inv toeggeliInvite, gone bool) {
+	var to []*client
 	for c := range rm.clients {
-		for _, id := range riders {
-			if c.rider.ID == id {
-				out = append(out, c)
-				break
-			}
+		if inv.shownTo(c.rider.ID) {
+			to = append(to, c)
 		}
 	}
-	return out
+	sendAll(log, to, inv.frame(gone))
 }
 
-func sendAll(h *Hub, to []*client, msg protocol.ServerMessage) {
+// sayInvitesTo tells a socket that has just joined which challenges stand for
+// its rider: a reconnect starts with none.
+func (rm *channelState) sayInvitesTo(log *slog.Logger, c *client) {
+	rm.mu.Lock()
+	defer rm.mu.Unlock()
+	for _, inv := range rm.invites {
+		if inv.shownTo(c.rider.ID) {
+			sendAll(log, []*client{c}, inv.frame(false))
+		}
+	}
+}
+
+func sendAll(log *slog.Logger, to []*client, msg protocol.ServerMessage) {
 	frame, err := json.Marshal(msg)
 	if err != nil {
-		logger(h.log).Error("table message could not be marshalled", "err", err)
+		logger(log).Error("table message could not be marshalled", "err", err)
 		return
 	}
 	for _, c := range to {
@@ -218,7 +242,7 @@ func (h *Hub) playToeggeli(rm *channelState, t *table) {
 			}
 			everyone := rm.socketsAllLocked()
 			rm.mu.Unlock()
-			sendAll(h, everyone, protocol.ServerMessage{Toeggeli: &state})
+			sendAll(h.log, everyone, protocol.ServerMessage{Toeggeli: &state})
 			if over && state.Winner != "" && h.toeggeliKeep != nil {
 				h.toeggeliKeep.Won(rm.channel, state.Winner)
 			}

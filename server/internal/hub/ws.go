@@ -192,6 +192,7 @@ func (h *Hub) serveRoom(w http.ResponseWriter, r *http.Request, rider protocol.R
 		Connection: &protocol.OwnConnection{IP: httpx.ClientAddr(r)},
 	})
 	rm.join(c)
+	rm.sayInvitesTo(h.log, c)
 	h.tellChannel(channel, rider.ID)
 	h.log.Info("rider joined", "channel", channel, "rider", rider.ID)
 	// Autoplay (#627): a rider joining an idle deck may be the room coming

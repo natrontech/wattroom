@@ -90,6 +90,7 @@ func (rm *channelState) run(log *slog.Logger, now func() time.Time, saver Sessio
 			continue
 		}
 		out := rm.tickLocked(now, dt, saver != nil)
+		rm.lapseInvitesLocked(log, now())
 		locked = false
 		rm.mu.Unlock()
 		rm.announceTick(log, now, saver, &out, &last)

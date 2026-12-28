@@ -951,3 +951,35 @@ describe('channel live away', () => {
 		).toEqual([{ away: true, reason: 'shower' }]);
 	});
 });
+
+// The hub sends a match's frames as it runs and says once when it is over, so
+// a screen that was away then heard neither.
+describe('the table football over a reconnect', () => {
+	it('keeps no match and no challenge from before, and takes what still stands', () => {
+		const live = createChannelLive(channelAddress('c', 'table', 'table'));
+		const first = FakeSocket.last!;
+		first.open();
+		const say = (socket: FakeSocket, message: object) =>
+			socket.onmessage?.({ data: JSON.stringify(message) });
+		const invite = {
+			from: 'u2',
+			fromName: 'Zita',
+			to: 'u1',
+			until: Date.now() + 30_000,
+		};
+		say(first, { toeggeli: { left: 'u1', right: 'u2', phase: 'play' } });
+		say(first, { invite });
+		expect(live.table?.left).toBe('u1');
+		expect(live.invites).toHaveLength(1);
+
+		first.close();
+		first.onclose?.();
+		const second = FakeSocket.last!;
+		expect(second).not.toBe(first);
+		second.open();
+		expect(live.table).toBeNull();
+		expect(live.invites).toEqual([]);
+		say(second, { invite });
+		expect(live.invites).toHaveLength(1);
+	});
+});
