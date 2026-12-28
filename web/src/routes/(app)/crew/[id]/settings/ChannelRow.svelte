@@ -24,6 +24,7 @@
 	import { toasts } from '#lib/toast.svelte.ts';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import GripVertical from '@lucide/svelte/icons/grip-vertical';
 	import Lock from '@lucide/svelte/icons/lock';
 	import MessageCircle from '@lucide/svelte/icons/message-circle';
@@ -159,6 +160,10 @@
 				<Lock size={12} /> private
 			</span>
 		{/if}
+		<ChevronDown
+			size={16}
+			class="text-muted shrink-0 transition-transform group-open:rotate-180"
+		/>
 	</summary>
 
 	<div class="border-ink/5 space-y-4 border-t px-4 py-4">

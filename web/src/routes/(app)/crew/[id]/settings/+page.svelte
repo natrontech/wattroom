@@ -33,7 +33,10 @@
 	let crew = $state<Crew | null>(untrack(() => data.crew));
 	let error = $state<string | null>(untrack(() => data.error));
 	let errorCode = $state<string | null>(untrack(() => data.errorCode));
-	let busy = $state(false);
+	let saving = $state(false);
+	/** The icon picked and not saved yet. */
+	let wantedIcon = $state<string | null>(null);
+	const busy = $derived(saving || wantedIcon !== null);
 	let name = $state(untrack(() => data.crew?.name ?? ''));
 	let nameError = $state<string | null>(null);
 	// The browser caches the picture's URL; a bump after each change makes
@@ -104,9 +107,9 @@
 			return;
 		}
 		if (next === crew.name) return;
-		busy = true;
+		saving = true;
 		const res = await updateCrew(crew.id, { name: next });
-		busy = false;
+		saving = false;
 		if (!res.ok) {
 			toasts.push(res.error.message, { tone: 'error' });
 			name = crew.name;
@@ -122,27 +125,32 @@
 		listed?: boolean;
 	}) {
 		if (!crew) return;
-		busy = true;
+		saving = true;
 		const res = await updateCrew(crew.id, { name: crew.name, ...patch });
-		busy = false;
+		saving = false;
 		if (!res.ok) toasts.push(res.error.message, { tone: 'error' });
 		await reload();
 	}
 
+	// The arrow keys walk the icons faster than a save answers, so the row stays
+	// live: one save at a time, and the last icon picked is the one that stays.
 	async function pickIcon(key: string) {
 		if (!crew) return;
-		busy = true;
-		// The name as typed, or an icon click would save the old one over it.
-		const res = await updateCrew(crew.id, {
-			name: name.trim() || crew.name,
-			icon: key,
-		});
-		busy = false;
-		if (!res.ok) {
-			toasts.push(res.error.message, { tone: 'error' });
-			return;
-		}
-		await reload();
+		const walking = wantedIcon !== null;
+		wantedIcon = key;
+		if (walking) return;
+		let sent: string;
+		do {
+			sent = wantedIcon;
+			// The name as typed, or an icon click would save the old one over it.
+			const res = await updateCrew(crew.id, {
+				name: name.trim() || crew.name,
+				icon: sent,
+			});
+			if (res.ok) await reload();
+			else toasts.push(res.error.message, { tone: 'error' });
+		} while (wantedIcon !== sent);
+		wantedIcon = null;
 	}
 
 	async function pickImage(event: Event) {
@@ -150,9 +158,9 @@
 		const file = input.files?.[0];
 		input.value = '';
 		if (!crew || !file) return;
-		busy = true;
+		saving = true;
 		const res = await setCrewImage(crew.id, file);
-		busy = false;
+		saving = false;
 		if (!res.ok) {
 			toasts.push(res.error.message, { tone: 'error' });
 			return;
@@ -169,9 +177,9 @@
 			action: 'Make a new link',
 		});
 		if (!ok) return;
-		busy = true;
+		saving = true;
 		const res = await rotateCrewCode(crew.id);
-		busy = false;
+		saving = false;
 		if (!res.ok) {
 			toasts.push(res.error.message, { tone: 'error' });
 			return;
@@ -192,9 +200,9 @@
 			action: 'Remove the picture',
 		});
 		if (!ok) return;
-		busy = true;
+		saving = true;
 		const res = await clearCrewImage(crew.id);
-		busy = false;
+		saving = false;
 		if (!res.ok) {
 			toasts.push(res.error.message, { tone: 'error' });
 			return;
@@ -248,7 +256,7 @@
 			<h1 class="page-title">Crew settings</h1>
 			<a
 				href="/crew/{crew.id}"
-				class="text-muted hover:text-ink text-xs underline"
+				class="text-muted hover:text-ink -my-3 py-3 text-xs underline"
 			>
 				{crew.name}
 			</a>
@@ -265,7 +273,10 @@
 					aria-invalid={nameError ? 'true' : undefined}
 					class="input mt-1 w-full"
 				/>
-				{#if nameError}<span class="text-danger mt-1 block text-xs">
+				{#if nameError}<span
+						class="text-danger mt-1 block text-xs"
+						role="alert"
+					>
 						{nameError}
 					</span>{/if}
 			</label>
@@ -317,9 +328,8 @@
 				<span class="eyebrow" id="crew-icon-label">icon</span>
 				<div class="mt-1.5">
 					<IconPicker
-						value={crew.icon ?? ''}
+						value={wantedIcon ?? crew.icon ?? ''}
 						onpick={pickIcon}
-						disabled={busy}
 						labelledby="crew-icon-label"
 					/>
 				</div>
@@ -348,14 +358,11 @@
 				<input
 					type="checkbox"
 					checked={!!crew.boardEnabled}
-					aria-label="run the weekly board"
 					onchange={() =>
 						void saveSettings({ boardEnabled: !crew?.boardEnabled })}
 					disabled={busy}
 				/>
-				<span class="text-sm font-medium">
-					{crew.boardEnabled ? 'Running' : 'Off'}
-				</span>
+				<span class="text-sm font-medium"> Run the weekly board </span>
 			</label>
 		</section>
 
@@ -378,12 +385,11 @@
 				<input
 					type="checkbox"
 					checked={!!crew.listed}
-					aria-label="list the crew in the directory"
 					onchange={() => void saveSettings({ listed: !crew?.listed })}
 					disabled={busy}
 				/>
 				<span class="text-sm font-medium">
-					{crew.listed ? 'Listed' : 'Invite-only'}
+					List the crew in the directory
 				</span>
 			</label>
 		</section>
@@ -402,7 +408,10 @@
 					</a>
 					— share that one instead.
 					{#snippet action()}
-						<button onclick={dismissCalendarNotice} class="btn-link text-xs">
+						<button
+							onclick={dismissCalendarNotice}
+							class="btn btn-secondary btn-xs"
+						>
 							Got it
 						</button>
 					{/snippet}
@@ -414,11 +423,12 @@
 		     is a setting, and the one destructive one here — a confirm, since
 		     there is no undo for a link already shared (errors.md). -->
 		<section class="panel panel-xl mt-5">
-			<span class="eyebrow">invite</span>
-			<p class="text-muted mt-1 text-sm">
-				The crew's code is its only door, and anyone in the crew may share it.
-				If it got somewhere it should not have, make a new one: the old link
-				stops working the moment you do.
+			<h2 class="font-display font-bold">Invite link</h2>
+			<p class="text-muted mt-1.5 text-xs">
+				Anyone in the crew may share it{crew.listed
+					? ', and the directory shows it'
+					: ''}. If it got somewhere it should not have, make a new one: the old
+				link stops working the moment you do.
 			</p>
 			<button
 				onclick={() => void rotateCode()}
@@ -430,12 +440,10 @@
 		</section>
 
 		<p class="text-muted mt-6 text-xs">
-			The invite itself, admins, bans and handing the crew on live on <a
-				href="/crew/{crew.id}"
-				class="underline"
-			>
+			Copy the invite link on <a href="/crew/{crew.id}" class="underline">
 				the crew's page
-			</a>.
+			</a>. Admins, bans and handing the crew on live on
+			<a href="/crew/{crew.id}/members" class="underline">Members</a>.
 		</p>
 		{#if crew.role === 'owner'}
 			<!-- Both halves of this line used to be wrong (#1935): a crew with
