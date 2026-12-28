@@ -28,6 +28,7 @@ import {
 	mayActuate,
 	quietFault,
 	type TrainerFault,
+	TRAINER_LOST,
 } from '#lib/session/sensor-status.ts';
 
 /**
@@ -67,6 +68,7 @@ export function createRide(deps: RideDeps) {
 	let now = $state(Date.now());
 	const fault = $derived.by((): TrainerFault => {
 		if (!trainer) return null;
+		if (status === 'disconnected') return 'lost';
 		if (status !== 'connected') return 'reconnecting';
 		void now;
 		// Counted from the connect, not the first sample: a trainer that never
@@ -333,7 +335,7 @@ export function createRide(deps: RideDeps) {
 	 * Null when nothing is held.
 	 */
 	function handOff(): Trainer | null {
-		const held = trainer;
+		const held = fault === 'lost' ? null : trainer;
 		letGo();
 		return held;
 	}
@@ -354,13 +356,14 @@ export function createRide(deps: RideDeps) {
 	}
 
 	return {
+		/** The trainer to ride on: a lost one is none, so every place offers to pair. */
 		get trainer() {
-			return trainer;
+			return fault === 'lost' ? null : trainer;
 		},
 		/** What a session's ⚑ sends: lives as long as the ride, not the page. */
 		recorder,
 		get error() {
-			return error;
+			return error ?? (fault === 'lost' ? TRAINER_LOST : null);
 		},
 		/** The chooser is open (#1716) — one answer, not one per component. */
 		get pairing() {

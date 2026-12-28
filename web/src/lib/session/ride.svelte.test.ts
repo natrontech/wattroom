@@ -89,6 +89,10 @@ class FakeTrainer implements Trainer {
 		this.statusListener = cb;
 		return () => (this.statusListener = null);
 	}
+	giveUp() {
+		this.status = 'disconnected';
+		this.statusListener?.('disconnected');
+	}
 	/** The link dropping and coming back, as the driver reports it. */
 	blip() {
 		this.status = 'connecting';
@@ -326,6 +330,24 @@ describe('the personal guards in a group ride (#788)', () => {
 		expect(ride.reading).toBe('210 W · 88 rpm');
 		ride.unpair();
 		expect(ride.reading).toBeUndefined();
+		dispose();
+	});
+
+	// Every place that asks "is there a trainer?" then offers to pair one.
+	it('counts a trainer its driver gave up on as none, and says why', async () => {
+		const { deps } = inASession();
+		let ride!: ReturnType<typeof createRide>;
+		const dispose = $effect.root(() => {
+			ride = createRide(deps);
+		});
+		const trainer = new FakeTrainer();
+		await ride.ride(trainer);
+		trainer.giveUp();
+		await settle();
+		expect(ride.fault).toBe('lost');
+		expect(ride.trainer).toBeNull();
+		expect(ride.error).toMatch(/pair it again/);
+		expect(ride.handOff()).toBeNull();
 		dispose();
 	});
 

@@ -35,9 +35,15 @@ export type PairState =
  * watts arrive — which is `silent` when nothing at all comes over the link,
  * and `no-power` when frames do but none carries power (#1849): a unit that
  * reports cadence or speed and never watts, which "turn the cranks" would
- * not fix and a power meter would.
+ * not fix and a power meter would. `lost` is a link the driver gave up on:
+ * only picking the trainer again brings it back.
  */
-export type TrainerFault = 'reconnecting' | 'silent' | 'no-power' | null;
+export type TrainerFault =
+	'reconnecting' | 'silent' | 'no-power' | 'lost' | null;
+
+/** Said where a lost trainer is paired again: every other way it is none. */
+export const TRAINER_LOST =
+	'Trainer lost. Spin the cranks to wake it, then pair it again.';
 
 /** Ten seconds without a sample: which of the two quiet faults is it? */
 export function quietFault(

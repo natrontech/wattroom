@@ -54,8 +54,9 @@ export function faultCopy(fault: Fault, bufferedSeconds?: number): FaultCopy {
 				}
 			: {
 					title: "Trainer didn't come back",
+					line: 'Trainer lost, pair it again',
 					detail:
-						'Bluetooth dropped and three retries failed. Wake the trainer (spin the cranks) and pair it again.',
+						'It will not reconnect by itself. Spin the cranks to wake it, then pair it again.',
 					action,
 					lineAction,
 				};

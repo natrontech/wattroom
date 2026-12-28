@@ -18,7 +18,7 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import { openMenu } from '#lib/context-menu.svelte.ts';
 	import { createPairAgain } from '#lib/ble/pair-again.svelte.ts';
-	import type { Trainer } from '#lib/ble/trainer.ts';
+	import type { Trainer, TrainerStatus } from '#lib/ble/trainer.ts';
 	import { formatClock } from '#lib/format.ts';
 	import { countClimbed } from '#lib/ride/climbed-count.svelte.ts';
 	import type { Clamp } from '#lib/ride/drivetrain.ts';
@@ -51,7 +51,11 @@
 	import { PACER_CATEGORIES, PACER_PAR } from '#lib/road/pacer.ts';
 	import type { RideShift } from '#lib/ride/ride-shift.ts';
 	import { roadEndOffered } from '#lib/ride/road-end.ts';
-	import { statusLine, trainerLine } from '#lib/ride/status-lines.ts';
+	import {
+		quietTrainer,
+		statusLine,
+		trainerLine,
+	} from '#lib/ride/status-lines.ts';
 	import RoadEnd from '#lib/ride/RoadEnd.svelte';
 	import RideNarrator from '#lib/ride/RideNarrator.svelte';
 	import Skyline from '#lib/ride/Skyline.svelte';
@@ -83,6 +87,7 @@
 		lthr,
 		ftp,
 		stale = false,
+		trainerStatus = 'connected',
 		idle = false,
 		gear,
 		shift,
@@ -114,6 +119,8 @@
 		ftp: number;
 		/** The trainer went quiet (#2851): nothing keeps its watt or glow. */
 		stale?: boolean;
+		/** The link, where this ride holds the trainer itself. */
+		trainerStatus?: TrainerStatus;
 		/** Nothing paired that could measure (#2941). */
 		idle?: boolean;
 		/** The gear, where gears are on (ADR-0084); Easier and Harder need `shift`. */
@@ -241,7 +248,9 @@
 			: []),
 	];
 	const pair = createPairAgain((next) => onrepair?.(next));
-	const fault = $derived(stale && !idle ? trainerLine('silent') : null);
+	const fault = $derived(
+		stale && !idle ? trainerLine(quietTrainer(trainerStatus)) : null,
+	);
 	// Nothing on this device would survive a crash now (#4600): said, as the
 	// rider can still end and save, and a crash would leave nothing to recover.
 	const noCopy = $derived(free.recording && free.crashSafe === false);

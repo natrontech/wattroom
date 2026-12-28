@@ -1,4 +1,5 @@
 import { faultCopy } from '#lib/channel/fault-copy.ts';
+import type { TrainerStatus } from '#lib/ble/trainer.ts';
 import { DEFAULTS } from '#lib/workout/guards.ts';
 
 /**
@@ -58,7 +59,7 @@ export function statusLine(state: StatusState): StatusLine {
  * line for the state, else the quiet line's, each with its one button and
  * that button's full name.
  */
-export function trainerLine(state: 'silent' | 'reconnecting'): {
+export function trainerLine(state: 'silent' | 'reconnecting' | 'lost'): {
 	text: string;
 	action: string;
 	name: string;
@@ -69,6 +70,16 @@ export function trainerLine(state: 'silent' | 'reconnecting'): {
 		? { text: fault.line, action: fault.lineAction, name: fault.action }
 		: { text: quiet.text, action: quiet.action!, name: quiet.action! };
 }
+
+/** What a ride without samples says of its trainer, by the link's own status. */
+export const quietTrainer = (
+	status: TrainerStatus | undefined,
+): 'silent' | 'reconnecting' | 'lost' =>
+	status === 'connected'
+		? 'silent'
+		: status === 'disconnected'
+			? 'lost'
+			: 'reconnecting';
 
 /** Build slow: the Skyline shows at once, with how far the road is. */
 export function buildingLine(percent: number): StatusLine {

@@ -44,7 +44,7 @@
 	// buffer or a free ride's own. A paired trainer alone records nothing, and
 	// the banner must not promise stored riding that does not exist.
 	const holdsRiding = $derived(
-		!!rideCtl?.trainer &&
+		(!!rideCtl?.trainer || rideCtl?.fault === 'lost') &&
 			(!!connection?.freeRide.recording || !!connection?.joined()),
 	);
 </script>

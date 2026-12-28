@@ -4,7 +4,11 @@ import type { Trainer } from '#lib/ble/trainer.ts';
 import { channelConnection } from '#lib/channel/connection.svelte.ts';
 import { askToEndWorkout, askToStopRamp } from '#lib/ride/end-ride.ts';
 import { dockScreen, drawsTheRide } from '#lib/ride/ride-screens.ts';
-import { statusLine, trainerLine } from '#lib/ride/status-lines.ts';
+import {
+	quietTrainer,
+	statusLine,
+	trainerLine,
+} from '#lib/ride/status-lines.ts';
 import { theRide } from '#lib/ride/the-ride.svelte.ts';
 
 // The riding screen the rider last had open (ADR-0093 point 5): where Open
@@ -81,9 +85,7 @@ export const rideDock = {
 		if (rideDock.stale)
 			return {
 				...trainerLine(
-					!theRide.road && session?.trainerStatus !== 'connected'
-						? 'reconnecting'
-						: 'silent',
+					quietTrainer((theRide.road?.solo ?? session)?.trainerStatus),
 				),
 				alert: true,
 			};

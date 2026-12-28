@@ -11,9 +11,10 @@
  * may or may not be the best source for a given metric. Arbitration lives in
  * `arbitrate.ts`, not here.
  */
+import { letGo, onBluetoothLost, requestDevice, untilLost } from './bluetooth';
 import { hwlog } from './hwlog';
 import { createPlausible } from './plausible';
-import { createReattach } from './reattach';
+import { createReattach, SENSOR_FIRST_WAIT_MS } from './reattach';
 
 export type SensorStatus = 'disconnected' | 'connecting' | 'connected';
 
@@ -74,6 +75,7 @@ export function createBleSensor(spec: BleSensorSpec): Sensor {
 	let name = spec.defaultName;
 	/** Set on rider-initiated disconnect, so the retry loop stands down. */
 	let closed = false;
+	let stopWatching: (() => void) | undefined;
 	/** Scopes one attach's listener, so a reattach does not stack a second. */
 	let attachment: AbortController | undefined;
 	const readingCbs = new Set<(r: SensorReading) => void>();
@@ -150,7 +152,18 @@ export function createBleSensor(spec: BleSensorSpec): Sensor {
 	const retry = createReattach(
 		() => attach(),
 		() => closed || status === 'connected',
+		SENSOR_FIRST_WAIT_MS,
 	);
+
+	/** The browser gave up on this page's Bluetooth: pick it again. */
+	function lost() {
+		closed = true;
+		const was = device;
+		device = undefined;
+		attachment?.abort();
+		setStatus('disconnected');
+		letGo(was);
+	}
 
 	return {
 		kind: spec.kind,
@@ -169,17 +182,19 @@ export function createBleSensor(spec: BleSensorSpec): Sensor {
 
 			try {
 				// Web Bluetooth only exposes services declared up front.
-				device = await navigator.bluetooth.requestDevice({
+				const picked = (device = await requestDevice({
 					filters: [{ services: [spec.service] }],
 					optionalServices: [spec.service],
-				});
-				name = device.name ?? spec.defaultName;
+				}));
+				stopWatching = onBluetoothLost(lost);
+				name = picked.name ?? spec.defaultName;
 				// Recovery is automatic (#37, #1716): the trainer has reattached
 				// with backoff since the beginning and a strap never did, so a
 				// chest strap losing contact for a second dropped off the
 				// dashboard for good and read as "Not connected" — no fault, no
 				// way back but the browser's chooser.
-				device.addEventListener('gattserverdisconnected', () => {
+				picked.addEventListener('gattserverdisconnected', () => {
+					if (device !== picked) return;
 					if (closed) {
 						setStatus('disconnected');
 						return;
@@ -188,7 +203,7 @@ export function createBleSensor(spec: BleSensorSpec): Sensor {
 					retry.schedule();
 				});
 
-				await attach();
+				await untilLost(attach());
 			} catch (cause) {
 				setStatus('disconnected');
 				throw cause;
@@ -197,6 +212,7 @@ export function createBleSensor(spec: BleSensorSpec): Sensor {
 
 		async disconnect() {
 			closed = true;
+			stopWatching?.();
 			device?.gatt?.disconnect();
 			attachment?.abort();
 			setStatus('disconnected');

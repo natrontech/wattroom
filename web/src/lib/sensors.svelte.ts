@@ -72,6 +72,10 @@ function attach(kind: SensorKind, sensor: Sensor) {
 			// reattaching still has its last packet, and a stale bpm rendered in
 			// the live-data colour is the one thing the card must never do.
 			if (status !== 'connected') slots[kind].latest = undefined;
+			// Unasked: a release stops listening first, and a pairing that
+			// fails says its own reason over this one.
+			if (status === 'disconnected')
+				slots[kind].error = 'Bluetooth stopped on this page. Pair it again.';
 		}),
 		sensor.onReading((reading) => {
 			slots[kind].latest = reading;

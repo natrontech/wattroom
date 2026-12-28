@@ -21,12 +21,13 @@ const STRAP_HINT =
  * scan that heard nothing (#1545). Say what to do about it instead.
  */
 export function pairError(cause: unknown, kind?: SensorKind): string {
-	if (cause instanceof DOMException && cause.name === 'NotFoundError')
+	// Read by name: an error out of bluetooth.ts's frame is an instance of
+	// that frame's DOMException, not of this page's.
+	const { name, message: said } = (cause ?? {}) as Partial<Error>;
+	if (name === 'NotFoundError')
 		return 'No device picked. Wake the sensor — spin the cranks or press its button — and try again.';
 	const message =
-		cause instanceof Error
-			? cause.message
-			: 'Could not connect to that sensor.';
+		typeof said === 'string' ? said : 'Could not connect to that sensor.';
 	if (kind !== 'heart-rate') return message;
 	return `${message.replace(/[.\s]*$/, '.')} ${STRAP_HINT}`;
 }

@@ -9,7 +9,7 @@ const SAID: Record<PairState, string> = {
 	connecting: 'pairing',
 	reconnecting: 'reconnecting',
 	connected: 'connected',
-	failed: 'failed to pair',
+	failed: 'not connected',
 };
 
 /** The chip's title and label: "Trainer connected · heart rate not paired". */

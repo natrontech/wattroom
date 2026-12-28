@@ -140,23 +140,21 @@ describe('a BLE sensor that drops (#1716)', () => {
 		expect(device.characteristic.live).toBe(1);
 	});
 
-	it('tries at once when the link drops, and keeps trying when that fails', async () => {
+	// Not at once, as a trainer does: on a Mac that can end the whole page's
+	// Bluetooth, and the trainer's link with it (bluetooth.ts).
+	it('waits a second when the link drops, and keeps trying when that fails', async () => {
 		const { sensor } = makeSensor();
 		await sensor.connect();
-		device.failConnects = 2;
+		device.failConnects = 1;
 		device.drop();
 
-		// At once, and refused.
-		await vi.advanceTimersByTimeAsync(0);
+		await vi.advanceTimersByTimeAsync(999);
+		expect(device.connects).toBe(1);
+		await vi.advanceTimersByTimeAsync(1);
 		expect(device.connects).toBe(2);
 		expect(sensor.status).toBe('connecting');
-		// Then +1 s, refused again; then +2 s more, and back.
+		// Refused; then +1 s more, and back.
 		await vi.advanceTimersByTimeAsync(1000);
-		expect(device.connects).toBe(3);
-		expect(sensor.status).toBe('connecting');
-		await vi.advanceTimersByTimeAsync(1999);
-		expect(sensor.status).toBe('connecting');
-		await vi.advanceTimersByTimeAsync(1);
 		expect(sensor.status).toBe('connected');
 	});
 

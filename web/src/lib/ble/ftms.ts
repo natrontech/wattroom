@@ -1,3 +1,4 @@
+import { letGo, onBluetoothLost, requestDevice, untilLost } from './bluetooth';
 import { createReattach } from './reattach';
 import { CPS_SERVICE } from './cyclingpower';
 import { createPlausible } from './plausible';
@@ -239,6 +240,7 @@ export class FtmsTrainer implements Trainer {
 
 	/** Set on rider-initiated disconnect, so the retry loop stands down. */
 	#closed = false;
+	#stopWatching?: () => void;
 	/** One reattach loop at a time, on reattach.ts's waits. */
 	#retry = createReattach(
 		() => this.#attach(),
@@ -256,19 +258,21 @@ export class FtmsTrainer implements Trainer {
 		// chooser and add a second disconnect listener, doubling the reattach
 		// chains on every drop after.
 		if (this.#device) {
-			await this.#attach();
+			await untilLost(this.#attach());
 			return;
 		}
 		// Web Bluetooth only exposes services declared up front.
-		this.#device = await navigator.bluetooth.requestDevice({
+		const device = (this.#device = await requestDevice({
 			filters: [{ services: [FTMS_SERVICE] }],
 			optionalServices: [FTMS_SERVICE, CPS_SERVICE],
-		});
-		this.name = this.#device.name ?? 'FTMS trainer';
+		}));
+		this.#stopWatching = onBluetoothLost(() => this.#lost());
+		this.name = device.name ?? 'FTMS trainer';
 		// Recovery is automatic (#37): the granted device persists in-page, so a
 		// dropout re-attaches at once, then every few seconds (reattach.ts) — the rider is three meters away and
 		// mid-interval, not at the keyboard. One listener per device, for life.
-		this.#device.addEventListener('gattserverdisconnected', () => {
+		device.addEventListener('gattserverdisconnected', () => {
+			if (this.#device !== device) return;
 			this.#settlePending(new Error('trainer disconnected'));
 			// The control grant died with the link, so everything still queued
 			// for it is addressed to nothing. Left to run, each stale write
@@ -286,7 +290,23 @@ export class FtmsTrainer implements Trainer {
 			this.#retry.schedule();
 		});
 
-		await this.#attach();
+		await untilLost(this.#attach());
+	}
+
+	/**
+	 * The browser gave up on this page's Bluetooth: the device cannot be
+	 * reached again, so it is let go and the next connect() asks for it anew.
+	 */
+	#lost(): void {
+		this.#closed = true;
+		const device = this.#device;
+		this.#device = undefined;
+		this.#control = undefined;
+		this.#attachment?.abort();
+		this.#generation++;
+		this.#settlePending(new Error('Bluetooth stopped on this page'));
+		this.#setStatus('disconnected');
+		letGo(device);
 	}
 
 	async #attach(): Promise<void> {
@@ -422,6 +442,7 @@ export class FtmsTrainer implements Trainer {
 
 	async disconnect(): Promise<void> {
 		this.#closed = true;
+		this.#stopWatching?.();
 		// Hand the hardware back with no target (#1848). Every caller wrote
 		// 0 W right before this, but a write sits on the queue for a later
 		// microtask while gatt.disconnect() is synchronous — so the release
@@ -503,7 +524,10 @@ export class FtmsTrainer implements Trainer {
 	}
 
 	/** A target write, obsolete the moment a later one is queued. */
-	#writeTarget(bytes: ArrayBuffer): Promise<void> {
+	async #writeTarget(bytes: ArrayBuffer): Promise<void> {
+		// Nothing to write to while the link is down. Whoever holds the ride
+		// says its target again once it is back (#1846, #3515).
+		if (this.#status !== 'connected') return;
 		const seq = ++this.#targetSeq;
 		return this.#write(bytes, () => seq === this.#targetSeq);
 	}

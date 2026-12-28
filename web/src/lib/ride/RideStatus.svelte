@@ -11,7 +11,11 @@
 	import Banner from '#lib/components/Banner.svelte';
 	import FaultBanner from '#lib/channel/FaultBanner.svelte';
 	import { createPairAgain } from '#lib/ble/pair-again.svelte.ts';
-	import { statusLine, trainerLine } from '#lib/ride/status-lines.ts';
+	import {
+		quietTrainer,
+		statusLine,
+		trainerLine,
+	} from '#lib/ride/status-lines.ts';
 	import type { createRideSession } from '#lib/workout/session.svelte.ts';
 
 	let {
@@ -49,11 +53,7 @@
 
 	const pair = createPairAgain((next) => session.repair(next));
 	const trainer = $derived(
-		signalLost
-			? trainerLine(
-					session.trainerStatus === 'connected' ? 'silent' : 'reconnecting',
-				)
-			: null,
+		signalLost ? trainerLine(quietTrainer(session.trainerStatus)) : null,
 	);
 	// Ride-critical first (errors.md), then the guard, then the missing copy.
 	const held = $derived(
@@ -64,7 +64,7 @@
 					recover: trainer.action,
 					recoverName: trainer.name,
 					// The driver is already on it: the way back by hand waits its turn.
-					healing: session.trainerStatus !== 'connected',
+					healing: session.trainerStatus === 'connecting',
 				}
 			: session.held
 				? { text: 'Paused', resume: true }
@@ -171,8 +171,7 @@
 			<FaultBanner
 				fault={{
 					kind: 'trainer',
-					state:
-						session.trainerStatus === 'connected' ? 'silent' : 'reconnecting',
+					state: quietTrainer(session.trainerStatus),
 				}}
 				onRecover={() => void pair.run()}
 				busy={pair.busy}

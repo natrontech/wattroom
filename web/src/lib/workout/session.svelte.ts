@@ -375,6 +375,10 @@ export function createRideSession({
 		get trainerName() {
 			return life.trainer.name;
 		},
+		/** The trainer it rides on now: another than it began on, after a repair. */
+		get trainer() {
+			return life.trainer;
+		},
 		get trainerStatus() {
 			return life.status;
 		},
