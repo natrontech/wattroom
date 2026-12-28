@@ -59,12 +59,19 @@ export const menu = $state<{
 	back: HTMLElement | null;
 }>({ items: [], x: 0, y: 0, anchor: null, back: null });
 
+/** A button that says it opens a menu, unlike a row that merely has one. */
+export const opensMenu = (anchor: HTMLElement | null): boolean =>
+	!!anchor?.matches('[aria-haspopup="menu"]');
+
+/** Opens the menu; the button that opened it, pressed again, closes it. */
 export function openMenu(
 	items: MenuEntry[],
 	x: number,
 	y: number,
 	anchor: HTMLElement | null,
 ): void {
+	if (menu.items.length > 0 && menu.anchor === anchor && opensMenu(anchor))
+		return closeMenu();
 	menu.items = items;
 	menu.x = x;
 	menu.y = y;

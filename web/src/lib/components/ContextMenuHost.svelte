@@ -8,6 +8,7 @@
 		closeMenu,
 		menu,
 		MENU_WALK,
+		opensMenu,
 		placeMenu,
 		placeRidingMenu,
 		scrollClosesMenu,
@@ -51,7 +52,11 @@
 		const arm = setTimeout(() => (armed = true), 0);
 		const armScroll = requestAnimationFrame(() => (scrollArmed = true));
 		const away = (event: Event) => {
-			if (armed && !node.contains(event.target as Node)) closeMenu();
+			const target = event.target as Node;
+			if (!armed || node.contains(target)) return;
+			// Its own button closes it on the click that follows (openMenu).
+			if (opensMenu(menu.anchor) && menu.anchor?.contains(target)) return;
+			closeMenu();
 		};
 		const scrolled = (event: Event) => {
 			if (scrollArmed && scrollClosesMenu(event.target, menu.anchor))

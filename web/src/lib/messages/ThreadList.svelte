@@ -81,18 +81,11 @@
 			{@const on = active === t.href}
 			<!-- The same menu the sidebar's rows carry (#2171): below md this
 			     list stands in for the sidebar, and the rows had arrived
-			     without it. DMs are friends-only (ADR-0012), so a head here is
-			     a friend or an ex-friend (#1814); the list this row already
-			     reads for its presence dot says which, and "Add friend" is
-			     left out when the server would refuse it (#2169). -->
+			     without it. -->
 			<li
 				title={MENU_HINT}
 				{@attach contextMenu(() =>
-					personMenu(t.head.peerId, goto, {
-						conversation: true,
-						friendship: friends.list?.find((f) => f.id === t.head.peerId)
-							?.status,
-					}),
+					personMenu(t.head.peerId, goto, { conversation: true }),
 				)}
 			>
 				<a
