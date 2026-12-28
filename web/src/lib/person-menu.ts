@@ -37,10 +37,7 @@ import { toasts } from '#lib/toast.svelte.ts';
 
 /**
  * Asking by id is allowed across a shared channel (ADR-0024), so the menu never
- * needs the friend code. It also never needs to know whether you are already
- * friends: the server answers that itself, in a sentence worth showing —
- * "There is already a request or friendship with them." One line either way
- * beats a roster-wide friendship fetch nobody else would use.
+ * needs the friend code.
  */
 async function askToBeFriends(id: string): Promise<void> {
 	const res = await api('/api/friends', {
@@ -110,7 +107,7 @@ function pokeItems(
 					},
 				]
 			: [];
-	if ((friendship ?? friend?.status) === 'accepted') {
+	if (friendship === 'accepted') {
 		const name = friend?.name ?? people.face(id)?.name ?? 'them';
 		return [
 			{
@@ -149,10 +146,8 @@ export function personMenu(
 		 * one — a friend, or an ask either way — "Add friend" is not offered:
 		 * the server refuses it with "There is already a request or friendship
 		 * with them", which is a toast a rider gets for pressing something
-		 * that could never work (errors.md, ux.md).
-		 *
-		 * Absent means "this surface does not know", not "not a friend": a
-		 * voice channel's roster has no friends list, and the ask is right there.
+		 * that could never work (errors.md, ux.md). Left out, the friends list
+		 * every page has read answers.
 		 */
 		friendship?: Friend['status'];
 		/** The crew's ban, passed only where the viewer may ban this person. */
@@ -172,7 +167,9 @@ export function personMenu(
 		onSelect: () => go(`/messages/dm/${id}`),
 		disabled: options.you,
 	};
-	const friend: MenuItem | undefined = options.friendship
+	const friendship =
+		options.friendship ?? friends.list?.find((f) => f.id === id)?.status;
+	const friend: MenuItem | undefined = friendship
 		? undefined
 		: {
 				label: 'Add friend',
@@ -180,7 +177,7 @@ export function personMenu(
 				onSelect: () => void askToBeFriends(id),
 				disabled: options.you,
 			};
-	const pokes = options.you ? [] : pokeItems(id, go, options.friendship);
+	const pokes = options.you ? [] : pokeItems(id, go, friendship);
 	// The menu leads with what a click on the object already does.
 	const items: MenuEntry[] = options.conversation
 		? [message, riderPage]

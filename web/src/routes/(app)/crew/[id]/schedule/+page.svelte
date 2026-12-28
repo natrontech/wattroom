@@ -238,7 +238,7 @@
 			choose: (word) => void choose(entry, word),
 			share: () =>
 				void shareLink(
-					`${location.origin}/crew/${id}/schedule`,
+					`${location.origin}${planPath(id, entry.id)}`,
 					'Link copied.',
 				),
 			rearranges: !!crew && mayRearrange(entry, crew.role),

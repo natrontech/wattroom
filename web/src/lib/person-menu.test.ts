@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MenuItem } from '#lib/context-menu.svelte.ts';
+import { friends, type Friend } from '#lib/friends/friends.svelte.ts';
 import { personMenu } from '#lib/person-menu.ts';
 import { mixer } from '#lib/sound/mixer.svelte.ts';
 
@@ -387,9 +388,21 @@ describe('personMenu connection (#2131)', () => {
 		expect(
 			labels(personMenu('u1', () => {}, { friendship: 'pending_in' })),
 		).not.toContain('Add friend');
-		// Not knowing is not "not a friend": a voice channel's roster has no
-		// list, and the ask belongs there.
+		// Nobody the friends list names: the ask belongs there.
 		expect(labels(personMenu('u1', () => {}))).toContain('Add friend');
+	});
+
+	it('knows a friend from the friends list where the surface says nothing', () => {
+		const list = vi
+			.spyOn(friends, 'list', 'get')
+			.mockReturnValue([
+				{ id: 'u1', name: 'Kit', status: 'accepted' } as Friend,
+				{ id: 'u2', name: 'Noa', status: 'pending_out' } as Friend,
+			]);
+		expect(labels(personMenu('u1', () => {}))).not.toContain('Add friend');
+		expect(labels(personMenu('u2', () => {}))).not.toContain('Add friend');
+		expect(labels(personMenu('u3', () => {}))).toContain('Add friend');
+		list.mockRestore();
 	});
 
 	// The fader sits before the friendship, and still sits last when there is

@@ -4,6 +4,7 @@ import {
 	closeMenu,
 	contextMenu,
 	menu,
+	openMenu,
 	placeMenu,
 	placeRidingMenu,
 	scrollClosesMenu,
@@ -116,6 +117,24 @@ describe('contextMenu', () => {
 		detach();
 		button.remove();
 		node.remove();
+	});
+
+	// A second press on "…" opened the menu again instead of closing it.
+	it('closes on a second press of the button that opened it', () => {
+		const items = [{ label: 'Message', onSelect: () => {} }];
+		const button = document.createElement('button');
+		button.setAttribute('aria-haspopup', 'menu');
+		openMenu(items, 0, 0, button);
+		expect(menu.items).toHaveLength(1);
+		openMenu(items, 0, 0, button);
+		expect(menu.items).toHaveLength(0);
+
+		// A row that merely has a menu opens it again, at the new place.
+		const row = document.createElement('div');
+		openMenu(items, 0, 0, row);
+		openMenu(items, 9, 9, row);
+		expect([menu.items.length, menu.x]).toEqual([1, 9]);
+		closeMenu();
 	});
 
 	// The roster is rebuilt from every server tick, so the attachment on a
