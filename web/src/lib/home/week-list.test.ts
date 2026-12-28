@@ -28,19 +28,21 @@ const riding: LiveCrew = {
 			id: 'v1',
 			kind: 'voice',
 			name: 'Pain Cave',
-			session: {
-				id: 's1',
-				channel: 'v1',
-				workout: 'Sweet spot',
-				phase: 'running',
-				elapsed: 600,
-				coach: 'u1',
-				coachName: 'Kim',
-				riders: ['Kim', 'Tom'],
-				riderIds: ['u1', 'u2'],
-			},
 		},
 		{ id: 't1', kind: 'text', name: 'general' },
+	],
+	sessions: [
+		{
+			id: 's1',
+			channel: '',
+			workout: 'Sweet spot',
+			phase: 'running',
+			elapsed: 600,
+			coach: 'u1',
+			coachName: 'Kim',
+			riders: ['Kim', 'Tom'],
+			riderIds: ['u1', 'u2'],
+		},
 	],
 };
 
@@ -80,7 +82,7 @@ describe('weekList', () => {
 			past: false,
 			at: now - 600_000,
 			title: 'Sweet spot',
-			meta: 'Tuesday Bunch · Pain Cave · Kim coaching',
+			meta: 'Tuesday Bunch · Kim coaching',
 			count: '2 riding',
 			href: '/crew/c1/s/s1',
 		});

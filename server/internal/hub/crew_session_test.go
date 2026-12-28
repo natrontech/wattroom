@@ -457,3 +457,47 @@ func TestCrewSessionsListRiddenThenNewestFirst(t *testing.T) {
 		}
 	}
 }
+
+// A crew session that ends leaves every crew mate's list the moment it does:
+// called off on its start line, where the phase never moves, and with nobody
+// in the room, whose tick says nothing else.
+func TestAnEndedCrewSessionPingsTheCrew(t *testing.T) {
+	jan := protocol.Rider{ID: "jan", Name: "Jan", Role: "member"}
+	for _, tc := range []struct {
+		name             string
+		present, running bool
+	}{
+		{"called off with its coach there", true, false},
+		{"called off with nobody there", false, false},
+		{"ended with nobody there", false, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				rm := newChannelState("ended")
+				rm.now = time.Now
+				var pings atomic.Int32
+				rm.changed = func([]string) { pings.Add(1) }
+				rm.session.begin("s1", "jan", "Jan")
+				if tc.running {
+					rm.session.runTogether(time.Now())
+				}
+				if tc.present {
+					rm.join(sock("jan"))
+				}
+				go rm.run(slog.New(slog.DiscardHandler), time.Now, nil)
+				defer close(rm.stop)
+				time.Sleep(5 * time.Second)
+				synctest.Wait()
+				before := pings.Load()
+				if code, msg := rm.control(protocol.Control{Action: "end"}, jan, time.Now()); code != "" {
+					t.Fatalf("end: %s %s", code, msg)
+				}
+				time.Sleep(5 * time.Second)
+				synctest.Wait()
+				if got := pings.Load() - before; got != 1 {
+					t.Errorf("%d pings after the end, want 1", got)
+				}
+			})
+		})
+	}
+}

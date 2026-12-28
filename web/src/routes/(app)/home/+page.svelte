@@ -30,6 +30,7 @@
 	import { myDevices } from '#lib/session/my-devices.svelte.ts';
 	import { doorsFor } from '#lib/crew-lounge.ts';
 	import { goto } from '$app/navigation';
+	import { rideName } from '#lib/road/profile.ts';
 	import { joinSessionPath } from '#lib/channel/address.ts';
 
 	// Home (#212): the between-rides overview — who is around, what is
@@ -164,13 +165,14 @@
 			? 'just starting'
 			: `${min} minute${min === 1 ? '' : 's'} in`;
 	};
-	// A session running in one of your crews' voice channels (#2450): the
-	// sidebar's read, which is live on every page.
-	const running = $derived(
-		crewLive.crews
-			.flatMap((crew) => crew.channels.map((channel) => ({ crew, channel })))
-			.find(({ channel }) => channel.session),
-	);
+	// A session of one of your crews (#2450), one under way before one still on
+	// its start line: the sidebar's read, which is live on every page.
+	const running = $derived.by(() => {
+		const all = crewLive.crews.flatMap((crew) =>
+			(crew.sessions ?? []).map((session) => ({ crew, session })),
+		);
+		return all.find(({ session }) => session.phase !== 'idle') ?? all[0];
+	});
 	// The two doors (#3274): alone, or where the crew can drop in. With no
 	// lounge to offer, the alone door stands by itself.
 	const doors = $derived(doorsFor(crewLive));
@@ -262,13 +264,18 @@
 			<TodayRide rows={today} lead />
 		{:else}
 			<div class="lead-card px-4 py-6 sm:px-6">
-				{#if running?.channel.session}
-					{@const session = running.channel.session}
+				{#if running}
+					{@const session = running.session}
 					<p class="text-muted num flex items-center gap-2 text-sm">
 						<span class="bg-ok size-2 rounded-full"></span>
-						Riding now · {minutesIn(session.elapsed)}
+						{session.phase === 'idle'
+							? 'On the start line'
+							: `Riding now · ${minutesIn(session.elapsed)}`} · {running.crew
+							.name}
 					</p>
-					<h2 class="lead-title">{running.channel.name}</h2>
+					<h2 class="lead-title">
+						{session.workout ? rideName(session.workout) : 'A session'}
+					</h2>
 					<!-- A ride is joined where the numbers are (#1332): the session's
 					     own page, which joins no voice by itself. -->
 					<a
