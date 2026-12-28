@@ -97,6 +97,7 @@
 		myReacts: thread?.myReacts ?? {},
 		crewId: crew.id,
 		retry: () => thread?.retry(),
+		earlier: thread?.hasEarlier ? () => thread?.earlier() : undefined,
 		send: async (text, image, expiresIn) =>
 			(await thread?.send(text, image, expiresIn)) ?? null,
 		react: async (id, cheer) => (await thread?.react(id, cheer)) ?? null,

@@ -23,6 +23,8 @@ export interface ThreadSource {
 	/** The crew whose uploaded emoji the picker offers; none in a DM. */
 	crewId?: string;
 	retry: () => void;
+	/** Bring in the lines older than the ones shown, while there are any. */
+	earlier?: () => void;
 	/** `expiresIn`: a temporary line's timer in seconds (#2644). */
 	send: (
 		text: string,

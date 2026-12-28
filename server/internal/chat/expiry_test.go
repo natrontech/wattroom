@@ -1,8 +1,13 @@
 package chat
 
 import (
+	"fmt"
 	"net/http"
 	"testing"
+
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/natrontech/wattroom/server/internal/store"
 )
 
 // A temporary line (#2644): the timer is one of three, the line carries when
@@ -55,5 +60,47 @@ func TestTemporaryChannelLines(t *testing.T) {
 	if err := w.svc.store.Pool.QueryRow(t.Context(),
 		"select count(*) from chat_messages where id = $1", id).Scan(&left); err != nil || left != 0 {
 		t.Fatalf("swept line still in the table: %d %v", left, err)
+	}
+}
+
+// A temporary line may be the channel's announcement, for as long as it
+// lasts: once the timer runs out the channel, the crew's Board and the
+// sidebar's last line stop saying it, before any sweep.
+func TestAnnouncementEndsWithItsTimer(t *testing.T) {
+	w := channelSetup(t)
+	path := "/api/channels/" + w.open
+	board := "/api/crews/" + store.UUIDString(w.crew) + "/announcement"
+	w.say(t, "bob", w.open, "this one stays")
+	_, line := post(t, w.mux, "alice", path+"/chat", `{"text":"gone in an hour","expiresIn":3600}`)
+	mark := fmt.Sprintf(`{"messageId":%q}`, line["id"])
+
+	code, up := send(t, w.mux, http.MethodPut, "alice", path+"/announcement", mark)
+	if code != http.StatusOK || up["expiresAt"] != line["expiresAt"] {
+		t.Fatalf("mark: %d %v, want expiresAt %v", code, up, line["expiresAt"])
+	}
+	if code, got := send(t, w.mux, http.MethodGet, "bob", board, ""); code != http.StatusOK || got["expiresAt"] != line["expiresAt"] {
+		t.Fatalf("board: %d %v", code, got)
+	}
+
+	if _, err := w.svc.store.Pool.Exec(t.Context(),
+		"update chat_messages set expires_at = now() - interval '1 second' where id = $1", line["id"]); err != nil {
+		t.Fatal(err)
+	}
+	if _, got := send(t, w.mux, http.MethodGet, "bob", path+"/chat", ""); got["announcement"] != nil {
+		t.Errorf("the channel still announces %v", got["announcement"])
+	}
+	if code, got := send(t, w.mux, http.MethodGet, "bob", board, ""); code != http.StatusNoContent {
+		t.Errorf("the Board still announces: %d %v", code, got)
+	}
+	if code, _ := send(t, w.mux, http.MethodPut, "alice", path+"/announcement", mark); code != http.StatusNotFound {
+		t.Errorf("a run-out line was marked: %d, want 404", code)
+	}
+	channel, err := store.ParseUUID(w.open)
+	if err != nil {
+		t.Fatal(err)
+	}
+	last, err := w.svc.store.Queries.LastLineByChannel(t.Context(), []pgtype.UUID{channel})
+	if err != nil || len(last) != 1 || last[0].Text != "this one stays" {
+		t.Errorf("last line %v, %v", last, err)
 	}
 }

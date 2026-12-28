@@ -1,7 +1,12 @@
 import { api } from '#lib/api.ts';
 import { uploadImage } from '#lib/chat/upload.ts';
 import { presence } from '#lib/presence.svelte.ts';
-import type { ChatEdit, ChatLine, ChatReactionCount } from '#lib/protocol.ts';
+import {
+	MaxChannelLines,
+	type ChatEdit,
+	type ChatLine,
+	type ChatReactionCount,
+} from '#lib/protocol.ts';
 import type { Announcement } from '#lib/channels.ts';
 
 /**
@@ -15,6 +20,9 @@ interface BacklogMessage extends ChatLine {
 	reactions?: Record<string, number>;
 	mine?: string[];
 }
+
+/** What a thread opens on; the rest of the log is a tap away. */
+const PAGE = 100;
 
 export function createChatThread(base: string) {
 	let messages = $state<ChatLine[]>([]);
@@ -30,15 +38,28 @@ export function createChatThread(base: string) {
 	// Reads overlap on a busy lobby; only the newest may land, or an older
 	// answer would put back a line that has since been deleted.
 	let issued = 0;
+	let landed = 0;
+	let limit = PAGE;
+	let hasEarlier = $state(false);
+
+	/**
+	 * A read still out when one of my writes lands was asked before it, and
+	 * would take my line out again until the next ping: ask anew.
+	 */
+	const outdateReads = () => {
+		if (landed !== issued) void load();
+	};
 
 	async function load() {
 		const mine = ++issued;
+		const asked = limit;
 		const res = await api<{
 			messages: BacklogMessage[];
 			readAt: number;
 			announcement?: Announcement;
-		}>(`${base}/chat`);
+		}>(`${base}/chat?limit=${asked}`);
 		if (closed || mine !== issued) return;
+		landed = mine;
 		loading = false;
 		if (!res.ok) {
 			error = res.error.message;
@@ -61,6 +82,7 @@ export function createChatThread(base: string) {
 		reactions = counts;
 		myReacts = pressed;
 		announcement = res.data.announcement ?? null;
+		hasEarlier = asked < MaxChannelLines && messages.length >= asked;
 		// Reading is what clears the badge — only when you could actually
 		// have read it: a thread left open in a hidden tab keeps its count.
 		if ((first || fresh) && !document.hidden) void markRead();
@@ -104,6 +126,15 @@ export function createChatThread(base: string) {
 		get error() {
 			return error;
 		},
+		/** Lines older than the ones shown are still in the log. */
+		get hasEarlier() {
+			return hasEarlier;
+		},
+		/** Show the whole log, not only its newest page. */
+		earlier() {
+			limit = MaxChannelLines;
+			void load();
+		},
 		start() {
 			void load();
 			document.addEventListener('visibilitychange', onVisible);
@@ -138,6 +169,7 @@ export function createChatThread(base: string) {
 			// later, and the sender should not wait to see their own words.
 			if (!messages.some((m) => m.id === res.data.id))
 				messages = [...messages, res.data];
+			outdateReads();
 			return null;
 		},
 		/** Rewrite one of my lines (#865). */
@@ -152,6 +184,7 @@ export function createChatThread(base: string) {
 					? { ...m, text: res.data.text, editedAt: res.data.editedAt }
 					: m,
 			);
+			outdateReads();
 			return null;
 		},
 		/** Take a line out for good (#2417). */
@@ -159,6 +192,7 @@ export function createChatThread(base: string) {
 			const res = await api(`${base}/chat/${id}`, { method: 'DELETE' });
 			if (!res.ok) return res.error.message;
 			messages = messages.filter((m) => m.id !== id);
+			outdateReads();
 			return null;
 		},
 		/** Toggle my reaction — optimistic; the answer corrects the count. */
@@ -179,6 +213,7 @@ export function createChatThread(base: string) {
 				[id]: { ...reactions[id], [cheer]: res.data.count },
 			};
 			myReacts = { ...myReacts, [key]: res.data.added };
+			outdateReads();
 			return null;
 		},
 		close() {

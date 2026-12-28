@@ -129,11 +129,12 @@ func (q *Queries) EditChannelMessage(ctx context.Context, arg EditChannelMessage
 }
 
 const getChannelAnnouncement = `-- name: GetChannelAnnouncement :one
-select m.id, m.text, u.display_name as from_name, u.id as from_id, m.created_at
+select m.id, m.text, u.display_name as from_name, u.id as from_id, m.created_at, m.expires_at
 from channels c
 join chat_messages m on m.id = c.announcement_id
 join users u on u.id = m.user_id
 where c.id = $1
+  and (m.expires_at is null or m.expires_at > now())
 `
 
 type GetChannelAnnouncementRow struct {
@@ -142,9 +143,11 @@ type GetChannelAnnouncementRow struct {
 	FromName  string
 	FromID    pgtype.UUID
 	CreatedAt pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
 }
 
-// The author is the message's, not whoever marked it.
+// The author is the message's, not whoever marked it. A temporary line stops
+// being announced when its timer runs out (#2644), not at the next sweep.
 func (q *Queries) GetChannelAnnouncement(ctx context.Context, id pgtype.UUID) (GetChannelAnnouncementRow, error) {
 	row := q.db.QueryRow(ctx, getChannelAnnouncement, id)
 	var i GetChannelAnnouncementRow
@@ -154,6 +157,7 @@ func (q *Queries) GetChannelAnnouncement(ctx context.Context, id pgtype.UUID) (G
 		&i.FromName,
 		&i.FromID,
 		&i.CreatedAt,
+		&i.ExpiresAt,
 	)
 	return i, err
 }
@@ -359,11 +363,12 @@ func (q *Queries) MarkChannelRead(ctx context.Context, arg MarkChannelReadParams
 }
 
 const newestCrewAnnouncement = `-- name: NewestCrewAnnouncement :one
-select c.id as channel_id, c.name as channel_name, m.id, m.text, u.display_name as from_name, u.id as from_id, m.created_at
+select c.id as channel_id, c.name as channel_name, m.id, m.text, u.display_name as from_name, u.id as from_id, m.created_at, m.expires_at
 from channels c
 join chat_messages m on m.id = c.announcement_id
 join users u on u.id = m.user_id
 where c.crew_id = $1 and c.kind = 'text'
+  and (m.expires_at is null or m.expires_at > now())
   and ($2::boolean or not c.private
        or exists (select 1 from channel_members cm where cm.channel_id = c.id and cm.user_id = $3))
 order by m.created_at desc
@@ -384,6 +389,7 @@ type NewestCrewAnnouncementRow struct {
 	FromName    string
 	FromID      pgtype.UUID
 	CreatedAt   pgtype.Timestamptz
+	ExpiresAt   pgtype.Timestamptz
 }
 
 // What the crew's Board leads with (ADR-0058): the newest announcement across
@@ -401,6 +407,7 @@ func (q *Queries) NewestCrewAnnouncement(ctx context.Context, arg NewestCrewAnno
 		&i.FromName,
 		&i.FromID,
 		&i.CreatedAt,
+		&i.ExpiresAt,
 	)
 	return i, err
 }
@@ -537,7 +544,8 @@ func (q *Queries) SaveChannelMessage(ctx context.Context, arg SaveChannelMessage
 const setChannelAnnouncement = `-- name: SetChannelAnnouncement :execrows
 update channels c set announcement_id = $1
 where c.id = $2 and c.kind = 'text'
-  and exists (select 1 from chat_messages m where m.id = $1 and m.channel_id = $2)
+  and exists (select 1 from chat_messages m where m.id = $1 and m.channel_id = $2
+              and (m.expires_at is null or m.expires_at > now()))
 `
 
 type SetChannelAnnouncementParams struct {
