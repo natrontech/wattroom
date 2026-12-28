@@ -140,10 +140,16 @@
 			// exactly like "Saved." in the same muted grey, and the field it
 			// named was thrown away (audit 2026-09-09).
 			saveError = err;
+			if (!err) {
+				// The account keeps whole numbers: 72.5 kg was saved as 73.
+				ftp = account.me.ftpWatts;
+				kg = account.me.weightKg;
+				lthr = account.me.lthr ?? null;
+			}
 			status = err
 				? null
 				: (profile.update({
-						ftp: nextFtp,
+						ftp,
 						kg,
 						lthr: lthr ?? undefined,
 					}) ?? 'Saved.');
