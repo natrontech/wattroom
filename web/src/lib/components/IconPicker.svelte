@@ -7,13 +7,11 @@
 	let {
 		value,
 		onpick,
-		disabled = false,
 		labelledby,
 	}: {
 		/** The chosen key; '' is none. */
 		value: string;
 		onpick: (key: string) => void;
-		disabled?: boolean;
 		/** id of the visible label, when there is one. */
 		labelledby?: string;
 	} = $props();
@@ -63,7 +61,6 @@
 		aria-checked={value === ''}
 		tabindex={value === '' || !hasValue ? 0 : -1}
 		onclick={() => onpick('')}
-		{disabled}
 		class="btn btn-secondary btn-xs {value === ''
 			? 'ring-neon bg-neon/15 ring-1'
 			: ''}"
@@ -79,7 +76,6 @@
 			aria-label={key}
 			title={key}
 			onclick={() => onpick(key)}
-			{disabled}
 			class="btn btn-secondary btn-xs {value === key
 				? 'ring-neon bg-neon/15 ring-1'
 				: ''}"

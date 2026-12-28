@@ -83,7 +83,8 @@
 	<h2 class="font-display font-bold">Channels</h2>
 	<p class="text-muted mt-1.5 text-xs">
 		Chat channels are where the crew writes; voice channels are where it talks,
-		plays music and rides. Drag a channel to reorder it, or right-click it.
+		plays music and rides. Open one to change it. To reorder, drag it, or
+		right-click or long-press it.
 	</p>
 
 	{#if error && !channels}
@@ -170,7 +171,9 @@
 					{group.title.toLowerCase()} — delete one to make room.
 				</p>
 			{:else if createError[group.kind]}
-				<p class="text-danger mt-1.5 text-xs">{createError[group.kind]}</p>
+				<p class="text-danger mt-1.5 text-xs" role="alert">
+					{createError[group.kind]}
+				</p>
 			{/if}
 		{/each}
 	{/if}

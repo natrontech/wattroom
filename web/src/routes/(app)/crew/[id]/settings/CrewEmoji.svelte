@@ -136,7 +136,7 @@
 		</p>
 	{:else}
 		<ul
-			class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-1.5"
+			class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-1.5"
 		>
 			{#each list as emoji (emoji.id)}
 				<li
@@ -155,7 +155,7 @@
 					{#if administers || emoji.userId === account.me?.id}
 						<button
 							onclick={() => void remove(emoji)}
-							class="icon-btn text-muted-dim hover:text-danger h-6 w-6"
+							class="icon-btn text-muted-dim hover:text-danger h-6 w-6 pointer-coarse:h-11 pointer-coarse:w-11"
 							aria-label="delete :{emoji.name}:"
 							title="delete :{emoji.name}:"
 						>
@@ -192,7 +192,7 @@
 			<button
 				type="button"
 				onclick={() => picker?.click()}
-				class="btn btn-secondary max-w-full"
+				class="btn btn-secondary w-full sm:w-auto sm:max-w-full"
 			>
 				<span class="truncate">{file ? file.name : 'Pick a picture'}</span>
 			</button>
@@ -211,10 +211,10 @@
 			<button disabled={busy} class="btn btn-primary">Add</button>
 		</form>
 		{#if nameError}
-			<p class="text-danger mt-1 text-xs">{nameError}</p>
+			<p class="text-danger mt-1 text-xs" role="alert">{nameError}</p>
 		{/if}
 		{#if fileError}
-			<p class="text-danger mt-1 text-xs">{fileError}</p>
+			<p class="text-danger mt-1 text-xs" role="alert">{fileError}</p>
 		{/if}
 		<p class="text-muted-dim mt-1.5 text-[11px]">
 			PNG, WebP or JPEG, drawn at 128 px — square works best. A GIF keeps its
