@@ -188,8 +188,10 @@
 		{#if !singleSpeed}
 			<!-- One number, and the default is right for almost everyone (ux.md's
 			     95% rule): folded, the way the calendar link's reset is. -->
-			<details class="mt-3">
-				<summary class="text-muted hover:text-ink cursor-pointer text-[11px]">
+			<details class="mt-3 pointer-coarse:mt-0">
+				<summary
+					class="text-muted hover:text-ink cursor-pointer text-[11px] pointer-coarse:py-3.5"
+				>
 					Sprint grade
 				</summary>
 				<label class="mt-2 block max-w-40">
@@ -231,10 +233,10 @@
 </div>
 
 <section id="controllers" class="mt-10">
-	<h2 class="font-display mb-4 font-bold">Controllers</h2>
+	<h2 class="font-display mb-4 text-xl font-bold">Controllers</h2>
 	<Controllers />
 </section>
 
-<section id="voice" class="mt-10">
+<section id="voice">
 	<VoiceAudio />
 </section>

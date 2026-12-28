@@ -76,7 +76,9 @@
 {#if onNoiseSuppression}
 	<!-- The defaults are right for nearly every rider; these stay folded. -->
 	<details class="mt-2 text-xs">
-		<summary class="text-muted cursor-pointer">Advanced</summary>
+		<summary class="text-muted cursor-pointer pointer-coarse:py-3.5">
+			Advanced
+		</summary>
 		{#if voiceMode === 'gate' && onGateAuto}
 			<label class="mt-2 flex items-start gap-2">
 				<input
