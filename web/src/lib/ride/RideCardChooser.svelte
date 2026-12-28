@@ -69,7 +69,7 @@
 </script>
 
 <Modal {label} {onclose}>
-	<h2 class="text-lg leading-tight font-bold">{label}</h2>
+	<h2 class="section-title">{label}</h2>
 
 	<div
 		class="bg-surface-raised mt-4 aspect-square w-full overflow-hidden rounded-lg"
@@ -105,7 +105,7 @@
 		aria-label="Colours for this download"
 	>
 		{#each families as [f, name] (f)}
-			<span class="eyebrow pr-1">{name}</span>
+			<span class="text-muted pr-1 text-[13px]">{name}</span>
 			{#each identities as id (id)}
 				{@const swatch = themeFor(id, f)}
 				{@const picked = swatch.id === theme.id}
@@ -134,8 +134,8 @@
 			{/each}
 		{/each}
 	</div>
-	<p class="text-muted mt-2 text-xs">
-		{theme.name}, for this download only. Your app keeps its own colours.
+	<p class="text-muted mt-2 text-[13px]">
+		{theme.name}, for this download only
 	</p>
 
 	<div class="mt-4 flex justify-end gap-2">

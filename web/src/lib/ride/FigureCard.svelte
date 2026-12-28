@@ -39,11 +39,8 @@
 <div class="flex w-full flex-col gap-6">
 	<h1 class="page-title">Ride</h1>
 	<section class="panel panel-xl w-full" data-testid="figure-card">
-		<h2 class="text-lg font-bold">Your rider</h2>
-		<p class="text-muted mt-2 text-sm">
-			The figure other riders see on the road. Pick a build, height and skin
-			tone, or skip and ride the default.
-		</p>
+		<h2 class="section-title">Your rider</h2>
+		<p class="text-muted mt-1 text-sm">What other riders see on the road.</p>
 
 		<div class="mt-4 flex flex-col items-center gap-4 sm:flex-row sm:items-end">
 			<svg
@@ -102,7 +99,7 @@
 
 			<div class="flex w-full flex-col gap-4">
 				<fieldset>
-					<legend class="text-muted mb-2 text-xs">Build</legend>
+					<legend class="mb-2 text-sm font-medium">Build</legend>
 					<div class="grid grid-cols-3 gap-2">
 						{#each BUILDS as b (b)}
 							<button
@@ -110,8 +107,8 @@
 								aria-pressed={build === b}
 								onclick={() => (build = b)}
 								class="btn btn-lg capitalize {build === b
-									? 'btn-primary'
-									: 'btn-secondary'}"
+									? 'btn-secondary ring-ink/30 ring-1'
+									: 'btn-ghost'}"
 							>
 								{b}
 							</button>
@@ -120,8 +117,10 @@
 				</fieldset>
 
 				<label class="block">
-					<span class="text-muted mb-2 flex gap-2 text-xs">
-						Height <span class="text-ink">{metres(heightCm)}</span>
+					<span class="mb-2 flex gap-2 text-sm font-medium">
+						Height <span class="text-muted num font-normal">
+							{metres(heightCm)}
+						</span>
 					</span>
 					<input
 						type="range"
@@ -134,7 +133,7 @@
 				</label>
 
 				<fieldset>
-					<legend class="text-muted mb-2 text-xs">Skin tone</legend>
+					<legend class="mb-2 text-sm font-medium">Skin tone</legend>
 					<div class="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap">
 						{#each SKIN_VARS as colour, i (i)}
 							<button

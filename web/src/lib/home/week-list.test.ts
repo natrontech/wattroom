@@ -67,7 +67,7 @@ describe('weekList', () => {
 		]);
 		expect(week[1]).toMatchObject({
 			title: 'Plan on',
-			meta: 'Tuesday Bunch · Pain Cave · 60 min · planned by Aare',
+			meta: 'Tuesday Bunch · Pain Cave · 60 min',
 			href: '/crew/c1/schedule#plan-on',
 		});
 	});

@@ -148,7 +148,7 @@
 		{#if block.next}
 			<div class="border-ink/10 border-l pl-[3%] text-right">
 				<p class="eyebrow">Next</p>
-				<p class="font-display text-base font-semibold tabular-nums">
+				<p class="text-base font-semibold tabular-nums">
 					{nextText(block.next)}
 				</p>
 			</div>

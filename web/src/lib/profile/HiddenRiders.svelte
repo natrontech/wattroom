@@ -4,20 +4,19 @@
 	// the whole of it is seen, and the undo that outlives the toast.
 	import Avatar from '#lib/components/Avatar.svelte';
 	import Banner from '#lib/components/Banner.svelte';
+	import SettingsSection from '#lib/components/SettingsSection.svelte';
 	import { hiddenRiders } from '#lib/hidden-riders.svelte.ts';
 
 	void hiddenRiders.load();
 </script>
 
-<section class="panel panel-xl mt-8" data-testid="hidden-riders">
-	<h2 class="font-bold">Hidden riders</h2>
-	<p class="text-muted mt-1 text-xs">
-		A hidden rider cannot message you, ask to be your friend, or reach you with
-		cheers, pokes or reactions — and neither can you them. They are not told. In
-		a crew you share you still ride together; an admin can remove a member.
-	</p>
+<SettingsSection
+	title="Hidden riders"
+	hint="They cannot message, poke, cheer or befriend you, nor you them. They are not told. You still ride together in a crew you share."
+	testid="hidden-riders"
+>
 	{#if hiddenRiders.error}
-		<div class="mt-4">
+		<div class="py-3.5">
 			<Banner tone="error">
 				{hiddenRiders.error}
 				{#snippet action()}
@@ -31,29 +30,33 @@
 			</Banner>
 		</div>
 	{:else if hiddenRiders.list === null}
-		<p class="text-muted mt-4 text-xs">Loading…</p>
+		<p class="text-muted py-3.5 text-[13px]">Loading…</p>
 	{:else if hiddenRiders.list.length === 0}
-		<p class="text-muted mt-4 text-xs">
-			Nobody is hidden. Hide a rider from their card or their menu — right-click
-			them, or long-press.
+		<p class="text-muted py-3.5 text-sm">
+			Nobody. You hide a rider from the menu on their name.
 		</p>
 	{:else}
-		<ul class="mt-4 grid gap-2">
-			{#each hiddenRiders.list as rider (rider.id)}
-				<li class="flex items-center gap-3 text-sm">
-					<Avatar name={rider.name} avatarUrl={rider.avatarUrl} size={28} />
-					<span class="min-w-0 truncate font-semibold">{rider.name}</span>
-					<span class="text-muted text-xs">
-						hidden {new Date(rider.since).toLocaleDateString()}
-					</span>
-					<button
-						onclick={() => void hiddenRiders.show(rider.id, rider.name)}
-						class="btn btn-secondary btn-xs ml-auto"
-					>
-						Show again
-					</button>
-				</li>
-			{/each}
-		</ul>
+		{#each hiddenRiders.list as rider (rider.id)}
+			<div class="setting-row">
+				<div class="flex min-w-0 items-center gap-3">
+					<Avatar name={rider.name} avatarUrl={rider.avatarUrl} size={32} />
+					<div class="min-w-0">
+						<p class="truncate text-sm font-medium" title={rider.name}>
+							{rider.name}
+						</p>
+						<p class="text-muted text-[13px]">
+							Hidden {new Date(rider.since).toLocaleDateString()}
+						</p>
+					</div>
+				</div>
+				<button
+					onclick={() => void hiddenRiders.show(rider.id, rider.name)}
+					class="btn btn-secondary btn-xs shrink-0"
+					aria-label="Show {rider.name} again"
+				>
+					Show again
+				</button>
+			</div>
+		{/each}
 	{/if}
-</section>
+</SettingsSection>

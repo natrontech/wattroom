@@ -21,6 +21,10 @@
 
 	let newName = $state('');
 	let creating = $state(false);
+	let naming = $state(false);
+	let all = $state(false);
+	// A few rows before "Show all": the tracks under them lead the page.
+	const FEW = 4;
 	let createError = $state<string | null>(null);
 
 	async function create() {
@@ -35,60 +39,91 @@
 			return;
 		}
 		newName = '';
+		naming = false;
 	}
 </script>
 
-<section class="mt-5">
-	<p class="eyebrow flex items-center justify-between">
-		<span>playlists</span>
-		{#if store.loaded && store.all.length}<span class="num">
-				{store.all.length}
-			</span>{/if}
-	</p>
-	<div class="mt-1.5 min-w-0">
-		{#if !store.loaded}
-			<Skeleton class="h-9" rows={2} />
-		{:else if store.error}
-			<p class="text-danger text-xs leading-relaxed">
-				{store.error}
-				<button onclick={() => store.refresh()} class="ml-1 underline">
-					Retry
-				</button>
-			</p>
-		{:else if store.all.length === 0}
-			<p class="text-muted text-xs leading-relaxed">
-				No playlists yet. Name one below, then save tracks into it from their
-				menu — it follows you into any voice channel you ride in.
-			</p>
-		{:else}
-			<ul class="flex flex-col gap-0.5">
-				{#each store.all as playlist (playlist.id)}
-					<JukeboxPlaylistRow {playlist} {store} {address} canManage={true} />
-				{/each}
-			</ul>
+<section class="mt-8">
+	<div class="flex items-center justify-between gap-4">
+		<h2 class="section-title">Playlists</h2>
+		{#if !naming}
+			<button
+				onclick={() => (naming = true)}
+				class="btn btn-secondary btn-xs shrink-0"
+			>
+				<Plus size={14} /> New playlist
+			</button>
 		{/if}
+	</div>
 
+	{#if naming}
 		<form
-			class="mt-2 flex max-w-md min-w-0 gap-1.5"
+			class="mt-3 flex max-w-md min-w-0 flex-wrap gap-2"
 			onsubmit={(e) => {
 				e.preventDefault();
 				void create();
 			}}
 		>
+			<!-- svelte-ignore a11y_autofocus -->
 			<input
 				bind:value={newName}
-				placeholder="New playlist…"
-				class="input input-xs min-w-0 flex-1"
+				placeholder="Playlist name"
+				class="input min-w-40 flex-1"
 				aria-label="new playlist name"
+				autofocus
+				onkeydown={(e) => {
+					if (e.key === 'Escape') naming = false;
+				}}
 			/>
 			<button
 				disabled={!newName.trim() || creating}
-				class="btn btn-secondary btn-xs shrink-0 disabled:opacity-40"
+				class="btn btn-secondary shrink-0"
 				aria-label="create playlist"
 			>
-				<Plus size={14} />
+				Create
+			</button>
+			<button
+				type="button"
+				onclick={() => (naming = false)}
+				class="btn btn-ghost shrink-0"
+			>
+				Cancel
 			</button>
 		</form>
-		{#if createError}<p class="text-danger mt-1 text-xs">{createError}</p>{/if}
+		{#if createError}
+			<p class="text-danger mt-1.5 text-sm">{createError}</p>
+		{/if}
+	{/if}
+
+	<div class="mt-2 min-w-0">
+		{#if !store.loaded}
+			<Skeleton class="h-9" rows={2} />
+		{:else if store.error}
+			<p class="text-danger text-sm">
+				{store.error}
+				<button onclick={() => store.refresh()} class="btn-link ml-1">
+					Retry
+				</button>
+			</p>
+		{:else if store.all.length === 0}
+			<p class="text-muted text-sm">
+				None yet. Save a track into one from its “…” menu.
+			</p>
+		{:else}
+			<ul class="items-start gap-x-12 xl:grid xl:grid-cols-2">
+				{#each all ? store.all : store.all.slice(0, FEW) as playlist (playlist.id)}
+					<JukeboxPlaylistRow {playlist} {store} {address} canManage={true} />
+				{/each}
+			</ul>
+			{#if store.all.length > FEW}
+				<button
+					onclick={() => (all = !all)}
+					aria-expanded={all}
+					class="btn btn-ghost btn-xs mt-1 -ml-3"
+				>
+					{all ? 'Show fewer' : `Show all ${store.all.length}`}
+				</button>
+			{/if}
+		{/if}
 	</div>
 </section>

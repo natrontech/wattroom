@@ -9,6 +9,8 @@
 	import { forgetAccountHere } from '#lib/account/forget-device.ts';
 	import { api, apiBlob } from '#lib/api.ts';
 	import Banner from '#lib/components/Banner.svelte';
+	import SettingRow from '#lib/components/SettingRow.svelte';
+	import SettingsSection from '#lib/components/SettingsSection.svelte';
 	import { downloadBlob } from '#lib/download.ts';
 	import { liveNumbersLine } from '#lib/privacy-copy.ts';
 
@@ -55,64 +57,63 @@
 	}
 </script>
 
-<section class="panel panel-xl mt-3">
-	<h2 class="font-bold">Your data</h2>
-	<ul class="text-muted mt-3 space-y-1.5 text-xs">
-		<li>Rides are private by default — sharing is per ride, and opt-in.</li>
-		<li>{liveNumbersLine}</li>
-		<li>
-			Voice and camera are never recorded. They pass through and are gone.
-		</li>
-		<li>Heart rate is health data and is treated as such.</li>
-	</ul>
-	<div class="mt-5 flex flex-wrap gap-2">
-		<button onclick={exportAll} disabled={exporting} class="btn btn-secondary">
+<SettingsSection title="Your data">
+	<details>
+		<summary class="cursor-pointer py-3.5 text-sm font-medium">
+			Who sees what
+		</summary>
+		<ul class="text-muted space-y-1.5 pb-4 pl-5 text-[13px] leading-snug">
+			<li>Rides are private unless you share one.</li>
+			<li>{liveNumbersLine}</li>
+			<li>Voice and camera are never recorded.</li>
+		</ul>
+	</details>
+	<!-- What "everything" is (#2181, ADR-0053): a rider deciding whether to
+	     press it should know their uploads travel with it. -->
+	<SettingRow
+		label="Export"
+		hint="A .zip of your profile, rides, picture and soundboard clips."
+		error={exportError}
+	>
+		<button
+			onclick={exportAll}
+			disabled={exporting}
+			class="btn btn-secondary btn-xs shrink-0"
+		>
 			{exporting ? 'Exporting…' : 'Export everything'}
 		</button>
-		<button
-			onclick={() => account.signOut()}
-			class="btn-link self-center text-xs"
-		>
-			Sign out
-		</button>
-	</div>
-	<!-- What "everything" is (#2181, ADR-0053): a zip since #2150, and a
-	     rider deciding whether to press it should know their uploads travel
-	     with it. -->
-	<p class="text-muted mt-2 text-xs">
-		A .zip: your profile, rides and their samples as JSON, plus the picture and
-		soundboard clips you uploaded.
-	</p>
-	{#if exportError}
-		<div class="mt-3"><Banner tone="error">{exportError}</Banner></div>
-	{/if}
+	</SettingRow>
 
-	<!-- The destructive action lives apart from the routine ones (#126). -->
-	<div class="border-ink/5 mt-6 border-t pt-4">
-		<button onclick={() => (confirming = true)} class="btn btn-danger">
-			Delete account
-		</button>
-	</div>
-
-	{#if confirming}
+	<!-- The destructive action stands last and quiet (#126). -->
+	{#if !confirming}
+		<SettingRow label="Delete account" hint="Every ride, for good.">
+			<button
+				onclick={() => (confirming = true)}
+				class="btn btn-ghost btn-xs text-danger shrink-0"
+			>
+				Delete account
+			</button>
+		</SettingRow>
+	{:else}
 		<!-- Confirmation dialogs are for the genuinely destructive only. -->
-		<div class="border-danger/50 bg-danger/10 mt-4 rounded-lg border p-5">
+		<div class="py-4">
 			<p class="text-sm font-medium">This deletes everything, permanently.</p>
-			<p class="text-muted mt-1.5 text-xs leading-relaxed">
-				Every ride and its samples, your power curve, your XP, your medals and
-				memberships. A crew you own passes to its longest-standing admin, else
-				its longest-standing member, and is deleted only when nobody is left.
-				There is no undo and no backup we can restore from — that's the point of
-				a full purge.
+			<p class="text-muted mt-1 text-[13px] leading-relaxed">
+				Every ride, your power curve, XP, medals and memberships. A crew you own
+				passes to its longest-standing admin, else its longest-standing member,
+				and is deleted only when nobody is left. There is no undo and no backup.
 			</p>
 			<label class="mt-4 block">
-				<span class="text-muted text-[11px]">Type DELETE to confirm</span>
-				<input bind:value={typed} class="input mt-1 w-full font-mono" />
+				<span class="eyebrow">Type DELETE to confirm</span>
+				<input
+					bind:value={typed}
+					class="input mt-1 block w-full max-w-60 font-mono"
+				/>
 			</label>
 			{#if purgeError}
 				<div class="mt-3"><Banner tone="error">{purgeError}</Banner></div>
 			{/if}
-			<div class="mt-3 flex gap-2">
+			<div class="mt-3 flex flex-wrap gap-2">
 				<button
 					onclick={remove}
 					disabled={typed !== 'DELETE' || deleting}
@@ -132,4 +133,4 @@
 			</div>
 		</div>
 	{/if}
-</section>
+</SettingsSection>

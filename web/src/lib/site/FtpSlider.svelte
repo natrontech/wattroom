@@ -109,7 +109,7 @@
 			<li class="grid grid-cols-[4.5rem_1fr_4.5rem] items-center gap-3">
 				<span class="text-sm {r.you ? 'text-ink font-semibold' : 'text-muted'}">
 					{r.name}
-					<span class="text-muted num block text-[11px]">FTP {r.ftp} W</span>
+					<span class="text-muted num block text-xs">FTP {r.ftp} W</span>
 				</span>
 				<span class="bg-ink/5 h-3 overflow-hidden rounded-full">
 					<span

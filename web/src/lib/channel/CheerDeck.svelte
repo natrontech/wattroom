@@ -29,7 +29,7 @@
 			onclick={() => send(cheer)}
 			aria-label={cheer}
 			title={cheer}
-			class="border-muted/20 hover:border-muted/50 flex min-h-11 min-w-11 flex-1 items-center justify-center rounded border"
+			class="bg-ink/6 hover:bg-ink/12 flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-lg"
 		>
 			<CheerIcon {cheer} size={18} />
 		</button>
@@ -38,7 +38,7 @@
 		onclick={() => send(BELL)}
 		aria-label="Ring the cowbell"
 		title="Ring the cowbell"
-		class="border-muted/20 hover:border-muted/50 flex min-h-11 min-w-11 flex-1 items-center justify-center rounded border"
+		class="bg-ink/6 hover:bg-ink/12 flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-lg"
 	>
 		<CheerIcon cheer={BELL} size={18} />
 	</button>

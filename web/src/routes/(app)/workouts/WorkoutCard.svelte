@@ -1,86 +1,81 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import WorkoutPreview from '#lib/components/WorkoutPreview.svelte';
-	import MoreButton from '#lib/components/MoreButton.svelte';
+	import Mountain from '@lucide/svelte/icons/mountain';
+	import WorkoutShape from '#lib/components/WorkoutShape.svelte';
 	import {
 		contextMenu,
 		MENU_HINT,
 		type MenuEntry,
 	} from '#lib/context-menu.svelte.ts';
 	import { flatten } from '#lib/workout/engine.ts';
-	import { lengthLabel } from '#lib/workout/road-workout.ts';
 	import type { Workout } from '#lib/workout/types.ts';
+	import { workoutLength } from './length';
 
 	/**
-	 * One card for every workout on the shelf, curated or your own (#1525): the
-	 * verbs differ, the picture never does. Yours used to be a bare row with no
-	 * graph at all, next to twenty-seven cards that had one.
+	 * One card for every workout on the shelf, curated or your own (#1525): its
+	 * shape, its name, how long and what it trains. The whole card opens it
+	 * (WorkoutDetail holds the rest); a phone draws it as a row, so the shelf
+	 * can be read down.
 	 */
 	let {
 		workout,
-		href,
 		ftp,
 		focus,
-		summary,
 		menu,
-		badge,
-		actions: verbs,
 		onopen,
+		ride,
 	}: {
 		workout: Workout;
-		/** Where the title goes — the primary action, per ux.md. */
-		href: string;
 		ftp: number;
 		focus?: string;
-		summary?: string;
 		menu: () => MenuEntry[];
-		badge?: Snippet;
-		actions: Snippet;
-		/** The title's click, before it follows `href` (#4616's ride sheet). */
-		onopen?: (event: MouseEvent) => void;
+		onopen: () => void;
+		/** The card's one verb. Under a mouse it waits for the pointer. */
+		ride: Snippet;
 	} = $props();
+
+	// A road asks for no watts, so it has no shape.
+	const segments = $derived(
+		flatten(workout).filter((seg) => seg.kind !== 'road'),
+	);
 </script>
 
 <li
-	class="panel panel-flush hover:border-muted/40 flex flex-col overflow-hidden transition-colors"
+	class="group sm:panel sm:panel-flush sm:hover:border-muted/40 relative flex items-center gap-3 py-2.5 transition-colors sm:flex-col-reverse sm:items-stretch sm:justify-between sm:gap-4 sm:overflow-hidden sm:pt-3"
 	title={MENU_HINT}
 	{@attach contextMenu(menu)}
 >
-	<!-- Not one big anchor: the card carries several actions, and nesting them
-	     inside a link is invalid and unreachable by keyboard. -->
-	<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-5 pt-4">
-		<a {href} onclick={onopen} class="font-display font-bold hover:underline">
-			{workout.name}
-		</a>
-		{#if focus}<span class="eyebrow">{focus}</span>{/if}
-		{@render badge?.()}
-		<span class="text-muted num ml-auto text-xs">
-			{lengthLabel(workout)}
+	{#if segments.length > 0}
+		<WorkoutShape
+			{segments}
+			{ftp}
+			class="h-10 w-16 shrink-0 sm:h-16 sm:w-full"
+		/>
+	{:else}
+		<span
+			class="bg-ink/5 text-muted grid h-10 w-16 shrink-0 place-items-center rounded sm:h-16 sm:w-full sm:rounded-none"
+		>
+			<Mountain size={18} />
 		</span>
-	</div>
-	{#if summary}
-		<p class="text-muted px-5 pt-1 text-xs">{summary}</p>
 	{/if}
-	<!-- mt-auto: the graph is the bottom of every card whatever the description
-	     does above it, so a row of cards can be read across (#1525). -->
-	<WorkoutPreview
-		segments={flatten(workout)}
-		{ftp}
-		compact
-		names={false}
-		legendClass="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 px-5 pt-2 pb-1.5"
-	>
-		{#snippet actions()}
-			<div class="ml-auto flex items-center gap-x-3">
-				{@render verbs()}
-				<!-- One Ride on the card; everything else is this menu, the same one a
-				     right-click opens. -->
-				<MoreButton
-					label="More for {workout.name}"
-					items={menu}
-					class="-mr-2"
-				/>
-			</div>
-		{/snippet}
-	</WorkoutPreview>
+	<div class="flex min-w-0 flex-1 items-center gap-3 sm:items-start sm:px-4">
+		<div class="min-w-0 flex-1">
+			<!-- Stretched over the card rather than wrapped round it, so Ride stays
+			     a control of its own. -->
+			<button
+				onclick={onopen}
+				class="line-clamp-2 text-left text-[15px] leading-5 font-semibold break-words after:absolute after:inset-0"
+			>
+				{workout.name}
+			</button>
+			<p class="text-muted num mt-0.5 text-[13px]">
+				{workoutLength(workout)}{focus ? ` · ${focus}` : ''}
+			</p>
+		</div>
+		<div
+			class="sm:pointer-fine:bg-surface-raised relative z-10 shrink-0 rounded transition-opacity sm:pointer-fine:absolute sm:pointer-fine:right-2 sm:pointer-fine:bottom-2 sm:pointer-fine:opacity-0 sm:pointer-fine:group-focus-within:opacity-100 sm:pointer-fine:group-hover:opacity-100"
+		>
+			{@render ride()}
+		</div>
+	</div>
 </li>

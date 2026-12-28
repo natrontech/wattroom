@@ -5,8 +5,10 @@
 	import Banner from '#lib/components/Banner.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
+	import { headline, type Release } from '#lib/changelog.ts';
 	import { changelog } from '#lib/changelog.svelte.ts';
-	import MessageText from '#lib/chat/MessageText.svelte';
+	import Fold from '#lib/nav/Fold.svelte';
+	import ReleaseNotes, { said } from '#lib/nav/ReleaseNotes.svelte';
 
 	// What's new (#345): the changelog the running build shipped with. Reading
 	// it acknowledges the current version, so the home notice stops nagging.
@@ -20,6 +22,24 @@
 			label: 'Home',
 		}),
 	);
+
+	/** Releases read in full; the ones before them are a row each, by month. */
+	const LATEST = 5;
+	const latest = $derived(changelog.releases?.slice(0, LATEST) ?? []);
+	const months = $derived.by(() => {
+		const out: { key: string; releases: Release[] }[] = [];
+		for (const release of changelog.releases?.slice(LATEST) ?? []) {
+			const key = release.date!.slice(0, 7); // a released one has its date
+			if (out.at(-1)?.key !== key) out.push({ key, releases: [] });
+			out.at(-1)!.releases.push(release);
+		}
+		return out;
+	});
+
+	const day = (iso: string, options: Intl.DateTimeFormatOptions) =>
+		new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, options);
+	const opening = (r: Release) =>
+		headline(said(r.sections.flatMap((s) => s.items)[0] ?? ''));
 </script>
 
 <svelte:head><title>What's new · WattRoom</title></svelte:head>
@@ -31,15 +51,14 @@
 		{#if changelog.version}
 			You are running {changelog.version}.
 		{:else}
-			A development build — the list below is the last released version.
+			This is a development build, newer than the releases below.
 		{/if}
 	</p>
 
 	{#if changelog.failed}
 		<div class="mt-8">
 			<Banner tone="warn">
-				The changelog could not be loaded. It ships with the app, so this
-				usually means the page is stale.
+				The changelog could not be loaded. Try again, or reload the page.
 				{#snippet action()}
 					<button
 						onclick={() => void changelog.load()}
@@ -54,37 +73,72 @@
 		<div class="mt-8 space-y-3"><Skeleton /><Skeleton /><Skeleton /></div>
 	{:else if changelog.releases.length === 0}
 		<div class="mt-8">
-			<EmptyState>
-				This build predates the first tagged release, so there is nothing to
-				compare it against yet.
-			</EmptyState>
+			<EmptyState>This build is from before the first release.</EmptyState>
 		</div>
 	{:else}
-		<div class="mt-8 space-y-8">
-			{#each changelog.releases as release (release.version)}
-				<section class="panel panel-lg">
-					<div class="flex flex-wrap items-baseline gap-x-3">
-						<h2 class="text-lg font-bold">{release.version}</h2>
-						<span class="eyebrow">{release.date}</span>
-						{#if release.version === changelog.version}
-							<span class="eyebrow text-ink">Running now</span>
-						{/if}
+		<div class="divide-frame mt-8 max-w-4xl divide-y">
+			{#each latest as release (release.version)}
+				<section
+					class="grid gap-x-8 gap-y-4 py-8 first:pt-0 lg:grid-cols-[10rem_1fr]"
+				>
+					<div>
+						<h2 class="section-title">{release.version}</h2>
+						<p class="text-muted text-sm">
+							{day(release.date!, {
+								day: 'numeric',
+								month: 'long',
+								year: 'numeric',
+							})}
+						</p>
 					</div>
-					<!-- Unkeyed on purpose: these are render-only lists whose content repeats.
-					     Keying by text crashed the page when one entry used `deploy/`
-					     twice in one line (each_key_duplicate). -->
-					{#each release.sections as section}
-						<h3 class="eyebrow mt-4">{section.heading}</h3>
-						<ul class="mt-2 space-y-2">
-							{#each section.items as item}
-								<li class="text-sm leading-relaxed">
-									<MessageText text={item} preview={false} />
-								</li>
-							{/each}
-						</ul>
-					{/each}
+					<ReleaseNotes sections={release.sections} limit={5} />
 				</section>
 			{/each}
 		</div>
+
+		{#if months.length}
+			<section class="mt-6 max-w-4xl">
+				<h2 class="section-title">Older releases</h2>
+				<div class="divide-frame border-frame mt-3 divide-y border-y">
+					{#each months as month (month.key)}
+						<Fold
+							open={latest[0].date!.startsWith(month.key)}
+							class="hover:bg-ink/4 py-3.5 font-medium"
+						>
+							{#snippet summary()}
+								<span class="flex-1">
+									{day(`${month.key}-01`, { month: 'long', year: 'numeric' })}
+								</span>
+								<span class="text-muted font-normal">
+									{month.releases.length} release{month.releases.length === 1
+										? ''
+										: 's'}
+								</span>
+							{/snippet}
+							<div class="divide-frame divide-y pb-3 pl-4 sm:pl-5">
+								{#each month.releases as release (release.version)}
+									<Fold class="hover:bg-ink/4 gap-3">
+										{#snippet summary()}
+											<span class="w-20 shrink-0 font-medium tabular-nums">
+												{release.version}
+											</span>
+											<span class="text-muted min-w-0 flex-1 truncate">
+												{opening(release)}
+											</span>
+											<span class="text-muted shrink-0 text-xs max-sm:hidden">
+												{day(release.date!, { day: 'numeric', month: 'short' })}
+											</span>
+										{/snippet}
+										<div class="py-3 pl-4 sm:pl-5">
+											<ReleaseNotes sections={release.sections} />
+										</div>
+									</Fold>
+								{/each}
+							</div>
+						</Fold>
+					{/each}
+				</div>
+			</section>
+		{/if}
 	{/if}
 </main>

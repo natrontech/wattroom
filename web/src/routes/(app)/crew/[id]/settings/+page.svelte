@@ -10,6 +10,8 @@
 	import Banner from '#lib/components/Banner.svelte';
 	import CrewMark from '#lib/components/CrewMark.svelte';
 	import IconPicker from '#lib/components/IconPicker.svelte';
+	import SettingRow from '#lib/components/SettingRow.svelte';
+	import SettingsSection from '#lib/components/SettingsSection.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import {
 		clearCrewImage,
@@ -228,38 +230,30 @@
 		     emoji, so the list lives where each of them can reach it. -->
 		<CrewEmoji crewId={crew.id} administers={false} />
 	{:else}
-		<header class="flex items-baseline gap-3">
-			<h1 class="page-title">Crew settings</h1>
-			<a
-				href="/crew/{crew.id}"
-				class="text-muted hover:text-ink -my-3 py-3 text-xs underline"
-			>
-				{crew.name}
-			</a>
-		</header>
+		<h1 class="page-title">Crew settings</h1>
+		<a
+			href="/crew/{crew.id}"
+			class="page-sub hover:text-ink inline-block max-w-full truncate py-1"
+			title={crew.name}
+		>
+			{crew.name}
+		</a>
 
-		<section class="panel panel-xl mt-5">
-			<label class="block">
-				<span class="eyebrow">Crew name</span>
+		<SettingsSection title="Name and mark">
+			<SettingRow label="Crew name" for="crew-name" error={nameError} stack>
 				<input
+					id="crew-name"
 					bind:value={name}
 					onchange={saveName}
 					disabled={busy}
 					maxlength="60"
 					aria-invalid={nameError ? 'true' : undefined}
-					class="input mt-1 w-full"
+					class="input w-full sm:w-80"
 				/>
-				{#if nameError}<span
-						class="text-danger mt-1 block text-xs"
-						role="alert"
-					>
-						{nameError}
-					</span>{/if}
-			</label>
+			</SettingRow>
 
-			<div class="mt-5">
-				<span class="eyebrow" id="crew-picture-label">Picture</span>
-				<div class="mt-2 flex flex-wrap items-center gap-4">
+			<div class="setting-row max-sm:flex-wrap">
+				<div class="flex min-w-0 items-center gap-4">
 					{#key bump}
 						<CrewMark
 							name={crew.name}
@@ -267,42 +261,45 @@
 							imageUrl={crew.imageUrl
 								? `${crew.imageUrl}?v=${bump}`
 								: undefined}
-							size={64}
-							class="rounded-xl"
+							size={56}
+							class="shrink-0 rounded-xl"
 						/>
 					{/key}
-					<div class="flex flex-wrap items-center gap-2">
-						<label class="btn btn-secondary btn-xs cursor-pointer">
-							{crew.imageUrl ? 'Replace picture' : 'Upload a picture'}
-							<input
-								type="file"
-								accept="image/png,image/jpeg,image/gif,image/webp"
-								onchange={pickImage}
-								disabled={busy}
-								class="sr-only"
-								aria-labelledby="crew-picture-label"
-							/>
-						</label>
-						{#if crew.imageUrl}
-							<button
-								onclick={removeImage}
-								disabled={busy}
-								class="btn btn-ghost btn-xs"
-							>
-								Remove
-							</button>
-						{/if}
+					<div class="min-w-0">
+						<p class="text-sm font-medium" id="crew-picture-label">Picture</p>
+						<p class="text-muted mt-0.5 text-[13px]">Up to 2 MB.</p>
 					</div>
 				</div>
-				<span class="text-muted mt-1.5 block text-xs">
-					Up to 2 MB. Shown in the sidebar, on the crew's page and at its door.
-					Without one, the icon below stands in.
-				</span>
+				<div class="ml-auto flex shrink-0 items-center gap-2">
+					{#if crew.imageUrl}
+						<button
+							onclick={removeImage}
+							disabled={busy}
+							class="btn btn-ghost btn-xs"
+						>
+							Remove
+						</button>
+					{/if}
+					<label
+						class="btn btn-secondary btn-xs has-focus-visible:outline-ink cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2"
+					>
+						{crew.imageUrl ? 'Replace picture' : 'Upload a picture'}
+						<input
+							type="file"
+							accept="image/png,image/jpeg,image/gif,image/webp"
+							onchange={pickImage}
+							disabled={busy}
+							class="sr-only"
+							aria-labelledby="crew-picture-label"
+						/>
+					</label>
+				</div>
 			</div>
 
-			<div class="mt-5">
-				<span class="eyebrow" id="crew-icon-label">Icon</span>
-				<div class="mt-1.5">
+			<div class="py-3.5">
+				<p class="text-sm font-medium" id="crew-icon-label">Icon</p>
+				<p class="text-muted mt-0.5 text-[13px]">Where there is no picture.</p>
+				<div class="mt-2 -ml-2">
 					<IconPicker
 						value={wantedIcon ?? crew.icon ?? ''}
 						onpick={pickIcon}
@@ -310,96 +307,83 @@
 					/>
 				</div>
 			</div>
-		</section>
+		</SettingsSection>
 
 		<CrewChannels {crew} />
+
+		<CrewEmoji crewId={crew.id} administers />
 
 		<!-- Off is the default and turning it on is a deliberate act (ADR-0036,
 		     amended by ADR-0058): being in a crew must not put a rider on a
 		     board. The copy says what appears and to whom before it appears. -->
-		<section class="panel panel-xl mt-5">
-			<h2 class="font-bold">Weekly board</h2>
-			<p class="text-muted mt-1.5 text-xs">
-				Ranks everyone's kJ and time this week on Members, by category. It
-				starts fresh every Monday and only the crew sees it. The invite link
-				says so before anyone joins, and any rider can take themselves off.
-			</p>
-			<label
-				class="mt-3 flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 {crew.boardEnabled
-					? 'border-ink/40'
-					: 'border-frame'}"
+		<SettingsSection title="Weekly board">
+			<SettingRow
+				label="Run the weekly board"
+				hint="Ranks this week's kJ and time on Members, by category. Only the crew sees it, and any rider can take themselves off."
+				for="crew-board"
 			>
 				<input
+					id="crew-board"
 					type="checkbox"
+					class="switch"
 					checked={!!crew.boardEnabled}
-					onchange={() =>
-						void saveSettings({ boardEnabled: !crew?.boardEnabled })}
+					onchange={async ({ currentTarget: box }) => {
+						await saveSettings({ boardEnabled: !crew?.boardEnabled });
+						// Refused, nothing changed that would put the switch back.
+						box.checked = !!crew?.boardEnabled;
+					}}
 					disabled={busy}
 				/>
-				<span class="text-sm font-medium"> Run the weekly board </span>
-			</label>
-		</section>
+			</SettingRow>
+		</SettingsSection>
 
 		<!-- Finding is not joining and it is not reading (#1204): the listing
 		     says what it publishes, including the half riders assume it does
 		     not — the entry is a door. -->
-		<section class="panel panel-xl mt-5">
-			<h2 class="font-bold">In the directory</h2>
-			<p class="text-muted mt-1.5 text-xs">
-				Puts the crew's name, picture and invite link in the public directory:
-				anyone who finds it can walk in. What is said and ridden inside stays in
-				the crew.
-			</p>
-			<label
-				class="mt-3 flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 {crew.listed
-					? 'border-ink/40'
-					: 'border-frame'}"
+		<SettingsSection title="Joining">
+			<SettingRow
+				label="List the crew in the directory"
+				hint="Its name, picture and invite link are public: anyone can walk in. What is said and ridden stays in the crew."
+				for="crew-listed"
 			>
 				<input
+					id="crew-listed"
 					type="checkbox"
+					class="switch"
 					checked={!!crew.listed}
-					onchange={() => void saveSettings({ listed: !crew?.listed })}
+					onchange={async ({ currentTarget: box }) => {
+						await saveSettings({ listed: !crew?.listed });
+						box.checked = !!crew?.listed;
+					}}
 					disabled={busy}
 				/>
-				<span class="text-sm font-medium">
-					List the crew in the directory
-				</span>
-			</label>
-		</section>
-
-		<CrewEmoji crewId={crew.id} administers />
-
-		<!-- The invite's one home is the crew's page (ADR-0020); re-keying it
-		     is a setting, and the one destructive one here — a confirm, since
-		     there is no undo for a link already shared (errors.md). -->
-		<section class="panel panel-xl mt-5">
-			<h2 class="font-bold">Invite link</h2>
-			<p class="text-muted mt-1.5 text-xs">
-				Anyone in the crew can copy it from <a
-					href="/crew/{crew.id}"
-					class="underline"
-				>
-					the crew's Home
-				</a>{crew.listed ? ', and the directory shows it' : ''}. Make a new one
-				if it leaked: the old link stops working at once.
-			</p>
-			<button
-				onclick={() => void rotateCode()}
-				disabled={busy}
-				class="btn btn-secondary btn-xs mt-3"
+			</SettingRow>
+			<!-- The invite's one home is the crew's page (ADR-0020); re-keying it
+			     is a setting, and the one destructive one here — a confirm, since
+			     there is no undo for a link already shared (errors.md). -->
+			<SettingRow
+				label="Invite link"
+				hint="A new one stops the old one at once."
+				stack
 			>
-				Make a new invite link
-			</button>
-		</section>
+				<button
+					onclick={() => void rotateCode()}
+					disabled={busy}
+					class="btn btn-secondary btn-xs shrink-0"
+				>
+					Make a new invite link
+				</button>
+			</SettingRow>
+		</SettingsSection>
 
-		<p class="text-muted mt-6 text-xs">
+		<p class="text-muted mt-8 max-w-prose text-[13px] leading-relaxed">
 			Admins, bans and handing the crew on are in
-			<a href="/crew/{crew.id}/members" class="underline">Members</a>.
+			<a href="/crew/{crew.id}/members" class="btn-link">Members</a>.
 			{#if crew.role === 'owner'}
 				<!-- A crew with people in it passes to one of them rather than going
 				     with your account (#1935); an empty one goes (#2837). -->
-				A crew with people in it is handed on, never deleted: by you, or when you
-				delete your account. With nobody else in it, it goes with its last channel.
+				With others in it, a crew is handed on, never deleted. With nobody else, it
+				goes with its last channel.
 			{/if}
 		</p>
 	{/if}

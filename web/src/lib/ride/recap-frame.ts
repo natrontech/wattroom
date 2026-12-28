@@ -77,7 +77,7 @@ export function recapTiles(ride: RecapNumbers): RecapTile[] {
 	return tiles.filter((tile): tile is RecapTile => tile !== false);
 }
 
-/** What the ride page's own numbers are called, where a word is enough. */
+/** What a ride's own page and its closing card call them, where a word is enough. */
 const SHORT: Record<string, string> = {
 	execution: 'on target',
 	'average heart rate': 'heart rate',
@@ -86,7 +86,7 @@ const SHORT: Record<string, string> = {
 };
 
 /**
- * The same numbers as the ride page sets them: the one it leads with, which
+ * The same numbers as both pages set them: the one it leads with, which
  * is how much of the ride was on target and else its length, the length and
  * the average beside it, and the rest in their order.
  */
@@ -114,9 +114,8 @@ export function rideFigures(ride: RecapNumbers): {
 export type RideKind = 'Free ride' | 'Workout' | 'Bunch ride' | 'Race' | 'Game';
 
 /**
- * “<weekday> · <ride kind> · Solo|<crew>” — the eyebrow over a finished
- * ride's title (TARGETS.md, closing-card). The `eyebrow` utility upper-cases
- * it; the words stay in sentence case for a screen reader.
+ * “<weekday> · <ride kind> · Solo|<crew>”: the line under a finished ride's
+ * title (TARGETS.md, closing-card).
  */
 export function recapEyebrow(
 	when: Date,

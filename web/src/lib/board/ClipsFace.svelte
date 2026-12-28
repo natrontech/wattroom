@@ -75,16 +75,18 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	{...drop.on}
-	class="flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed p-4 text-center {drop.over
-		? 'border-neon/60'
-		: 'border-muted/30'}"
+	class="flex flex-wrap items-center justify-between gap-3 rounded-lg px-3 py-3 {drop.over
+		? 'bg-ink/15'
+		: 'bg-ink/5'}"
 >
-	<p class="text-sm">Drop an MP3 here</p>
-	<p class="text-muted text-[11px]">up to 60 seconds · becomes a pad</p>
+	<div class="min-w-0">
+		<p class="text-sm font-medium">Drop an MP3 here</p>
+		<p class="text-muted text-[13px]">Up to 60 seconds</p>
+	</div>
 	<button
 		onclick={() => input?.click()}
 		disabled={busy}
-		class="btn btn-secondary btn-xs mt-1.5"
+		class="btn btn-secondary"
 	>
 		<Upload size={13} />
 		{busy ? 'Adding…' : 'Choose a file'}
@@ -104,17 +106,19 @@
 
 {#if refusal}
 	<!-- The server owns the rules, so it owns the wording (errors.md). -->
-	<p class="border-danger/40 text-danger mt-3 rounded border px-3 py-2 text-xs">
+	<p class="text-danger mt-3 text-[13px]" role="alert">
 		{refusal}
 	</p>
 {/if}
 
 {#if board.clips.length > 0}
-	<ul class="mt-3 max-h-[min(45vh,24rem)] space-y-1 overflow-y-auto">
+	<ul
+		class="divide-frame mt-3 max-h-[min(45vh,24rem)] divide-y overflow-y-auto"
+	>
 		{#each board.clips as clip (clip.id)}
 			{@const sounding = previewing() === clip.id}
 			<li
-				class="flex min-h-11 items-center gap-2 rounded px-1 py-1"
+				class="flex min-h-12 flex-wrap items-center gap-x-2 gap-y-0 py-1"
 				{@attach contextMenu(() => [
 					{
 						label: sounding ? 'Stop the preview' : 'Preview',
@@ -150,7 +154,7 @@
 						width="52"
 						height="20"
 						preserveAspectRatio="none"
-						class="text-neon/55 shrink-0"
+						class="text-muted/70 shrink-0"
 						aria-hidden="true"
 					>
 						{#each rowShape(clip.id) as bar, i (i)}
@@ -168,7 +172,7 @@
 						{clip.name}
 					</span>
 				</button>
-				<span class="text-muted font-display shrink-0 text-[10px] tabular-nums">
+				<span class="text-muted num shrink-0 text-xs">
 					{seconds(keptMillis(clip))}
 				</span>
 				<!-- Hearing a clip used to mean firing it at the room (#981). The
@@ -176,7 +180,7 @@
 				     sound right now — it is live data (ADR-0005). -->
 				<button
 					onclick={() => audition(clip)}
-					title={sounding ? 'stop — only you hear this' : 'preview — only you'}
+					title={sounding ? 'Stop, only you hear this' : 'Preview, only you'}
 					aria-label={sounding
 						? `stop previewing ${clip.name}`
 						: `preview ${clip.name}, only you`}
@@ -196,9 +200,9 @@
 								clip.id,
 								e.currentTarget.value ? Number(e.currentTarget.value) : null,
 							)}
-						class="input input-xs font-display"
+						class="input input-xs"
 					>
-						<option value="">no pad</option>
+						<option value="">No pad</option>
 						{#each padOptions(clip) as option (option.pad)}
 							<option value={option.pad}>
 								{option.pad}{option.taken && !option.mine
@@ -219,15 +223,14 @@
 		{/each}
 	</ul>
 {:else if board.loaded}
-	<p class="text-muted mt-3 text-xs">
-		No clips yet. The first one you drop lands on pad 1.
+	<p class="text-muted mt-3 text-[13px]">
+		No clips yet. The first one lands on pad 1.
 	</p>
 {/if}
 
-<p class="text-muted mt-3 text-[11px]">
-	A pad fires on the key next to it, whether the board is showing or not — click
-	that key to change it, or press Escape while it is listening to take the key
-	away.
+<p class="text-muted border-frame mt-3 border-t pt-3 text-[13px]">
+	A pad's key plays it even with the board hidden. Click a key to change it,
+	then Escape to clear it.
 </p>
 
 <!-- The chord was named here and nowhere changeable (#982). -->

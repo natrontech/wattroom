@@ -329,7 +329,7 @@
 		remaining={countIn.remaining}
 		title={workout.name}
 		note={block && !open
-			? `first up · ${block.label}${block.watts > 0 ? ` ${block.watts} W` : ''}`
+			? `First up · ${block.label}${block.watts > 0 ? ` ${block.watts} W` : ''}`
 			: undefined}
 	>
 		{#snippet controls()}

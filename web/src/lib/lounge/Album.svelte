@@ -35,12 +35,11 @@
 </script>
 
 <Modal label="The lounge's album" {onclose} class="max-w-2xl">
-	<h2 class="text-lg font-bold">The lounge's album</h2>
+	<h2 class="section-title">The lounge's album</h2>
 	<p class="text-muted mt-1 text-sm">
-		{visitors} of {VISITORS.length} have come by. They only come when the lounge is
-		right.
+		<span class="num">{visitors} of {VISITORS.length}</span> have come by
 	</p>
-	<ul class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+	<ul class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
 		{#each VISITORS as kind (kind)}
 			{@const seen = when(kind)}
 			<li class="flex items-center gap-3">
@@ -62,10 +61,9 @@
 			</li>
 		{/each}
 	</ul>
-	<h3 class="mt-6 font-bold">Moments</h3>
-	<p class="text-muted mt-1 text-sm">
-		What the crew did together, the first time.
-	</p>
+	<h3 class="border-frame mt-6 border-t pt-5 text-base font-semibold">
+		Moments
+	</h3>
 	<ul class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
 		{#each MOMENTS as kind (kind)}
 			{@const seen = when(kind)}

@@ -51,9 +51,9 @@
 		aria-expanded={open}
 		class={compact
 			? 'text-muted-dim hover:text-muted flex min-h-11 min-w-11 flex-1 items-center justify-center rounded'
-			: 'btn btn-secondary btn-xs'}
+			: 'btn btn-secondary btn-sm'}
 		title="the mix, the gate and your devices"
-		aria-label="sound — the mix, the gate and your devices"
+		aria-label="sound: the mix, the gate and your devices"
 	>
 		{#if compact}<Sliders size={16} />{:else}<Sliders size={13} /> Sound{/if}
 	</button>
@@ -62,37 +62,37 @@
 {#if open && av}
 	{@const voice = av}
 	<Modal
-		label="Sound — the mix and your gate"
+		label="Sound: the mix and your gate"
 		onclose={close}
 		placement="corner"
 		class="riding sm:w-[26rem] lg:w-[62rem]"
 	>
 		<div class="flex items-center gap-4">
-			<h2 class="font-bold">Sound</h2>
+			<h2 class="section-title">Sound</h2>
 			<a
 				href="/settings/equipment#gate"
 				onclick={close}
-				class="btn btn-ghost btn-xs ml-auto"
+				class="btn btn-ghost btn-lg ml-auto"
 			>
-				Voice &amp; audio
+				All settings
 			</a>
 			<button onclick={close} class="btn btn-lg btn-secondary">Done</button>
 		</div>
 
-		<div class="mt-3 grid gap-y-6 lg:grid-cols-3 lg:gap-x-8">
+		<div class="mt-4 grid grid-cols-1 gap-y-7 lg:grid-cols-3 lg:gap-x-8">
 			<section>
-				<h3 class="eyebrow">How you transmit</h3>
+				<h3 class="text-sm font-semibold">How you talk</h3>
 				{#if device.coarse}
 					<HandheldMicNote />
 				{:else}
 					<!-- Two big targets, not radios: this is tapped at 160 bpm (ux.md). -->
-					<div class="mt-2 flex gap-2">
+					<div class="bg-ink/6 mt-2 flex gap-1 rounded-lg p-1">
 						<button
 							onclick={() => voice.setMode('gate')}
 							aria-pressed={voice.mode === 'gate'}
-							class="btn flex-1 px-3 whitespace-nowrap {voice.mode === 'gate'
-								? 'btn-primary'
-								: 'btn-secondary'}"
+							class="btn flex-1 px-2 whitespace-nowrap {voice.mode === 'gate'
+								? 'bg-ink/15'
+								: 'btn-ghost'}"
 						>
 							Voice activation
 						</button>
@@ -102,9 +102,9 @@
 							<button
 								onclick={() => voice.setMode('ptt')}
 								aria-pressed={voice.mode === 'ptt'}
-								class="btn flex-1 px-3 whitespace-nowrap {voice.mode === 'ptt'
-									? 'btn-primary'
-									: 'btn-secondary'}"
+								class="btn flex-1 px-2 whitespace-nowrap {voice.mode === 'ptt'
+									? 'bg-ink/15'
+									: 'btn-ghost'}"
 							>
 								Push to talk <span class="text-xs font-normal">Space</span>
 							</button>
@@ -130,13 +130,11 @@
 					{#if !voice.micOn}
 						<button
 							onclick={() => void voice.toggleMicTest()}
-							class="btn btn-secondary btn-xs mt-2 {voice.micTesting
-								? 'border-z4/60'
-								: ''}"
+							class="btn btn-secondary mt-3"
 						>
 							{voice.micTesting
-								? 'testing — you hear yourself · stop'
-								: 'test my mic'}
+								? 'Stop the test, you hear yourself'
+								: 'Test my mic'}
 						</button>
 					{/if}
 				{/if}
@@ -165,13 +163,13 @@
 				/>
 			</section>
 			<section>
-				<h3 class="eyebrow">Mix, yours only</h3>
+				<h3 class="text-sm font-semibold">Mix, for you only</h3>
 				<div class="mt-2">
 					<MixFaders onShareGain={(gain) => voice.setShareGain(gain)} />
 				</div>
 			</section>
 			<section>
-				<h3 class="eyebrow">Recent sounds</h3>
+				<h3 class="text-sm font-semibold">Recent sounds</h3>
 				<div class="mt-2">
 					<RecentSounds />
 				</div>

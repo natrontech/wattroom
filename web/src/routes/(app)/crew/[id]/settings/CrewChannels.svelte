@@ -3,6 +3,7 @@
 	// its own order, and the forms that add one. Channels have no owner — the
 	// crew's owner and admins keep all of them, which is who reaches this page.
 	import Banner from '#lib/components/Banner.svelte';
+	import SettingsSection from '#lib/components/SettingsSection.svelte';
 	import {
 		createChannel,
 		fetchCrewChannels,
@@ -75,20 +76,14 @@
 
 	// Drag within a kind's list: the row carries its id, the row it lands on
 	// its position. The context menu's Move up / Move down is the same move
-	// for a keyboard or a touch screen (ux.md: never the only way).
+	// for a keyboard or a touch screen, and so are the open row's two buttons
+	// (ux.md: never the only way).
 	let dragging = $state<CrewChannel | null>(null);
 </script>
 
-<section class="panel panel-xl mt-5">
-	<h2 class="font-bold">Channels</h2>
-	<p class="text-muted mt-1.5 text-xs">
-		Chat channels are where the crew writes; voice channels are where it talks,
-		plays music and rides. Open one to change it. To reorder, drag it, or
-		right-click or long-press it.
-	</p>
-
+<SettingsSection title="Channels" hint="Open one to change or move it.">
 	{#if error && !channels}
-		<div class="mt-3">
+		<div class="py-3.5">
 			<Banner tone="error">
 				{error}
 				{#snippet action()}
@@ -99,82 +94,85 @@
 			</Banner>
 		</div>
 	{:else if !channels}
-		<p class="text-muted mt-3 text-xs">Loading the channels…</p>
+		<p class="text-muted py-3.5 text-[13px]">Loading the channels…</p>
 	{:else}
 		{#each KINDS as group (group.kind)}
 			{@const list = channels.filter((c) => c.kind === group.kind)}
 			{@const full = list.length >= group.cap}
-			<h3 class="eyebrow mt-5">{group.title}</h3>
-			{#if list.length > 0}
-				<ul class="divide-ink/5 panel panel-flush mt-2 divide-y">
-					{#each list as channel, i (channel.id)}
-						<li
-							draggable="true"
-							ondragstart={() => (dragging = channel)}
-							ondragend={() => (dragging = null)}
-							ondragover={(e) => {
-								if (dragging?.kind === channel.kind) e.preventDefault();
-							}}
-							ondrop={(e) => {
-								e.preventDefault();
-								const moved = dragging;
-								dragging = null;
-								if (moved && moved.id !== channel.id) void move(moved, i);
-							}}
-							class={dragging?.id === channel.id ? 'opacity-50' : ''}
-						>
-							<ChannelRow
-								{channel}
-								crewId={crew.id}
-								people={crew.people}
-								{playlists}
-								first={i === 0}
-								last={i === list.length - 1}
-								onchange={load}
-								onmove={(to) => void move(channel, to)}
-							/>
-						</li>
-					{/each}
-				</ul>
-			{:else}
-				<p class="text-muted mt-2 text-xs">
-					{group.kind === 'text'
-						? 'No chat channels — the crew has nowhere to write.'
-						: 'No voice channels — the crew has nowhere to talk or ride.'}
-				</p>
-			{/if}
-			<form
-				class="mt-2 flex flex-wrap items-start gap-2"
-				onsubmit={(e) => {
-					e.preventDefault();
-					void create(group.kind);
-				}}
-			>
-				<input
-					bind:value={draft[group.kind]}
-					maxlength={MaxChannelNameChars}
-					disabled={full}
-					class="input min-w-0 flex-1"
-					placeholder={newLabel(group.kind)}
-					aria-label="{newLabel(group.kind).toLowerCase()} name"
-				/>
-				<button
-					disabled={creating || full || !draft[group.kind].trim()}
-					class="btn btn-secondary btn-sm"
+			<div class="py-4">
+				<h3 class="eyebrow">{group.title}</h3>
+				{#if list.length > 0}
+					<ul class="mt-1">
+						{#each list as channel, i (channel.id)}
+							<li
+								draggable="true"
+								ondragstart={() => (dragging = channel)}
+								ondragend={() => (dragging = null)}
+								ondragover={(e) => {
+									if (dragging?.kind === channel.kind) e.preventDefault();
+								}}
+								ondrop={(e) => {
+									e.preventDefault();
+									const moved = dragging;
+									dragging = null;
+									if (moved && moved.id !== channel.id) void move(moved, i);
+								}}
+								class={dragging?.id === channel.id ? 'opacity-50' : ''}
+							>
+								<ChannelRow
+									{channel}
+									crewId={crew.id}
+									people={crew.people}
+									{playlists}
+									first={i === 0}
+									last={i === list.length - 1}
+									onchange={load}
+									onmove={(to) => void move(channel, to)}
+								/>
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					<p class="text-muted mt-1 text-[13px]">
+						{group.kind === 'text'
+							? 'None: the crew has nowhere to write.'
+							: 'None: the crew has nowhere to talk or ride.'}
+					</p>
+				{/if}
+				<form
+					class="mt-2 flex gap-2"
+					onsubmit={(e) => {
+						e.preventDefault();
+						void create(group.kind);
+					}}
 				>
-					Add
-				</button>
-			</form>
-			{#if full}
-				<p class="text-muted mt-1.5 text-xs">
-					A crew holds at most {group.cap}
-					{group.title.toLowerCase()} — delete one to make room.
-				</p>
-			{:else if createError[group.kind]}
-				<p class="text-danger mt-1.5 text-xs" role="alert">
-					{createError[group.kind]}
-				</p>
-			{/if}
+					<input
+						bind:value={draft[group.kind]}
+						maxlength={MaxChannelNameChars}
+						disabled={full}
+						class="input input-xs min-w-0 flex-1"
+						placeholder={newLabel(group.kind)}
+						aria-label="{newLabel(group.kind).toLowerCase()} name"
+					/>
+					<button
+						disabled={creating || full || !draft[group.kind].trim()}
+						class="btn btn-secondary btn-xs"
+					>
+						Add
+					</button>
+				</form>
+				{#if full}
+					<p class="text-muted mt-1.5 text-[13px]">
+						{group.cap}
+						{group.title.toLowerCase()} is the most a crew holds. Delete one to make
+						room.
+					</p>
+				{:else if createError[group.kind]}
+					<p class="text-danger mt-1.5 text-[13px]" role="alert">
+						{createError[group.kind]}
+					</p>
+				{/if}
+			</div>
 		{/each}
 	{/if}
-</section>
+</SettingsSection>

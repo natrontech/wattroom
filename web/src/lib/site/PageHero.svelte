@@ -14,16 +14,16 @@
 </script>
 
 <section
-	class="mx-auto w-full max-w-4xl px-4 pt-16 pb-10 text-center sm:px-6 sm:pt-24"
+	class="mx-auto w-full max-w-4xl px-4 pt-16 text-center sm:px-6 sm:pt-24"
 >
-	<p class="eyebrow mb-4">{eyebrow}</p>
+	<p class="eyebrow mb-5">{eyebrow}</p>
 	<h1
 		class="text-[clamp(2.5rem,9vw,4.5rem)] leading-[1] font-semibold tracking-[-0.03em] text-balance"
 	>
 		{title}
 	</h1>
 	<p
-		class="text-muted mx-auto mt-6 max-w-2xl text-lg leading-snug text-balance sm:text-xl"
+		class="text-muted mx-auto mt-6 max-w-xl text-lg leading-snug text-balance sm:text-xl"
 	>
 		{lede}
 	</p>

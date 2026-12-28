@@ -33,8 +33,7 @@ export interface VoiceChannelData {
 	errorCode: string | null;
 }
 
-const NOT_HERE =
-	'No voice channel lives here — or it is one you may not enter.';
+const NOT_HERE = 'No voice channel here, or it is not yours to enter.';
 
 export function voiceChannelData(
 	channelId: string,

@@ -68,8 +68,8 @@
 
 	const segments = $derived(imported ? flatten(imported.workout) : []);
 	const total = $derived(imported ? durationSeconds(imported.workout) : 0);
-	// Nothing picked yet: the empty state draws its own dashed box, so the
-	// drop surface around it stays invisible until a drag lights it up.
+	// Nothing picked yet: the drop surface is a filled box; with a file read it
+	// steps back until a drag lights it up.
 	const idle = $derived(
 		!reading && !imported && !error && routeSource === null,
 	);
@@ -209,14 +209,9 @@
 		{asRoute ? 'Import a route' : 'Import a workout or a route'}
 	</h1>
 	<p class="page-sub">
-		{#if asRoute}
-			A <code>.gpx</code>, <code>.tcx</code> or <code>.fit</code> route becomes a
-			road you can ride.
-		{:else}
-			A Zwift <code>.zwo</code> or a <code>.erg</code> course file becomes a
-			WattRoom workout on your shelf; a <code>.gpx</code>, <code>.tcx</code> or
-			<code>.fit</code> route becomes a road you can ride.
-		{/if}
+		{asRoute
+			? 'A GPX, TCX or FIT file.'
+			: 'A workout as ZWO or ERG, a route as GPX, TCX or FIT.'}
 	</p>
 
 	<input
@@ -231,9 +226,9 @@
 	/>
 
 	{#if !asRoute && (offerPull || pull)}
-		<section class="mt-6">
+		<section class="mt-8">
 			<div class="flex flex-wrap items-center gap-3">
-				<h2 class="eyebrow">From intervals.icu</h2>
+				<h2 class="section-title">From intervals.icu</h2>
 				{#if offerPull}
 					<!-- A full navigation: the pull is a round trip through
 					     intervals.icu's consent page, not a route of this app. -->
@@ -247,10 +242,9 @@
 				{/if}
 			</div>
 			{#if !pull}
-				<p class="text-muted mt-2 text-xs">
-					The next seven days of your intervals.icu calendar, read once.
-					WattRoom asks for planned workouts only, keeps no access to your
-					account, and saves nothing until you choose.
+				<p class="text-muted mt-2 text-sm">
+					Your planned workouts for the next seven days, read once. WattRoom
+					keeps no access, and saves nothing until you choose.
 				</p>
 			{:else if pull.state === 'opening'}
 				<Skeleton class="mt-3 h-16" rows={2} />
@@ -272,12 +266,12 @@
 					</Banner>
 				</div>
 			{:else if pull.workouts.length === 0}
-				<p class="text-muted mt-3 text-xs">
+				<p class="text-muted mt-3 text-sm">
 					No planned workouts in the next seven days on intervals.icu.
 					{#if pull.skipped > 0}{leftOut(pull.skipped)}{/if}
 				</p>
 			{:else}
-				<ul class="border-frame mt-3 divide-y border-y">
+				<ul class="divide-frame mt-3 divide-y">
 					{#each pull.workouts as planned, index (index)}
 						<li class="flex flex-wrap items-center gap-3 py-2">
 							<span class="text-muted num text-xs">{planned.date}</span>
@@ -305,41 +299,39 @@
 		</section>
 	{/if}
 
-	<section class="mt-6">
+	<section class="mt-8">
 		<div
 			{...drop.on}
-			class={drop.over
-				? 'border-neon bg-neon/5 rounded-lg border border-dashed p-6'
+			class="rounded-xl transition-colors {drop.over
+				? 'bg-neon/15'
 				: idle
-					? 'border-muted/25 rounded-lg border border-dashed p-6 transition-colors'
-					: 'panel'}
+					? 'bg-ink/4'
+					: ''} {idle ? 'px-5 py-12 sm:py-16' : ''}"
 		>
 			{#if reading}
 				<!-- Reading is usually instant; a file on a slow volume is not. -->
 				<Skeleton class="h-24" rows={2} />
 			{:else if idle}
-				<div class="text-muted flex flex-col items-start gap-3 text-sm">
-					<h2 class="text-ink flex items-center gap-2 text-base font-semibold">
-						<FileUp size={20} class="text-muted shrink-0" />
-						{asRoute
-							? 'Drop a GPX, TCX or FIT'
-							: 'Drop a ZWO, ERG, GPX, TCX or FIT'}
-					</h2>
-					<p class="max-w-prose">
-						Drop it here or choose one. You will see exactly what it became —
-						and what it could not bring — before anything is saved.
-					</p>
+				<div class="flex flex-col items-center gap-4 text-center">
+					<FileUp size={28} strokeWidth={1.5} class="text-muted" />
+					<!-- Nothing to drag under a finger. -->
+					<h2 class="section-title pointer-coarse:hidden">Drop a file here</h2>
 					<button
 						onclick={() => picker?.click()}
 						class="btn btn-primary btn-lg"
 					>
 						Choose a file
 					</button>
+					<p class="text-muted text-sm">
+						You see what it became before anything is saved.
+					</p>
 				</div>
 			{:else}
 				<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 					<FileUp size={16} class="text-muted shrink-0" />
-					<p class="min-w-0 flex-1 truncate font-mono text-xs">{fileName}</p>
+					<p class="text-muted min-w-0 truncate text-sm" title={fileName}>
+						{fileName}
+					</p>
 					<button onclick={() => picker?.click()} class="btn btn-ghost btn-xs">
 						Choose another file
 					</button>
@@ -360,19 +352,14 @@
 					</div>
 				{:else if imported}
 					<div class="mt-4">
-						<div
-							class="border-frame flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b pb-2"
-						>
-							<h2 class="min-w-0 truncate text-base font-bold">
-								{imported.workout.name}
-							</h2>
-							<span class="text-muted num ml-auto text-xs">
-								{formatClock(total)}
-							</span>
-						</div>
-
-						<div class="mt-3">
-							<WorkoutPreview {segments} ftp={previewFtp} />
+						<h2 class="page-title-sm break-words">{imported.workout.name}</h2>
+						<p class="text-muted num mt-1 text-sm">{formatClock(total)}</p>
+						<div class="panel panel-flush mt-4 overflow-hidden">
+							<WorkoutPreview
+								{segments}
+								ftp={previewFtp}
+								legendClass="px-4 pt-3"
+							/>
 						</div>
 					</div>
 
@@ -381,18 +368,18 @@
 						     same bug as "Something went wrong" (errors.md). -->
 						<div class="mt-4">
 							<h3 class="eyebrow">What the file could not bring</h3>
-							<ul class="mt-2 space-y-1.5">
+							<ul class="mt-1 space-y-1">
 								{#each imported.notes as note (note)}
-									<li class="text-muted flex gap-2 text-xs">
-										<Info size={14} class="mt-px shrink-0" />
+									<li class="flex gap-2 text-sm">
+										<Info size={14} class="text-muted mt-[3px] shrink-0" />
 										<span>{note}</span>
 									</li>
 								{/each}
 							</ul>
 						</div>
 					{:else}
-						<p class="text-muted mt-4 text-xs">
-							Everything in that file came across.
+						<p class="text-muted mt-4 text-sm">
+							Everything in the file came across.
 						</p>
 					{/if}
 
@@ -429,7 +416,7 @@
 							Save and edit
 						</button>
 						{#if blocked}
-							<span class="text-muted text-xs">{blocked}</span>
+							<span class="text-muted text-sm">{blocked}</span>
 						{/if}
 					</div>
 					{#if custom.error}
@@ -452,14 +439,9 @@
 		</div>
 	</section>
 
-	{#if routeSource === null && !asRoute}
+	{#if imported}
 		<p class="text-muted mt-6 text-xs">
-			A converted workout is a WattRoom workout, and you can reshape it in the
-			editor afterwards. Targets in % of FTP move with your FTP; steady blocks
-			an .erg gives in watts keep their watts.
-			<a href="/workouts" class="hover:text-ink whitespace-nowrap underline">
-				Back to workouts
-			</a>
+			Targets in % of FTP move with your FTP; watts in an ERG file stay watts.
 		</p>
 	{/if}
 </main>

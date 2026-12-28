@@ -24,7 +24,7 @@
 {#if variant === 'page'}
 	<div class="text-muted grid flex-1 place-items-center px-6 text-center">
 		<div class="max-w-sm">
-			{#if icon}<div class="mx-auto">{@render icon()}</div>{/if}
+			{#if icon}<div class="flex justify-center">{@render icon()}</div>{/if}
 			{@render children()}
 			{#if cta}<div class="mt-3">{@render cta()}</div>{/if}
 		</div>

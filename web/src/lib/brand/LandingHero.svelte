@@ -24,7 +24,7 @@
 			you: false,
 		},
 		{
-			name: 'you',
+			name: 'You',
 			hue: 275,
 			base: 297,
 			pct: 92,
@@ -129,7 +129,7 @@
 				{/if}
 
 				<div class="absolute top-1.5 left-2 flex items-center gap-1.5">
-					<span class="text-ink text-[9px] font-medium drop-shadow sm:text-xs">
+					<span class="text-ink text-[11px] font-medium drop-shadow sm:text-xs">
 						{r.name}
 					</span>
 					{#if r.speaking}
@@ -145,7 +145,7 @@
 							: 'text-ink'}"
 					>
 						{watts[i]}
-					</span><span class="text-ink/60 ml-0.5 text-[9px]">w</span>
+					</span><span class="text-ink/60 ml-0.5 text-[11px]">W</span>
 				</div>
 
 				<div class="absolute inset-x-0 bottom-0 h-1 bg-black/30">

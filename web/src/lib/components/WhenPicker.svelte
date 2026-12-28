@@ -80,10 +80,9 @@
 				role="radio"
 				aria-checked={picked === day.date}
 				onclick={() => setDay(day.date)}
-				class="rounded border px-2.5 py-1.5 text-xs pointer-coarse:min-h-11 {picked ===
-				day.date
-					? 'border-neon/60 text-ink'
-					: 'border-muted/25 text-muted hover:text-ink'}"
+				class="btn btn-secondary px-2.5 py-1.5 text-[13px] {picked === day.date
+					? 'ring-ink/35 bg-ink/14 ring-1'
+					: 'text-muted hover:text-ink'}"
 			>
 				{day.label}
 			</button>
@@ -99,13 +98,13 @@
 				if (e.currentTarget.value) setDay(e.currentTarget.value);
 			}}
 			aria-label="Date"
-			class="input input-xs"
+			class="input input-xs text-[13px]"
 		/>
 	{:else}
 		<button
 			type="button"
 			onclick={() => (showDate = true)}
-			class="btn btn-secondary btn-xs"
+			class="btn btn-secondary text-muted hover:text-ink px-2.5 py-1.5 text-[13px]"
 		>
 			Later…
 		</button>
@@ -119,11 +118,11 @@
 		aria-label="Time"
 		aria-invalid={timeRefused ? 'true' : undefined}
 		aria-describedby={timeRefused ? timeErrorId : undefined}
-		class="input input-xs num w-16 text-center pointer-coarse:w-20"
+		class="input input-xs num w-16 text-center text-[13px] pointer-coarse:w-20"
 	/>
 	{#if timeRefused}
-		<p id={timeErrorId} role="alert" class="text-danger w-full text-[11px]">
-			A time reads 19:30 — the box kept {time}.
+		<p id={timeErrorId} role="alert" class="text-danger w-full text-[13px]">
+			Write a time like 19:30. Kept {time}.
 		</p>
 	{/if}
 </div>

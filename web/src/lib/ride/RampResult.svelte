@@ -98,8 +98,8 @@
 	}
 </script>
 
-<div class="panel mt-8 p-8">
-	<p class="eyebrow">Your new FTP</p>
+<div class="panel panel-lg mt-6">
+	<h2 class="section-title">Your new FTP</h2>
 	<div class="mt-2 flex items-baseline gap-2">
 		<span
 			class="text-watt glow-text-strong font-display text-7xl leading-none font-bold tabular-nums"
@@ -108,21 +108,13 @@
 		</span>
 		<span class="text-muted text-xl">W</span>
 	</div>
-	<p class="text-muted mt-4 text-xs leading-relaxed">
-		Best minute was {result.best} W, and FTP is {Math.round(
-			RAMP.ftpFraction * 100,
-		)} % of that — an estimate good to about ±5 %, because that fraction is a population
-		average and yours is your own (RESEARCH §17.1). You lasted {formatClock(
-			elapsed,
-		)} — {stepsDone}
-		steps. Every workout you ride from here scales to this number —
-		<a href="/workouts" class="underline">the library</a>
-		and <a href="/home" class="underline">what your crews have planned</a> already
-		do.
+	<p class="num mt-3 text-sm">
+		<span class="font-semibold">{wkg} W/kg</span>
+		<span class="text-muted">at {profile.current.kg} kg</span>
 	</p>
-	<p class="mt-3 text-sm">
-		That's <span class="text-ink font-semibold">{wkg} w/kg</span>
-		at {profile.current.kg} kg.
+	<p class="text-muted num mt-3 max-w-prose text-sm">
+		{Math.round(RAMP.ftpFraction * 100)} % of your best minute, {result.best} W. Good
+		to about ±5 %. You lasted {formatClock(elapsed)}, {stepsDone} steps.
 	</p>
 	{@render children()}
 
@@ -131,7 +123,7 @@
 	{/if}
 
 	{#if saved}
-		<p class="border-z4/40 bg-z4/10 mt-6 rounded-lg border px-4 py-3 text-sm">
+		<p class="mt-6 text-sm font-medium" role="status">
 			Saved. Every workout now scales to {result.ftp} W.
 		</p>
 		<a href="/workouts" class="btn btn-secondary mt-3">Pick a workout</a>
@@ -140,44 +132,38 @@
 			Kept {profile.current.ftp} W. Every workout still scales to it.
 		</p>
 	{:else}
-		<div class="mt-6 flex gap-2">
+		<div class="mt-6 flex flex-wrap gap-2">
 			<button
 				onclick={saveFtp}
 				disabled={result.ftp === 0}
-				class="btn btn-primary"
+				class="btn btn-primary btn-lg"
 			>
 				Save {result.ftp} W
 			</button>
-			<button onclick={onRestart} class="btn btn-secondary">Test again</button>
+			<button onclick={onRestart} class="btn btn-secondary btn-lg">
+				Test again
+			</button>
 			<!-- Never silently change FTP: it moves every workout's difficulty. -->
-			<button
-				onclick={() => (kept = true)}
-				class="text-muted hover:text-ink self-center py-2 text-xs underline"
-			>
-				Keep my current {profile.current.ftp} W
+			<button onclick={() => (kept = true)} class="btn btn-ghost btn-lg">
+				Keep {profile.current.ftp} W
 			</button>
 		</div>
 	{/if}
 
 	{#if suggestedLthr > 0}
-		<div class="border-ink/5 mt-6 border-t pt-4">
+		<div class="border-frame mt-6 border-t pt-5">
 			{#if lthrSaved}
-				<p class="text-ok text-xs">
-					LTHR set to {suggestedLthr} bpm — your heart-rate zones now follow it.
+				<p class="text-ok text-sm" role="status">
+					LTHR set to {suggestedLthr} bpm. Your heart-rate zones follow it.
 				</p>
 			{:else}
-				<p class="text-muted text-xs">
-					Your heart rate peaked at {maxHr} bpm — that puts your LTHR
-					<em>roughly</em>
-					around
+				<p class="text-muted num max-w-prose text-sm">
+					Your heart rate peaked at {maxHr} bpm, so your LTHR is roughly
 					{suggestedLthr} bpm{profile.current.lthr
-						? ` (currently ${profile.current.lthr})`
-						: ''}. It's a wide band: threshold sits anywhere in 85–92 % of a
-					maximum heart rate, and a ramp you stopped early never reached yours.
-					To measure it properly, ride 30 minutes solo all out — WattRoom reads
-					the last 20 minutes' average off the ride and offers it.
+						? ` (now ${profile.current.lthr})`
+						: ''}. For a measured one, ride 30 minutes solo, all out.
 				</p>
-				<button onclick={saveLthr} class="btn btn-secondary btn-xs mt-2">
+				<button onclick={saveLthr} class="btn btn-secondary mt-3">
 					Set LTHR to {suggestedLthr}
 				</button>
 			{/if}

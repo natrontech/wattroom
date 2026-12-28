@@ -476,9 +476,10 @@
 			{#if phone && inFocus === 'sprint'}
 				<!-- A sprint on a phone is its moment card, the head under it
 				     keeping the one watts figure (D12), as a solo phone ride's. -->
-				<div class="p-4">{@render moment()}</div>
+				{@render moment()}
 			{:else if inFocus === 'sprint' && channel.sprint && !inWorld}
-				<section class="min-h-0 px-6">
+				<!-- Wide enough for a name beside its bar and two numbers. -->
+				<section class="min-h-0 w-[26rem] max-w-full px-6 py-4">
 					<SprintMoment
 						sprint={channel.sprint}
 						myWatts={channel.you.watts}
@@ -508,8 +509,7 @@
 					<RoadsideDeck to={watched} />
 					{#if device.spectator}
 						<p class="text-muted mt-3 text-2xl leading-7">
-							Spectating — cheers land in the voice channel. Bring a laptop to
-							ride.
+							Spectating. Your cheers land in the voice channel.
 						</p>
 					{/if}
 				</section>
@@ -587,7 +587,9 @@
 						<IntervalGraph
 							ride
 							compact={media}
-							words={media ? undefined : { bias: channel.bias }}
+							words={media || (phone && crewShown)
+								? undefined
+								: { bias: channel.bias }}
 							marker={!channel.youStale}
 							segments={channel.segments}
 							{total}

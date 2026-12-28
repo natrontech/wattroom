@@ -256,7 +256,12 @@
 				p,
 				hint: channelName,
 			})),
-			...mine.all.map((p) => ({ store: mine, p, hint: 'yours' })),
+			...mine.all.map((p) => ({
+				store: mine,
+				p,
+				// Whose list it is only matters beside a crew's.
+				hint: crewLists?.all.length ? 'yours' : undefined,
+			})),
 		];
 		if (targets.length) {
 			if (entries.length) entries.push('separator');
@@ -268,7 +273,8 @@
 					onSelect: () => void saveTo(track, store, p.id, p.name),
 				});
 		}
-		if (owned(track))
+		if (owned(track)) {
+			if (targets.length) entries.push('separator');
 			entries.push(
 				{ label: 'Edit', icon: Pencil, onSelect: () => (editing = track.id) },
 				'separator',
@@ -279,6 +285,7 @@
 					onSelect: () => void remove(track),
 				},
 			);
+		}
 		return entries;
 	}
 </script>
@@ -306,20 +313,19 @@
 		<div class="min-w-0">
 			<h1 class="page-title">Music</h1>
 			<p class="page-sub">
-				Your own library. Everything here plays in any voice channel you are in.
-				2 GB.
+				Your MP3s, up to 2 GB. They play in any voice channel you join.
 			</p>
 		</div>
 		{#if !empty}{@render addButton()}{/if}
 	</header>
 
-	<LibraryPlaylists store={mine} address={connection?.address} />
-
 	<!-- Nothing to search in an empty library: Add MP3s is the one thing to do. -->
 	{#if !empty}
-		<label class="relative mt-4 block">
+		<LibraryPlaylists store={mine} address={connection?.address} />
+		<h2 class="section-title mt-10">Tracks</h2>
+		<label class="relative mt-3 block">
 			<Search
-				size={14}
+				size={16}
 				class="text-muted pointer-events-none absolute top-1/2 left-3 -translate-y-1/2"
 			/>
 			<input
@@ -327,9 +333,31 @@
 				oninput={(event) => search(event.currentTarget.value)}
 				placeholder="Search titles, artists, albums"
 				aria-label="Search your library"
-				class="input w-full pl-9"
+				class="input h-11 w-full pl-10"
 			/>
 		</label>
+	{/if}
+
+	<!-- The shelf labels. They scroll sideways in their own strip rather than
+	     widening the page (ux.md, phone width). -->
+	{#if facets.length}
+		<div
+			class="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-8 sm:px-8"
+		>
+			{#each facets as facet (facet.tag)}
+				<button
+					onclick={() => pick(facet.tag)}
+					aria-pressed={tag === facet.tag}
+					class="shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors pointer-coarse:min-h-11 {tag ===
+					facet.tag
+						? 'bg-ink text-paper'
+						: 'bg-ink/6 hover:bg-ink/10'}"
+				>
+					{facet.tag}
+					<span class="ml-1 tabular-nums opacity-70">{facet.tracks}</span>
+				</button>
+			{/each}
+		</div>
 	{/if}
 
 	<LibraryPicked
@@ -340,26 +368,6 @@
 		{crewLists}
 		onDone={() => selected.clear()}
 	/>
-
-	<!-- The shelf labels. Wide enough to scroll sideways in their own strip
-	     rather than widening the page (ux.md, phone width). -->
-	{#if facets.length}
-		<div class="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1">
-			{#each facets as facet (facet.tag)}
-				<button
-					onclick={() => pick(facet.tag)}
-					aria-pressed={tag === facet.tag}
-					class="shrink-0 rounded-full border px-3 py-1.5 text-xs transition-colors pointer-coarse:min-h-11 {tag ===
-					facet.tag
-						? 'border-neon bg-neon/15 text-fg'
-						: 'border-muted/30 text-muted hover:border-neon/50'}"
-				>
-					{facet.tag}
-					<span class="text-muted-dim ml-1 tabular-nums">{facet.tracks}</span>
-				</button>
-			{/each}
-		</div>
-	{/if}
 
 	{#if error}
 		<div class="mt-4">
@@ -396,27 +404,24 @@
 		role="region"
 		aria-label="Your library"
 		{...drop.on}
-		class="mt-4 rounded-lg {drop.over
-			? 'outline-neon/70 outline-2 outline-dashed'
+		class="{empty ? 'mt-8' : 'mt-4'} rounded-lg {drop.over
+			? 'bg-neon/8 ring-neon ring-2'
 			: ''}"
 	>
 		{#each uploading as name (name)}
-			<div class="panel text-muted mb-2 text-sm">
+			<p class="text-muted border-frame border-b py-3.5 text-sm break-words">
 				Uploading {name}…
-			</div>
+			</p>
 		{/each}
 
 		{#if loading}
-			<Skeleton rows={5} class="mb-2 h-14" />
+			<Skeleton rows={5} class="mb-2 h-16" />
 		{:else if !listed}
 			<!-- The banner above says why and offers Retry; an empty library
 			     under it would be a guess. -->
 		{:else if tracks.length === 0 && tag}
 			<EmptyState>
-				{#snippet icon()}<Music
-						size={20}
-						class="text-muted-dim mb-2"
-					/>{/snippet}
+				{#snippet icon()}<Music size={24} />{/snippet}
 				<p class="text-sm">
 					Nothing tagged “{tag}”{query ? ` matches “${query}”` : ''}.
 				</p>
@@ -428,31 +433,17 @@
 			</EmptyState>
 		{:else if tracks.length === 0 && query}
 			<EmptyState>
-				{#snippet icon()}<Music
-						size={20}
-						class="text-muted-dim mb-2"
-					/>{/snippet}
+				{#snippet icon()}<Music size={24} />{/snippet}
 				<p class="text-sm">Nothing here matches “{query}”.</p>
-				<p class="text-muted mt-1 text-xs">
-					Search runs over titles, artists and albums — and every one of those
-					is editable, so a track with bad tags can be fixed rather than
-					re-uploaded.
-				</p>
 			</EmptyState>
 		{:else if empty}
 			<EmptyState>
-				{#snippet icon()}<Music
-						size={20}
-						class="text-muted-dim mb-2"
-					/>{/snippet}
-				<p class="text-sm">
-					This is your library. Everything here plays in any voice channel's
-					jukebox, with no video tile in the way.
-				</p>
+				{#snippet icon()}<Music size={24} />{/snippet}
+				<p>No tracks yet. Add MP3s, or drop them here.</p>
 				{#snippet cta()}{@render addButton()}{/snippet}
 			</EmptyState>
 		{:else}
-			<ul class="space-y-2">
+			<ul class="divide-frame divide-y">
 				{#each tracks as track (track.id)}
 					<LibraryTrackRow
 						{track}
@@ -465,10 +456,8 @@
 						onPicked={(on) =>
 							on ? selected.add(track.id) : selected.delete(track.id)}
 						onQueue={() => queue(track)}
-						onEdit={() => (editing = track.id)}
 						onCancel={() => (editing = null)}
 						onSave={(fields) => void save(track, fields)}
-						onDelete={() => void remove(track)}
 					/>
 				{/each}
 			</ul>
@@ -476,10 +465,14 @@
 				<!-- The page promises these play in a voice channel; with none
 				     open there is nothing to queue into, so it says how rather
 				     than drawing a button that cannot work (ux.md). -->
-				<p class="text-muted mt-3 text-xs">
-					Open a voice channel to queue any of these into its jukebox.
+				<p class="text-muted mt-4 text-[13px]">
+					Join a voice channel to queue tracks into its jukebox.
 				</p>
 			{/if}
 		{/if}
 	</div>
+
+	{#if empty}
+		<LibraryPlaylists store={mine} address={connection?.address} />
+	{/if}
 </main>

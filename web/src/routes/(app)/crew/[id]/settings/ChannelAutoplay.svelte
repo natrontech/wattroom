@@ -2,7 +2,9 @@
 	import ListOrdered from '@lucide/svelte/icons/list-ordered';
 	import Shuffle from '@lucide/svelte/icons/shuffle';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
+	import Segmented from '#lib/components/Segmented.svelte';
 	import Select from '#lib/components/Select.svelte';
+	import SettingRow from '#lib/components/SettingRow.svelte';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import {
 		updateChannel,
@@ -36,87 +38,77 @@
 		saving = false;
 		if (!res.ok) {
 			toasts.push(res.error.message, { tone: 'error' });
-			return;
+			return false;
 		}
 		onsaved(res.data);
+		return true;
 	}
 
 	const ORDERS = [
 		{
-			key: 'ordered',
+			value: 'ordered',
 			label: 'Ordered',
 			icon: ListOrdered,
-			hint: 'The active playlist top to bottom, and round again when it ends.',
+			hint: 'The playlist top to bottom, then again.',
 		},
 		{
-			key: 'shuffled',
+			value: 'shuffled',
 			label: 'Shuffled',
 			icon: Shuffle,
-			hint: 'The active playlist in a fresh order each time the deck runs dry.',
+			hint: 'The playlist in a fresh order each time.',
 		},
 		{
-			key: 'smart',
+			value: 'smart',
 			label: 'Smart',
 			icon: Sparkles,
-			hint: "The active playlist's library tracks, drawn by this channel's taste: quietest on what it just played or keeps skipping, matched to the cadence a running session asks for. With no playlist, the members' whole libraries.",
+			hint: "Library tracks by this channel's taste and the session's cadence.",
 		},
 	] as const;
 </script>
 
-<div class="mt-4">
-	<span class="eyebrow">Autoplay</span>
-	<p class="text-muted mt-1 text-xs">
-		Plays something whenever the deck is idle: when someone joins, and again
-		each time it runs out. It never interrupts what the channel is already
-		hearing.
-	</p>
-	<label
-		class="mt-2 flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 {autoplay.enabled
-			? 'border-ink/40'
-			: 'border-frame'}"
-	>
-		<input
-			type="checkbox"
-			checked={autoplay.enabled}
-			onchange={() => save({ enabled: !autoplay.enabled })}
-			disabled={saving}
-		/>
-		<span class="min-w-0">
-			<span class="block text-sm font-medium">Autoplay</span>
-			<span class="text-muted block text-xs">
-				{autoplay.enabled
-					? 'An idle deck starts itself.'
-					: 'An idle deck stays quiet until somebody queues something.'}
-			</span>
-		</span>
-	</label>
-
-	<div
-		class="mt-2 grid gap-2"
-		role="radiogroup"
-		aria-label="autoplay order in {channel.name}"
-	>
-		{#each ORDERS as choice (choice.key)}
-			<button
-				role="radio"
-				aria-checked={autoplay.order === choice.key}
-				onclick={() => save({ order: choice.key })}
-				disabled={saving}
-				class="flex items-center gap-3 rounded-lg border px-4 py-3 text-left {autoplay.order ===
-				choice.key
-					? 'border-ink/40'
-					: 'border-frame'}"
-			>
-				<choice.icon size={16} class="text-muted shrink-0" />
-				<span class="min-w-0">
-					<span class="block text-sm font-medium">{choice.label}</span>
-					<span class="text-muted block text-xs">{choice.hint}</span>
-				</span>
-			</button>
-		{/each}
-	</div>
-
-	<div class="mt-2">
+<SettingRow
+	label="Autoplay"
+	hint="Plays when nothing is queued. It never interrupts."
+	for="{channel.id}-autoplay"
+>
+	<input
+		id="{channel.id}-autoplay"
+		type="checkbox"
+		class="switch"
+		checked={autoplay.enabled}
+		onchange={async ({ currentTarget: box }) => {
+			// Refused, nothing changed that would put the switch back.
+			if (!(await save({ enabled: !autoplay.enabled })))
+				box.checked = autoplay.enabled;
+		}}
+		disabled={saving}
+	/>
+</SettingRow>
+<SettingRow
+	label="Autoplay order"
+	hint={ORDERS.find((order) => order.value === autoplay.order)?.hint}
+	stack
+>
+	<Segmented
+		options={ORDERS}
+		value={autoplay.order}
+		label="autoplay order in {channel.name}"
+		disabled={saving}
+		onpick={(order) => save({ order })}
+	/>
+</SettingRow>
+<SettingRow
+	label="Autoplay playlist"
+	hint={playlists.loaded && playlists.all.length === 0
+		? 'None yet: save one in the jukebox.'
+		: autoplay.playlistId
+			? undefined
+			: autoplay.order === 'smart'
+				? "Without one, from the members' libraries."
+				: 'Ordered and Shuffled need one.'}
+	stack
+>
+	<div class="w-full sm:w-72">
 		<Select
 			label="active playlist"
 			disabled={saving}
@@ -130,16 +122,5 @@
 			]}
 			onchange={(playlistId) => save({ playlistId })}
 		/>
-		<span class="text-muted mt-1.5 block text-xs">
-			{#if playlists.loaded && playlists.all.length === 0}
-				No crew playlists yet — the jukebox saves them, under playlists.
-			{:else if !autoplay.playlistId}
-				{autoplay.order === 'smart'
-					? "Without one, Smart draws from the members' whole libraries."
-					: 'Ordered and Shuffled need one.'}
-			{:else}
-				The crew's playlists are saved in the jukebox, under playlists.
-			{/if}
-		</span>
 	</div>
-</div>
+</SettingRow>

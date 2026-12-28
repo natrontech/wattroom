@@ -76,10 +76,8 @@
 </script>
 
 <Modal label="Ride it on a route" {onclose}>
-	<h2 class="text-lg font-bold">{workout.name} on a route</h2>
-	<p class="text-muted mt-1 text-sm">
-		Blocks end by the clock, as written. The road rolls by at your watts.
-	</p>
+	<h2 class="section-title break-words">{workout.name} on a route</h2>
+	<p class="text-muted mt-1 text-sm">Its blocks still end by the clock.</p>
 	<div class="mt-4">
 		{#if error}
 			<Banner tone="error">
@@ -92,7 +90,7 @@
 			</Banner>
 		{:else if picked}
 			<p class="text-sm">
-				<span class="font-semibold">{picked.name}</span> — where to start?
+				Where to start on <span class="font-semibold">{picked.name}</span>?
 			</p>
 			<div class="mt-3 flex flex-wrap gap-2">
 				{#if picked.bestM !== null}
@@ -120,7 +118,7 @@
 			<Skeleton class="h-16" rows={2} />
 		{:else}
 			<!-- WattRoom's roads first, as every road list has them (#4248, #4257). -->
-			<p class="eyebrow mb-2">WattRoom roads</p>
+			<p class="eyebrow mb-1">WattRoom roads</p>
 			<WattRoomRoads>
 				{#snippet ride(home)}
 					<button
@@ -132,18 +130,18 @@
 					</button>
 				{/snippet}
 			</WattRoomRoads>
-			<p class="eyebrow mt-4 mb-2">Your routes</p>
+			<p class="eyebrow mt-5 mb-1">Your routes</p>
 			{#if routes.length === 0}
 				<p
 					class="text-muted flex flex-wrap items-center gap-x-3 gap-y-2 text-sm"
 				>
-					Your roads ride here — import a GPX, TCX or FIT.
+					Import a GPX, TCX or FIT to ride your own.
 					<a href="/workouts/import?as=route" class="btn btn-secondary btn-xs">
 						Import a route
 					</a>
 				</p>
 			{:else}
-				<ul class="grid gap-2" aria-label="your routes">
+				<ul class="grid gap-1" aria-label="your routes">
 					{#each routes as route (route.id)}
 						<li class="min-w-0">
 							<RouteRow {route}>

@@ -169,7 +169,7 @@
 						held.fault === 'reconnecting' ||
 						pending ||
 						roadless}
-					class="btn btn-primary btn-lg"
+					class="btn btn-primary btn-lg max-sm:w-full"
 				>
 					{startLabel}
 				</button>
@@ -179,7 +179,7 @@
 				{#if held.fault === 'reconnecting'}
 					<!-- Never a control that will fail (ux.md, #1851): a start on a
 			     trainer mid-reattach opened a second chooser over the ride. -->
-					<p class="text-muted text-xs">
+					<p class="text-muted text-sm">
 						Waiting for the trainer to come back.
 					</p>
 				{/if}
@@ -190,21 +190,17 @@
 				{:else if !held.paired}
 					<!-- One line, naming its button (TARGETS ride-preride 6): beside the
 					     session door it read as that door's reason too. -->
-					<p class="text-muted text-sm">
-						Pair your trainer above to start the ride.
-					</p>
+					<p class="text-muted text-sm">Pair your trainer to start.</p>
 				{:else if roadless && !pending}
 					<!-- Only when no road would load: the card opens a free ride on
 					     the intro road by itself (UX-01). -->
-					<p class="text-muted text-sm">
-						A free ride alone rides a road. Pick one with Change.
-					</p>
+					<p class="text-muted text-sm">Pick a road to start.</p>
 				{/if}
 				{#if guessed && held.paired && !roadless}
 					<!-- The guess no longer stands between a rider and Start
 					     (#4568): one line here, the field below. -->
 					<p class="text-muted text-sm">
-						Targets use {ftp} W, our starting guess.
+						Targets use {ftp} W, a guess.
 						<button
 							class="btn-link"
 							onclick={() => document.getElementById('ride-ftp')?.focus()}
@@ -234,9 +230,26 @@
 </div>
 
 {#snippet ftpField()}
-	<div>
-		<label class="block">
-			<span class="eyebrow">Your FTP (watts)</span>
+	<div
+		class="border-frame flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-4"
+	>
+		<div class="min-w-0">
+			<label for="ride-ftp" class="block text-sm font-medium">Your FTP</label>
+			<p class="text-muted mt-0.5 text-[13px]">
+				{#if guessed}
+					<!-- Profile's words (#1484): an unchosen number never reads as a
+				     measured one. -->
+					Where we start everyone, not a measurement.
+				{/if}
+				<a
+					href={withBack('/ramp', page.url.pathname + page.url.search)}
+					class="hover:text-ink inline-flex min-h-6 items-center underline"
+				>
+					Measure it
+				</a>
+			</p>
+		</div>
+		<span class="flex items-center gap-2">
 			<input
 				id="ride-ftp"
 				type="number"
@@ -244,21 +257,9 @@
 				onchange={(event) => onFtp(Number(event.currentTarget.value))}
 				min={PROFILE_LIMITS.minFtp}
 				max={PROFILE_LIMITS.maxFtp}
-				class="input num mt-1 block w-40"
+				class="input num w-24"
 			/>
-			{#if guessed}
-				<!-- Profile's words (#1484): an unchosen number never reads as a
-			     measured one. -->
-				<span class="text-muted mt-1 block text-xs">
-					This {ftp} W is where we start everyone, not a measurement.
-				</span>
-			{/if}
-		</label>
-		<a
-			href={withBack('/ramp', page.url.pathname + page.url.search)}
-			class="text-muted hover:text-ink mt-1 inline-flex min-h-6 items-center text-xs underline"
-		>
-			Measure it with a ramp test
-		</a>
+			<span class="text-muted text-sm">W</span>
+		</span>
 	</div>
 {/snippet}

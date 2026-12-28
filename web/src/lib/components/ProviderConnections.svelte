@@ -1,11 +1,13 @@
 <script lang="ts">
-	// The ways back into this account, and the offer to add one (#719).
+	// The ways back into this account, and the offer to add one (#719), as
+	// rows of the panel this stands in.
 	// Connecting is a top-level navigation, not a fetch: it leaves for the
 	// provider and comes back to /settings/profile?link=<outcome>.
 	import { confirm } from '#lib/confirm.svelte.ts';
 	import { page } from '$app/state';
 	import { GITHUB_MARK, GOOGLE_G } from '#lib/brand/icons.ts';
 	import Banner from '#lib/components/Banner.svelte';
+	import SettingRow from '#lib/components/SettingRow.svelte';
 	import { account } from '#lib/account.svelte.ts';
 	import { api } from '#lib/api.ts';
 	import { providerName } from '#lib/auth/providers.ts';
@@ -36,9 +38,15 @@
 	// Capability gating: only providers this server actually has credentials
 	// for, so we never offer a button that 500s (AGENTS.md).
 	const linked = $derived(new Set(account.me?.providers ?? []));
+	// Strava last: its upload switch is the row under it.
+	const connected = $derived(
+		[...linked].sort((a, b) => Number(a === 'strava') - Number(b === 'strava')),
+	);
 	const connectable = $derived(
 		account.providers.filter((id) => !linked.has(id)),
 	);
+	// Strava has a row of its own: it takes rides, and its button is its own.
+	const signIns = $derived(connectable.filter((id) => id !== 'strava'));
 
 	const outcome = $derived(page.url.searchParams.get('link'));
 	const outcomeProvider = $derived(
@@ -103,137 +111,120 @@
 	}
 </script>
 
-<div>
-	<span class="eyebrow">Connections</span>
-
+{#snippet outcomeBanner()}
 	{#if outcome === 'connected'}
-		<div class="mt-2">
-			<Banner tone="ok">{outcomeProvider} is connected to this account.</Banner>
-		</div>
+		<Banner tone="ok">{outcomeProvider} is connected to this account.</Banner>
 	{:else if outcome === 'taken'}
-		<div class="mt-2">
-			<Banner>
-				That {outcomeProvider} account already signs in to a different WattRoom account,
-				so it was left where it is. Sign in with it directly, or connect a different
-				one.
-			</Banner>
-		</div>
+		<Banner>
+			That {outcomeProvider} account already signs in to a different WattRoom account.
+			Sign in with it directly, or connect a different one.
+		</Banner>
 	{:else if outcome === 'duplicate'}
-		<div class="mt-2">
-			<Banner>
-				This account already connects to {outcomeProvider}, and one per provider
-				is the limit — a second would leave uploads pointing at whichever the
-				server picked.
-			</Banner>
-		</div>
-	{:else if outcome === 'failed'}
-		<div class="mt-2">
-			<Banner action={retryProvider ? retryConnect : undefined}>
-				Connecting {outcomeProvider} did not work.
-			</Banner>
-		</div>
-	{/if}
-
-	{#snippet retryConnect()}
-		<button onclick={() => connect(retryProvider)} class="btn-link text-xs">
-			Retry
-		</button>
-	{/snippet}
-
-	{#if disconnectError}
-		<div class="mt-2"><Banner>{disconnectError}</Banner></div>
-	{/if}
-
-	{#if linked.size === 0}
-		<p class="mt-2 text-sm">—</p>
+		<Banner>
+			This account already connects to {outcomeProvider}. Disconnect that one
+			first to connect another.
+		</Banner>
 	{:else}
-		<ul class="mt-2 grid gap-1.5">
-			{#each [...linked] as id (id)}
-				<li class="flex items-center gap-3 text-sm">
-					<span class="min-w-0 flex-1 truncate">{providerName[id] ?? id}</span>
-					<button
-						onclick={() => disconnect(id)}
-						disabled={disconnecting === id || lastWayIn}
-						title={lastWayIn ? LAST_WAY_IN : undefined}
-						class="btn btn-danger btn-xs disabled:opacity-40"
-					>
-						{disconnecting === id ? 'Disconnecting…' : 'Disconnect'}
-					</button>
-				</li>
-			{/each}
-		</ul>
-		{#if lastWayIn}
-			<p class="text-muted mt-1.5 text-[11px]">{LAST_WAY_IN}</p>
-		{/if}
+		<Banner action={retryProvider ? retryConnect : undefined}>
+			Connecting {outcomeProvider} did not work.
+		</Banner>
 	{/if}
+{/snippet}
 
-	{#if connectable.length > 0}
-		<div class="mt-3 flex flex-wrap items-center gap-2">
-			{#each connectable as id (id)}
-				{#if id === 'strava'}
-					<!-- Strava's brand guidelines: their asset, unaltered, at its own
-					     size, on every OAuth entry point — same rule as login (#549). -->
-					<button onclick={() => connect(id)} class="block">
-						<img
-							src="/strava-connect.svg"
-							alt="Connect with Strava"
-							width="237"
-							height="48"
-						/>
-					</button>
-				{:else}
-					<button
-						onclick={() => connect(id)}
-						class="border-muted/25 bg-surface/60 hover:border-neon/60 flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium"
-					>
-						{#if id === 'google'}
-							<svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0">
-								{#each GOOGLE_G as seg (seg.fill)}
-									<path d={seg.d} fill={seg.fill} />
-								{/each}
-							</svg>
-						{:else if id === 'github'}
-							<svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 fill-current">
-								<path d={GITHUB_MARK} />
-							</svg>
-						{/if}
-						Connect {providerName[id] ?? id}
-					</button>
-				{/if}
+{#snippet retryConnect()}
+	<button onclick={() => connect(retryProvider)} class="btn-link text-xs">
+		Retry
+	</button>
+{/snippet}
+
+{#if outcome && ['connected', 'taken', 'duplicate', 'failed'].includes(outcome)}
+	<div class="py-3.5">{@render outcomeBanner()}</div>
+{/if}
+{#if disconnectError}
+	<div class="py-3.5"><Banner>{disconnectError}</Banner></div>
+{/if}
+
+{#each connected as id (id)}
+	<SettingRow
+		label={providerName[id] ?? id}
+		hint={lastWayIn ? LAST_WAY_IN : undefined}
+	>
+		<button
+			onclick={() => disconnect(id)}
+			disabled={disconnecting === id || lastWayIn}
+			title={lastWayIn ? LAST_WAY_IN : undefined}
+			class="btn btn-ghost btn-xs shrink-0"
+		>
+			{disconnecting === id ? 'Disconnecting…' : 'Disconnect'}
+		</button>
+	</SettingRow>
+{/each}
+
+{#if linked.has('strava')}
+	<SettingRow
+		label="Auto-upload rides to Strava"
+		hint="As Virtual Rides. Nothing is pulled back."
+		for="strava-upload"
+		error={uploadError}
+	>
+		<input
+			id="strava-upload"
+			type="checkbox"
+			class="switch"
+			checked={account.me?.stravaUpload ?? true}
+			onchange={(e) => void toggleUpload(e.currentTarget)}
+		/>
+	</SettingRow>
+{/if}
+
+{#if signIns.length > 0}
+	<SettingRow
+		label="Add a sign-in"
+		hint={shell
+			? 'Opens this page in your browser.'
+			: 'For this same account and its rides.'}
+		stack
+	>
+		<div class="flex flex-wrap gap-2 sm:justify-end">
+			{#each signIns as id (id)}
+				<button onclick={() => connect(id)} class="btn btn-secondary btn-xs">
+					{#if id === 'google'}
+						<svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0">
+							{#each GOOGLE_G as seg (seg.fill)}
+								<path d={seg.d} fill={seg.fill} />
+							{/each}
+						</svg>
+					{:else if id === 'github'}
+						<svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 fill-current">
+							<path d={GITHUB_MARK} />
+						</svg>
+					{/if}
+					Connect {providerName[id] ?? id}
+				</button>
 			{/each}
 		</div>
-		<p class="text-muted mt-2 text-[11px]">
-			{shell
-				? 'Connecting opens this page in your browser — sign-ins happen there, not in the app.'
-				: 'Another way to sign in to this same account — your rides stay where they are.'}
-		</p>
-	{/if}
+	</SettingRow>
+{/if}
 
-	{#if linked.has('strava')}
-		<label class="mt-3 flex items-start gap-2">
-			<input
-				type="checkbox"
-				checked={account.me?.stravaUpload ?? true}
-				onchange={(e) => void toggleUpload(e.currentTarget)}
-				class="mt-0.5"
+{#if connectable.includes('strava')}
+	<!-- Rides are recorded and .fit-exportable either way; Strava only adds
+	     the automatic push, so the copy offers that and nothing more. -->
+	<SettingRow
+		label="Strava"
+		hint={shell
+			? 'Finished rides upload themselves. Opens in your browser.'
+			: 'Finished rides upload themselves.'}
+		stack
+	>
+		<!-- Strava's brand guidelines: their asset, unaltered, at its own
+		     size, on every OAuth entry point — same rule as login (#549). -->
+		<button onclick={() => connect('strava')} class="block shrink-0">
+			<img
+				src="/strava-connect.svg"
+				alt="Connect with Strava"
+				width="237"
+				height="48"
 			/>
-			<span class="text-xs">
-				Auto-upload rides to Strava
-				<span class="text-muted block text-[11px]">
-					Your rides, your Strava, as Virtual Rides. Upload only — nothing is
-					ever pulled back.
-				</span>
-				{#if uploadError}
-					<span class="text-danger mt-1 block text-[11px]">{uploadError}</span>
-				{/if}
-			</span>
-		</label>
-	{:else if account.providers.includes('strava')}
-		<!-- Rides are recorded and .fit-exportable either way; Strava only adds
-		     the automatic push, so the copy offers that and nothing more. -->
-		<p class="text-muted mt-2 text-[11px]">
-			Your rides are saved here and export as .fit whichever account you use.
-			Connect Strava and finished rides also upload themselves to your Strava.
-		</p>
-	{/if}
-</div>
+		</button>
+	</SettingRow>
+{/if}

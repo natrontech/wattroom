@@ -38,7 +38,7 @@
 	}[] = $derived([
 		{
 			id: 'music',
-			name: 'music',
+			name: 'Music',
 			shown: `${mixer.music}%`,
 			travel: MUSIC_FADER,
 			value: mixer.music,
@@ -46,7 +46,7 @@
 		},
 		{
 			id: 'cues',
-			name: 'cues',
+			name: 'Cues',
 			shown: percent(mixer.cues),
 			travel: UNIT_FADER,
 			value: mixer.cues,
@@ -58,7 +58,7 @@
 		// the rider their countdown cue.
 		{
 			id: 'board',
-			name: 'soundboard',
+			name: 'Soundboard',
 			shown: percent(mixer.board),
 			travel: UNIT_FADER,
 			value: mixer.board,
@@ -72,7 +72,7 @@
 		// down by asking the person sharing it.
 		{
 			id: 'share',
-			name: 'shared screens',
+			name: 'Shared screens',
 			shown: percent(mixer.share),
 			travel: UNIT_FADER,
 			value: mixer.share,
@@ -81,8 +81,8 @@
 		},
 		{
 			id: 'duck',
-			name: 'dip under voices',
-			shown: mixer.duck === 1 ? 'off' : `−${percent(1 - mixer.duck)}`,
+			name: 'Dip for voices',
+			shown: mixer.duck === 1 ? 'Off' : `−${percent(1 - mixer.duck)}`,
 			travel: UNIT_FADER,
 			value: mixer.duck,
 			set: (v) => mixer.setDuck(v),
@@ -95,7 +95,7 @@
 {#if mixer.muted}
 	<!-- The faders keep their values while away (#875), so say why nothing is
 	     coming out rather than showing every slider dragged to zero. -->
-	<p class="text-muted mb-1 text-xs">Muted while you are away.</p>
+	<p class="text-muted mb-1 text-[13px]">Muted while you are away.</p>
 {/if}
 {#each faders as fader (fader.id)}
 	<FaderRow
@@ -113,7 +113,7 @@
      sprint grade is (#1860, #2181). -->
 <details>
 	<summary
-		class="text-muted hover:text-ink cursor-pointer py-1 text-xs pointer-coarse:py-3.5"
+		class="text-muted hover:text-ink cursor-pointer py-1 text-[13px] pointer-coarse:py-3.5"
 	>
 		Advanced
 	</summary>

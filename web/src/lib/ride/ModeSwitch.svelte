@@ -26,7 +26,7 @@
 </script>
 
 <div
-	class="border-muted/20 flex shrink-0 rounded-lg border"
+	class="bg-ink/6 flex shrink-0 rounded-lg"
 	role="group"
 	aria-label="what you set"
 	data-ride-control="mode"
@@ -35,7 +35,9 @@
 		<button
 			onclick={() => onmode(each.id)}
 			aria-pressed={mode === each.id}
-			class="btn btn-ride {mode === each.id ? 'btn-secondary' : 'btn-ghost'}"
+			class="btn btn-ride max-[22.4rem]:px-1.5! {mode === each.id
+				? 'btn-secondary'
+				: 'btn-ghost'}"
 		>
 			{each.label}
 		</button>

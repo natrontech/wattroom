@@ -64,17 +64,21 @@
 			: '–';
 </script>
 
-<div class="flex items-center gap-4 text-xs" role="list" aria-label="legend">
+<div
+	class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]"
+	role="list"
+	aria-label="legend"
+>
 	<span class="text-muted flex items-center gap-1.5" role="listitem">
 		<span class="bg-ink inline-block h-1 w-4"></span>
-		fitness
+		Fitness
 	</span>
 	<span class="text-muted flex items-center gap-1.5" role="listitem">
 		<span class="bg-z2 inline-block h-0.5 w-4"></span>
-		fatigue
+		Fatigue
 	</span>
-	<span class="text-muted ml-auto hidden text-[11px] sm:block">
-		click a day to see its rides
+	<span class="text-muted ml-auto hidden sm:pointer-fine:block">
+		Click a day to see its rides
 	</span>
 </div>
 
@@ -172,8 +176,8 @@
 				maxX={W}
 				lines={[
 					dayLabel(p.date),
-					`fitness ${Math.round(p.fitness)} · fatigue ${Math.round(p.fatigue)}`,
-					`form ${formPct(p)}`,
+					`Fitness ${Math.round(p.fitness)} · fatigue ${Math.round(p.fatigue)}`,
+					`Form ${formPct(p)}`,
 				]}
 			/>
 		{/if}

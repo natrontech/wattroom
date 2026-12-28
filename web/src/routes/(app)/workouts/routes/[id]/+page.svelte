@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Lock from '@lucide/svelte/icons/lock';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api } from '#lib/api.ts';
@@ -16,7 +17,7 @@
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import { confirm } from '#lib/confirm.svelte.ts';
 	import { device, isSpectator } from '#lib/device.svelte.ts';
-	import { routeNameLine, routePrivacyLine } from '#lib/privacy-copy.ts';
+	import { routeNameLine } from '#lib/privacy-copy.ts';
 	import {
 		homeRoad,
 		homeRoute,
@@ -183,10 +184,7 @@
 		<div class="mt-8">
 			<EmptyState>
 				<p class="text-ink text-sm">This route isn't here.</p>
-				<p class="mx-auto mt-2 max-w-sm text-xs leading-relaxed">
-					It was deleted, or it is not one of yours. Your own routes are all
-					under Routes.
-				</p>
+				<p class="mt-1 text-sm">It was deleted, or it is not one of yours.</p>
 				{#snippet cta()}
 					<a href="/workouts/routes" class="btn btn-secondary">Open Routes</a>
 				{/snippet}
@@ -207,29 +205,29 @@
 		<div class="mt-4">
 			<Skeleton class="h-7 w-64" />
 			<Skeleton class="mt-2 h-3 w-44" />
-			<div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+			<div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
 				<Skeleton class="h-[220px] sm:h-[280px]" />
 				<Skeleton class="h-40" />
 			</div>
 		</div>
 	{:else}
 		<div class="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-			<h1 class="page-title min-w-0 truncate">{route.name}</h1>
+			<h1 class="page-title min-w-0 break-words">{route.name}</h1>
 			{#if route.ownerOnly}
-				<span
-					class="border-frame text-muted inline-flex items-center gap-1 rounded border px-2 text-xs"
-				>
-					<Lock size={12} /> Only you
+				<span class="text-muted inline-flex items-center gap-1 text-sm">
+					<Lock size={14} /> Only you
 				</span>
 			{/if}
 		</div>
 		<RouteStatRow parts={statRow(route, loop)} />
-		{#if home}<p class="text-muted mt-1 text-sm">{home.story}</p>{/if}
+		{#if home}
+			<p class="text-muted mt-2 max-w-prose text-sm">{home.story}</p>
+		{/if}
 
 		<!-- On a phone How comes first, its primary at the top; then the
 		     profile, the shape, the climbs and the rides (TARGETS route 14). -->
 		<div
-			class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start"
+			class="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start"
 		>
 			{#if road}
 				<aside
@@ -274,17 +272,18 @@
 					</div>
 				{/if}
 				{#if classedOf(route.climbs).length > 0}
-					<div class="panel order-3">
+					<section class="order-3 mt-4">
+						<h2 class="section-title mb-1">Climbs</h2>
 						<ClimbTable
 							climbs={route.climbs}
 							bests={home
 								? undefined
 								: (attempts?.climbBests ?? (attemptsError ? [] : null))}
 						/>
-					</div>
+					</section>
 				{/if}
 				{#if !home}
-					<div class="panel order-4">
+					<div class="order-4 mt-4">
 						<RouteAttempts
 							data={attempts}
 							error={attemptsError}
@@ -295,9 +294,12 @@
 			</div>
 		</div>
 
-		{#if !home}<div class="border-frame mt-8 grid gap-6 border-t pt-6">
+		{#if !home}
+			<div
+				class="border-frame mt-10 flex flex-wrap items-start justify-between gap-x-8 gap-y-6 border-t pt-6"
+			>
 				<form
-					class="max-w-[30rem]"
+					class="w-full max-w-[30rem]"
 					onsubmit={(event) => {
 						event.preventDefault();
 						void rename();
@@ -319,16 +321,17 @@
 						<!-- Field-level, under the field (errors.md). -->
 						<p class="text-danger mt-1 text-xs" role="alert">{renameError}</p>
 					{/if}
-					<p class="text-muted mt-1 text-xs">
+					<p class="text-muted mt-2 text-xs">
 						{routeNameLine(route.generatedName)}
 					</p>
 				</form>
-				<p class="text-muted max-w-prose text-xs">{routePrivacyLine}</p>
-				<div>
-					<button onclick={() => void remove()} class="btn btn-danger">
-						Delete the route
-					</button>
-				</div>
-			</div>{/if}
+				<button
+					onclick={() => void remove()}
+					class="btn btn-ghost text-danger max-sm:-ml-4"
+				>
+					<Trash2 size={16} /> Delete the route
+				</button>
+			</div>
+		{/if}
 	{/if}
 </main>

@@ -3,7 +3,6 @@
 	import { withBack } from '#lib/back-link.ts';
 	import { goto } from '$app/navigation';
 	import type { Snippet } from 'svelte';
-	import { levelFromXp } from '#lib/level.ts';
 	import Copy from '@lucide/svelte/icons/copy';
 	import MessageCircle from '@lucide/svelte/icons/message-circle';
 	import Radio from '@lucide/svelte/icons/radio';
@@ -15,6 +14,7 @@
 	import { hoverCard } from '#lib/rider-card/rider-card.svelte.ts';
 	import StatusMark from '#lib/status-line/StatusMark.svelte';
 	import Banner from '#lib/components/Banner.svelte';
+	import MoreButton from '#lib/components/MoreButton.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import {
 		contextMenu,
@@ -134,61 +134,61 @@
 	);
 </script>
 
-<section class="mt-6">
-	{#if list === null}
+{#if list === null}
+	<div class="mt-8">
 		{#if error}
 			<!-- The list never arrived: the way back, not a red line over
 			     "Loading…" for good (errors.md; audit 2026-09-09). -->
-			<div class="mt-3">
-				<Banner tone="error">
-					{error}
-					{#snippet action()}
-						<button
-							onclick={() => void friends.reload()}
-							class="btn-link link-standalone text-xs pointer-coarse:min-h-11"
-						>
-							Retry
-						</button>
-					{/snippet}
-				</Banner>
-			</div>
+			<Banner tone="error">
+				{error}
+				{#snippet action()}
+					<button
+						onclick={() => void friends.reload()}
+						class="btn-link link-standalone text-sm pointer-coarse:min-h-11"
+					>
+						Retry
+					</button>
+				{/snippet}
+			</Banner>
 		{:else}
 			<!-- errors.md: never blank while a fetch is in flight. -->
-			<p class="text-muted mt-3 text-xs" aria-busy="true">Loading friends…</p>
+			<p class="text-muted text-sm" aria-busy="true">Loading friends…</p>
 		{/if}
-	{:else}
-		{#if error}
-			<p class="text-danger mt-3 text-xs">{error}</p>
-		{/if}
-		<!-- Formation is code-only (ADR-0012 amendment): no user listing
-		     exists — so this IS the way a friend is added, and it sat under the
-		     whole list (#1017). A rider who came here to add someone scrolled
-		     past everyone they already know to reach it, and on an empty list
-		     it was the only control on the page and still last. -->
-		<div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3">
-			{#if friends.code}
-				<!-- Padded to clear the 24 px floor without moving the row: a
-				     label and a code beside the icon, so it is a text button,
-				     not the kit's square one (#2170). -->
+	</div>
+{:else}
+	{#if error}
+		<p class="text-danger mt-4 text-sm">{error}</p>
+	{/if}
+	<!-- Formation is code-only (ADR-0012 amendment): no user listing exists —
+	     so this IS the way a friend is added, and it stands above the list
+	     (#1017). Two halves of one trade: your code, and theirs. -->
+	<div class="mt-7 grid max-w-2xl gap-x-8 gap-y-5 sm:grid-cols-2">
+		{#if friends.code}
+			<div>
+				<p class="eyebrow">Your code</p>
 				<button
 					onclick={() => void copyText(friends.code, 'Friend code copied.')}
-					class="text-muted hover:text-ink -my-1 flex items-center gap-2 py-1 text-xs pointer-coarse:min-h-11"
-					title="copy your friend code"
+					class="bg-ink/6 hover:bg-ink/10 mt-1.5 flex h-11 w-full items-center justify-between gap-3 rounded px-3.5 transition-colors"
+					title="Copy your friend code"
 				>
-					Your code
-					<span class="font-display text-ink text-sm font-bold tracking-widest">
+					<span class="font-mono text-lg font-semibold tracking-wider">
 						{friends.code}
 					</span>
-					<Copy size={13} />
+					<Copy size={16} class="text-muted shrink-0" />
 				</button>
-			{/if}
-			<form onsubmit={addByCode} class="flex items-center gap-2">
+			</div>
+		{/if}
+		<div>
+			<label for="friend-code" class="eyebrow block">Add a friend</label>
+			<form onsubmit={addByCode} class="mt-1.5 flex gap-2">
 				<input
+					id="friend-code"
 					bind:value={codeInput}
 					oninput={() => (codeError = null)}
-					class="input w-36 uppercase placeholder:normal-case"
+					class="input h-11 min-w-0 flex-1 uppercase placeholder:normal-case"
 					placeholder="Friend code"
 					maxlength={FriendCodeLen}
+					autocomplete="off"
 					aria-label="add a friend by code"
 					aria-invalid={codeError ? 'true' : undefined}
 					aria-describedby={codeError ? 'friend-code-error' : undefined}
@@ -197,59 +197,62 @@
 					Add
 				</button>
 			</form>
+			{#if codeError}
+				<p
+					id="friend-code-error"
+					role="alert"
+					class="text-danger mt-1.5 text-sm"
+				>
+					{codeError}
+				</p>
+			{/if}
 		</div>
-		{#if codeError}
-			<p id="friend-code-error" role="alert" class="text-danger mt-2 text-xs">
-				{codeError}
-			</p>
-		{/if}
+	</div>
 
-		{#if list.length === 0}
-			<!-- Nobody yet: teach the formation rule (ADR-0012 amendment). -->
-			<div class="mt-6">
-				<EmptyState>
-					No friends yet. Send your code to someone you ride with, or enter
-					theirs above.
-					{#snippet cta()}
-						<button
-							onclick={() => void copyText(friends.code, 'Friend code copied.')}
-							disabled={!friends.code}
-							class="btn btn-primary"
-						>
-							<Copy size={14} /> Copy your code
-						</button>
-					{/snippet}
-				</EmptyState>
-			</div>
-		{:else}
-			{#if incoming.length > 0}
-				<!-- Above the lists, because it is the only part of this page
-				     that is waiting on you. Only the add-by-code row is higher
-				     (#1017), and that is the thing a rider arrives here to
-				     use — it is not a list of people to read past. -->
-				<div class="eyebrow mt-6 px-1 pb-2">Wants to be friends</div>
-				<div class="panel panel-flush">
+	{#if list.length === 0}
+		<!-- Nobody yet: teach the formation rule (ADR-0012 amendment). -->
+		<div class="mt-8">
+			<EmptyState>
+				No friends yet. Send your code to someone you ride with.
+				{#snippet cta()}
+					<button
+						onclick={() => void copyText(friends.code, 'Friend code copied.')}
+						disabled={!friends.code}
+						class="btn btn-primary"
+					>
+						<Copy size={14} /> Copy your code
+					</button>
+				{/snippet}
+			</EmptyState>
+		</div>
+	{:else}
+		{#if incoming.length > 0}
+			<!-- Above the lists, because it is the only part of this page that is
+			     waiting on you. -->
+			<section class="mt-10">
+				<h2 class="section-title">Wants to be friends</h2>
+				<ul class="mt-2 gap-x-12 xl:grid xl:grid-cols-2">
 					{#each incoming as friend (friend.id)}
 						{@render friendRow(friend, incomingActions)}
 					{/each}
-				</div>
-			{/if}
-			{#if accepted.length + outgoing.length > 0}
-				{#if incoming.length > 0}
-					<div class="eyebrow mt-6 px-1 pb-2">Your friends</div>
-				{/if}
-				<div class="panel panel-flush" class:mt-6={incoming.length === 0}>
+				</ul>
+			</section>
+		{/if}
+		{#if accepted.length + outgoing.length > 0}
+			<section class="mt-10">
+				<h2 class="section-title">Your friends</h2>
+				<ul class="mt-2 gap-x-12 xl:grid xl:grid-cols-2">
 					{#each accepted as friend (friend.id)}
 						{@render friendRow(friend, friendActions)}
 					{/each}
 					{#each outgoing as friend (friend.id)}
 						{@render friendRow(friend, outgoingActions)}
 					{/each}
-				</div>
-			{/if}
+				</ul>
+			</section>
 		{/if}
 	{/if}
-</section>
+{/if}
 
 <!-- One row, whatever the standing (#2172): a face, the way to their page and
      the menu every person carries, then the answers this standing allows.
@@ -257,8 +260,12 @@
      of yours plain text with no link at all — three shapes for one person,
      and the panel sent you to a page that could only say yes. -->
 {#snippet friendRow(friend: Friend, actions: Snippet<[Friend]>)}
-	<div
-		class="border-muted/10 flex items-center gap-3 border-b px-4 py-3 last:border-b-0"
+	{@const where =
+		friend.status === 'pending_out'
+			? 'Waiting for their answer'
+			: friendPlace(friend)}
+	<li
+		class="border-frame flex min-h-16 items-center gap-3 border-b py-2.5"
 		title={MENU_HINT}
 		{@attach contextMenu(() => friendMenu(friend))}
 	>
@@ -266,58 +273,46 @@
 		     app open (the lobby socket), with the voice channel named only to
 		     a viewer who may enter it. statusOf answers `null` for anyone it
 		     cannot vouch for, so a request carries a face and no claim about
-		     where they are. -->
+		     where they are. The level is the avatar's too: friend-visible
+		     identity (#253), where watts are not (ADR-0012). -->
 		<Avatar
 			name={friend.name}
 			avatarUrl={friend.avatarUrl}
 			xp={friend.totalXp}
 			status={statusOf(crewLive.crews, friend.id, friends.list)}
-			ring="var(--color-surface-raised)"
-			size={30}
+			size={40}
 		/>
-		<!-- Phone and tablet: the place goes under the name. Beside it, the
-		     two shared what the buttons left, and the name was two letters. -->
-		<span
-			class="flex min-w-0 flex-1 flex-col lg:flex-row lg:items-center lg:gap-3"
-		>
-			<span
-				class="flex min-w-0 items-center gap-1.5 text-sm font-medium lg:flex-1"
-			>
+		<span class="min-w-0 flex-1">
+			<span class="flex min-w-0 items-center gap-1.5">
 				<!-- Their page (ADR-0024): shared rides, medals, the month —
-				     and, for a request, who is asking before you answer. -->
-				<!-- docs/SPEC.md allows 60 characters, and three controls hold
-				     the other end of the row: the name gives way (#2182). -->
+				     and, for a request, who is asking before you answer.
+				     docs/SPEC.md allows 60 characters, and the controls hold the
+				     other end of the row: the name gives way (#2182). -->
 				<a
 					href={withBack(`/u/${friend.id}`, backTo)}
-					class="truncate hover:underline"
+					class="truncate font-medium hover:underline"
 					{@attach hoverCard(() => friend.id)}
 				>
 					{friend.name}
 				</a>
-				<StatusMark line={friend.statusLine} size={13} />
-				<!-- Lifetime level is friend-visible identity (#253); watts are
-				     not (ADR-0012). The avatar's badge says it where room is short. -->
+				<StatusMark line={friend.statusLine} size={14} />
+			</span>
+			<!-- One sentence, one place (ADR-0012, #1743, #2516): the crew and
+			     voice channel for a viewer who may enter it, "riding elsewhere"
+			     for everyone else. -->
+			{#if where}
 				<span
-					class="text-muted-dim hidden shrink-0 text-[10px] font-normal lg:inline"
+					class="text-muted block truncate text-[13px] first-letter:uppercase"
+					title={where}
 				>
-					lv {levelFromXp(friend.totalXp ?? 0)}
+					{where}
 				</span>
-			</span>
-			<span class="text-muted min-w-0 truncate text-xs">
-				{#if friend.status === 'pending_out'}
-					asked — waiting on them
-				{:else}
-					<!-- One sentence, one place (ADR-0012, #1743, #2516): the crew
-					     and voice channel for a viewer who may enter it, "riding
-					     elsewhere" for everyone else. -->
-					{friendPlace(friend)}
-				{/if}
-			</span>
+			{/if}
 		</span>
-		<span class="flex shrink-0 items-center gap-1 lg:gap-3">
+		<span class="flex shrink-0 items-center gap-1">
 			{@render actions(friend)}
 		</span>
-	</div>
+	</li>
 {/snippet}
 
 {#snippet incomingActions(friend: Friend)}
@@ -345,32 +340,29 @@
 {/snippet}
 
 {#snippet friendActions(friend: Friend)}
-	<!-- The kit's icon button (#2170): the one control that starts a DM from
-	     this page was a 15 px link, under ux.md's 24 px floor. -->
-	<a
-		href="/messages/dm/{friend.id}"
-		onclick={() => dm.show(friend.id, friend.name)}
-		class="icon-btn icon-btn-sm text-muted hover:text-ink relative pointer-coarse:h-11 pointer-coarse:w-11"
-		title="message {friend.name}"
-		aria-label="message {friend.name}"
-	>
-		<MessageCircle size={15} />
-		{#if dmHeads.unread(friend.id)}
-			<span
-				class="{UNREAD_DOT} absolute -top-0.5 -right-0.5 pointer-coarse:top-1.5 pointer-coarse:right-1.5"
-			></span>
-		{/if}
-	</a>
 	{#if friend.channel}
 		<!-- btn-accent is what walking in wears everywhere else. -->
 		<a href={placePath(friend.channel)} class="btn btn-accent btn-xs">
 			Walk in
 		</a>
 	{/if}
-	<button
-		onclick={() => void run(removeFriend(friend))}
-		class="btn btn-ghost btn-xs text-danger"
+	<a
+		href="/messages/dm/{friend.id}"
+		onclick={() => dm.show(friend.id, friend.name)}
+		class="icon-btn text-muted hover:text-ink hover:bg-ink/6 relative pointer-coarse:h-11 pointer-coarse:w-11"
+		title="message {friend.name}"
+		aria-label="message {friend.name}"
 	>
-		Remove
-	</button>
+		<MessageCircle size={18} />
+		{#if dmHeads.unread(friend.id)}
+			<span class="{UNREAD_DOT} absolute top-2 right-2"></span>
+		{/if}
+	</a>
+	<!-- Remove friend is in here, with its undo: never the loudest thing in a
+	     row of friends. -->
+	<MoreButton
+		label="More for {friend.name}"
+		items={() => friendMenu(friend)}
+		class="hover:bg-ink/6 pointer-coarse:h-11 pointer-coarse:w-11"
+	/>
 {/snippet}

@@ -141,13 +141,8 @@
 
 {#snippet rideLine()}
 	{#if theRide.savedId}
-		<p class="text-muted mt-3 text-xs">
-			The riding is on your history too — <a
-				href="/history/{theRide.savedId}"
-				class="underline"
-			>
-				see the ride
-			</a>.
+		<p class="mt-3 text-sm">
+			<a href="/history/{theRide.savedId}" class="underline">See the ride</a>
 		</p>
 	{:else if theRide.saveStatus}
 		<div class="mt-3">
@@ -220,21 +215,19 @@
 	<h1 class="page-title {done ? '' : 'sr-only'}">Ramp test</h1>
 	<!-- A riding surface has no sentences but its status line (G4). -->
 	{#if done}
-		<p class="text-muted mt-2 max-w-xl text-sm">
-			The one workout whose point is to end. Starts at {RAMP.startWatts} W, adds
-			{RAMP.stepWatts} W every minute, and stops when you can't hold the step. Your
-			FTP is {Math.round(RAMP.ftpFraction * 100)} % of your best minute.
+		<p class="text-muted num mt-1 max-w-xl text-sm">
+			From {RAMP.startWatts} W, {RAMP.stepWatts} W more every minute
 		</p>
 	{/if}
 
 	{#if cooling}
 		<div class="panel mt-8 flex flex-wrap items-center gap-4 p-5" role="status">
 			<div class="min-w-0 flex-1">
-				<p class="eyebrow">Test over · cool-down</p>
+				<p class="text-muted text-sm">Test over · cool-down</p>
 				<p class="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
 					<span class="whitespace-nowrap">
 						<span class="font-display text-4xl font-bold tabular-nums">
-							{session.target > 0 ? session.target : '—'}
+							{session.target > 0 ? session.target : '–'}
 						</span>
 						<span class="text-muted text-sm">W, easing down</span>
 					</span>
@@ -262,7 +255,7 @@
 			<CountdownScreen
 				remaining={session.countdownRemaining}
 				title={session.workout.name}
-				note="first up · {RAMP.startWatts} W warm-up"
+				note="First up · {RAMP.startWatts} W warm-up"
 			>
 				{#snippet controls()}
 					<!-- The trainer goes back to the pre-ride, still paired (#2615). -->
@@ -305,18 +298,21 @@
 			</RidingSurface>
 		</div>
 	{:else if !usable}
-		<div class="panel mt-8 p-8">
-			<h2 class="text-2xl font-bold">Not enough to measure</h2>
-			<p class="text-muted mt-3 max-w-md text-sm leading-relaxed">
+		<div class="panel panel-lg mt-6">
+			<h2 class="section-title">Not enough to measure</h2>
+			<p class="text-muted num mt-2 max-w-md text-sm">
 				You stopped after {formatClock(rampElapsed)}. The test needs the
-				{formatClock(RAMP.warmupSeconds)} warm-up plus at least {RAMP.minSteps}
-				steps before the number means anything.
+				{formatClock(RAMP.warmupSeconds)} warm-up and at least {RAMP.minSteps} steps.
 			</p>
 			{@render rideLine()}
 			<RideFlags {flags} />
-			<div class="mt-6 flex gap-2">
-				<button onclick={restart} class="btn btn-primary">Test again</button>
-				<a href="/workouts" class="btn btn-secondary">Ride something else</a>
+			<div class="mt-6 flex flex-wrap gap-2">
+				<button onclick={restart} class="btn btn-primary btn-lg">
+					Test again
+				</button>
+				<a href="/workouts" class="btn btn-secondary btn-lg">
+					Ride something else
+				</a>
 			</div>
 		</div>
 	{:else}

@@ -68,31 +68,46 @@
 			}),
 		);
 	}
+
+	const option =
+		'flex min-h-14 flex-col items-start justify-center gap-0.5 rounded-lg px-3 py-2 text-left transition-colors disabled:opacity-50';
 </script>
 
+{#snippet tile(name: string, note: string)}
+	<span class="block text-sm leading-tight font-medium break-words">
+		{name}
+	</span>
+	<span class="text-muted num block text-xs">{note}</span>
+{/snippet}
+
 <Modal label="Furnish the lounge" {onclose} class="max-w-xl">
-	<h2 class="text-lg font-bold">Furnish the lounge</h2>
-	<p class="text-muted mt-1 text-sm">
-		You pay from your own Batzen, and it goes up for your whole crew.
-		{#if balance !== null}You have {balance}.{/if}
-		Some things come free with time together in voice: your crew has
-		<span class="font-display tabular-nums">
-			{Math.floor(togetherSec / 3600)} h
-		</span> so far.
+	<div class="flex flex-wrap items-baseline justify-between gap-x-4">
+		<h2 class="section-title">Furnish the lounge</h2>
+		{#if balance !== null}
+			<p class="text-muted text-sm">
+				<span class="num text-ink font-semibold">{balance}</span> Batzen
+			</p>
+		{/if}
+	</div>
+	<p class="text-muted mt-1 text-[13px]">
+		You pay, your whole crew gets it. Hours together in voice unlock some for
+		free: <span class="num">{Math.floor(togetherSec / 3600)} h</span> so far.
 	</p>
-	<div class="mt-4 grid gap-4">
+	<div class="mt-5 grid gap-5">
 		{#each SLOTS as { slot, name } (slot)}
 			<section>
-				<h3 class="eyebrow mb-1.5">{name}</h3>
-				<div class="flex flex-wrap gap-1.5">
+				<h3 class="mb-2 text-sm font-semibold">{name}</h3>
+				<div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
 					<button
 						type="button"
 						disabled={busy}
 						onclick={() => void pick(slot, '')}
 						aria-pressed={!picks[slot]}
-						class="btn btn-xs {picks[slot] ? 'btn-secondary' : 'btn-primary'}"
+						class="{option} {picks[slot]
+							? 'bg-ink/5 hover:bg-ink/10'
+							: 'bg-ink/20'}"
 					>
-						As it came
+						{@render tile('As it came', picks[slot] ? 'Yours' : 'In place')}
 					</button>
 					{#each items(slot) as id (id)}
 						{#if owned.includes(id)}
@@ -101,27 +116,30 @@
 								disabled={busy}
 								onclick={() => void pick(slot, id)}
 								aria-pressed={picks[slot] === id}
-								class="btn btn-xs {picks[slot] === id
-									? 'btn-primary'
-									: 'btn-secondary'}"
+								class="{option} {picks[slot] === id
+									? 'bg-ink/20'
+									: 'bg-ink/5 hover:bg-ink/10'}"
 							>
-								{ITEM_NAMES[id]}
+								{@render tile(
+									ITEM_NAMES[id],
+									picks[slot] === id ? 'In place' : 'Yours',
+								)}
 							</button>
 						{:else if shop[id].hours}
 							<span
-								class="btn btn-xs btn-ghost pointer-events-none opacity-70"
+								class="{option} opacity-60"
 								title="Unlocks with time together in voice, for free"
 							>
-								{ITEM_NAMES[id]} · {shop[id].hours} h together
+								{@render tile(ITEM_NAMES[id], `${shop[id].hours} h together`)}
 							</span>
 						{:else}
 							<button
 								type="button"
 								disabled={busy}
 								onclick={() => void buy(id)}
-								class="btn btn-xs btn-ghost"
+								class="{option} bg-ink/5 hover:bg-ink/10"
 							>
-								{ITEM_NAMES[id]} · {shop[id].price} Batzen
+								{@render tile(ITEM_NAMES[id], `${shop[id].price} Batzen`)}
 							</button>
 						{/if}
 					{/each}

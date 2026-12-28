@@ -138,9 +138,9 @@
 		</div>
 	</header>
 
-	<div class="relative z-10 flex-1">
+	<main class="relative z-10 flex-1">
 		{@render children()}
-	</div>
+	</main>
 
 	<footer class="border-frame relative z-10 mt-24 border-t">
 		<div

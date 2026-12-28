@@ -23,7 +23,7 @@ export async function deleteRideAfterConfirm(ride: {
 		// The XP stays (ADR-0047): deleting a ride is privacy, not work
 		// undone, and saying otherwise discouraged the very thing the ADR
 		// protects (#2632).
-		body: `“${name}”, ${new Date(ride.startedAt).toLocaleDateString()} — its power trace and its medals go with it; your XP and level stay. This one can't be undone.`,
+		body: `“${name}”, ${new Date(ride.startedAt).toLocaleDateString()}. Its power trace and medals go with it; your XP and level stay. This can't be undone.`,
 		action: 'Delete ride',
 	});
 	if (!ok) return false;

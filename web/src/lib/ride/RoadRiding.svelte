@@ -195,11 +195,8 @@
 		{/snippet}
 		{#snippet status()}
 			{#if ghost.newBest}
-				<!-- Your best beaten, end to end (#3246): a record, so the neon ramp (G2). -->
-				<p
-					data-testid="new-best"
-					class="font-display text-neon text-lg font-bold"
-				>
+				<!-- Your best beaten, end to end (#3246). -->
+				<p data-testid="new-best" class="text-lg font-semibold">
 					{ghost.newBest}
 				</p>
 			{/if}
@@ -209,7 +206,7 @@
 			{#if 'failure' in outcome}
 				<Banner tone="error">
 					<p>
-						It did not save — {outcome.failure.message}
+						It did not save. {outcome.failure.message}
 						{notSavedLine(outcome.failure, outcome.kept)}
 					</p>
 					{#if exportError}<p class="mt-1">{exportError}</p>{/if}
@@ -275,8 +272,7 @@
 {:else}
 	<div class="m-auto flex w-full max-w-2xl flex-col gap-6">
 		<header class="flex flex-wrap items-center gap-3">
-			<p class="eyebrow">Free ride</p>
-			<h1 class="page-title-sm min-w-0 truncate">
+			<h1 class="page-title-sm min-w-0 break-words">
 				<!-- Ridden, the road opens its page (F1); a crew's road has none of yours. -->
 				{#if ride?.ended && !route.borrowed}
 					<a
@@ -289,7 +285,7 @@
 					{route.name}
 				{/if}
 			</h1>
-			<span class="font-display ml-auto text-2xl font-bold tabular-nums">
+			<span class="num ml-auto text-2xl font-bold">
 				{formatClock(ride?.free.seconds ?? 0)}
 			</span>
 		</header>
@@ -322,17 +318,13 @@
 				Start riding
 			</button>
 			{#if !held.paired}
-				<p class="text-muted text-sm">
-					Pair your trainer above to start — the road needs something to set its
-					slope.
-				</p>
+				<p class="text-muted text-sm">Pair your trainer to start.</p>
 			{:else if held.fault === 'reconnecting'}
 				<p class="text-muted text-sm">Waiting for the trainer to come back.</p>
 			{/if}
 			{#if route.borrowed}
 				<p class="text-muted text-sm">
-					The crew’s road, from where the session starts. It saves as a free
-					ride.
+					The crew’s road, from where the session starts. Saved as a free ride.
 				</p>
 			{/if}
 		{:else if ride?.free.saving}
@@ -344,7 +336,7 @@
 			</p>
 		{:else}
 			<p class="text-muted text-sm" role="status">
-				Under a minute — nothing to save.
+				Under a minute, so nothing to save.
 			</p>
 			<a href={doneHref} class="btn btn-primary self-start">Done</a>
 		{/if}

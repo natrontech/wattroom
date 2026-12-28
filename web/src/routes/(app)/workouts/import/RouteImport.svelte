@@ -99,7 +99,7 @@
 {#if !outcome.ok && 'tracks' in outcome}
 	<div class="mt-4">
 		<p class="text-sm">
-			This file carries {outcome.tracks.length} tracks. Which one is the route?
+			This file has {outcome.tracks.length} tracks. Which one is the route?
 		</p>
 		<div class="mt-3 flex flex-wrap gap-2">
 			{#each outcome.tracks as label, track (label)}
@@ -115,8 +115,7 @@
 {:else if !outcome.ok && 'noHeights' in outcome}
 	<div class="mt-3">
 		<Banner tone="warn">
-			This file carries no heights, so the road it makes is flat: no climbs, and
-			the trainer holds one grade the whole way.
+			This file has no heights, so its road is flat: no climbs, one grade.
 			{#snippet action()}
 				<button
 					onclick={() => (choice = { ...choice, flat: true })}
@@ -207,9 +206,9 @@
 						</button>
 					{/if}
 					{#if imported.src === 'stravagpx'}
-						<p class="text-muted flex items-start gap-1 text-xs">
-							<Lock size={12} class="mt-px shrink-0" />
-							Files from Strava ride with you alone, never in a crew's plan.
+						<p class="text-muted flex items-start gap-1.5 text-xs">
+							<Lock size={12} class="mt-0.5 shrink-0" />
+							Files from Strava ride with you alone.
 						</p>
 					{/if}
 				</div>

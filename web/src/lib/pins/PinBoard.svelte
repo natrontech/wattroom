@@ -34,13 +34,10 @@
 
 	let {
 		pins,
-		crewName = '',
 		onsave,
 		onremove,
 	}: {
 		pins: Pin[];
-		/** Named in the subline, so the scope of an edit is on the page. */
-		crewName?: string;
 		/**
 		 * Write a pin — new when `id` is absent. Resolves to the refusal, or
 		 * null once it is saved: the editor stays open on a refusal with the
@@ -68,10 +65,10 @@
 		draft = pin ? { ...pin } : { title: '', body: '' };
 	}
 
-	const PLACEHOLDER = `Address: mc.natron.io:25565
+	const PLACEHOLDER = `Address: mc.example.net:25565
 Password: kilojoule-hammer-42
 
-Whitelist is on — ask Nina.`;
+Whitelist is on — ask Noor.`;
 
 	function copy(label: string, value: string) {
 		void copyText(
@@ -156,23 +153,17 @@ Whitelist is on — ask Nina.`;
 {/snippet}
 
 <section>
-	<!-- A SECTION of the Board now (#2413), not the whole place: the page
-	     above owns the title, so this is an eyebrow rather than a second
-	     heading of the same size. One button to pin with — the empty state's
-	     while there is nothing, this one once there is. -->
-	<div class="mb-2 flex items-center gap-3">
-		<h2 class="eyebrow">Pins</h2>
-		<!-- Said beside the label, because editing one changes it for everyone
-		     in the crew and the rider has to know that before they do. -->
-		{#if crewName}
-			<span class="text-muted-dim truncate text-[11px]">all of {crewName}</span>
-		{/if}
+	<!-- One button to pin with: the empty state's while there is nothing,
+	     this one once there is. That a pin is everybody's is said where one is
+	     written. -->
+	<div class="mb-3 flex min-h-9 items-center justify-between gap-3">
+		<h2 class="section-title">Pins</h2>
 		{#if pins.length > 0}
 			<button
 				onclick={() => open()}
 				disabled={full}
 				title={full ? `This board is full at ${MaxCrewPins} pins.` : undefined}
-				class="btn btn-secondary btn-xs ml-auto"
+				class="btn btn-secondary btn-xs shrink-0"
 			>
 				<PinIcon size={13} /> Pin something
 			</button>
@@ -186,12 +177,11 @@ Whitelist is on — ask Nina.`;
 		     button it is not allowed to draw. -->
 		<EmptyState>
 			{#snippet icon()}<PinIcon size={20} />{/snippet}
-			What the crew keeps needing: a game server and its password, the Discord link,
-			the door code.
+			What the crew keeps asking for: a link, an address, a door code.
 			{#snippet cta()}
 				<button
 					onclick={() => (draft = { title: '', body: '' })}
-					class="btn btn-secondary btn-lg"
+					class="btn btn-secondary text-ink"
 				>
 					Pin something
 				</button>
@@ -201,25 +191,17 @@ Whitelist is on — ask Nina.`;
 		{#if full}
 			<!-- Said where the button is, not only on its hover: the disabled
 			     control tells a mouse what is wrong and nobody else (ux.md). -->
-			<p class="text-muted mb-3 text-xs">
-				This board is full at {MaxCrewPins} pins. Unpin one to make room.
+			<p class="text-muted mb-3 text-sm">
+				Full at {MaxCrewPins} pins. Unpin one to make room.
 			</p>
 		{/if}
-		<!-- Fills the column it is in, not the viewport. `sm:grid-cols-2
-		     lg:grid-cols-3` read right on a page and was wrong in a room,
-		     whose content column is a good deal narrower than the window: a
-		     Tailwind breakpoint asks the viewport, so three cards were
-		     promised space the room never had. auto-fill asks the container,
-		     which is the thing that actually decides.
-
-		     `items-start` so a pin with four lines does not stretch the short
-		     one beside it into a card of mostly nothing. -->
-		<ul
-			class="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] items-start gap-3"
-		>
+		<!-- As many columns as the place it is in has room for, not the
+		     viewport, and packed: a pin of four lines leaves no hole under the
+		     short one beside it. -->
+		<ul class="-mb-3 columns-[17rem] gap-3">
 			{#each pins as pin (pin.id)}
 				<li
-					class="panel panel-flush overflow-hidden"
+					class="panel panel-flush mb-3 break-inside-avoid overflow-hidden"
 					title={MENU_HINT}
 					{@attach contextMenu(() => entries(pin))}
 				>
@@ -229,13 +211,16 @@ Whitelist is on — ask Nina.`;
 					     A card whose rows copy on click gave a rider no reason to
 					     think right-click held anything, and the maintainer hit
 					     exactly that within minutes of the release. -->
-					<div class="flex items-center gap-2 py-1.5 pr-1.5 pl-4">
-						<h3 class="min-w-0 flex-1 truncate font-semibold">
+					<div class="flex items-start gap-2 pt-1.5 pr-1.5 pl-4">
+						<h3
+							class="line-clamp-2 min-w-0 flex-1 pt-2 leading-6 font-semibold break-words"
+							title={pin.title}
+						>
 							{pin.title}
 						</h3>
 						<button
 							onclick={() => open(pin)}
-							class="text-muted hover:text-ink icon-btn"
+							class="text-muted hover:text-ink icon-btn pointer-coarse:icon-btn-lg"
 							aria-label="Edit {pin.title}"
 							title="Edit"
 						>
@@ -246,7 +231,7 @@ Whitelist is on — ask Nina.`;
 						{#if line.kind === 'text'}
 							<!-- Chat's own renderer, so a crew emoji in a pin is its
 							     picture rather than its `:name:`. -->
-							<p class="text-muted px-4 py-2 text-xs">
+							<p class="text-muted px-4 py-1 text-sm break-words">
 								<MessageText text={line.text} preview={false} />
 							</p>
 						{:else if isLink(line.value)}
@@ -271,7 +256,7 @@ Whitelist is on — ask Nina.`;
 							</button>
 						{/if}
 					{/each}
-					<div class="pb-2"></div>
+					<div class="pb-3"></div>
 				</li>
 			{/each}
 		</ul>
@@ -283,7 +268,7 @@ Whitelist is on — ask Nina.`;
 		label={draft.id ? 'Edit pin' : 'Pin something'}
 		onclose={() => (draft = null)}
 	>
-		<h2 class="text-lg leading-tight font-bold">
+		<h2 class="section-title">
 			{draft.id ? 'Edit pin' : 'Pin something'}
 		</h2>
 		<!-- The inputs come first in the DOM, so the trap's initial focus lands
@@ -309,14 +294,11 @@ Whitelist is on — ask Nina.`;
 		<!-- Teaches the one rule the parser has, where it is being used. A
 		     field repeater would not need saying — and would need building,
 		     and filling in, for the same result. -->
-		<p class="text-muted mt-2 text-xs">
-			A line written as <code>Label: value</code> gets its own copy button. Everything
-			else stays as you wrote it.
-		</p>
 		<!-- No mask and no reveal-on-click: every member reads a pin anyway, so
 		     hiding it is theatre that costs a tap. Say it plainly instead. -->
-		<p class="text-muted mt-2 text-xs">
-			Everyone in the crew can read a pin, and change one.
+		<p class="text-muted mt-2 text-[13px]">
+			A line like <code>Label: value</code> gets a copy button. Everyone in the crew
+			can read and change a pin.
 		</p>
 		{#if saveError}
 			<!-- A submit failure is a banner atop its form (errors.md), not a

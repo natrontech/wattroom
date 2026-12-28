@@ -31,9 +31,9 @@
 </script>
 
 <Modal label="Change workout" {onclose} class="max-w-lg">
-	<h2 class="text-lg font-bold">Change workout</h2>
+	<h2 class="section-title">Change workout</h2>
 	<p class="text-muted mt-1 text-sm">
-		The ride carries on from here. The new workout starts at its first block.
+		The ride goes on. The new workout starts at its first block.
 	</p>
 	<ul
 		class="mt-4 grid max-h-[60vh] gap-2 overflow-y-auto"

@@ -17,7 +17,7 @@
 	import { latestRead, pingFollower } from '#lib/stale.ts';
 	import { untrack } from 'svelte';
 
-	let { crewId, crewName }: { crewId: string; crewName: string } = $props();
+	let { crewId }: { crewId: string } = $props();
 
 	let pins = $state<Pin[]>([]);
 	let error = $state<string | null>(null);
@@ -77,7 +77,7 @@
 </script>
 
 {#if error}
-	<h2 class="mb-3 text-xl font-bold">Pins</h2>
+	<h2 class="section-title mb-3">Pins</h2>
 	<Banner tone="error">
 		{error}
 		{#snippet action()}
@@ -92,8 +92,8 @@
 {:else if loadedCrew === null}
 	<!-- Never blank (errors.md): a cold server takes seconds and the void
 	     read as broken. -->
-	<h2 class="mb-3 text-xl font-bold">Pins</h2>
+	<h2 class="section-title mb-3">Pins</h2>
 	<Skeleton class="h-28" />
 {:else}
-	<PinBoard {pins} {crewName} onsave={save} onremove={remove} />
+	<PinBoard {pins} onsave={save} onremove={remove} />
 {/if}

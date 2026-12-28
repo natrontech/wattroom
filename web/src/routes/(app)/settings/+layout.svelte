@@ -47,16 +47,13 @@
 
 	{@render children()}
 
-	<footer class="text-muted-dim mt-10 text-center font-mono text-[11px]">
-		<p>
-			wattroom
+	<footer
+		class="text-muted-dim mt-12 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs [&_a]:inline-flex [&_a]:min-h-6 [&_a]:items-center [&_a:hover]:underline"
+	>
+		<span class="inline-flex items-center gap-1.5">
+			WattRoom
 			{#if data.release}
-				<a
-					href={withBack('/whats-new', page.url.pathname)}
-					class="hover:text-ink underline"
-				>
-					{data.release}
-				</a>
+				<a href={withBack('/whats-new', page.url.pathname)}>{data.release}</a>
 			{/if}
 			{#if data.version && data.version !== 'dev'}
 				<!-- +dirty is display-only; the commit link needs the bare sha. -->
@@ -65,27 +62,16 @@
 						'+dirty',
 						'',
 					)}"
-					class="hover:text-ink underline"
+					class="font-mono"
 				>
 					{data.version}
 				</a>
 			{:else if data.version}
 				{data.version}
 			{/if}
-		</p>
-		<p class="mt-1">
-			free &amp; open source (AGPL) —
-			<a
-				href="https://github.com/natrontech/wattroom"
-				class="hover:text-ink underline"
-			>
-				GitHub
-			</a>
-			· <a href="/download" class="hover:text-ink underline">desktop app</a>
-			· by
-			<a href="https://natron.io" class="hover:text-ink underline">
-				Natron Tech
-			</a>
-		</p>
+		</span>
+		<a href="https://github.com/natrontech/wattroom">Open source (AGPL)</a>
+		<a href="/download">Desktop app</a>
+		<a href="https://natron.io">Natron Tech</a>
 	</footer>
 </main>

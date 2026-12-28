@@ -105,7 +105,7 @@
 			<span
 				class="bg-surface/85 text-ink rounded px-2 py-1 text-xs font-medium"
 			>
-				starting soon
+				Starting soon
 			</span>
 		{:else if due && canStart}
 			<!-- Without a trainer the card asks first, as it does unfolded. -->
@@ -135,37 +135,44 @@
 			</button>
 		{/if}
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-			<CalendarClock size={16} class="text-muted shrink-0" />
-			<div class="min-w-0 flex-1">
-				<p class="eyebrow">Planned here</p>
-				<p class="truncate text-base font-bold">
+			<div class="min-w-0 flex-1 basis-48">
+				<p class="text-muted text-[13px] tabular-nums">
+					Planned here · {formatWhen(plan.startsAt, true)}
+				</p>
+				<p
+					class="line-clamp-2 text-base font-semibold break-words"
+					title={plan.workoutName}
+				>
 					{plan.workoutName}
 				</p>
-				<p class="text-muted mt-0.5 text-xs">
-					{formatWhen(plan.startsAt, true)} · planned by {plan.createdBy}
+				<p class="text-muted truncate text-[13px]">
+					planned by {plan.createdBy}
 				</p>
 			</div>
 			{#if due && device.spectator}
 				<!-- The cockpit stays on the screen a coach rides on (#1767). -->
 				<!-- A word, not live data: no watt, no glow (ADR-0005, #2858). -->
-				<span class="text-ink text-xs font-medium">starting soon</span>
+				<span class="text-ink text-sm font-medium">Starting soon</span>
 			{:else if due && canStart}
 				<span class="flex flex-wrap items-center gap-2">
 					{#if unpaired}<TrainerOverview compact />{/if}
 					<button
 						onclick={() => void start()}
 						disabled={busy}
+						title={plan.workoutName}
 						class="btn {unpaired ? 'btn-secondary' : 'btn-accent'} btn-lg"
 					>
-						{unpaired ? 'Start without a trainer' : `Start ${plan.workoutName}`}
+						{unpaired ? 'Start without a trainer' : 'Start now'}
 					</button>
 				</span>
 			{/if}
 		</div>
-		<div class="mt-2 flex flex-wrap items-center gap-3">
-			<RsvpRow {plan} onChoose={(word) => void choose(word)} />
+		<div class="mt-3 flex flex-wrap items-center gap-3">
+			<div class="min-w-0 flex-1 basis-64">
+				<RsvpRow {plan} onChoose={(word) => void choose(word)} />
+			</div>
 			{#if rideFirst}
-				<a href={rideFirst} class="btn btn-secondary ml-auto">Ride it first</a>
+				<a href={rideFirst} class="btn btn-ghost">Ride it first</a>
 			{/if}
 		</div>
 	</section>

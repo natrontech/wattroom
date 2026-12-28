@@ -149,8 +149,7 @@
 			<!-- Armed, not yet ridden: one line on what happens — the setup is not
 			     the ride yet. -->
 			<p class="text-muted text-2xl leading-6">
-				Pedal to start. It records while you ride and saves when you press End
-				ride — you stay in the call the whole time.
+				Pedal to start. End ride saves it, and you stay in the call.
 			</p>
 		{:else if free && !free.saving}
 			<!-- Ended: pedalling on is no second ride until the rider says so. -->
@@ -186,13 +185,11 @@
 	{#if riding}
 		<!-- In the session already: its screen is where the ride is, and the
 		     trainer follows it rather than anything set here. -->
-		<div
-			class="border-muted/20 flex flex-wrap items-center gap-3 rounded-lg border p-3"
-		>
+		<div class="panel flex flex-wrap items-center gap-3 p-3">
 			<p class="text-sm">
 				You're riding <strong>
 					{channel.shared?.workoutName || 'the session'}
-				</strong> here. Leave the ride on its screen to free-ride instead.
+				</strong>. Leave it on its screen to free-ride.
 			</p>
 			<div class="ml-auto flex flex-wrap items-center gap-2">
 				<SessionControls compact />
@@ -205,13 +202,11 @@
 			</div>
 		</div>
 	{:else if session}
-		<div
-			class="border-muted/20 flex flex-wrap items-center gap-3 rounded-lg border p-3"
-		>
+		<div class="panel flex flex-wrap items-center gap-3 p-3">
 			<p class="text-sm">
 				{channel.shared?.coachName || 'Someone'} is running
-				<strong>{channel.shared?.workoutName || 'a session'}</strong> here. It leaves
-				your trainer alone; joining saves this ride first.
+				<strong>{channel.shared?.workoutName || 'a session'}</strong>. Joining
+				saves this ride first.
 			</p>
 			<a
 				href={ridePath(channel.address, session)}
@@ -221,13 +216,11 @@
 			</a>
 		</div>
 	{:else if crewSession}
-		<div
-			class="border-muted/20 flex flex-wrap items-center gap-3 rounded-lg border p-3"
-		>
+		<div class="panel flex flex-wrap items-center gap-3 p-3">
 			<p class="text-sm">
 				{crewSession.coachName || 'Someone'} is running
-				<strong>{crewSession.workout}</strong> for the crew. Joining keeps your call
-				and your trainer, and saves this ride first.
+				<strong>{crewSession.workout}</strong>. Joining saves this ride first
+				and keeps your call.
 			</p>
 			<a
 				href={joinSessionPath(channel.address.crew, crewSession.id)}
@@ -263,9 +256,10 @@
 			{foot}
 			onflag={() => flags.recorder.flag()}
 			ontv={() => (tv = true)}
-			worldClass={above
-				? '-mx-4 -mb-6 sm:-mx-8 sm:-mb-8'
-				: '-mx-4 -my-6 sm:-mx-8 sm:-my-8'}
+			worldClass={// The bottom gutter only while no line stands under the ride.
+			above
+				? '-mx-4 last:-mb-6 sm:-mx-8 sm:last:-mb-8'
+				: '-mx-4 -mt-6 last:-mb-6 sm:-mx-8 sm:-mt-8 sm:last:-mb-8'}
 			mates={() => mates}
 			together={conn.live.tick?.state.together
 				? (conn.live.tick.everestTogether ?? 0)
@@ -282,11 +276,8 @@
 		{/if}
 
 		{#if ghost.newBest && !free.recording}
-			<!-- Your best beaten, end to end (#3246): a record, so the neon ramp (G2). -->
-			<p
-				data-testid="new-best"
-				class="font-display text-neon text-lg font-bold"
-			>
+			<!-- Your best beaten, end to end (#3246): a record, said once. -->
+			<p data-testid="new-best" class="text-lg font-semibold">
 				{ghost.newBest}
 			</p>
 		{/if}
@@ -300,14 +291,14 @@
 		{:else if free.outcome && 'saved' in free.outcome}
 			<p class="text-sm" role="status">
 				Saved. <a href="/history/{free.outcome.saved.id}" class="underline">
-					See it in your history
-				</a> — and on Strava, if you connected it.
+					See your ride
+				</a>
 			</p>
 		{:else if free.outcome && 'failure' in free.outcome}
 			{@const { failure, kept } = free.outcome}
 			<div class="flex flex-wrap items-center gap-3" role="alert">
 				<p class="text-danger text-sm">
-					It did not save — {failure.message}
+					It did not save. {failure.message}
 					{notSavedLine(failure, kept)}
 				</p>
 				{#if !failure.final}
@@ -318,7 +309,7 @@
 			</div>
 		{:else if free.outcome && 'short' in free.outcome}
 			<p class="text-muted text-sm" role="status">
-				Under a minute — nothing to save.
+				Under a minute, so nothing to save.
 			</p>
 		{/if}
 	{/if}

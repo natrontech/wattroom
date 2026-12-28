@@ -1,92 +1,67 @@
 <script lang="ts">
-	// What a group adds up to (#995, RESEARCH.md §14.4/§14.7): time ridden
-	// together, its streak, its sessions against its own last month, and the
-	// viewer's own turnout — the crew's Home and Members page, and a voice
-	// channel's Lounge. Sums and your own dots; nobody is ordered here.
+	// What a crew adds up to (#995, RESEARCH.md §14.4/§14.7), on its Members
+	// page: time ridden together, its streak, its sessions against its own last
+	// month, and the viewer's own turnout. Sums and your own dots; nobody is
+	// ordered here. A figure with nothing to say yet is left out, and all of
+	// them before the crew's first session.
+	import Stat from '#lib/components/Stat.svelte';
 	import type { Together } from '#lib/crew-types.ts';
 
 	let {
 		together,
 		streakWeeks,
-		streakLabel,
 	}: {
 		together?: Together | null;
 		streakWeeks: number;
-		streakLabel: string;
 	} = $props();
 
-	// Describe, never grade (RESEARCH.md §14.8): the crew against its own last
-	// month, in words, with no arrow that reads as a verdict on a quiet month.
-	const monthOnMonth = $derived.by(() => {
-		const now = together?.sessionsThisMonth ?? 0;
-		const then = together?.sessionsLastMonth ?? 0;
-		if (!then) return 'the first month here';
-		if (now > then) return `up from ${then}`;
-		if (now < then) return `${then} last month`;
-		return 'same as last month';
-	});
+	const hours = $derived(Math.round((together?.seconds ?? 0) / 3600));
+	const now = $derived(together?.sessionsThisMonth ?? 0);
+	const then = $derived(together?.sessionsLastMonth ?? 0);
+	const attended = $derived(together?.attended ?? []);
+	const been = $derived(attended.filter(Boolean).length);
 </script>
 
-<!-- Consistency leads and nothing here orders anybody (#995,
-	     RESEARCH.md §14.4/§14.7): three whole-group sums and the
-	     viewer's own turnout. The riders count moved to the roster it
-	     duplicates and the medals count to the members page, which is
-	     where a medal's owner is legible anyway. -->
-<div class="@container">
-	<div class="grid grid-cols-2 gap-3 @xl:grid-cols-4">
-		<div class="panel">
-			<p class="eyebrow">Together</p>
-			<p class="font-display text-2xl font-bold tabular-nums">
-				{Math.round((together?.seconds ?? 0) / 3600).toLocaleString()}<span
-					class="text-muted ml-1 text-sm"
-				>
-					h
-				</span>
-			</p>
-			<p class="text-muted text-[11px]">ridden together</p>
-		</div>
-		<div class="panel">
-			<p class="eyebrow">{streakLabel}</p>
-			<p class="font-display text-2xl font-bold tabular-nums">
-				{streakWeeks}<span class="text-muted ml-1 text-sm">
-					wk{streakWeeks === 1 ? '' : 's'}
-				</span>
-			</p>
-			<p class="text-muted text-[11px]">a session every week</p>
-		</div>
-		<div class="panel">
-			<p class="eyebrow">This month</p>
-			<p class="font-display text-2xl font-bold tabular-nums">
-				{together?.sessionsThisMonth ?? 0}<span class="text-muted ml-1 text-sm">
-					session{(together?.sessionsThisMonth ?? 0) === 1 ? '' : 's'}
-				</span>
-			</p>
-			<p class="text-muted text-[11px]">
-				{monthOnMonth}
-			</p>
-		</div>
-		<div class="panel">
-			<p class="eyebrow">Showed up</p>
-			{#if together?.attended.length}
-				<div class="mt-1.5 flex flex-wrap items-center gap-1">
-					{#each together.attended as here, i (i)}
+{#if hours || streakWeeks || now || then || attended.length}
+	<dl class="flex flex-wrap items-end gap-x-10 gap-y-5 sm:gap-x-14">
+		{#if hours}
+			<Stat label="ridden together" value={hours.toLocaleString()} unit="h" />
+		{/if}
+		{#if streakWeeks}
+			<Stat
+				label="in a row"
+				value={String(streakWeeks)}
+				unit={streakWeeks === 1 ? 'week' : 'weeks'}
+			/>
+		{/if}
+		{#if now || then}
+			<!-- Describe, never grade (RESEARCH.md §14.8): the crew beside its own
+			     last month, with no arrow that reads as a verdict on a quiet one. -->
+			<Stat
+				label={then ? `this month, ${then} last month` : 'this month'}
+				value={String(now)}
+				unit={now === 1 ? 'session' : 'sessions'}
+			/>
+		{/if}
+		{#if attended.length}
+			<div class="flex min-w-0 flex-col-reverse gap-1.5">
+				<dt class="text-muted text-[13px] leading-5">
+					You, last {attended.length === 1
+						? 'session'
+						: `${attended.length} sessions`}
+				</dt>
+				<dd class="flex h-6 flex-wrap items-center gap-1.5">
+					<span class="sr-only">{been} of {attended.length}</span>
+					{#each attended as here, i (i)}
 						<!-- A dim fill, not a thin ring: a 10 px outline disappears at
 						     the arm's length this screen is read from (ux.md). -->
 						<span
 							class="size-2.5 rounded-full {here ? 'bg-neon' : 'bg-muted/30'}"
+							aria-hidden="true"
 						></span>
 					{/each}
-				</div>
-				<p class="text-muted mt-2 text-[11px]">
-					you, last {together.attended.length} session{together.attended
-						.length === 1
-						? ''
-						: 's'}
-				</p>
-			{:else}
-				<p class="font-display text-2xl font-bold tabular-nums">—</p>
-				<p class="text-muted text-[11px]">after the first ride here</p>
-			{/if}
-		</div>
-	</div>
-</div>
+				</dd>
+			</div>
+		{/if}
+	</dl>
+{/if}

@@ -51,14 +51,12 @@
 
 <!-- Under a picture on the wall the dock lays its panel out wide (`group-data-wide`). -->
 <div class="group-data-wide:hidden">
-	<h2 class="font-bold">The room</h2>
-	<p class="text-muted text-xs">
-		Changes for everyone in the channel. The music plays on.
-	</p>
+	<h2 class="section-title">The lounge</h2>
+	<p class="text-muted mt-0.5 text-[13px]">Changes for everyone here.</p>
 </div>
 
 <div class="mt-3 group-data-wide:mt-0 group-data-wide:flex-1">
-	<h3 class="eyebrow mb-1.5">Mood</h3>
+	<h3 class="mb-2 text-sm font-semibold">Mood</h3>
 	<div class="grid grid-cols-2 gap-1.5 group-data-wide:grid-cols-3">
 		{#each Object.keys(MOODS) as Mood[] as m (m)}
 			<button
@@ -68,10 +66,10 @@
 					set({ weather, lampOff, fire, mood: m });
 				}}
 				aria-pressed={m === mood}
-				class="overflow-hidden rounded-lg border text-left transition-colors duration-(--dur-quick) {m ===
+				class="overflow-hidden rounded-lg text-left transition-colors duration-(--dur-quick) {m ===
 				mood
-					? 'border-neon bg-neon/10'
-					: 'border-muted/20 hover:border-muted/50'}"
+					? 'bg-ink/15'
+					: 'bg-ink/5 hover:bg-ink/10'}"
 			>
 				<span
 					class="block h-9 group-data-wide:h-6"
@@ -86,20 +84,20 @@
 			type="button"
 			onclick={() => set(PLAIN)}
 			aria-pressed={!mood}
-			class="col-span-2 rounded-lg border px-2.5 py-2 text-left text-sm font-medium transition-colors duration-(--dur-quick) group-data-wide:col-span-1 {mood
-				? 'border-muted/20 hover:border-muted/50'
-				: 'border-neon bg-neon/10'}"
+			class="col-span-2 rounded-lg px-2.5 py-2 text-left text-sm font-medium transition-colors duration-(--dur-quick) group-data-wide:col-span-1 {mood
+				? 'bg-ink/5 hover:bg-ink/10'
+				: 'bg-ink/15'}"
 		>
 			No mood
 			<span class="text-muted block text-xs font-normal">
-				The sky follows the time of day
+				The sky follows the clock
 			</span>
 		</button>
 	</div>
 </div>
 
 <div class="mt-4 group-data-wide:mt-0 group-data-wide:w-36">
-	<h3 class="eyebrow mb-1.5">Weather</h3>
+	<h3 class="mb-2 text-sm font-semibold">Weather</h3>
 	<div class="grid grid-cols-3 gap-1.5 group-data-wide:grid-cols-1">
 		{#each WEATHERS as w (w)}
 			{@const Icon = WEATHER_NAMES[w].icon}
@@ -107,10 +105,10 @@
 				type="button"
 				onclick={() => set({ weather: w })}
 				aria-pressed={w === weather}
-				class="flex min-h-10 items-center justify-center gap-1.5 rounded-lg border text-sm {w ===
+				class="flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-sm {w ===
 				weather
-					? 'border-neon bg-neon/10'
-					: 'border-muted/20 hover:border-muted/50'}"
+					? 'bg-ink/15'
+					: 'bg-ink/5 hover:bg-ink/10'}"
 			>
 				<Icon size={15} />
 				{WEATHER_NAMES[w].name}
@@ -120,7 +118,7 @@
 </div>
 
 <div class="mt-4 group-data-wide:mt-0 group-data-wide:w-40">
-	<h3 class="eyebrow mb-1.5">Lights</h3>
+	<h3 class="mb-2 text-sm font-semibold">Lights</h3>
 	<div class="grid grid-cols-2 gap-1.5 group-data-wide:grid-cols-1">
 		{#each [{ name: 'Lamp', icon: Lamp, on: lampOn, op: { lampOff: lampOn } }, { name: 'Stove', icon: Flame, on: fire, op: { fire: !fire } }] as light (light.name)}
 			<button
@@ -128,9 +126,9 @@
 				role="switch"
 				aria-checked={light.on}
 				onclick={() => set(light.op)}
-				class="flex min-h-10 items-center gap-2 rounded-lg border px-2.5 text-sm {light.on
-					? 'border-neon bg-neon/10'
-					: 'border-muted/20 hover:border-muted/50'}"
+				class="flex min-h-11 items-center gap-2 rounded-lg px-2.5 text-sm {light.on
+					? 'bg-ink/15'
+					: 'bg-ink/5 hover:bg-ink/10'}"
 			>
 				<light.icon size={15} />
 				{light.name}

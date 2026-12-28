@@ -306,7 +306,7 @@ async function classic() {
 		await desk.page.goto(world.voicePath);
 		const deck = desk.page
 			.locator('section')
-			.filter({ has: desk.page.locator('.eyebrow', { hasText: /^jukebox$/ }) });
+			.filter({ has: desk.page.getByRole('heading', { name: 'Jukebox' }) });
 		await deck.getByText(TRACKS[0].title).first().waitFor();
 		await deck.getByText('in sync').waitFor({ timeout: 30_000 });
 		await shoot(desk.page, 'jukebox', deck);

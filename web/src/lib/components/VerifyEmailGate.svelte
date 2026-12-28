@@ -100,28 +100,28 @@
 			tabindex="-1"
 			use:focusTrap
 		>
-			<h2 class="text-lg font-bold">Confirm an email address</h2>
+			<h2 class="section-title">Confirm an email address</h2>
 			<p class="text-muted mt-2 text-sm">{EMAIL_IS_FOR}</p>
 			{#if page.url.pathname.startsWith('/c/')}
 				<!-- The invited rider (ADR-0038): the door they were sent to is
 				     right behind this, and the gate must not read as a detour
 				     away from it (audit 2026-09-09). -->
 				<p class="text-muted mt-2 text-sm">
-					Your crew invite is waiting right behind this.
+					Your crew invite is right behind this.
 				</p>
 			{/if}
 
 			{#if pending}
 				<div class="mt-4">
 					<Banner tone="ok">
-						Link sent to {pending}. Open it and you are done — it works once and
-						expires in a day.
+						Link sent to {pending}. Open it and you are done. It works once, for
+						a day.
 					</Banner>
 				</div>
 			{/if}
 
 			<label class="mt-4 block">
-				<span class="eyebrow">{pending ? 'wrong address?' : 'email'}</span>
+				<span class="eyebrow">{pending ? 'Wrong address?' : 'Email'}</span>
 				<input
 					type="email"
 					bind:value={address}
@@ -166,10 +166,7 @@
 						Later
 					</button>
 				{:else}
-					<button
-						onclick={() => account.signOut()}
-						class="btn btn-ghost text-muted"
-					>
+					<button onclick={() => account.signOut()} class="btn btn-ghost">
 						Sign out
 					</button>
 				{/if}

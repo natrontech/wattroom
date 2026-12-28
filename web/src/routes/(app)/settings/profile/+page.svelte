@@ -12,15 +12,16 @@
 	} from '#lib/suggestion-decline.ts';
 	import ProviderConnections from '#lib/components/ProviderConnections.svelte';
 	import PasskeyList from '#lib/components/PasskeyList.svelte';
-	import ProgressBar from '#lib/components/ProgressBar.svelte';
+	import SettingRow from '#lib/components/SettingRow.svelte';
+	import SettingsSection from '#lib/components/SettingsSection.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import { account, unchosen } from '#lib/account.svelte.ts';
 	import { EMAIL_IS_FOR } from '#lib/auth/address.ts';
 	import { isLastWayIn } from '#lib/auth/last-way-in.ts';
 	import { compressImage } from '#lib/chat/media.ts';
-	import { levelFromXp, levelProgress, xpForLevel } from '#lib/level.ts';
-	import ZoneDot from '#lib/components/ZoneDot.svelte';
-	import { hrZoneRanges } from '#lib/components/zones.ts';
+	import { levelFromXp, xpForLevel } from '#lib/level.ts';
+	import { hrZoneRanges, ZONE_BG } from '#lib/components/zones.ts';
+	import { toasts } from '#lib/toast.svelte.ts';
 	import { createProfileStore, PROFILE_LIMITS } from '#lib/profile.svelte.ts';
 	import { ownCachedLthr } from '#lib/profile-sync.svelte.ts';
 	import FtpTrendChart from '#lib/components/FtpTrendChart.svelte';
@@ -173,10 +174,8 @@
 	// several MB and the server caps an upload at 2; an avatar never draws
 	// above 76px, so 512 on the long edge is plenty.
 	let uploading = $state(false);
-	// A refusal about the picture belongs under the picture (errors.md), not
-	// on the Save button's status line two panels down, in the same muted grey
-	// as "Saved." — which is the mistake this file's own comment above
-	// rejects, made again on a different control (#2166).
+	// A refusal about the picture belongs beside the picture (errors.md), not
+	// on the Save button's status line (#2166).
 	let pictureError = $state<string | null>(null);
 	async function pickPicture(event: Event) {
 		const input = event.currentTarget as HTMLInputElement;
@@ -191,332 +190,129 @@
 			: { message: 'That file could not be read as a picture.' };
 		uploading = false;
 		pictureError = err ? err.message : null;
-		status = err ? null : 'Picture saved.';
+		if (!err) toasts.push('Picture saved.');
 	}
 	/** The lounge look's editor is open. */
 	let dressing = $state(false);
+
+	// What Save would keep, for where it stands: beside a changed address, and
+	// stuck to the screen's edge for the rest.
+	const emailChanged = $derived(
+		!!account.me &&
+			email.trim() !== (account.me.emailPending ?? account.me.email ?? ''),
+	);
+	const changed = $derived.by(() => {
+		const kept = account.me
+			? {
+					ftp: account.me.ftpWatts,
+					kg: account.me.weightKg,
+					lthr: account.me.lthr,
+				}
+			: profile.current;
+		return (
+			(!!account.me && name !== account.me.displayName) ||
+			ftp !== kept.ftp ||
+			kg !== kept.kg ||
+			(lthr ?? 0) !== (kept.lthr ?? 0)
+		);
+	});
+
+	/** The unit beside a number, one width so the fields line up. */
+	const UNIT = 'text-muted w-8 text-[13px]';
 </script>
 
-<!-- The Profile section of Settings (#1330): who you are and the numbers
-     every ride scales from. The other sections are routes beside this one. -->
-<div>
-	{#if !account.loaded}
-		<div class="panel panel-xl mt-8">
-			<Skeleton class="h-4 w-40" />
-			<Skeleton class="mt-3 h-9" rows={3} />
-		</div>
-	{/if}
+<!-- The Profile section of Settings (#1330): who you are, the numbers every
+     ride scales from, and the ways into the account. The other sections are
+     routes beside this one. -->
+{#if !account.loaded}
+	<div class="panel panel-xl mt-8">
+		<Skeleton class="h-4 w-40" />
+		<Skeleton class="mt-3 h-9" rows={3} />
+	</div>
+{:else}
+	<!-- Said under the field it names (errors.md, #2166): the server says which
+	     one, and a refusal that names none stands by Save. -->
+	{@const refused = (field: string) =>
+		saveError?.field === field ? saveError.message : null}
 
-	{#if account.loaded}
+	<SettingsSection title="Profile">
 		{#if account.me}
-			<!-- Who you are here (#253): avatar, level, the road to the next. -->
-			<section class="panel panel-xl mt-8">
-				<div class="flex items-center gap-6">
+			<!-- The ring round the picture is the road to the next level (#253). -->
+			<div class="setting-row max-sm:flex-wrap">
+				<div class="flex min-w-0 items-center gap-4">
 					<Avatar
 						name={account.me.displayName}
 						avatarUrl={account.me.avatarUrl}
 						{xp}
-						size={76}
+						size={64}
 					/>
-					<div class="min-w-0 flex-1">
-						<p class="eyebrow">Level</p>
-						<p
-							class="font-display mt-0.5 text-3xl leading-none font-bold tabular-nums"
-						>
-							{level}
+					<div class="min-w-0">
+						<p class="text-sm font-medium">
+							Level <span class="num">{level}</span>
 						</p>
-						<ProgressBar
-							pct={Math.round(levelProgress(xp) * 100)}
-							h="h-1"
-							fill="bg-neon"
-							class="mt-3 max-w-60"
-						/>
-						<p class="text-muted num mt-1.5 text-[11px]">
-							{xp.toLocaleString()} XP · {(
-								xpForLevel(level + 1) - xp
-							).toLocaleString()} to level {level + 1}
+						<p class="text-muted mt-0.5 text-[13px]">
+							<span class="num">
+								{(xpForLevel(level + 1) - xp).toLocaleString()}
+							</span>
+							XP to level {level + 1}
 						</p>
-					</div>
-				</div>
-				<div class="border-ink/5 mt-5 border-t pt-4">
-					<span class="eyebrow" id="picture-label">Picture</span>
-					<div class="mt-2.5 flex flex-wrap items-center gap-3">
-						<label class="btn btn-secondary btn-xs cursor-pointer">
-							{uploading
-								? 'Uploading…'
-								: account.me.avatarUrl
-									? 'Replace picture'
-									: 'Upload a picture'}
-							<input
-								type="file"
-								accept="image/png,image/jpeg,image/gif,image/webp"
-								onchange={pickPicture}
-								disabled={uploading}
-								class="sr-only"
-								aria-labelledby="picture-label"
-							/>
-						</label>
-						<span class="text-muted text-[11px]">
-							PNG, JPEG, WebP or GIF. Shown wherever you are.
-						</span>
-					</div>
-					{#if pictureError}
-						<span class="text-danger mt-2 block text-xs">{pictureError}</span>
-					{/if}
-				</div>
-				<div class="border-ink/5 mt-5 border-t pt-4">
-					<span class="eyebrow">Lounge look</span>
-					<div class="mt-2.5 flex flex-wrap items-center gap-3">
-						<button
-							type="button"
-							onclick={() => (dressing = true)}
-							class="btn btn-secondary btn-xs"
-						>
-							Change your look
-						</button>
-						<span class="text-muted text-[11px]">
-							Hair, clothes and extras for you in the lounge. Click yourself
-							there to change it too.
-						</span>
-					</div>
-				</div>
-			</section>
-			{#if dressing}<LookEditor onclose={() => (dressing = false)} />{/if}
-		{/if}
-
-		{#if saveError}
-			<div class="mt-3">
-				<Banner tone="error">{saveError.message}</Banner>
-			</div>
-		{/if}
-		<!-- Field-level, under the field it names (errors.md). The server says
-		     which one — displayName, ftpWatts, weightKg, lthr, email — and the
-		     form drew it for displayName alone, so four of the five refusals
-		     appeared only in the banner above, away from the box to fix
-		     (#2166). One snippet, so a sixth field cannot be forgotten
-		     differently from the other five. -->
-		{#snippet fieldError(field: string)}
-			{#if saveError?.field === field}
-				<span class="text-danger mt-1 block text-xs">{saveError.message}</span>
-			{/if}
-		{/snippet}
-		<section class="panel panel-xl mt-3">
-			<div class="grid gap-4 sm:grid-cols-2">
-				<label class="block">
-					<span class="eyebrow">Display name</span>
-					<input
-						bind:value={name}
-						maxlength="60"
-						aria-invalid={saveError?.field === 'displayName'
-							? 'true'
-							: undefined}
-						class="input mt-1 w-full"
-					/>
-					{@render fieldError('displayName')}
-				</label>
-				<ProviderConnections
-					onUploadToggle={async (on) => {
-						// The account's stored values, not the form's live ones,
-						// the way Notifications sends them (#2165): a checkbox
-						// commits a checkbox. It used to PATCH whatever was in
-						// the name, FTP and weight boxes — so ticking it saved
-						// edits the rider had not pressed Save on, and a
-						// half-typed FTP made the checkbox fail with an FTP
-						// error about a field nobody had submitted.
-						const me = account.me;
-						if (!me) return null;
-						// The refusal goes back to the checkbox (#2181), not into
-						// this form's banner: it is the box that is wrong now.
-						const err = await account.save({
-							displayName: me.displayName,
-							ftpWatts: me.ftpWatts,
-							weightKg: me.weightKg,
-							stravaUpload: on,
-						});
-						return err?.message ?? null;
-					}}
-				/>
-				<SignOutElsewhere />
-				<PasskeyList />
-				<!-- The chart is a SIBLING of the label, not inside it (#2181):
-				     a label passes a click to its control, so tapping the trend
-				     raised a numeric keyboard on a phone. -->
-				<div>
-					<label class="block">
-						<span class="eyebrow">FTP (W)</span>
-						<input
-							type="number"
-							bind:value={ftp}
-							min={PROFILE_LIMITS.minFtp}
-							max={PROFILE_LIMITS.maxFtp}
-							aria-invalid={saveError?.field === 'ftpWatts'
-								? 'true'
-								: undefined}
-							class="input num mt-1 w-full"
-						/>
-						{@render fieldError('ftpWatts')}
-						<span class="text-muted mt-1 block text-[11px]">
-							Sets every workout's targets.
-							{#if measured}
-								Measured by a ramp test on {new Date(
-									measured,
-								).toLocaleDateString()}.
-							{:else}
-								{#if unchosen(account.me?.ftpSource)}
-									<!-- Said where it is fixed, too (#1484): the field
-								     showed 200 W with nothing to say nobody chose it. -->
-									This 200 W is where we start everyone, not a measurement.
-								{/if}
-								<a
-									href={withBack('/ramp', '/settings/profile')}
-									class="hover:text-ink underline"
-								>
-									A ramp test measures it for you.
-								</a>
-							{/if}
-						</span>
-					</label>
-					{#if trend.length >= 2}
-						<div class="mt-3">
-							<FtpTrendChart rides={trend} height={150} />
-						</div>
-					{/if}
-				</div>
-				<label class="block">
-					<span class="eyebrow">Weight (kg)</span>
-					<input
-						type="number"
-						bind:value={kg}
-						min={PROFILE_LIMITS.minKg}
-						max={PROFILE_LIMITS.maxKg}
-						aria-invalid={saveError?.field === 'weightKg' ? 'true' : undefined}
-						class="input num mt-1 w-full"
-					/>
-					{@render fieldError('weightKg')}
-					<span class="text-muted mt-1 block text-[11px]">
-						Only used for w/kg — the number every contest here is scored on.
-					</span>
-				</label>
-				<label class="block">
-					<span class="eyebrow">LTHR (bpm)</span>
-					<input
-						type="number"
-						bind:value={lthr}
-						min={PROFILE_LIMITS.minLthr}
-						max={PROFILE_LIMITS.maxLthr}
-						placeholder="—"
-						aria-invalid={saveError?.field === 'lthr' ? 'true' : undefined}
-						class="input num mt-1 w-full"
-					/>
-					{@render fieldError('lthr')}
-					<span class="text-muted mt-1 block text-[11px]">
-						Threshold heart rate — anchors your HR zones the way FTP anchors
-						power zones.
-						{#if !lthr}
-							<a
-								href={withBack('/ramp', '/settings/profile')}
-								class="hover:text-ink underline"
-							>
-								A ramp test with a strap suggests one.
-							</a>
+						{#if pictureError}
+							<p class="text-danger mt-1 text-[13px]" role="alert">
+								{pictureError}
+							</p>
 						{/if}
-					</span>
-				</label>
-				{#if lthr && lthr >= PROFILE_LIMITS.minLthr && lthr <= PROFILE_LIMITS.maxLthr}
-					<div class="sm:col-span-2">
-						<span class="eyebrow">Your heart-rate zones</span>
-						<div class="mt-2 flex flex-wrap gap-1.5">
-							{#each hrZoneRanges(lthr) as range (range.zone)}
-								<span
-									class="border-frame bg-surface-raised rounded-full border px-3 py-1.5 text-[11px]"
-								>
-									<span
-										class="text-ink inline-flex items-center gap-1 font-semibold"
-									>
-										<ZoneDot zone={range.zone} />Z{range.zone}
-									</span>
-									<span class="text-muted ml-1">{range.name}</span>
-									<span class="num ml-1">
-										{range.zone === 1
-											? `≤ ${range.high}`
-											: range.high !== undefined
-												? `${range.low}–${range.high}`
-												: `${range.low}+`}
-									</span>
-								</span>
-							{/each}
-						</div>
-						<p class="text-muted mt-1.5 text-[11px]">
-							Derived from your LTHR (Coggan levels) — they colour your own bpm
-							only, and are never scored.
-						</p>
 					</div>
-				{/if}
-				{#if account.me?.mailAvailable}
-					<label class="block">
-						<span class="eyebrow">Email</span>
-						<input
-							type="email"
-							bind:value={email}
-							maxlength="254"
-							aria-invalid={saveError?.field === 'email' ? 'true' : undefined}
-							class="input mt-1 w-full"
-						/>
-						{@render fieldError('email')}
-						{#if account.me?.emailPending}
-							<span class="text-muted mt-1 block text-[11px]">
-								Waiting on the link sent to {account.me.emailPending} — it works once
-								and expires in a day.
-							</span>
-						{:else if account.me?.emailVerified}
-							<span class="text-ok mt-1 block text-[11px]">
-								Confirmed. {EMAIL_IS_FOR}
-							</span>
-						{:else}
-							<span class="text-muted mt-1 block text-[11px]">
-								Save it and we send a link to confirm. {EMAIL_IS_FOR}
-							</span>
-						{/if}
-						<!-- What the address is used for beyond signing in lives with
-						     the other notifications (#1828), not in the profile form. -->
-						<span class="text-muted mt-1 block text-[11px]">
-							Whether a planned session mails you is on <a
-								href="/settings/data"
-								class="btn-link"
-							>
-								Notifications
-							</a>.
-						</span>
-					</label>
-				{/if}
-			</div>
-			<div class="mt-5 flex items-center gap-3">
-				<button onclick={() => save()} class="btn btn-primary">Save</button>
-				{#if status}<span class="text-muted text-xs">{status}</span>{/if}
-			</div>
-		</section>
-
-		{#if account.me?.suggestedLthr && account.me.lthr && !lthrSuggestionDismissed}
-			<div class="mt-3">
-				<LthrPrompt
-					current={account.me.lthr}
-					suggested={account.me.suggestedLthr}
-					onApply={() => {
-						lthr = account.me?.suggestedLthr ?? lthr;
-						void save();
-						lthrApplied = true;
-					}}
-					onKeep={() => {
-						const kept = account.me?.suggestedLthr ?? 0;
-						declineSuggestion('lthr', kept);
-						lthrDeclined = kept;
-					}}
-				/>
+				</div>
+				<label
+					class="btn btn-secondary btn-xs has-focus-visible:outline-ink shrink-0 cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2"
+				>
+					{uploading
+						? 'Uploading…'
+						: account.me.avatarUrl
+							? 'Replace picture'
+							: 'Upload a picture'}
+					<input
+						type="file"
+						accept="image/png,image/jpeg,image/gif,image/webp"
+						onchange={pickPicture}
+						disabled={uploading}
+						class="sr-only"
+						aria-label="Picture"
+					/>
+				</label>
 			</div>
 		{/if}
+		<SettingRow
+			label="Display name"
+			for="display-name"
+			error={refused('displayName')}
+			stack
+		>
+			<input
+				id="display-name"
+				bind:value={name}
+				maxlength="60"
+				aria-invalid={refused('displayName') ? 'true' : undefined}
+				class="input w-full sm:w-72"
+			/>
+		</SettingRow>
+		{#if account.me}
+			<SettingRow label="Lounge look" hint="Your hair, clothes and extras.">
+				<button
+					type="button"
+					onclick={() => (dressing = true)}
+					class="btn btn-secondary btn-xs shrink-0"
+				>
+					Change your look
+				</button>
+			</SettingRow>
+		{/if}
+	</SettingsSection>
+	{#if dressing}<LookEditor onclose={() => (dressing = false)} />{/if}
 
+	<SettingsSection title="Riding numbers" bare>
 		{#if account.me && ((account.me.suggestedFtp && !suggestionDismissed) || account.me.weightConfirmDue)}
-			<div class="mt-3">
+			<div class="mb-3">
 				<FtpPrompt
 					current={account.me.ftpWatts}
 					suggested={suggestionDismissed ? null : account.me.suggestedFtp}
@@ -534,5 +330,231 @@
 				/>
 			</div>
 		{/if}
-	{/if}
-</div>
+		{#if account.me?.suggestedLthr && account.me.lthr && !lthrSuggestionDismissed}
+			<div class="mb-3">
+				<LthrPrompt
+					current={account.me.lthr}
+					suggested={account.me.suggestedLthr}
+					onApply={() => {
+						lthr = account.me?.suggestedLthr ?? lthr;
+						void save();
+						lthrApplied = true;
+					}}
+					onKeep={() => {
+						const kept = account.me?.suggestedLthr ?? 0;
+						declineSuggestion('lthr', kept);
+						lthrDeclined = kept;
+					}}
+				/>
+			</div>
+		{/if}
+
+		<div class="panel panel-flush divide-frame divide-y px-4 sm:px-5">
+			<SettingRow label="FTP" for="ftp" error={refused('ftpWatts')}>
+				{#snippet hint()}
+					{#if measured}
+						Measured by a ramp test on {new Date(
+							measured,
+						).toLocaleDateString()}.
+					{:else}
+						{#if unchosen(account.me?.ftpSource)}
+							<!-- Said where it is fixed, too (#1484): the field showed
+							     200 W with nothing to say nobody chose it. -->
+							Everyone starts at 200 W.
+						{/if}
+						<a href={withBack('/ramp', '/settings/profile')} class="btn-link">
+							Measure it with a ramp test
+						</a>
+					{/if}
+				{/snippet}
+				<span class="flex shrink-0 items-center gap-2">
+					<input
+						id="ftp"
+						type="number"
+						bind:value={ftp}
+						min={PROFILE_LIMITS.minFtp}
+						max={PROFILE_LIMITS.maxFtp}
+						aria-invalid={refused('ftpWatts') ? 'true' : undefined}
+						class="input num w-24 text-right"
+					/>
+					<span class={UNIT}>W</span>
+				</span>
+			</SettingRow>
+			{#if trend.length >= 2}
+				<div class="py-4"><FtpTrendChart rides={trend} height={130} /></div>
+			{/if}
+			<SettingRow
+				label="Weight"
+				hint="For your w/kg."
+				for="weight"
+				error={refused('weightKg')}
+			>
+				<span class="flex shrink-0 items-center gap-2">
+					<input
+						id="weight"
+						type="number"
+						bind:value={kg}
+						min={PROFILE_LIMITS.minKg}
+						max={PROFILE_LIMITS.maxKg}
+						aria-invalid={refused('weightKg') ? 'true' : undefined}
+						class="input num w-24 text-right"
+					/>
+					<span class={UNIT}>kg</span>
+				</span>
+			</SettingRow>
+			<SettingRow
+				label="Threshold heart rate (LTHR)"
+				hint={lthr
+					? 'Sets your heart-rate zones.'
+					: 'Sets your heart-rate zones. A ramp test with a strap suggests it.'}
+				for="lthr"
+				error={refused('lthr')}
+			>
+				<span class="flex shrink-0 items-center gap-2">
+					<input
+						id="lthr"
+						type="number"
+						bind:value={lthr}
+						min={PROFILE_LIMITS.minLthr}
+						max={PROFILE_LIMITS.maxLthr}
+						placeholder="—"
+						aria-invalid={refused('lthr') ? 'true' : undefined}
+						class="input num w-24 text-right"
+					/>
+					<span class={UNIT}>bpm</span>
+				</span>
+			</SettingRow>
+			{#if lthr && lthr >= PROFILE_LIMITS.minLthr && lthr <= PROFILE_LIMITS.maxLthr}
+				<ul
+					class="grid grid-cols-5 gap-1.5 py-4 max-sm:grid-cols-[repeat(5,auto)] max-sm:gap-1"
+					aria-label="Your heart-rate zones"
+				>
+					{#each hrZoneRanges(lthr) as range (range.zone)}
+						<li class="min-w-0">
+							<span
+								class="block h-1.5 rounded-full {ZONE_BG[range.zone]}"
+								aria-hidden="true"
+							></span>
+							<p class="mt-2 truncate text-xs" title={range.name}>
+								<span class="font-semibold">Z{range.zone}</span>
+								<span class="text-muted max-sm:sr-only">{range.name}</span>
+							</p>
+							<p class="num text-xs whitespace-nowrap sm:text-[13px]">
+								{range.zone === 1
+									? `≤ ${range.high}`
+									: range.high !== undefined
+										? `${range.low}–${range.high}`
+										: `${range.low}+`}
+							</p>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
+
+		<!-- The end of what Save keeps: the name above and these numbers. It
+		     stays on screen while something typed is not kept yet. -->
+		<div
+			class="flex flex-wrap items-center justify-end gap-3 py-3 {changed
+				? 'bg-surface/95 sticky bottom-0 z-10'
+				: ''}"
+		>
+			{#if saveError}
+				<div class="min-w-0 flex-1 basis-60">
+					<Banner tone="error">{saveError.message}</Banner>
+				</div>
+			{:else if status && !changed}
+				<span class="text-muted text-sm" role="status">{status}</span>
+			{:else if changed}
+				<span class="text-muted text-sm">Not saved yet</span>
+			{/if}
+			<button
+				onclick={() => save()}
+				class="btn {changed ? 'btn-primary' : 'btn-secondary'}"
+			>
+				Save
+			</button>
+		</div>
+	</SettingsSection>
+
+	<SettingsSection title="Sign-in">
+		{#if account.me?.mailAvailable}
+			<!-- A refusal that names no field stands here too while the address is
+			     what was being saved: Save's own banner is a panel up. -->
+			<SettingRow
+				label="Email"
+				for="email"
+				error={refused('email') ??
+					(emailChanged && saveError && !saveError.field
+						? saveError.message
+						: null)}
+				stack
+			>
+				{#snippet hint()}
+					{#if account.me?.emailPending}
+						Open the link sent to
+						<span class="text-ink break-words">{account.me.emailPending}</span>.
+						It works once, for a day.
+					{:else if account.me?.emailVerified}
+						<span class="text-ok">Confirmed.</span>
+						{EMAIL_IS_FOR}
+					{:else}
+						We send a link to confirm it. {EMAIL_IS_FOR}
+					{/if}
+				{/snippet}
+				<span class="flex w-full shrink-0 items-center gap-2 sm:w-72">
+					<input
+						id="email"
+						type="email"
+						bind:value={email}
+						maxlength="254"
+						aria-invalid={refused('email') ? 'true' : undefined}
+						class="input min-w-0 flex-1"
+					/>
+					<!-- The same Save, where this field is. -->
+					{#if emailChanged}
+						<button
+							onclick={() => save()}
+							class="btn btn-primary"
+							aria-label="Save email"
+						>
+							Save
+						</button>
+					{/if}
+				</span>
+			</SettingRow>
+		{/if}
+		<ProviderConnections
+			onUploadToggle={async (on) => {
+				// The account's stored values, not the form's live ones,
+				// the way Notifications sends them (#2165): a checkbox
+				// commits a checkbox. It used to PATCH whatever was in
+				// the name, FTP and weight boxes — so ticking it saved
+				// edits the rider had not pressed Save on, and a
+				// half-typed FTP made the checkbox fail with an FTP
+				// error about a field nobody had submitted.
+				const me = account.me;
+				if (!me) return null;
+				// The refusal goes back to the checkbox (#2181), not into
+				// this form's banner: it is the box that is wrong now.
+				const err = await account.save({
+					displayName: me.displayName,
+					ftpWatts: me.ftpWatts,
+					weightKg: me.weightKg,
+					stravaUpload: on,
+				});
+				return err?.message ?? null;
+			}}
+		/>
+		<PasskeyList />
+		<SettingRow label="This device">
+			<button
+				onclick={() => account.signOut()}
+				class="btn btn-secondary btn-xs shrink-0"
+			>
+				Sign out
+			</button>
+		</SettingRow>
+		<SignOutElsewhere />
+	</SettingsSection>
+{/if}

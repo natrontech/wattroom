@@ -64,7 +64,7 @@
 	<!-- A failed read is not an empty one (errors.md). Home's banner says so,
 	     with the Retry: a line here was the same error twice. -->
 {:else if around.length > 0}
-	<div class="mt-3 grid gap-3">
+	<div class="mt-3 grid grid-cols-1 gap-3">
 		{#each around as { crew, channel, others } (channel.id)}
 			<div class="panel panel-lg hover:border-muted/40 transition-colors">
 				<a

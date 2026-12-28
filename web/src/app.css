@@ -706,7 +706,14 @@ body {
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
 	outline: 2px solid var(--color-ink);
 	outline-offset: 2px;
-	border-radius: 4px;
+}
+/* A field has a border already: its ring stands on it, not round it. */
+:where(
+	input:not([type='checkbox'], [type='radio'], [type='range']),
+	select,
+	textarea
+):focus-visible {
+	outline-offset: -1px;
 }
 
 /*

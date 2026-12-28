@@ -53,7 +53,7 @@
 		void rename();
 	}}
 >
-	<label for="ride-name" class="eyebrow">Your name for it</label>
+	<label for="ride-name" class="text-sm font-medium">Your name for it</label>
 	<div class="mt-1 flex flex-wrap gap-2">
 		<input
 			id="ride-name"
@@ -72,15 +72,14 @@
 		</button>
 	</div>
 	{#if over > 0}
-		<p class="text-danger mt-1 text-xs" role="alert">
-			{over} characters too many — a ride's name is up to {MaxWorkoutNameChars}.
+		<p class="text-danger mt-1.5 text-[13px]" role="alert">
+			{over} characters too many. A name is up to {MaxWorkoutNameChars}.
 		</p>
 	{:else if error}
 		<!-- Field-level, under the field (errors.md). -->
-		<p class="text-danger mt-1 text-xs" role="alert">{error}</p>
+		<p class="text-danger mt-1.5 text-[13px]" role="alert">{error}</p>
 	{/if}
-	<p id="ride-name-hint" class="text-muted mt-1 text-xs">
-		Your rides and the friends you share it with read this name. Against your
-		best still compares what you rode: {ridden}.
+	<p id="ride-name-hint" class="text-muted mt-1.5 text-[13px]">
+		Friends you share it with see this name. You rode: {ridden}.
 	</p>
 </form>

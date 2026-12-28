@@ -332,7 +332,7 @@
 
 		{#if figures && figures.rest.length > 0}
 			<dl
-				class="border-frame mt-8 grid grid-cols-3 gap-x-4 gap-y-6 border-t pt-6 sm:grid-cols-6"
+				class="border-frame mt-8 grid grid-cols-3 gap-x-4 gap-y-6 border-t pt-6 lg:grid-cols-6"
 			>
 				{#each figures.rest as figure (figure.label)}
 					<Stat {...figure} />

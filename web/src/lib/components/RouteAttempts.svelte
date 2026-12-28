@@ -75,7 +75,7 @@
 </script>
 
 <section aria-labelledby="route-attempts">
-	<h2 id="route-attempts" class="eyebrow">Your rides</h2>
+	<h2 id="route-attempts" class="section-title">Your rides</h2>
 	{#if error}
 		<div class="mt-2">
 			<Banner tone="error">
@@ -89,7 +89,7 @@
 		<Skeleton class="mt-2 h-40" />
 	{:else if data.attempts.length === 0}
 		<p class="text-muted mt-2 text-sm">
-			Ride it once and your best and last rides of this road land here.
+			Your best and last rides of this road will show here.
 		</p>
 	{:else}
 		<ul class="divide-frame mt-2 divide-y text-sm">
@@ -102,7 +102,7 @@
 						)}
 						class="flex flex-wrap items-baseline gap-x-3 py-2 hover:underline"
 					>
-						<span class="eyebrow w-10">{l.label}</span>
+						<span class="text-muted w-10">{l.label}</span>
 						<span class="font-display tabular-nums">
 							{formatClockLong(l.ride.seconds)}{speed(l.ride)}
 						</span>
@@ -116,13 +116,12 @@
 			{/each}
 		</ul>
 		{#if points.length === 0}
-			<p class="text-muted mt-1 text-xs leading-relaxed">
-				Your rides of this road were saved before their distance was kept, so
-				there is no speed to draw yet. The next one starts the chart.
+			<p class="text-muted mt-1 text-[13px]">
+				These rides kept no distance. The next one starts the chart.
 			</p>
 		{:else}
 			<div
-				class="text-muted mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs"
+				class="text-muted mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]"
 				role="list"
 				aria-label="legend"
 			>
@@ -130,7 +129,7 @@
 					<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
 						<circle cx="5" cy="5" r="4" class="fill-ink" />
 					</svg>
-					timed
+					Timed
 				</span>
 				<span class="flex items-center gap-1" role="listitem">
 					<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
@@ -143,7 +142,7 @@
 							stroke-width="1.5"
 						/>
 					</svg>
-					together or ERG
+					Together or ERG
 				</span>
 				{#if trend}
 					<span class="flex items-center gap-1" role="listitem">
@@ -158,7 +157,7 @@
 								stroke-dasharray="4 3"
 							/>
 						</svg>
-						trend of the timed rides
+						Trend
 					</span>
 				{/if}
 			</div>

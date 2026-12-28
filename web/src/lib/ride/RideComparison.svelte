@@ -49,7 +49,7 @@
 	<div class="flex items-baseline gap-3">
 		<h2 class="section-title">Against your best</h2>
 		<!-- ADR-0016: every load-derived surface says what it is scoped to. -->
-		<span class="text-muted-dim text-[11px]">based on your WattRoom rides</span>
+		<span class="text-muted text-[13px]">from your WattRoom rides</span>
 	</div>
 
 	{#if error}
@@ -64,11 +64,12 @@
 			</Banner>
 		</div>
 	{:else if loading}
-		<p class="text-muted mt-3 text-xs" aria-busy="true">Loading your rides…</p>
+		<p class="text-muted mt-3 text-[13px]" aria-busy="true">
+			Loading your rides…
+		</p>
 	{:else if !best}
 		<p class="text-muted mt-2 text-sm">
-			First time you have ridden {riddenName(ride)}. Ride it again and this is
-			where the two sit side by side.
+			Your first {riddenName(ride)}. Ride it again to compare.
 		</p>
 	{:else}
 		<div class="mt-2 overflow-x-auto">
@@ -76,10 +77,10 @@
 				class="w-full text-sm [&_:is(td,th)]:py-2 [&_:is(td,th)]:pl-3 [&_:is(td,th):first-child]:pl-0 [&_td]:whitespace-nowrap"
 			>
 				<thead>
-					<tr class="text-muted text-xs [&>th]:font-normal">
+					<tr class="text-muted text-[13px] [&>th]:font-normal">
 						<td></td>
-						<th class="text-right whitespace-nowrap">this ride</th>
-						<th class="text-right">your best, {bestWhen}</th>
+						<th class="text-right whitespace-nowrap">This ride</th>
+						<th class="text-right">Your best, {bestWhen}</th>
 						<th class="text-right">
 							<span class="sr-only">difference</span>
 						</th>
@@ -88,16 +89,19 @@
 				<tbody>
 					{#each rows as row (row.label)}
 						<tr class="border-frame border-t">
-							<th scope="row" class="text-muted text-left text-xs font-normal">
+							<th
+								scope="row"
+								class="text-muted text-left text-[13px] font-normal"
+							>
 								{row.label}
 							</th>
-							<td class="font-display text-right font-bold tabular-nums">
+							<td class="num text-right font-semibold">
 								{row.today}
 							</td>
-							<td class="text-muted text-right tabular-nums">
+							<td class="text-muted num text-right">
 								{row.best}
 							</td>
-							<td class="text-muted text-right text-xs tabular-nums">
+							<td class="text-muted num text-right text-[13px]">
 								{row.delta}
 							</td>
 						</tr>
@@ -108,6 +112,6 @@
 	{/if}
 
 	{#if curve}
-		<p class="text-muted mt-3 text-xs">{curve}</p>
+		<p class="text-muted mt-3 text-[13px]">{curve}</p>
 	{/if}
 </section>

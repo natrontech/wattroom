@@ -42,7 +42,7 @@
 		{#if open}
 			<div class="panel w-full px-4 py-3">
 				<div class="mb-2 flex items-center justify-between">
-					<h3 class="eyebrow">Recent sounds</h3>
+					<h3 class="text-sm font-semibold">Recent sounds</h3>
 					<button
 						type="button"
 						class="btn btn-secondary btn-xs"

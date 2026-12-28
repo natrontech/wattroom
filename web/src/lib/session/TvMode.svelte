@@ -93,9 +93,7 @@
 					: 'Nobody riding yet'}
 			</p>
 			{#if code}
-				<p class="text-muted mt-[6vh] text-[3vh] tracking-[0.2em] uppercase">
-					crew code
-				</p>
+				<p class="text-muted mt-[6vh] text-[3vh]">Crew code</p>
 				<p
 					class="font-display mt-[1vh] text-[7vh] leading-none font-bold tracking-[0.3em] tabular-nums"
 				>
@@ -103,7 +101,7 @@
 				</p>
 			{/if}
 			<p class="text-muted mt-[6vh] text-[3vh]">
-				No session yet — start one from the laptop.
+				No session yet. Start one from the laptop.
 			</p>
 		</div>
 	{:else}
@@ -134,7 +132,7 @@
 				elapsed={stats?.seconds || elapsed}
 			>
 				{#if idle}<span class="text-muted">
-						No trainer — pair one to see your watts
+						No trainer. Pair one to see your watts
 					</span>{/if}
 			</RideRail>
 		</div>

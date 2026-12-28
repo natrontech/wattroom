@@ -26,7 +26,8 @@
 <section class="px-4 py-3" aria-label="the end of the road">
 	<h2 class="text-lg font-bold">The end of the road</h2>
 	<p class="text-muted mt-1 text-sm" aria-live="polite">
-		Keep pedalling: you ride back the way you came in {Math.max(left, 0)} s.
+		You ride back the way you came in
+		<span class="num">{Math.max(left, 0)} s</span>.
 	</p>
 	<div class="mt-3 grid gap-2 sm:grid-cols-3">
 		<button onclick={() => free.turn('back')} class="btn btn-primary btn-ride">

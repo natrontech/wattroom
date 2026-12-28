@@ -154,7 +154,7 @@ test('the phone stops a ramp test on purpose, never by a stray tap', async ({
 		// Two taps stop the test, and End is gone for the taps after them.
 		await end.click();
 		await end.click();
-		const over = desk.getByText('test over · cool-down', { exact: true });
+		const over = desk.getByText('Test over · cool-down', { exact: true });
 		await expect(over).toBeVisible();
 		await expect(end).toHaveCount(0);
 

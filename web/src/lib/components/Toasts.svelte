@@ -55,7 +55,7 @@
 			out:exit={{ y: edge }}
 			animate:reorder
 			role={toast.tone === 'error' ? 'alert' : 'status'}
-			class="panel pointer-events-auto flex w-full items-center gap-3 px-4 py-3 {toast.ride
+			class="panel pointer-events-auto flex w-full items-center gap-3 px-4 py-3 shadow-xl shadow-black/25 {toast.ride
 				? 'ride-word font-semibold max-md:mt-48 md:mb-12 max-md:landscape:mt-40'
 				: 'text-sm'} {toast.tone === 'error' ? 'border-danger/40' : ''}"
 		>
@@ -72,13 +72,13 @@
 					href={toast.href}
 					onclick={() => toasts.dismiss(toast.id)}
 					class="min-w-0 flex-1 hover:underline {toast.tone === 'error'
-						? ''
+						? 'wrap-anywhere'
 						: 'truncate'}"
 				>
 					{toast.text}
 				</a>
 			{:else}
-				<span class="flex-1">{toast.text}</span>
+				<span class="min-w-0 flex-1 wrap-anywhere">{toast.text}</span>
 			{/if}
 			{#if toast.action}
 				<button

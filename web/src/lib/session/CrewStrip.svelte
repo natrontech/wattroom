@@ -79,10 +79,10 @@
 				>
 					{rider.stale ? '—' : rider.watts}
 				</span>
-				<span class="text-muted text-[9px]">W</span>
+				<span class="text-muted text-xs">W</span>
 			{/if}
 			<span
-				class="text-muted ml-auto truncate text-[10px]"
+				class="text-ink/85 ml-auto truncate text-xs"
 				data-testid="crew-name"
 			>
 				{rider.name}
@@ -94,8 +94,8 @@
 	     #1057 made for the solo ride and the bike computer, TvMode and RiderTile
 	     all keep. This strip printed it under every crewmate without one. -->
 	{#if !followed}
-		<p class="text-muted mt-1 truncate text-[10px] tabular-nums">
-			{#if rider.stale}no signal{:else}{wkg(rider.watts, rider.kg)} w/kg · {rider.cadence}
+		<p class="text-muted num mt-1 truncate text-xs">
+			{#if rider.stale}No signal{:else}{wkg(rider.watts, rider.kg)} w/kg · {rider.cadence}
 				rpm{#if rider.hr > 0}
 					· {rider.hr} bpm{/if}{/if}
 		</p>

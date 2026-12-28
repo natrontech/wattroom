@@ -4,7 +4,7 @@
 	// note sending the rider into a room, on the one page named for pairing.
 	// The machinery was already there; only this page was never wired to it.
 	//
-	// One card everywhere (#1000): the same `SensorOverview` /ride, /ramp and
+	// One list everywhere (#1000): the same `SensorOverview` /ride, /ramp and
 	// the Training place draw, so the answer reads identically wherever a
 	// rider happens to be standing.
 	import { withBack } from '#lib/back-link.ts';
@@ -17,13 +17,15 @@
 	import { DONT_SHIFT_SETTING } from '#lib/ride/mode-copy.ts';
 	import { channelConnection } from '#lib/channel/connection.svelte.ts';
 	import SensorOverview from '#lib/session/SensorOverview.svelte';
-	import { deviceWord } from '#lib/device.svelte.ts';
 	import {
 		heldTrainer,
 		pairedElsewhereAll,
 	} from '#lib/session/sensor-status.ts';
 	import { sensors } from '#lib/sensors.svelte.ts';
-	import Gauge from '@lucide/svelte/icons/gauge';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import SettingRow from '#lib/components/SettingRow.svelte';
+	import SettingsSection from '#lib/components/SettingsSection.svelte';
+	import { device, deviceWord } from '#lib/device.svelte.ts';
 	import { RAMP_TAKES } from '#lib/workout/ramp.ts';
 	import VoiceAudio from '#lib/profile/VoiceAudio.svelte';
 	import Controllers from './Controllers.svelte';
@@ -79,164 +81,115 @@
 	}
 </script>
 
-<!-- The Equipment section of Settings (#1330): the sensors, and the test
-     that sets the number they are scored against. -->
+<!-- The Equipment section of Settings (#1330): the sensors, what the trainer
+     does with them, and the test that sets the number they are scored against. -->
 <HomeScreen />
 
-<div>
-	<h2 class="mt-8 text-xl font-bold">Sensors</h2>
-	<p class="text-muted text-xs">
-		Your trainer, and whatever else you strap on.
-	</p>
-
-	<div class="mt-8">
-		<SensorOverview
-			{elsewhere}
-			trainer={{
-				state: held.state,
-				device: held.device,
-				// Live-ness is the honest confirmation: paired but silent is not
-				// working (#520), and this is the screen a rider checks it on.
-				reading: held.reading,
-				hint: held.hint,
-				error: held.error,
-				onPair: () => void pairTrainer(),
-				onForget: held.forget,
-				// The ride alone's trainer is its own (ADR-0093); the other
-				// sensors still pair here mid-ride.
-				onRide: theRide.live,
-			}}
-		/>
-	</div>
-
-	<!-- What each optional sensor actually buys the rider — capability gating
-	     needs a reason, not a shrug (ux.md), and for two of these the honest
-	     answer is "probably nothing, your trainer already does it". It sits
-	     under the grid rather than inside the cards because this is the screen
-	     a rider reads, not the one they glance at mid-ride. -->
-	<dl class="text-muted mt-6 grid gap-2 text-xs sm:grid-cols-3">
-		<div>
-			<dt class="text-ink font-medium">Heart rate</dt>
-			<dd>
-				Adds bpm to your dashboard and your .fit export. If your strap is
-				already paired to your trainer, it comes through without this. In a
-				voice channel the call sees it too — Stop sharing, under your numbers,
-				turns that off.
-			</dd>
-		</div>
-		<div>
-			<dt class="text-ink font-medium">Power meter</dt>
-			<dd>
-				Pair one only if you trust it over your trainer — it takes over as the
-				power your ride is scored on.
-			</dd>
-		</div>
-		<div>
-			<dt class="text-ink font-medium">Cadence</dt>
-			<dd>
-				Most trainers report cadence already. Worth pairing if yours drops out
-				when you stop sprinting.
-			</dd>
-		</div>
-	</dl>
-
-	<!-- Pairing is this page's one primary, on the trainer's card: a "Pick a
-	     workout" here outranked it. -->
+<SettingsSection title="Sensors" bare>
+	{#if device.spectator}
+		<!-- The list draws nothing here (SensorOverview): say where it is. -->
+		<p class="text-muted text-sm">
+			This device's browser cannot reach a trainer. Pair on a computer, or in
+			Chrome on Android.
+		</p>
+	{/if}
+	<SensorOverview
+		{elsewhere}
+		trainer={{
+			state: held.state,
+			device: held.device,
+			// Live-ness is the honest confirmation: paired but silent is not
+			// working (#520), and this is the screen a rider checks it on.
+			reading: held.reading,
+			hint: held.hint,
+			error: held.error,
+			onPair: () => void pairTrainer(),
+			onForget: held.forget,
+			// The ride alone's trainer is its own (ADR-0093); the other
+			// sensors still pair here mid-ride.
+			onRide: theRide.live,
+		}}
+	/>
 	{#if canSimulate()}
 		<!-- Same reason SimulatedTrainer exists: the dashboard has to be
 		     buildable without a trainer under you or a strap on your chest.
 		     Dev equipment (#123), behind the one gate every surface now
 		     shares. Named for what it does here: it pairs, nothing rides. -->
-		<div class="mt-8 flex flex-wrap items-center gap-3">
+		<div class="mt-2 flex flex-wrap gap-2">
 			{#if !elsewhere.trainer && !theRide.live}
-				<button onclick={() => void pairSimulated()} class="btn btn-secondary">
+				<button
+					onclick={() => void pairSimulated()}
+					class="btn btn-ghost btn-xs"
+				>
 					Simulate a trainer
 				</button>
 			{/if}
 			<button
 				onclick={() => void sensors.pair('heart-rate', true)}
-				class="btn btn-secondary"
+				class="btn btn-ghost btn-xs"
 			>
 				Simulate a strap
 			</button>
 		</div>
 	{/if}
+</SettingsSection>
 
-	<!-- docs/SPEC.md's word for the thing being configured: a sprint moment is
-	     "coach- or workout-armed 15 s all-out window; trainer flips ERG→slope".
-	     Which is why it is filed with the trainer. -->
-	<section class="panel panel-xl mt-8">
-		<h2 class="font-bold">Sprint moments</h2>
-		<p class="text-muted mt-1 text-xs">
-			What your trainer does when a sprint is armed.
-		</p>
-		<!-- Labelled by what it does (#1573, ADR-0084): a Cog rider shifts
-		     virtual gears now, so the hardware left the label (#3333). -->
-		<label class="mt-4 block">
-			<span class="flex items-center gap-2 text-sm">
-				<input
-					type="checkbox"
-					bind:checked={singleSpeed}
-					onchange={() => saveSprint({ singleSpeed })}
-				/>
-				{DONT_SHIFT_SETTING.label}
-			</span>
-			<span class="text-muted mt-1 block text-[11px]">
-				{DONT_SHIFT_SETTING.hint}
-			</span>
-		</label>
-		{#if !singleSpeed}
-			<!-- One number, and the default is right for almost everyone (ux.md's
-			     95% rule): folded, the way the calendar link's reset is. -->
-			<details class="mt-3 pointer-coarse:mt-0">
-				<summary
-					class="text-muted hover:text-ink cursor-pointer text-[11px] pointer-coarse:py-3.5"
-				>
-					Sprint grade
-				</summary>
-				<label class="mt-2 block max-w-40">
-					<span class="eyebrow">Sprint grade (%)</span>
-					<input
-						type="number"
-						bind:value={sprintGrade}
-						min={PROFILE_LIMITS.minSprintGrade}
-						max={PROFILE_LIMITS.maxSprintGrade}
-						onchange={() => saveSprint({ sprintGrade })}
-						class="input num mt-1 w-full"
-					/>
-					<span class="text-muted mt-1 block text-[11px]">
-						The slope a sprint moment throws you onto.
+<SettingsSection title="Your trainer">
+	<!-- Labelled by what it does (#1573, ADR-0084): a Cog rider shifts
+	     virtual gears now, so the hardware left the label (#3333). -->
+	<SettingRow
+		label={DONT_SHIFT_SETTING.label}
+		hint={DONT_SHIFT_SETTING.hint}
+		for="single-speed"
+		error={sprintError}
+	>
+		<input
+			id="single-speed"
+			type="checkbox"
+			class="switch"
+			bind:checked={singleSpeed}
+			onchange={() => saveSprint({ singleSpeed })}
+		/>
+	</SettingRow>
+	{#if !singleSpeed}
+		<!-- docs/SPEC.md: a sprint moment is a "15 s all-out window; trainer
+		     flips ERG→slope". One number, and the default is right for almost
+		     everyone (ux.md's 95% rule): folded. -->
+		<details>
+			<summary class="cursor-pointer py-3.5 text-sm font-medium">
+				Sprint grade
+			</summary>
+			<div class="-mt-3.5 pl-5">
+				<SettingRow label="Slope in a sprint" for="sprint-grade">
+					<span class="flex shrink-0 items-center gap-2">
+						<input
+							id="sprint-grade"
+							type="number"
+							bind:value={sprintGrade}
+							min={PROFILE_LIMITS.minSprintGrade}
+							max={PROFILE_LIMITS.maxSprintGrade}
+							onchange={() => saveSprint({ sprintGrade })}
+							class="input num w-20 text-right"
+						/>
+						<span class="text-muted text-[13px]">%</span>
 					</span>
-				</label>
-			</details>
-		{/if}
-		{#if sprintError}
-			<p class="text-danger mt-2 text-xs">{sprintError}</p>
-		{/if}
-	</section>
-
-	<section class="panel panel-xl mt-8">
-		<h2 class="font-bold">Measurement</h2>
-		<a
-			href={withBack('/ramp', '/settings/equipment')}
-			class="border-frame hover:border-muted/40 mt-4 flex items-center gap-3 rounded-lg border px-4 py-3"
-		>
-			<Gauge size={16} class="text-muted shrink-0" />
-			<span class="min-w-0">
-				<span class="block text-sm font-medium">Ramp test</span>
-				<span class="text-muted block text-xs">
-					Measure your FTP — {RAMP_TAKES}
-				</span>
+				</SettingRow>
+			</div>
+		</details>
+	{/if}
+	<a
+		href={withBack('/ramp', '/settings/equipment')}
+		class="setting-row hover:bg-ink/4 -mx-4 px-4 sm:-mx-5 sm:px-5"
+	>
+		<span class="min-w-0">
+			<span class="block text-sm font-medium">Ramp test</span>
+			<span class="text-muted mt-0.5 block text-[13px] leading-snug">
+				Measures your FTP: {RAMP_TAKES}.
 			</span>
-		</a>
-	</section>
-</div>
+		</span>
+		<ChevronRight size={16} class="text-muted shrink-0" aria-hidden="true" />
+	</a>
+</SettingsSection>
 
-<section id="controllers" class="mt-10">
-	<h2 class="mb-4 text-xl font-bold">Controllers</h2>
-	<Controllers />
-</section>
-
-<section id="voice">
-	<VoiceAudio />
-</section>
+<Controllers />
+<VoiceAudio />

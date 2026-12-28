@@ -303,7 +303,7 @@
 			     edge opens its second row, and stays put either way. -->
 			<div
 				data-dock="rail"
-				class="flex w-full items-start gap-3 {dockClass}"
+				class="flex w-full items-start gap-3 [--rail-edge:calc(max(2.75rem,7vh)+0.75rem)] {dockClass}"
 				style={dock(0, '0', '-40px')}
 				bind:offsetHeight={railH}
 			>

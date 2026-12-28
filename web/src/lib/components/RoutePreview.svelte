@@ -105,8 +105,8 @@
 				<h3 class="eyebrow">What we fixed</h3>
 				<ul class="mt-2 space-y-1.5">
 					{#each imported.fixes as fix (fix)}
-						<li class="text-muted flex gap-2 text-xs">
-							<Info size={14} class="mt-px shrink-0" />
+						<li class="text-muted flex gap-2 text-[13px]">
+							<Info size={14} class="mt-0.5 shrink-0" />
 							<span>{fix}</span>
 						</li>
 					{/each}
@@ -119,9 +119,8 @@
 		<div>
 			<RecapTiles {tiles} label="the road in time" />
 			{#if imported.legs > 1}
-				<p class="mt-2 text-xs">
-					Longer than {MaxLegSeconds / 3600} h at the reference pace, so it rides
-					in {imported.legs} legs — each one starts where the last one stopped.
+				<p class="text-muted mt-2 text-[13px]">
+					Longer than {MaxLegSeconds / 3600} h, so it rides in {imported.legs} legs.
 				</p>
 			{/if}
 		</div>

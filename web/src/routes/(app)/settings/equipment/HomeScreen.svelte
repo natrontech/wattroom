@@ -13,30 +13,31 @@
 
 {#if way}
 	<section
-		class="border-ink/5 mt-8 grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-3 border-b pb-6"
+		class="panel mt-8 flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-3"
 		aria-label="home screen"
 		data-testid="install"
 	>
-		<Smartphone size={18} class="text-muted mt-0.5" aria-hidden="true" />
-		<p class="text-sm">
-			On your home screen, WattRoom opens full screen, and your phone is your
-			ride's remote in one tap.
-		</p>
+		<Smartphone size={20} class="text-muted shrink-0" aria-hidden="true" />
+		<div class="min-w-0 flex-1 basis-48">
+			<p class="text-sm font-medium">WattRoom on your home screen</p>
+			<p class="text-muted mt-0.5 text-[13px]">
+				Full screen, and your ride's remote in one tap.
+			</p>
+			{#if way !== 'prompt'}
+				<p class="mt-2 flex flex-wrap items-center gap-1.5 text-[13px]">
+					In Safari: <Share size={14} aria-label="Share" /> Share, then Add to Home
+					Screen.
+				</p>
+			{/if}
+		</div>
 		{#if way === 'prompt'}
 			<button
 				type="button"
-				class="btn btn-secondary col-start-2 justify-self-start"
+				class="btn btn-secondary btn-xs"
 				onclick={() => void install.prompt()}
 			>
 				Add to home screen
 			</button>
-		{:else}
-			<p
-				class="text-muted col-start-2 flex flex-wrap items-center gap-1.5 text-sm"
-			>
-				In Safari, tap <Share size={14} aria-label="Share" /> Share, then Add to Home
-				Screen.
-			</p>
 		{/if}
 	</section>
 {/if}

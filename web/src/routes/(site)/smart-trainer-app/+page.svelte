@@ -1,5 +1,8 @@
 <script lang="ts">
+	import Bike from '@lucide/svelte/icons/bike';
 	import Check from '@lucide/svelte/icons/check';
+	import Gauge from '@lucide/svelte/icons/gauge';
+	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import Minus from '@lucide/svelte/icons/minus';
 	import X from '@lucide/svelte/icons/x';
 	import CtaBand from '#lib/site/CtaBand.svelte';
@@ -19,82 +22,80 @@
 		note: string;
 	}[] = [
 		{
-			place: 'Chrome or Edge on Windows',
+			place: 'Chrome or Edge',
 			state: 'yes',
-			note: 'Full: trainer, sensors, voice.',
-		},
-		{
-			place: 'Chrome or Edge on macOS',
-			state: 'yes',
-			note: 'Full: trainer, sensors, voice.',
+			note: 'On Windows and macOS.',
 		},
 		{
 			place: 'Chrome on Android',
 			state: 'yes',
-			note: 'Full, on a phone or a tablet.',
+			note: 'On a phone or a tablet.',
 		},
 		{
 			place: 'The desktop app',
 			state: 'yes',
-			note: 'macOS, Windows and Linux; its own window, and a floating HUD.',
+			note: 'On macOS, Windows and Linux.',
 		},
 		{
 			place: 'Chrome on a Chromebook',
 			state: 'partly',
-			note: 'Chrome ships Web Bluetooth there; tell us how your trainer does.',
+			note: 'It has Web Bluetooth. Tell us how your trainer does.',
 		},
 		{
 			place: 'Chrome on Linux',
 			state: 'partly',
-			note: 'Web Bluetooth is still behind a flag in Chrome on Linux.',
+			note: 'Web Bluetooth is still behind a flag.',
 		},
 		{
 			place: 'iPhone and iPad',
 			state: 'no',
-			note: 'No browser on iOS can reach a trainer. Join the crew and the call; ride from a laptop.',
+			note: 'Join the crew and the call; ride from a laptop.',
 		},
 		{
 			place: 'Firefox and Safari',
 			state: 'no',
-			note: 'Neither implements Web Bluetooth.',
+			note: 'Neither has Web Bluetooth.',
 		},
 	];
 
 	const pairs = [
 		{
-			title: 'Smart trainers (FTMS)',
-			body: 'Any trainer that speaks Bluetooth FTMS, which most current smart trainers do. ERG mode holds your watts; a sprint switches it to a grade you push against, and since 24 September 2026 a free ride holds whichever you set, a grade or your watts.',
+			icon: Bike,
+			title: 'Smart trainers',
+			body: 'Any that speak Bluetooth FTMS, as most current ones do. ERG mode holds your watts, a free ride a grade or your watts.',
 		},
 		{
-			title: 'Heart-rate straps',
-			body: 'Any Bluetooth heart-rate strap or armband. Your heart rate shows on your tile and in your ride.',
+			icon: HeartPulse,
+			title: 'Heart rate',
+			body: 'Any Bluetooth strap or armband.',
 		},
 		{
-			title: 'Power meters and cadence sensors',
-			body: 'Pedals, cranks and hub sensors over Bluetooth, when you would rather trust your own power than the trainer’s.',
+			icon: Gauge,
+			title: 'Power and cadence',
+			body: 'Pedals, cranks and hub sensors, if you trust them more than the trainer.',
 		},
 	];
 
 	const faq = [
 		{
 			q: 'Do I have to install anything?',
-			a: 'No. Chrome and Edge talk to Bluetooth devices themselves (Web Bluetooth), so you open the page, click Pair, and pick your trainer. A desktop app exists if you prefer a window of its own.',
+			a: 'No. Chrome and Edge talk to Bluetooth devices themselves, so you open the page, click Pair and pick your trainer.',
 		},
 		{
 			q: 'Does my trainer work?',
-			a: 'If other apps control it over Bluetooth FTMS, very likely. Older Wahoo KICKRs that predate FTMS use Wahoo’s own protocol, which WattRoom does not speak yet. ANT+ is not supported in the browser.',
+			a: 'If other apps control it over Bluetooth FTMS, very likely. Older Wahoo KICKRs from before FTMS do not work yet, and the browser cannot do ANT+.',
 		},
 		{
 			q: 'What is ERG mode?',
-			a: 'The trainer sets the resistance so you ride at a given wattage, whatever your cadence. A workout’s target becomes the trainer’s job, and yours is to keep pedalling.',
+			a: 'The trainer sets the resistance so you ride at a given wattage, whatever your cadence.',
 		},
 		{
 			q: 'What if my cadence collapses in ERG?',
-			a: 'WattRoom watches for the spiral — cadence falling while ERG raises resistance to hold the watts — and releases the target for a moment so you can spin back up.',
+			a: 'WattRoom sees it and releases the target for a moment, so you can spin back up.',
 		},
 		{
 			q: 'Can my phone be a second screen?',
-			a: 'Yes. Open the crew on your phone and it follows the session — everyone’s numbers, the chat and the voice channel — while the laptop runs the trainer.',
+			a: 'Yes. It shows everyone’s numbers, the chat and the voice channel while the laptop runs the trainer, or works as the remote for your ride.',
 		},
 	];
 </script>
@@ -104,47 +105,47 @@
 <PageHero
 	eyebrow="A free smart trainer app"
 	title="Your smart trainer, straight from the browser"
-	lede="Pair an FTMS smart trainer from Chrome or Edge and ride structured workouts in ERG mode — alone, or with your crew in a voice channel. No install, no subscription, and your heart-rate strap and power meter pair the same way."
+	lede="Pair it in Chrome or Edge and ride workouts in ERG mode, alone or with your crew in a voice channel. No install, no subscription."
 />
 
-<section class="mx-auto w-full max-w-5xl px-4 sm:px-6">
+<section class="mx-auto mt-14 w-full max-w-6xl px-4 sm:mt-16 sm:px-6">
 	<Screen
-		name="workout-editor"
+		name="world-blocks"
 		eager
-		alt="WattRoom’s workout editor: an interval chart coloured by power zone"
-		caption="Pick a workout, pair the trainer, ride. Every target scales to your FTP."
+		width={1440}
+		height={900}
+		alt="A workout ridden on a valley road in the 3D world: the next block painted across the road with its name and target; the watts and the warm-up’s clock above, the workout’s graph below"
 	/>
 </section>
 
-<section class="mx-auto mt-24 w-full max-w-6xl px-4 sm:px-6">
-	<SectionHead
-		eyebrow="What pairs"
-		title="Trainer, heart rate, power, cadence"
-	/>
-	<div class="mt-8 grid gap-4 md:grid-cols-3">
+<section class="mx-auto mt-20 w-full max-w-6xl px-4 sm:mt-28 sm:px-6">
+	<h2 class="sr-only">What pairs</h2>
+	<ul class="grid gap-10 md:grid-cols-3">
 		{#each pairs as p (p.title)}
-			<div class="panel panel-xl">
-				<h3 class="text-lg font-bold">{p.title}</h3>
-				<p class="text-muted mt-2 text-sm leading-relaxed">{p.body}</p>
-			</div>
+			<li>
+				<p.icon size={22} class="text-neon" />
+				<h3 class="mt-4 text-lg font-semibold">{p.title}</h3>
+				<p class="text-muted mt-1.5">{p.body}</p>
+			</li>
 		{/each}
-	</div>
+	</ul>
 </section>
 
 <section
-	class="mx-auto mt-24 grid w-full max-w-6xl items-start gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_18rem]"
+	class="mx-auto mt-24 grid w-full max-w-6xl items-center gap-x-16 gap-y-12 px-4 sm:mt-36 sm:px-6 lg:grid-cols-[1fr_18rem]"
 >
 	<div>
 		<SectionHead
-			eyebrow="Where it runs"
-			title="Chrome or Edge, on a laptop or an Android phone"
-			lede="Web Bluetooth is what lets a web page reach your trainer, and not every browser has it. Here is exactly where WattRoom can ride."
+			title="Where it runs"
+			lede="Chrome or Edge, on a laptop or an Android phone. A web page reaches a trainer over Web Bluetooth, and not every browser has it."
 		/>
-		<ul class="panel panel-flush divide-edge mt-8 divide-y">
+		<ul class="divide-frame border-frame mt-10 divide-y border-y">
 			{#each where as w (w.place)}
-				<li class="flex items-start gap-3 px-4 py-3">
+				<li
+					class="grid grid-cols-[1.25rem_1fr] items-center gap-x-4 py-3.5 sm:grid-cols-[1.25rem_1fr_1.4fr]"
+				>
 					<span
-						class="mt-0.5 shrink-0"
+						role="img"
 						aria-label={w.state === 'yes'
 							? 'Works'
 							: w.state === 'partly'
@@ -152,32 +153,30 @@
 								: 'No trainer'}
 					>
 						{#if w.state === 'yes'}
-							<Check size={18} class="text-neon" />
+							<Check size={20} class="text-neon" />
 						{:else if w.state === 'partly'}
-							<Minus size={18} class="text-muted" />
+							<Minus size={20} class="text-muted" />
 						{:else}
-							<X size={18} class="text-muted" />
+							<X size={20} class="text-muted" />
 						{/if}
 					</span>
-					<span>
-						<span class="font-semibold">{w.place}</span>
-						<span class="text-muted block text-sm">{w.note}</span>
-					</span>
+					<span class="font-medium">{w.place}</span>
+					<span class="text-muted text-sm max-sm:col-start-2">{w.note}</span>
 				</li>
 			{/each}
 		</ul>
 	</div>
 	<Screen
-		name="phone"
+		name="phone-remote"
 		width={375}
 		height={812}
 		narrow
-		alt="WattRoom on a phone, following a session: the watts, the riders and the timeline"
-		caption="A phone on the bars follows the session while the laptop runs the trainer."
+		alt="A phone as the rider’s remote during a workout: 3D, Flat and Map along the top; Camera, Photo, TV, Flag, Pause, +1 min, Skip and End below; and big Easier and Harder buttons under the thumb"
+		caption="Your phone as the remote, while the laptop runs the trainer."
 	/>
 </section>
 
-<div class="mt-24">
+<div class="mt-24 sm:mt-36">
 	<Faq items={faq} />
 </div>
 

@@ -9,4 +9,4 @@
  * who turns that switch on, which is the one the promise was made to.
  */
 export const EMAIL_IS_FOR =
-	'A code sent to it signs you in, and, if you switch that on, a planned session reaches you there. It is never shown to anyone.';
+	'A code sent to it signs you in. Mail about sessions only if you turn it on. Nobody else sees it.';

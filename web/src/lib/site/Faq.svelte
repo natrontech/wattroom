@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Plus from '@lucide/svelte/icons/plus';
+	import SectionHead from './SectionHead.svelte';
 
 	// Questions riders actually ask, answered in the page's own text (#2995).
 	// No FAQPage markup: Google dropped the rich result in 2026, and what AI
@@ -13,9 +14,7 @@
 <section
 	class="mx-auto grid w-full max-w-6xl gap-x-10 gap-y-6 px-4 sm:px-6 lg:grid-cols-[1fr_2fr]"
 >
-	<h2 class="text-4xl leading-[1.05] font-semibold tracking-[-0.025em]">
-		{heading}
-	</h2>
+	<SectionHead title={heading} aside />
 	<div class="divide-frame border-frame divide-y border-y">
 		{#each items as item (item.q)}
 			<details class="group">

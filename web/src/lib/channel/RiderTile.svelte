@@ -204,15 +204,15 @@
 		{#if rider.eliminated}
 			<!-- Knocked out of the running game (#1590): computed for every
 			     tile and drawn by none. -->
-			<span class="eyebrow text-muted ride-stage:@[18rem]:text-2xl shrink-0">
+			<span class="text-muted ride-stage:@[18rem]:text-2xl shrink-0 text-xs">
 				Out
 			</span>
 		{/if}
 		{#if rider.coach}
 			<span
-				class="{MARK_SURFACE} ride-stage:@[18rem]:text-2xl rounded-full px-1.5 py-0.5 text-[9px]"
+				class="{MARK_SURFACE} ride-stage:@[18rem]:text-2xl rounded-full px-2 text-xs leading-5"
 			>
-				coach
+				Coach
 			</span>
 		{/if}
 		{#if rider.inVoice && !rider.muted}
@@ -284,18 +284,18 @@
 			/>
 		{/if}
 		{#if rider.away}
-			<span class="{AWAY_MARK} ride-stage:@[18rem]:text-2xl">away</span>
+			<span class="{AWAY_MARK} ride-stage:@[18rem]:text-2xl">Away</span>
 		{/if}
 		{#if rider.onSession && crew}
 			<!-- The crew session they ride (docs/SESSIONS.md): its name and the
 			     way in, never their numbers. -->
 			<a
 				href={sessionPath(crew, rider.onSession)}
-				class="btn btn-secondary btn-xs pointer-events-auto"
+				class="btn btn-secondary btn-xs pointer-events-auto max-w-[80cqw]"
 				title="Join {sessionName}"
 			>
-				<Bike size={12} />
-				{sessionName}
+				<Bike size={12} class="shrink-0" />
+				<span class="truncate">{sessionName}</span>
 			</a>
 		{/if}
 	</div>
@@ -309,9 +309,9 @@
 			class="absolute inset-x-0 bottom-2.5 flex justify-center @max-[12rem]:right-2.5 @max-[12rem]:left-auto"
 		>
 			<span
-				class="bg-surface/85 text-warn ride-stage:@[18rem]:text-2xl rounded-full px-2 py-0.5 text-[10px] font-medium tracking-wider uppercase"
+				class="bg-surface/85 text-warn ride-stage:@[18rem]:text-2xl rounded-full px-2 py-0.5 text-xs font-medium"
 			>
-				{rider.linkLost ? 'voice only' : 'no signal'}
+				{rider.linkLost ? 'Voice only' : 'No signal'}
 			</span>
 		</div>
 	{/if}

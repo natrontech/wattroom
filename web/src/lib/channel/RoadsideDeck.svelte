@@ -94,7 +94,7 @@
 					aria-label={initial
 						? `Chalk ${to?.name ?? 'a rider'}'s initial`
 						: `Chalk ${WORDS[stamp] ?? stamp}`}
-					class="border-muted/20 hover:border-muted/50 flex min-h-11 items-center justify-center rounded border text-xl font-bold disabled:opacity-40 sm:text-2xl"
+					class="bg-ink/6 hover:bg-ink/12 flex min-h-11 items-center justify-center rounded-lg text-xl font-bold disabled:opacity-40 sm:text-2xl"
 				>
 					{#if stamp === 'arrow'}<ArrowUp size={26} />
 					{:else if stamp === 'heart'}<Heart size={26} />

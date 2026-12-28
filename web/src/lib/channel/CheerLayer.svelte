@@ -53,7 +53,7 @@
 		<div class="cheer absolute bottom-0 text-center" style="left: {item.left}%">
 			<!-- Ink, not the live hue: a cheer is a person, not a number (ADR-0005). -->
 			<CheerIcon cheer={item.emoji} size={36} class="text-ink mx-auto" />
-			<span class="text-muted block text-[10px]">{item.from}</span>
+			<span class="text-muted block text-xs">{item.from}</span>
 		</div>
 	{/each}
 </div>

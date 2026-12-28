@@ -133,14 +133,14 @@
 	<!-- One layout riding or not (#4347): it opens in the now bar's popover,
 	     where the riding seat's sheet opened off the bottom of the window. -->
 	<div class="flex min-w-0 items-center justify-between gap-2">
-		<span class="eyebrow">Jukebox</span>
+		<h2 class="section-title">Jukebox</h2>
 		<!-- On the bike, riding or beside a roadside deck: no watt (#4197). -->
 		{#if current && jukebox?.playing && !playerInfo.live && !listening.out && !riding && !roadsideShown()}
 			<!-- Proof everyone is together, in the one place riders look for it.
 			     A rider who has stepped out is not with it and must not be told
 			     they are: the badge goes, and comes back when they rejoin. -->
 			<span
-				class="flex shrink-0 items-center gap-1.5 font-mono text-[10px] {inSync
+				class="flex shrink-0 items-center gap-1.5 text-xs {inSync
 					? 'text-watt'
 					: 'text-muted'}"
 			>
@@ -149,7 +149,7 @@
 						? 'bg-watt glow-stroke'
 						: 'bg-muted motion-safe:animate-pulse'}"
 				></span>
-				{inSync ? 'in sync' : 'catching up'}
+				{inSync ? 'In sync' : 'Catching up'}
 			</span>
 		{/if}
 	</div>
@@ -160,9 +160,9 @@
 			type="button"
 			onclick={toggleCozy}
 			aria-pressed={cozy}
-			class="btn {cozy
-				? 'btn-primary'
-				: 'btn-secondary'} w-full justify-start gap-2"
+			class="btn btn-secondary w-full justify-start gap-2 {cozy
+				? 'bg-ink/20'
+				: ''}"
 			title={cozy
 				? 'Take house radio off the deck'
 				: 'Lofi made for your crew, for everyone here'}
@@ -179,9 +179,8 @@
 	{#if jukebox && current}
 		<JukeboxDeck {jukebox} {current} {send} {riding} />
 	{:else}
-		<p class="text-muted text-xs leading-relaxed">
-			Nothing is playing. Type a song from anyone's library here or paste a
-			YouTube link, and everyone hears it on the same second.
+		<p class="text-muted text-sm">
+			Nothing is playing. What you add, everyone here hears together.
 		</p>
 	{/if}
 
@@ -193,19 +192,19 @@
 
 	{#if queue.length}
 		<div class="min-w-0">
-			<p class="eyebrow flex items-center justify-between">
-				<span>up next</span>
-				<span class="num">{queue.length}</span>
-			</p>
+			<h3 class="flex items-center gap-2 text-sm font-semibold">
+				Up next
+				<span class="text-muted num font-normal">{queue.length}</span>
+			</h3>
 			{#if cozyOn}
 				<!-- House radio steps aside for a queued song when its record
 				     ends (#4708), which can be minutes away: say so, and how
 				     to have it now. -->
-				<p class="text-muted mt-1 text-[11px] leading-snug">
+				<p class="text-muted mt-0.5 text-[13px] leading-snug">
 					Starts when the record on house radio ends.
 				</p>
 			{/if}
-			<ul class="mt-1.5 flex flex-col gap-1.5">
+			<ul class="mt-2 flex flex-col gap-2">
 				{#each queue.slice(0, showAllQueue ? queue.length : QUEUE_PEEK) as entry, i (entry.id)}
 					<JukeboxTrack
 						{entry}
@@ -225,13 +224,15 @@
 					/>
 				{/each}
 			</ul>
-			<div class="mt-1.5 flex items-center gap-3 text-[11px]">
+			<div class="mt-2 flex items-center gap-3 text-[13px]">
 				{#if queue.length > QUEUE_PEEK}
 					<button
 						onclick={() => (showAllQueue = !showAllQueue)}
 						class="btn-link"
 					>
-						{showAllQueue ? 'fewer' : `+${queue.length - QUEUE_PEEK} more`}
+						{showAllQueue
+							? 'Show fewer'
+							: `Show ${queue.length - QUEUE_PEEK} more`}
 					</button>
 				{/if}
 				<!-- The round trip ADR-0045 makes cheap: what everyone is hearing
@@ -245,11 +246,6 @@
 					Save as a playlist
 				</button>
 			</div>
-			{#if !riding}
-				<p class="text-muted-dim mt-1.5 text-[10px]">
-					Votes float a track up the queue.
-				</p>
-			{/if}
 		</div>
 	{/if}
 
@@ -259,10 +255,11 @@
 
 	{#if history.length}
 		<details class="min-w-0">
-			<summary class="eyebrow cursor-pointer py-2 select-none">
-				Just played · {history.length}
+			<summary class="cursor-pointer py-2 text-sm font-semibold select-none">
+				Just played
+				<span class="text-muted num font-normal">{history.length}</span>
 			</summary>
-			<ul class="mt-1.5 flex flex-col gap-1.5">
+			<ul class="mt-1 flex flex-col gap-2">
 				{#each history as entry (entry.id)}
 					<!-- A pool track's row carries a trackId and no videoId (#267); the
 					     hub takes the pool branch whenever one is set. Sending only the

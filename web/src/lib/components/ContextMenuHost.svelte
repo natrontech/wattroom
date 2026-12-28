@@ -141,14 +141,14 @@
 		role="menu"
 		tabindex="-1"
 		onkeydown={onKey}
-		class="panel fixed z-[70] max-h-[70vh] min-w-48 overflow-y-auto p-1.5 shadow-xl shadow-black/25"
+		class="panel fixed z-[70] max-h-[70vh] max-w-[min(20rem,calc(100vw-1rem))] min-w-48 overflow-y-auto p-1.5 shadow-xl shadow-black/25"
 		style="left: {pos.left}px; top: {pos.top}px{maxW
 			? `; max-width: ${maxW}px`
 			: ''}"
 	>
 		{#each menu.items as item, i (i)}
 			{#if item === 'separator'}
-				<div class="border-ink/10 my-1 border-t" role="separator"></div>
+				<div class="border-frame mx-3 my-1.5 border-t" role="separator"></div>
 			{:else if item.kind === 'slider'}
 				{@const value = dragged[i] ?? item.value}
 				<!-- A fader wide enough to be dragged from a bike; the arrows step
@@ -162,13 +162,11 @@
 				>
 					<span class="flex items-center gap-2.5">
 						{#if item.icon}<item.icon
-								size={14}
-								class="shrink-0 opacity-80"
+								size={16}
+								class="text-muted shrink-0"
 							/>{/if}
 						<span class="min-w-0 flex-1 truncate">{item.label}</span>
-						<span
-							class="font-display text-muted shrink-0 text-[11px] tabular-nums"
-						>
+						<span class="text-muted num shrink-0 text-xs">
 							{item.format(value)}
 						</span>
 					</span>
@@ -207,14 +205,16 @@
 					}}
 					class="flex w-full items-center gap-2.5 rounded px-3 py-2 text-left text-sm disabled:opacity-40 pointer-coarse:min-h-11 pointer-coarse:text-base {item.danger
 						? 'text-danger hover:bg-danger/10'
-						: 'hover:bg-surface'}"
+						: 'hover:bg-ink/6'}"
 				>
 					{#if item.icon}<item.icon
-							size={14}
-							class="shrink-0 opacity-80"
+							size={16}
+							class="shrink-0 {item.danger ? '' : 'text-muted'}"
 						/>{/if}
 					<span class="min-w-0 flex-1 truncate">{item.label}</span>
-					{#if item.hint}<span class="text-muted shrink-0 text-[11px]">
+					{#if item.hint}<span
+							class="text-muted max-w-24 shrink-0 truncate text-xs"
+						>
 							{item.hint}
 						</span>{/if}
 				</button>
