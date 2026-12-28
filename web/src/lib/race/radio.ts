@@ -60,10 +60,12 @@ function callsBetween(was: RaceReadout | null, now: RaceReadout): RadioCall[] {
 				break;
 			case 'racing':
 				if (was?.phase === 'held') call('resumed', PHRASES.resumed());
-				else call('klaxon', PHRASES.klaxon());
+				// A race found under way (a reload, a late join) started long ago.
+				else if (was || now.at - now.klaxonAt < RADIO_SPACING_S * 1000)
+					call('klaxon', PHRASES.klaxon());
 		}
 	if (now.phase !== 'racing') return calls;
-	const mark = MARKS.find((m) => was && was.toLine > m && now.toLine <= m);
+	const mark = MARKS.findLast((m) => was && was.toLine > m && now.toLine <= m);
 	if (mark) call('distance', PHRASES.distance(mark));
 	return calls;
 }

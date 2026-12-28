@@ -72,6 +72,7 @@ describe('createSessionSounds', () => {
 		heard.cues.length = 0;
 		const at = (t: number, over: Partial<RaceReadout> = {}): RaceReadout => ({
 			at: t * 1000,
+			klaxonAt: 0,
 			phase: 'racing',
 			par: 0,
 			category: 'C',

@@ -187,6 +187,8 @@
 			channel.segments.length > 0 &&
 			(inFocus !== 'media' || inWorld || phoneRoad),
 	);
+	// A race or a game has no workout, so slot 1 has no strip of one either.
+	const stripped = $derived(!graphed && channel.segments.length > 0);
 	// A road with no graph to draw (#4192): a race or a game on a road has no
 	// segments, so the Skyline stands in the horizon where the workout's graph
 	// would, and slot 1 carries the road line instead of a block.
@@ -401,7 +403,7 @@
 			title={channel.shared?.workoutName ?? ''}
 			more={rider.you && channel.you.inSession ? sessionMore : undefined}
 			status={trainerLine}
-			strip={graphed ? undefined : strip}
+			strip={stripped ? strip : undefined}
 		>
 			{#if !rider.you}<span class="text-muted">
 					following {rider.name}
@@ -460,7 +462,7 @@
 					)}
 					drives={!!channel.trainer && channel.actuating}
 					status={trainerLine}
-					strip={graphed ? undefined : strip}
+					strip={stripped ? strip : undefined}
 				/>
 				{#if channel.race}
 					<div class="px-4 pb-3">
