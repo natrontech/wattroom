@@ -316,8 +316,17 @@ func (s *Service) callStarted(ctx context.Context, channel, rider, name string) 
 		return
 	}
 	targets := make([]target, 0, len(rows))
+	// One decision per rider, for every browser of theirs. A rider who is
+	// looking gets no push, so the call does not spend their window.
+	ring := map[pgtype.UUID]bool{}
 	for _, row := range rows {
-		if !s.calls.Spend(store.UUIDString(row.UserID) + "/" + channel) {
+		rings, decided := ring[row.UserID]
+		if !decided {
+			rider := store.UUIDString(row.UserID)
+			rings = !s.looking(rider) && s.calls.Spend(rider+"/"+channel)
+			ring[row.UserID] = rings
+		}
+		if !rings {
 			continue
 		}
 		targets = append(targets, target{user: row.UserID, endpoint: row.Endpoint, p256dh: row.P256dh, auth: row.Auth})
