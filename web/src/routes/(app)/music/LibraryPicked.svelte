@@ -4,6 +4,7 @@
 	import Select from '#lib/components/Select.svelte';
 	import { queueTracks, type Track } from '#lib/music/pool.ts';
 	import type { PlaylistStore } from '#lib/channel/playlists.svelte.ts';
+	import { saveAllToPlaylist } from '#lib/channel/save-to-playlist.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 
 	// What the picked rows can do together (#1433). A checkbox per row, this
@@ -58,20 +59,17 @@
 		].find(({ p }) => p.id === targetId);
 		if (!target || !picked.length) return;
 		bulkBusy = true;
-		let saved = 0;
-		for (const track of picked) {
-			const res = await target.store.addTrack(target.p.id, {
+		await saveAllToPlaylist(
+			target.store,
+			target.p,
+			picked.map((track) => ({
 				action: 'add',
 				trackId: track.id,
 				title: track.title,
 				artist: track.artist,
-			});
-			if (res.ok) saved++;
-		}
-		bulkBusy = false;
-		toasts.push(
-			`Saved ${saved} track${saved === 1 ? '' : 's'} to “${target.p.name}”.`,
+			})),
 		);
+		bulkBusy = false;
 		onDone();
 		saveTarget = '';
 	}

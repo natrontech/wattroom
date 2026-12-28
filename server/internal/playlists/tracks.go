@@ -227,13 +227,36 @@ func (s *Service) deleteTrack(w http.ResponseWriter, r *http.Request, sc scope) 
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "That track does not exist.")
 		return
 	}
-	rows, err := s.store.Queries.DeletePlaylistTrack(r.Context(), db.DeletePlaylistTrackParams{ID: trackID, PlaylistID: p.ID})
+	tx, err := s.store.Pool.Begin(r.Context())
+	if err != nil {
+		httpx.Fail(w, s.log, "delete playlist track: begin failed", err, "That track could not be removed. Try again.")
+		return
+	}
+	defer func() { _ = tx.Rollback(r.Context()) }()
+	q := s.store.Queries.WithTx(tx)
+	if err := q.LockPlaylist(r.Context(), p.ID); err != nil {
+		httpx.Fail(w, s.log, "delete playlist track: lock failed", err, "That track could not be removed. Try again.")
+		return
+	}
+	rows, err := q.DeletePlaylistTrack(r.Context(), db.DeletePlaylistTrackParams{ID: trackID, PlaylistID: p.ID})
 	if err != nil {
 		httpx.Fail(w, s.log, "delete playlist track failed", err, "That track could not be removed. Try again.")
 		return
 	}
 	if rows == 0 {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "That track does not exist.")
+		return
+	}
+	// addTrack reads "full" off the last position, so a gap left here would
+	// count as a track for ever.
+	if err = q.ShiftPlaylistPositions(r.Context(), p.ID); err == nil {
+		err = q.ClosePlaylistGaps(r.Context(), p.ID)
+	}
+	if err == nil {
+		err = tx.Commit(r.Context())
+	}
+	if err != nil {
+		httpx.Fail(w, s.log, "delete playlist track: renumber failed", err, "That track could not be removed. Try again.")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

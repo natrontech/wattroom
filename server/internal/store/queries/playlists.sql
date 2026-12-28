@@ -47,6 +47,11 @@ insert into playlist_tracks
 values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 returning *;
 
+-- Taken first by whatever renumbers a playlist: two at once would otherwise
+-- wait on each other's rows.
+-- name: LockPlaylist :exec
+select id from playlists where id = $1 for update;
+
 -- name: DeletePlaylistTrack :execrows
 delete from playlist_tracks where id = $1 and playlist_id = $2;
 
@@ -55,6 +60,13 @@ delete from playlist_tracks where id = $1 and playlist_id = $2;
 -- and then written back in the new order.
 -- name: ShiftPlaylistPositions :exec
 update playlist_tracks set position = position + 1000000 where playlist_id = $1;
+
+-- After ShiftPlaylistPositions: every row back to 0, 1, 2… in the order it had.
+-- name: ClosePlaylistGaps :exec
+update playlist_tracks t set position = o.n
+from (select pt.id, row_number() over (order by pt.position) - 1 as n
+      from playlist_tracks pt where pt.playlist_id = $1) o
+where t.id = o.id;
 
 -- name: SetPlaylistTrackPosition :exec
 update playlist_tracks set position = $3 where id = $1 and playlist_id = $2;

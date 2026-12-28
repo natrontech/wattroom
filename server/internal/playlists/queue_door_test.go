@@ -2,7 +2,9 @@ package playlists
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/natrontech/wattroom/server/internal/store"
@@ -100,4 +102,65 @@ func TestAFullPlaylistRefusesLikeACeiling(t *testing.T) {
 	if !strings.Contains(msg, "300") || !strings.Contains(msg, "Remove") {
 		t.Errorf("the refusal names neither the number nor the way out: %q", msg)
 	}
+}
+
+// A track taken out of a full playlist leaves room for another, which is what
+// the refusal promises and what the undo of that removal needs.
+func TestARemovedTrackMakesRoomInAFullPlaylist(t *testing.T) {
+	h := setup(t)
+	_, body := h.call(t, "alice", http.MethodPost, "/api/playlists", `{"name":"Full"}`)
+	id, _ := body["id"].(string)
+	pid, err := store.ParseUUID(id)
+	if err != nil {
+		t.Fatalf("playlist id %q: %v", id, err)
+	}
+	var second string
+	for i := range int32(maxSavedTracks) {
+		row, err := h.store.Queries.InsertPlaylistTrack(t.Context(), db.InsertPlaylistTrackParams{
+			PlaylistID: pid, Position: i, VideoID: "dQw4w9WgXcQ", Title: strconv.Itoa(int(i)), Tracks: []byte("[]"),
+		})
+		if err != nil {
+			t.Fatalf("seed track %d: %v", i, err)
+		}
+		if i == 1 {
+			second = store.UUIDString(row.ID)
+		}
+	}
+	tracks := "/api/playlists/" + id + "/tracks"
+	if code, body := h.call(t, "alice", http.MethodDelete, tracks+"/"+second, ""); code != http.StatusNoContent {
+		t.Fatalf("remove the second track: %d %v", code, body)
+	}
+	if code, body := h.call(t, "alice", http.MethodPost, tracks, videoTrack); code != http.StatusCreated {
+		t.Fatalf("add after a removal: %d %v, want 201", code, body)
+	}
+	rows, err := h.store.Queries.ListPlaylistTracks(t.Context(), pid)
+	if err != nil || len(rows) != maxSavedTracks {
+		t.Fatalf("%d tracks, err %v; want %d", len(rows), err, maxSavedTracks)
+	}
+	if rows[0].Title != "0" || rows[1].Title != "2" || rows[maxSavedTracks-2].Title != "299" {
+		t.Errorf("the order moved: %q, %q … %q", rows[0].Title, rows[1].Title, rows[maxSavedTracks-2].Title)
+	}
+}
+
+// Every removal renumbers the playlist, so two at once must take turns.
+func TestTracksRemovedAtTheSameTime(t *testing.T) {
+	h := setup(t)
+	_, body := h.call(t, "alice", http.MethodPost, "/api/playlists", `{"name":"Busy"}`)
+	id, _ := body["id"].(string)
+	tracks := "/api/playlists/" + id + "/tracks"
+	var ids []string
+	for range 24 {
+		_, added := h.call(t, "alice", http.MethodPost, tracks, videoTrack)
+		track, _ := added["id"].(string)
+		ids = append(ids, track)
+	}
+	var wg sync.WaitGroup
+	for _, track := range ids {
+		wg.Go(func() {
+			if code, body := h.call(t, "alice", http.MethodDelete, tracks+"/"+track, ""); code != http.StatusNoContent {
+				t.Errorf("remove: %d %v", code, body)
+			}
+		})
+	}
+	wg.Wait()
 }

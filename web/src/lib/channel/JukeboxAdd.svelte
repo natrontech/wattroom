@@ -286,4 +286,9 @@
 {#if addError || refusal}<p class="text-danger text-xs">
 		{addError ?? refusal}
 	</p>{/if}
-{#if addNote}<p class="text-muted text-[11px] leading-snug">{addNote}</p>{/if}
+<!-- A playlist answers after the note is up: refused is not saved. -->
+{#if addNote && !(refusal && verb === 'Saved')}<p
+		class="text-muted text-[11px] leading-snug"
+	>
+		{addNote}
+	</p>{/if}
