@@ -400,6 +400,10 @@ export function createChannelLive(address: PlaceAddress) {
 			// A fresh socket may have reached a restarted server; the old
 			// clock window would hold a stale offset for eight seconds.
 			resetServerClock();
+			// A match may have ended, or a challenge lapsed, with nobody to
+			// tell this screen: the hub sends again what still stands.
+			table = null;
+			invites = [];
 			status = 'live';
 			attempts = 0;
 			heard();
@@ -695,7 +699,7 @@ export function createChannelLive(address: PlaceAddress) {
 		},
 		/** Challenges to the table this rider sent or was sent, still standing. */
 		get invites() {
-			return invites.filter((i) => i.until > Date.now());
+			return invites;
 		},
 		/** A move at the table: a challenge, an answer, the rods, walking away. */
 		toeggeli(cmd: ToeggeliCommand) {
