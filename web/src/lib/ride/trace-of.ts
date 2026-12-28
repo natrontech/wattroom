@@ -2,7 +2,12 @@
  * A saved ride as its page draws it: the workout's blocks, the trace over them
  * and the axis under both, all on one clock.
  */
-import { type TracePoint, tracePoint } from '#lib/components/trace.ts';
+import {
+	heartAnchor,
+	heartFraction,
+	type TracePoint,
+	tracePoint,
+} from '#lib/components/trace.ts';
 import { CEILING } from '#lib/components/zones.ts';
 import type { Segment } from '#lib/workout/types.ts';
 import type { RideDetail, RideTraceSample } from './detail';
@@ -59,6 +64,30 @@ export function traceOf(
 		});
 	}
 	return { segments, trace, total, ceiling };
+}
+
+/**
+ * How high the ride's own graph goes: over what the blocks, the power and the
+ * heart rate reach and a little past FTP, so an easy hour does not hang under
+ * empty air. Never above the ride's `ceiling`, which cuts a sprint's spike.
+ */
+export function graphTop(
+	{ segments, trace, ceiling }: RideTrace,
+	ftp: number,
+	lthr?: number,
+): number {
+	const anchor = heartAnchor(lthr);
+	let top = 1.1;
+	for (const seg of segments)
+		top = Math.max(
+			top,
+			(seg.watts ?? 0) / ftp,
+			seg.fromFraction ?? 0,
+			seg.toFraction ?? 0,
+		);
+	for (const { w, h } of trace)
+		top = Math.max(top, w / ftp, h ? heartFraction(h, anchor) : 0);
+	return Math.min(ceiling, top * 1.05);
 }
 
 const TICK_MINUTES = [1, 5, 10, 15, 30, 60];

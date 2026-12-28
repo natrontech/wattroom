@@ -935,6 +935,19 @@ select.input {
 @utility page-title-sm {
 	@apply font-display text-2xl font-bold tracking-tight;
 }
+/* A section's name on a page whose numbers and lists stand without boxes: the
+ * eyebrow names a box's content, this one names the space under it. */
+@utility section-title {
+	@apply font-display text-lg font-bold;
+}
+/* The one raised thing on a page, the ride it leads with. Edge to edge on a
+ * phone, a card from `sm` up. */
+@utility lead-card {
+	@apply border-frame bg-surface-raised -mx-4 overflow-hidden border-y sm:mx-0 sm:rounded-xl sm:border;
+}
+@utility lead-title {
+	@apply font-display mt-1 text-4xl leading-tight font-bold tracking-tight break-words sm:text-5xl;
+}
 /* The line under a page's title: one size wherever a page says what it is.
  * It came at 12, 14 and 16 px, beside the title on some pages and under it
  * on others. */

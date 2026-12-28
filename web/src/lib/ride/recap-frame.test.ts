@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { recapEyebrow, recapTiles, rideKind } from '#lib/ride/recap-frame.ts';
+import {
+	recapEyebrow,
+	recapTiles,
+	rideFigures,
+	rideKind,
+} from '#lib/ride/recap-frame.ts';
 
 describe('recapTiles (#3686)', () => {
 	const full = {
@@ -38,6 +43,38 @@ describe('recapTiles (#3686)', () => {
 	it('keeps an execution of zero: nothing on target is still an answer', () => {
 		const labels = recapTiles({ ...full, execution: 0 }).map((t) => t.label);
 		expect(labels).toContain('execution');
+	});
+});
+
+describe('rideFigures', () => {
+	const ride = { seconds: 2835, kj: 566, avgWatts: 200, normWatts: 220 };
+	const labels = (tiles: { label: string }[]) => tiles.map((t) => t.label);
+
+	it('leads with how much was on target, the length and average beside it', () => {
+		const { lead, beside, rest } = rideFigures({
+			...ride,
+			execution: 0.734,
+			xp: 602,
+			avgHr: 150,
+		});
+		expect(lead).toEqual({ label: 'on target', value: '73', unit: '%' });
+		expect(labels(beside)).toEqual(['duration', 'average']);
+		expect(labels(rest)).toEqual([
+			'work',
+			'normalised',
+			'earned',
+			'heart rate',
+		]);
+	});
+
+	it('leads with the length of a ride that was not scored, and says it once', () => {
+		const { lead, beside, rest } = rideFigures(ride);
+		expect(lead?.label).toBe('duration');
+		expect(labels([...beside, ...rest])).toEqual([
+			'average',
+			'work',
+			'normalised',
+		]);
 	});
 });
 

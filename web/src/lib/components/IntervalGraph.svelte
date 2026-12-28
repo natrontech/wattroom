@@ -83,7 +83,8 @@
 		/**
 		 * The ride is over: its heart rate is no live data, so the line leaves
 		 * the live hue for a thin muted one under the power, and the page's legend
-		 * names it.
+		 * names it. The page's one picture: tall, its blocks solid ground that
+		 * sinks into the page under the lines.
 		 */
 		past?: boolean;
 		/** Editor hooks: present ⇒ blocks are clickable and select their step.
@@ -100,8 +101,10 @@
 	} = $props();
 
 	const W = VIEW.width;
-	// A riding surface's plot fills its panel: no 8-unit margin under the baseline.
-	const H = $derived(ride ? VIEW.base + 1 : VIEW.height);
+	const uid = $props.id();
+	// A riding surface's plot fills its panel, and a past ride's its page: no
+	// 8-unit margin under the baseline.
+	const H = $derived(ride || past ? VIEW.base + 1 : VIEW.height);
 	const BASE = VIEW.base;
 
 	interface Drag {
@@ -338,9 +341,9 @@
 			class="text-surface"
 			fill="none"
 			stroke="currentColor"
-			stroke-width={past ? 3 : 4}
+			stroke-width="4"
 			stroke-linejoin="round"
-			opacity="0.6"
+			opacity={past ? 0.8 : 0.6}
 			vector-effect="non-scaling-stroke"
 		/>
 		<polyline
@@ -348,7 +351,7 @@
 			class={past ? 'text-muted' : 'text-watt'}
 			fill="none"
 			stroke="currentColor"
-			stroke-width={past ? 1.25 : 2}
+			stroke-width={past ? 1.5 : 2}
 			stroke-linejoin="round"
 			vector-effect="non-scaling-stroke"
 		/>
@@ -360,7 +363,13 @@
 	<svg
 		bind:this={svg}
 		viewBox="0 0 {W} {H}"
-		class="w-full {tv || ride ? 'h-full' : compact ? 'h-14' : 'h-28'}"
+		class="w-full {tv || ride
+			? 'h-full'
+			: past
+				? 'h-52 sm:h-72'
+				: compact
+					? 'h-14'
+					: 'h-28'}"
 		preserveAspectRatio="none"
 	>
 		{#each blocks as block, i (i)}
@@ -374,7 +383,7 @@
 			<polygon
 				points={block.points}
 				style:color={ZONE_VAR[block.zone] || 'var(--color-muted)'}
-				class="{picked
+				class="{picked || past
 					? 'opacity-80'
 					: block.sprint
 						? 'opacity-30'
@@ -399,8 +408,39 @@
 				<title>{block.label}</title>
 			</polygon>
 		{/each}
+		{#if past && blocks.length === 0}
+			<!-- No workout under it: the ride's own power is the ground. -->
+			{#each runs as points, i (i)}
+				<polygon
+					points="{points.slice(
+						0,
+						points.indexOf(','),
+					)},{BASE} {points} {points.slice(
+						points.lastIndexOf(' ') + 1,
+						points.lastIndexOf(','),
+					)},{BASE}"
+					class="text-neon"
+					fill="currentColor"
+					opacity="0.45"
+				/>
+			{/each}
+		{/if}
+		{#if past}
+			<!-- The blocks sink into the page, so the lines read over any zone. -->
+			<linearGradient id="{uid}-haze" x1="0" y1="0" x2="0" y2="1">
+				<stop
+					offset="0"
+					style="stop-color:var(--color-surface);stop-opacity:0.1"
+				/>
+				<stop
+					offset="1"
+					style="stop-color:var(--color-surface);stop-opacity:0.75"
+				/>
+			</linearGradient>
+			<rect width={W} height={BASE} fill="url(#{uid}-haze)" />
+		{/if}
 		<!-- Crisp top edge per block: the profile's shape, not just its tint. -->
-		{#each blocks as block, i (i)}
+		{#each past ? [] : blocks as block, i (i)}
 			<polyline
 				points={block.edge}
 				style:color={ZONE_VAR[block.zone] || 'var(--color-muted)'}
@@ -434,7 +474,7 @@
 				fill="none"
 				stroke="currentColor"
 				stroke-width="2"
-				opacity="0.7"
+				opacity={past ? 0.95 : 0.7}
 				vector-effect="non-scaling-stroke"
 			/>
 		{/each}
@@ -469,14 +509,18 @@
 	{#if !compact}
 		<!-- HTML, not <text>: preserveAspectRatio="none" would stretch glyphs. -->
 		<span
-			class="text-muted pointer-events-none absolute right-1.5 -translate-y-full font-mono tracking-widest {tv
+			class="text-muted pointer-events-none absolute right-1.5 -translate-y-full {past
+				? 'num'
+				: 'font-mono tracking-widest'} {tv
 				? 'text-[3vh] leading-none'
 				: ride
 					? 'text-2xl leading-none'
-					: 'text-[9px]'}"
+					: past
+						? 'text-xs'
+						: 'text-[9px]'}"
 			style="top: {(y(1) / H) * 100}%"
 		>
-			FTP
+			FTP{past ? ` ${ftp} W` : ''}
 		</span>
 	{/if}
 	{#if heartHead && !past}

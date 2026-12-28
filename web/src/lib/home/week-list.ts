@@ -22,23 +22,18 @@ export interface Planned {
 export interface WeekEntry {
 	key: string;
 	at: number;
+	/** "Today", "Tue 29", and past the week "5 Jan". */
+	day: string;
 	/** Empty on the rider's own plan, which is a day and no time. */
 	time: string;
 	/** "PM" where the rider's locale keeps a 12-hour clock, else null. */
 	period: string | null;
-	kind: string;
 	title: string;
 	meta: string;
 	count: string | null;
 	href: string;
 	live: boolean;
 	past: boolean;
-}
-
-export interface WeekDay {
-	key: string;
-	label: string;
-	entries: WeekEntry[];
 }
 
 const DAYS = 7;
@@ -68,6 +63,14 @@ function midnight(ms: number, plusDays = 0): number {
 	).getTime();
 }
 
+function dayOf(at: number, now: number): string {
+	if (at < midnight(now, 1)) return 'Today';
+	const day = new Date(at);
+	return at < midnight(now, DAYS)
+		? `${day.toLocaleDateString(undefined, { weekday: 'short' })} ${day.getDate()}`
+		: day.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+
 function planEntry(plan: Planned, now: number): WeekEntry {
 	const at = Date.parse(plan.startsAt);
 	const place = plan.channelName
@@ -76,8 +79,8 @@ function planEntry(plan: Planned, now: number): WeekEntry {
 	return {
 		key: `plan:${plan.id}`,
 		at,
+		day: dayOf(at, now),
 		...clock(at),
-		kind: 'Crew session',
 		title: plan.workoutName,
 		meta: `${place} · ${plan.minutes} min · planned by ${plan.createdBy}`,
 		count: plan.goingCount > 0 ? `${plan.goingCount} going` : null,
@@ -91,16 +94,18 @@ function planEntry(plan: Planned, now: number): WeekEntry {
 
 /** A ride of the rider's own plan (#4615), at its day's last moment: it has
  *  no time, so it goes under what has one. */
-function ownEntry(ride: PlannedRide): WeekEntry {
+function ownEntry(ride: PlannedRide, now: number): WeekEntry {
 	const [y, m, d] = ride.day.split('-').map(Number);
+	const at = new Date(y, m - 1, d + 1).getTime() - 1;
 	return {
 		key: `own:${ride.id}`,
-		at: new Date(y, m - 1, d + 1).getTime() - 1,
+		at,
+		day: dayOf(at, now),
 		time: '',
 		period: null,
-		kind: 'Your plan',
 		title: ride.workoutName,
 		meta: [
+			'Your plan',
 			ride.minutes && `${ride.minutes} min`,
 			ride.coach && `from ${ride.coach}`,
 		]
@@ -126,8 +131,8 @@ function liveEntries(crews: readonly LiveCrew[], now: number): WeekEntry[] {
 				{
 					key: `live:${session.id}`,
 					at,
+					day: 'Today',
 					...clock(at),
-					kind: 'Crew session',
 					title: session.workout || 'A session',
 					meta: [
 						crew.name,
@@ -146,28 +151,6 @@ function liveEntries(crews: readonly LiveCrew[], now: number): WeekEntry[] {
 	);
 }
 
-/** "Thursday 1 October", and today's "Thursday 1 October · Today". */
-function dayLabel(ms: number, now: number): string {
-	const label = new Date(ms).toLocaleDateString(undefined, {
-		weekday: 'long',
-		day: 'numeric',
-		month: 'long',
-	});
-	return midnight(ms) === midnight(now) ? `${label} · Today` : label;
-}
-
-/** Entries under their day headers, in the order they are ridden. */
-export function byDay(entries: readonly WeekEntry[], now: number): WeekDay[] {
-	const days: WeekDay[] = [];
-	for (const entry of [...entries].sort((a, b) => a.at - b.at)) {
-		const key = String(midnight(entry.at));
-		const last = days.at(-1);
-		if (last?.key === key) last.entries.push(entry);
-		else days.push({ key, label: dayLabel(entry.at, now), entries: [entry] });
-	}
-	return days;
-}
-
 /**
  * Home's This week (#3689): today and the six days after it, what is riding
  * now first among today's, then every plan by its time, and the rider's own
@@ -184,8 +167,10 @@ export function weekList(
 	const today = localDay(new Date(now));
 	const entries = [
 		...plans.map((plan) => planEntry(plan, now)),
-		...own.filter((ride) => ride.day > today).map(ownEntry),
-	];
+		...own
+			.filter((ride) => ride.day > today)
+			.map((ride) => ownEntry(ride, now)),
+	].sort((a, b) => a.at - b.at);
 	return {
 		week: [
 			...liveEntries(crews, now),

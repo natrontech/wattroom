@@ -79,4 +79,14 @@ describe('rideRowMenu (#2171)', () => {
 		item(entries, 'Rename').onSelect();
 		expect(open).toHaveBeenCalledOnce();
 	});
+
+	// A phone has the export here alone; a ride with nothing to export has none.
+	it('offers the export only when given one, before Delete', () => {
+		expect(item(rideRowMenu(ride()), 'Export .fit')).toBeUndefined();
+		const save = vi.fn();
+		const entries = rideRowMenu(ride(), undefined, undefined, undefined, save);
+		item(entries, 'Export .fit').onSelect();
+		expect(save).toHaveBeenCalledOnce();
+		expect(entries.at(-1)).toMatchObject({ label: 'Delete ride' });
+	});
 });

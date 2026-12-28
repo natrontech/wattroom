@@ -76,3 +76,26 @@ func TestARidesPageCarriesItsBlocksAndItsClock(t *testing.T) {
 		}
 	}
 }
+
+// The rides list draws each ride as its workout's shape, so the account's own
+// list carries the blocks; a coach's token reads the list without them.
+func TestTheListCarriesEachRidesBlocks(t *testing.T) {
+	h := setup(t)
+	h.save(t, "alice", 120, 200)
+	status, got := call(t, h.mux, "alice", http.MethodGet, "/api/rides", "")
+	rides, _ := got["rides"].([]any)
+	if status != http.StatusOK || len(rides) != 1 {
+		t.Fatalf("list: %d %v", status, got)
+	}
+	ride, _ := rides[0].(map[string]any)
+	blocks, _ := ride["blocks"].([]any)
+	if len(blocks) != 1 {
+		t.Fatalf("blocks = %v, want the workout's one", ride["blocks"])
+	}
+	if block, _ := blocks[0].(map[string]any); block["n"] != 120.0 || block["f"] != 200.0 {
+		t.Errorf("block = %v, want 120 s at 200 W", block)
+	}
+	if _, body := rawGet(t, h, "/api/rides", true); strings.Contains(body, `"blocks"`) {
+		t.Errorf("a bearer's list carries the blocks: %s", body)
+	}
+}

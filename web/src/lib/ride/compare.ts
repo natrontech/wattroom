@@ -60,7 +60,7 @@ export function compareRows(today: RideRecord, best: RideRecord): CompareRow[] {
 			delta: signed(today.avgWatts - best.avgWatts, ' W'),
 		},
 		{
-			label: 'execution',
+			label: 'on target',
 			today: execution(today),
 			best: execution(best),
 			delta:

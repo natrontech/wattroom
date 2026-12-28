@@ -1,9 +1,12 @@
-<details class="text-muted mt-3 max-w-2xl text-xs leading-relaxed">
+<details class="text-muted max-w-2xl text-xs leading-relaxed">
 	<summary class="text-ink w-fit cursor-pointer py-1">
 		Import this ride into Garmin Connect
 	</summary>
 	<ol class="mt-2 list-decimal space-y-1 pl-5">
-		<li>Choose Export above and keep the FIT file on your computer.</li>
+		<li>
+			Choose Export .fit at the top of this page and keep the file on your
+			computer.
+		</li>
 		<li>
 			Sign in to Garmin Connect in your browser, open the cloud upload icon,
 			then choose Import Data.

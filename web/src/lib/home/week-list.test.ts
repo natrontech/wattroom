@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LiveCrew } from '#lib/crews-live.ts';
-import { byDay, weekList, type Planned } from './week-list';
+import { weekList, type Planned } from './week-list';
 
 // Thursday 1 October 2026, 18:00 local.
 const now = new Date(2026, 9, 1, 18, 0).getTime();
@@ -66,7 +66,6 @@ describe('weekList', () => {
 			[false, '5 going'],
 		]);
 		expect(week[1]).toMatchObject({
-			kind: 'Crew session',
 			title: 'Plan on',
 			meta: 'Tuesday Bunch · Pain Cave · 60 min · planned by Aare',
 			href: '/crew/c1/schedule#plan-on',
@@ -109,10 +108,12 @@ describe('the rider’s own plan', () => {
 				own('last', '2026-10-07'),
 			],
 		);
-		expect(byDay(week, now).map((d) => d.entries.map((e) => e.key))).toEqual([
-			['plan:late', 'own:fri', 'own:fri2'],
-			['plan:sat'],
-			['own:last'],
+		expect(week.map((e) => e.key)).toEqual([
+			'plan:late',
+			'own:fri',
+			'own:fri2',
+			'plan:sat',
+			'own:last',
 		]);
 		expect(later).toEqual([]);
 	});
@@ -123,32 +124,43 @@ describe('the rider’s own plan', () => {
 			own('b', '2026-10-02'),
 		]);
 		expect(week[0]).toMatchObject({
-			kind: 'Your plan',
 			title: 'Own a',
-			meta: '54 min · from Claude',
+			meta: 'Your plan · 54 min · from Claude',
 			time: '',
 			period: null,
 			past: false,
 			href: '/workouts/plan',
 		});
-		expect(week[1].meta).toBe('');
+		expect(week[1].meta).toBe('Your plan');
 	});
 });
 
-describe('byDay', () => {
-	it('heads each day once, in ride order, and names today', () => {
+describe('the order and the day', () => {
+	it('rows what rides now first, then every plan by its start', () => {
 		const { week } = weekList(
 			[plan('fri', at(2, 12, 10)), plan('thu', at(1, 19))],
 			[riding],
 			now,
 		);
-		const days = byDay(week, now);
-		expect(days.map((d) => d.entries.map((e) => e.key))).toEqual([
-			['live:s1', 'plan:thu'],
-			['plan:fri'],
+		expect(week.map((e) => e.key)).toEqual(['live:s1', 'plan:thu', 'plan:fri']);
+	});
+
+	it('names today, a day of the week by its date, and a later one by its month', () => {
+		const { week, later } = weekList(
+			[plan('a', at(1, 19)), plan('b', at(2, 19)), plan('c', at(20, 19))],
+			[],
+			now,
+		);
+		expect(week.map((e) => e.day)).toEqual([
+			'Today',
+			expect.stringMatching(/ 2$/),
 		]);
-		expect(days[0].label).toMatch(/ · Today$/);
-		expect(days[1].label).not.toMatch(/Today/);
+		expect(later[0].day).toBe(
+			new Date(2026, 9, 20).toLocaleDateString(undefined, {
+				day: 'numeric',
+				month: 'short',
+			}),
+		);
 	});
 });
 
