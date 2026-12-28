@@ -71,7 +71,10 @@ export function createObcController(): Controller {
 	async function attach(): Promise<void> {
 		attachment?.abort();
 		const { signal } = (attachment = new AbortController());
-		const server = await device!.gatt!.connect();
+		const mine = device!;
+		const server = await mine.gatt!.connect();
+		// Given up as lost while the browser was only slow (ftms.ts).
+		if (device !== mine) return letGo(mine);
 		if (abandoned(signal)) return;
 		const service = await server.getPrimaryService(OBC.service);
 		const state = await service.getCharacteristic(OBC.buttonState);

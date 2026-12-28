@@ -37,6 +37,7 @@ export function createRideSession({
 	onPlan,
 	kg = () => 0,
 	ask = () => 0,
+	borrowed = false,
 }: RideOptions) {
 	const startedAt = new Date(startedAtMs ?? now());
 	let sample = $state<TrainerSample | null>(null);
@@ -257,7 +258,7 @@ export function createRideSession({
 	 * awake and the recorder running under the summary.
 	 */
 	function finish() {
-		if (!life.end()) return;
+		if (!life.end(borrowed)) return;
 		actuator.release();
 		clock.sync();
 	}

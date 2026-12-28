@@ -104,6 +104,7 @@ export function createOwnRide(deps: {
 		borrowed =
 			back && current.trainerStatus !== 'disconnected' ? current.trainer : null;
 		giveBack();
+		if (!back) void current.trainer.disconnect();
 		const ended = buffer;
 		buffer = undefined;
 		if (current.recording.length === 0) {
@@ -242,6 +243,7 @@ export function createOwnRide(deps: {
 					ftp: profile.ftp,
 					kg: () => deps.profile.current.kg,
 					startedAt,
+					borrowed: true,
 					readings: () => sensors.readings,
 					sprint: () => ({
 						grade: deps.profile.current.sprintGrade,

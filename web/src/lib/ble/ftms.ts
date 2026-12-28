@@ -258,6 +258,7 @@ export class FtmsTrainer implements Trainer {
 		// chooser and add a second disconnect listener, doubling the reattach
 		// chains on every drop after.
 		if (this.#device) {
+			this.#watch();
 			await untilLost(this.#attach());
 			return;
 		}
@@ -266,7 +267,7 @@ export class FtmsTrainer implements Trainer {
 			filters: [{ services: [FTMS_SERVICE] }],
 			optionalServices: [FTMS_SERVICE, CPS_SERVICE],
 		}));
-		this.#stopWatching = onBluetoothLost(() => this.#lost());
+		this.#watch();
 		this.name = device.name ?? 'FTMS trainer';
 		// Recovery is automatic (#37): the granted device persists in-page, so a
 		// dropout re-attaches at once, then every few seconds (reattach.ts) — the rider is three meters away and
@@ -293,6 +294,12 @@ export class FtmsTrainer implements Trainer {
 		await untilLost(this.#attach());
 	}
 
+	/** Told when the page's Bluetooth is gone, from each connect to its disconnect. */
+	#watch(): void {
+		this.#stopWatching?.();
+		this.#stopWatching = onBluetoothLost(() => this.#lost());
+	}
+
 	/**
 	 * The browser gave up on this page's Bluetooth: the device cannot be
 	 * reached again, so it is let go and the next connect() asks for it anew.
@@ -317,7 +324,11 @@ export class FtmsTrainer implements Trainer {
 		this.#generation++;
 		const { signal } = (this.#attachment = new AbortController());
 
-		const server = await this.#device!.gatt!.connect();
+		const device = this.#device!;
+		const server = await device.gatt!.connect();
+		// Given up as lost while the browser was only slow: the link it opened
+		// late is nobody's.
+		if (this.#device !== device) return letGo(device);
 		// Forget while the link was opening (#1852): the GATT connect resolves
 		// after disconnect() ran, and announcing it would leave a link open
 		// that nothing owns. Checked here and again before the announcement.

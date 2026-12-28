@@ -91,6 +91,36 @@ describe('a page whose Bluetooth stopped answering', () => {
 		expect(strap.status).toBe('disconnected');
 	});
 
+	it('is told of it too when it was let go and connected again', async () => {
+		const trainer = new FtmsTrainer();
+		await trainer.connect();
+		await trainer.disconnect();
+		await trainer.connect();
+		page.dead = true;
+		own.drop();
+		await vi.advanceTimersByTimeAsync(10_000);
+		expect(trainer.status).toBe('disconnected');
+	});
+
+	it('hangs up a link that opens after it was given up as lost', async () => {
+		const trainer = new FtmsTrainer();
+		await trainer.connect();
+		const connect = own.gatt.connect;
+		let late!: () => void;
+		own.gatt.connect = () =>
+			new Promise((resolve) => (late = () => resolve(connect())));
+		page.dead = true;
+		own.drop();
+		await vi.advanceTimersByTimeAsync(10_000);
+		expect(trainer.status).toBe('disconnected');
+		page.dead = false;
+		const hungUp = vi.spyOn(own.gatt, 'disconnect');
+		late();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(hungUp).toHaveBeenCalledOnce();
+		expect(trainer.status).toBe('disconnected');
+	});
+
 	it('fails a press that came too early, instead of waiting for ever', async () => {
 		const held = new FtmsTrainer();
 		await held.connect();

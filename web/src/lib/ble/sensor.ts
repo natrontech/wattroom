@@ -96,7 +96,10 @@ export function createBleSensor(spec: BleSensorSpec): Sensor {
 		attachment?.abort();
 		const { signal } = (attachment = new AbortController());
 
-		const server = await device!.gatt!.connect();
+		const mine = device!;
+		const server = await mine.gatt!.connect();
+		// Given up as lost while the browser was only slow (ftms.ts).
+		if (device !== mine) return letGo(mine);
 		// Forget while the link was opening (#1852): same race as the trainer's.
 		if (abandoned(signal)) return;
 		const service = await server.getPrimaryService(spec.service);

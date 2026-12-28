@@ -97,4 +97,9 @@ export interface RideOptions {
 	 * drive; 0 asks nothing.
 	 */
 	ask?: () => number;
+	/**
+	 * The trainer goes back to who lent it: at the end its target is let go,
+	 * not its link. Whoever ends the ride hands `trainer` back, or hangs up.
+	 */
+	borrowed?: boolean;
 }
