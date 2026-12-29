@@ -49,7 +49,11 @@
 		return () => clearInterval(id);
 	});
 	const roundLeft = $derived(
-		game.roundEndsAtMs ? Math.max(0, (game.roundEndsAtMs - now) / 1000) : 0,
+		game.paused
+			? (game.roundLeftMs ?? 0) / 1000
+			: game.roundEndsAtMs
+				? Math.max(0, (game.roundEndsAtMs - now) / 1000)
+				: 0,
 	);
 
 	const name = (id: string) => roster.find((r) => r.id === id)?.name ?? 'rider';
@@ -88,7 +92,9 @@
 	role="status"
 	aria-label="{mode?.label ?? game.mode}, {game.phase === 'done'
 		? 'finished'
-		: 'running'}"
+		: game.paused
+			? 'paused'
+			: 'running'}"
 >
 	<!-- Wraps rather than squeezes: in a narrow dock End game takes its own
 	     line inside the card instead of running out of it. -->
@@ -100,9 +106,9 @@
 		{#if game.round && game.mode !== 'watt-golf'}
 			<span class="text-muted text-[13px]">Round {game.round}</span>
 		{/if}
-		{#if game.roundEndsAtMs && game.phase === 'running' && game.mode !== 'sprint-roulette'}
+		{#if (game.roundEndsAtMs || game.paused) && game.phase === 'running' && game.mode !== 'sprint-roulette'}
 			<span class="text-muted num text-[13px]">
-				{formatClock(Math.round(roundLeft))}
+				{formatClock(Math.round(roundLeft))}{game.paused ? ', paused' : ''}
 			</span>
 		{/if}
 		{#if canControl}

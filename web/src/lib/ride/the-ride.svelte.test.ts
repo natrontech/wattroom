@@ -5,6 +5,8 @@ import type { Workout } from '#lib/workout/types.ts';
 
 const fake = vi.hoisted(() => ({
 	state: 'countdown',
+	lost: false,
+	hear: (_: unknown) => {},
 	clear: vi.fn(),
 	sent: [] as unknown[],
 	workout: null as unknown,
@@ -13,7 +15,10 @@ const fake = vi.hoisted(() => ({
 vi.mock('#lib/rider-lane.svelte.ts', () => ({
 	riderLane: {
 		sendGame: (control: unknown) => void fake.sent.push(control),
-		onGame: () => () => {},
+		onGame: (hear: (frame: unknown) => void) => {
+			fake.hear = hear;
+			return () => {};
+		},
 	},
 }));
 vi.mock('#lib/channel/connection.svelte.ts', () => ({
@@ -33,7 +38,11 @@ vi.mock('#lib/ride/ramp-alone.svelte.ts', () => ({
 vi.mock('#lib/ride/ride-alone-effects.svelte.ts', () => ({
 	holdRideAloneEffects: () => ({
 		flags: { riding() {}, flush() {}, recorder: { event() {}, tick() {} } },
-		signal: { lost: false },
+		signal: {
+			get lost() {
+				return fake.lost;
+			},
+		},
 	}),
 }));
 vi.mock('#lib/ride/ride-alone-session.ts', () => ({
@@ -116,6 +125,40 @@ describe('theRide (ADR-0093)', () => {
 		} finally {
 			theRide.cancelCountdown();
 			fetch.mockRestore();
+			vi.useRealTimers();
+		}
+	});
+
+	// The session keeps the last sample it heard, so a trainer that dropped out
+	// went on riding the game at its last watts.
+	it('holds a game while the trainer is gone, until the ride runs again', async () => {
+		vi.useFakeTimers();
+		try {
+			await theRide.beginGame(trainer, 'floor-is-lava');
+			fake.state = 'running';
+			fake.sent = [];
+			vi.advanceTimersByTime(1000);
+			const { id } = fake.sent[0] as { id: string };
+			fake.hear({ id, state: { mode: 'floor-is-lava', phase: 'running' } });
+			const next = () => {
+				vi.advanceTimersByTime(1000);
+				return fake.sent.at(-1);
+			};
+			expect(next()).toEqual({ action: 'sample', id, watts: 190 });
+			fake.lost = true;
+			expect(next()).toEqual({ action: 'wait', id });
+			// The trainer is back, the ride not yet: its 3 s are not judged.
+			fake.lost = false;
+			fake.state = 'resuming';
+			expect(next()).toEqual({ action: 'wait', id });
+			fake.state = 'running';
+			expect(next()).toEqual({ action: 'sample', id, watts: 190 });
+			// A rider who only stopped pedalling still plays.
+			fake.state = 'autopaused';
+			expect(next()).toEqual({ action: 'sample', id, watts: 190 });
+		} finally {
+			fake.lost = false;
+			theRide.cancelCountdown();
 			vi.useRealTimers();
 		}
 	});

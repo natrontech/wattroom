@@ -104,6 +104,18 @@ function drop() {
 	session = null;
 }
 
+let waiting = false;
+/**
+ * The game stands still from the trainer going quiet until the ride runs
+ * again, so the resume's 3 s after the trainer is back are not judged. A
+ * rider who only stopped pedalling still plays.
+ */
+function gameWaits() {
+	if (theRide.signalLost || session?.trainerGone) waiting = true;
+	else if (session?.state === 'running') waiting = false;
+	return waiting;
+}
+
 /** The game alone let go; the ride under it goes on. */
 function endGame() {
 	game?.end();
@@ -172,6 +184,7 @@ async function startWorkout(
 		});
 		// The game starts when the count-in ends, as a workout's clock does:
 		// its first second goes out once the ride rides (#4539).
+		waiting = false;
 		if (options.game)
 			game = createSoloGame({
 				mode: options.game,
@@ -183,6 +196,7 @@ async function startWorkout(
 						? null
 						: (session?.sample?.watts ?? 0);
 				},
+				waiting: gameWaits,
 			});
 		// On screen before the clock (#1800): start() counts in for three
 		// seconds, and the page has to draw those seconds, which also takes

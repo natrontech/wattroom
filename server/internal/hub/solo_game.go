@@ -18,10 +18,10 @@ import (
 // the course is played. SoloGames.svelte offers the same three.
 var soloGameModes = []string{"watt-golf", "floor-is-lava", "backyard-ramp"}
 
-// soloGameIdle is how long a game alone outlives its rider's last sample: a
+// soloGameIdle is how long a game alone outlives its screen's last frame: a
 // lobby socket's reconnect carries on the same game, and a tab that closed
-// lets it go. Twice an elimination mode's disconnect grace, so the rules
-// judge a dropout before the hub forgets the game.
+// lets it go. A trainer that drops out is not that: its screen still says its
+// seconds, "wait", and the game stands still for as long as the ride does.
 const soloGameIdle = 2 * disconnectGrace
 
 // soloGame is one rider's game alone. Guarded by riderLanes.mu.
@@ -31,14 +31,48 @@ type soloGame struct {
 	roster map[string]protocol.Rider
 	// The last frame from the screen riding it, for soloGameIdle.
 	heard time.Time
+	// The game's own clock: the time of the last second it judged, less all it
+	// has waited. The modes only ever see this one, so a wait costs no round,
+	// zone or hole a second.
+	at time.Time
+	// How far that clock is behind the hub's.
+	waited time.Duration
+	// The last frame was a wait.
+	waiting bool
+}
+
+// ride judges one second ridden at watts.
+func (g *soloGame) ride(now time.Time, rider string, watts int) {
+	g.waiting = false
+	g.at = now.Add(-g.waited)
+	g.game.advance(g.at, map[string]int{rider: watts}, g.roster)
+}
+
+// wait holds the game where its last second left it.
+func (g *soloGame) wait(now time.Time) {
+	g.waiting = !g.game.done()
+	g.waited = now.Sub(g.at)
+}
+
+// state is the game's state in the hub's time.
+func (g *soloGame) state() protocol.GameState {
+	s := g.game.state(g.at)
+	if g.waiting {
+		s.Paused = true
+		s.RoundLeftMs = max(0, s.RoundEndsAtMs-g.at.UnixMilli())
+		s.RoundEndsAtMs = 0
+	} else if s.RoundEndsAtMs != 0 {
+		s.RoundEndsAtMs += g.waited.Milliseconds()
+	}
+	return s
 }
 
 // soloGameFrame is the game's state, for the socket riding it.
-func soloGameFrame(to *lobbyClient, id string, g *soloGame, now time.Time) []laneSend {
+func soloGameFrame(to *lobbyClient, id string, g *soloGame) []laneSend {
 	if g == nil {
 		return []laneSend{{to, protocol.LobbyLane{Game: &protocol.SoloGameFrame{ID: id, Gone: true}}}}
 	}
-	state := g.game.state(now)
+	state := g.state()
 	return []laneSend{{to, protocol.LobbyLane{Game: &protocol.SoloGameFrame{ID: id, State: &state}}}}
 }
 
@@ -73,14 +107,15 @@ func (l *riderLanes) soloGame(c *lobbyClient, cmd protocol.SoloGameControl) []la
 				roster: map[string]protocol.Rider{c.rider: {
 					ID: c.rider, FtpWatts: cmd.FtpWatts, WeightKg: cmd.WeightKg,
 				}},
+				at: now,
 			}
 			l.games[c.rider] = held
 		}
 		held.heard = now
-		return soloGameFrame(c, cmd.ID, held, now)
-	case "sample":
+		return soloGameFrame(c, cmd.ID, held)
+	case "sample", "wait":
 		if held == nil {
-			return soloGameFrame(c, cmd.ID, nil, now)
+			return soloGameFrame(c, cmd.ID, nil)
 		}
 		// A second is a sample: the modes advance once a second
 		// (game_timing.go), and a flood is dropped before it costs a frame.
@@ -88,8 +123,12 @@ func (l *riderLanes) soloGame(c *lobbyClient, cmd protocol.SoloGameControl) []la
 			return nil
 		}
 		held.heard = now
-		held.game.advance(now, map[string]int{c.rider: cmd.Watts}, held.roster)
-		return soloGameFrame(c, cmd.ID, held, now)
+		if cmd.Action == "wait" {
+			held.wait(now)
+		} else {
+			held.ride(now, c.rider, cmd.Watts)
+		}
+		return soloGameFrame(c, cmd.ID, held)
 	case "end":
 		if held != nil {
 			delete(l.games, c.rider)

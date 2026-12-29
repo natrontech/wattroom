@@ -80,6 +80,7 @@ func TestSoloGameRefusalsAndLifecycle(t *testing.T) {
 		{"no FTP", protocol.LobbyClientMessage{Game: &protocol.SoloGameControl{Action: "start", ID: "g", Mode: "watt-golf"}}, "validation_error"},
 		{"an unknown action", gameMsg("pause", "g", "", 0), "validation_error"},
 		{"a sample for no game", gameMsg("sample", "g", "", 100), "gone"},
+		{"a wait for no game", gameMsg("wait", "g", "", 0), "gone"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -153,6 +154,65 @@ func TestSoloGameRefusalsAndLifecycle(t *testing.T) {
 			t.Fatalf("a game quiet for %s was still held: %+v", soloGameIdle, f)
 		}
 	})
+}
+
+// A trainer that is gone stops the game with the ride: however long it takes,
+// no round, zone, hole or life is spent, and it goes on where it stood.
+func TestSoloGameWaitsForTheTrainer(t *testing.T) {
+	away := int(soloGameIdle.Seconds()) + 60
+	for _, mode := range soloGameModes {
+		t.Run(mode, func(t *testing.T) {
+			r := newLaneRig(t)
+			c := r.socket("jan")
+			frame := func(action string, watts int) protocol.GameState {
+				t.Helper()
+				f := gameFrames(r.send(c, gameMsg(action, "g1", mode, watts))[c])
+				if len(f) != 1 || f[0].State == nil {
+					t.Fatalf("%s got %+v, want the game's state", action, f)
+				}
+				return *f[0].State
+			}
+			frame("start", 0)
+			// On the ramp's line, or in the called zone.
+			watts := 200
+			if l, ok := r.lanes.games["jan"].game.(*sampledGame).gameMode.(*lava); ok {
+				watts = int(l.pacePct() * 250)
+			}
+			before := frame("sample", watts)
+			left := before.RoundEndsAtMs - r.at.UnixMilli()
+
+			for range away {
+				s := frame("wait", 0)
+				if !s.Paused || s.RoundEndsAtMs != 0 || s.RoundLeftMs != left {
+					t.Fatalf("waiting reads %+v, want paused with %d ms left", s, left)
+				}
+			}
+			back := frame("sample", watts)
+			if back.Paused || back.RoundEndsAtMs-r.at.UnixMilli() != left-1000 {
+				t.Fatalf("back with %d ms left, want %d", back.RoundEndsAtMs-r.at.UnixMilli(), left-1000)
+			}
+			if back.Phase != "running" || back.Round != before.Round ||
+				back.CalledZone != before.CalledZone || back.Riders["jan"] != before.Riders["jan"] {
+				t.Fatalf("the wait moved the game from %+v to %+v", before, back)
+			}
+
+			// Stopping is still judged after a wait, and a game that is over
+			// is over, not paused.
+			if mode == "watt-golf" {
+				return
+			}
+			var s protocol.GameState
+			for range lavaLives*(lavaGraceSecs+1) + backyardBelowSecs {
+				s = frame("sample", 0)
+			}
+			if s.Phase != "done" {
+				t.Fatalf("stopping after a wait never ended the game: %+v", s)
+			}
+			if s = frame("wait", 0); s.Paused {
+				t.Fatal("a finished game reads as paused")
+			}
+		})
+	}
 }
 
 // Over the lobby socket, as the ride alone sends it: the game's state comes

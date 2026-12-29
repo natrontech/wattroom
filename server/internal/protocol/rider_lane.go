@@ -63,11 +63,12 @@ type LobbyLane struct {
 // rules are the hub's, as in a session (hub/mode_*.go), and the hub judges it
 // on the rider's own lane, so nothing of it reaches a crew or another rider.
 // The riding screen starts it when its count-in ends, sends one sample a
-// second while it rides, and ends it with the ride.
+// second while it rides, "wait" for a second the ride waits for its trainer in,
+// and ends it with the ride.
 
 // SoloGameControl is the riding screen's word on its game alone.
 type SoloGameControl struct {
-	// "start", "sample" or "end".
+	// "start", "sample", "wait" or "end".
 	Action string `json:"action"`
 	// The screen's own name for this game, the same on every frame of it: a
 	// reconnect carries on the same game, and a second tab never feeds it.

@@ -45,11 +45,16 @@ type GameState struct {
 	RoundEndsAtMs int64   `json:"roundEndsAtMs,omitempty"`
 	// Sprint Roulette's window opens here (#1578): the length is random, so
 	// the client cannot derive the 3-2-1 from the end alone.
-	RoundStartsAtMs int64                `json:"roundStartsAtMs,omitempty"`
-	MeterHidden     bool                 `json:"meterHidden,omitempty"`
-	TeamDistance    float64              `json:"teamDistance,omitempty"`
-	Riders          map[string]GameRider `json:"riders"`
-	Podium          []SprintScore        `json:"podium,omitempty"`
+	RoundStartsAtMs int64 `json:"roundStartsAtMs,omitempty"`
+	// A game alone standing still with its ride, whose trainer is gone. The
+	// round then has no end to count down to: RoundEndsAtMs is unset, and
+	// RoundLeftMs is what is left of it.
+	Paused       bool                 `json:"paused,omitempty"`
+	RoundLeftMs  int64                `json:"roundLeftMs,omitempty"`
+	MeterHidden  bool                 `json:"meterHidden,omitempty"`
+	TeamDistance float64              `json:"teamDistance,omitempty"`
+	Riders       map[string]GameRider `json:"riders"`
+	Podium       []SprintScore        `json:"podium,omitempty"`
 	// A race's own (#3658): its clock, and its closing card.
 	Race *RaceState `json:"race,omitempty"`
 }

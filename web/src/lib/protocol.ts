@@ -268,6 +268,13 @@ export interface GameState {
    * the client cannot derive the 3-2-1 from the end alone.
    */
   roundStartsAtMs?: number /* int64 */;
+  /**
+   * A game alone standing still with its ride, whose trainer is gone. The
+   * round then has no end to count down to: RoundEndsAtMs is unset, and
+   * RoundLeftMs is what is left of it.
+   */
+  paused?: boolean;
+  roundLeftMs?: number /* int64 */;
   meterHidden?: boolean;
   teamDistance?: number /* float64 */;
   riders: { [key: string]: GameRider};
@@ -2431,7 +2438,7 @@ export interface LobbyLane {
  */
 export interface SoloGameControl {
   /**
-   * "start", "sample" or "end".
+   * "start", "sample", "wait" or "end".
    */
   action: string;
   /**

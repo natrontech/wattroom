@@ -48,6 +48,12 @@ export interface SoloGameDeps {
 	 * the count-in, which has not started the game yet, and the summary.
 	 */
 	watts: () => number | null;
+	/**
+	 * The ride waits for its trainer, so `watts` is only the last it sent. The
+	 * game stands still with it (docs/spec/game-modes.md); each second still
+	 * says so, or the hub would let the game go.
+	 */
+	waiting?: () => boolean;
 	lane?: GameLane;
 	/** Injected so tests can drive the seconds. */
 	every?: (tick: () => void) => () => void;
@@ -88,6 +94,7 @@ export function createSoloGame(deps: SoloGameDeps) {
 				ftpWatts: deps.ftp,
 				weightKg: deps.kg,
 			});
+		else if (deps.waiting?.()) lane.sendGame({ action: 'wait', id });
 		else lane.sendGame({ action: 'sample', id, watts: Math.round(watts) });
 	}
 	const stop = (deps.every ?? eachSecond)(second);
