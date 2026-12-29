@@ -1,3 +1,5 @@
+// @vitest-environment happy-dom
+import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createArcadeScores } from './arcade-scores.svelte.ts';
 
@@ -55,6 +57,25 @@ describe('the arcade’s scores', () => {
 		net.up = false;
 		await scores.save('darts', 90);
 		expect(scores.best('darts')).toBe(90);
+	});
+
+	// The arcade reads your best through a $derived: a run the server did not
+	// take has to reach it, or a worse next run is called a new best.
+	it('tells the page of an unsaved run', async () => {
+		const net = server(40);
+		const scores = createArcadeScores('c');
+		await scores.load();
+		const seen: (number | undefined)[] = [];
+		const stop = $effect.root(() => {
+			const best = $derived(scores.best('darts'));
+			$effect(() => void seen.push(best));
+		});
+		await tick();
+		net.up = false;
+		await scores.save('darts', 90);
+		await tick();
+		stop();
+		expect(seen).toEqual([40, 90]);
 	});
 
 	it('shows the boards once a later read works', async () => {
