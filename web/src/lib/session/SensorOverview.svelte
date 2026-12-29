@@ -1,8 +1,9 @@
 <script module lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { PairState } from '#lib/session/sensor-status.ts';
 
 	/**
-	 * The trainer card's view-model, injected by whoever owns the trainer.
+	 * The trainer row's view-model, injected by whoever owns the trainer.
 	 *
 	 * Two owners, and they are not alike (#611): a voice channel holds its
 	 * connection for as long as you stand in it (`TrainerOverview`), while
@@ -18,7 +19,7 @@
 		reading?: string;
 		/** One line under the reading when it is paired but not well (#520). */
 		hint?: string;
-		/** Why the last pair attempt failed; shown under the grid. */
+		/** Why the last pair attempt failed; shown on its row. */
 		error?: string | null;
 		onPair: () => void;
 		onForget: () => void;
@@ -30,16 +31,12 @@
 </script>
 
 <script lang="ts">
-	// The one sensor card, everywhere a rider asks "is my trainer connected?"
-	// (#1000). It used to be three components — this grid, `TrainerButton`'s
-	// bare buttons in a running session, and `DeviceSlot`'s rows on /settings/equipment, the
-	// last of which could not pair a trainer at all. Same state machine
-	// underneath all three (`sensor-status.ts`); only the drawing had forked,
-	// so only the drawing was merged.
+	// The one list of sensors, everywhere a rider asks "is my trainer
+	// connected?" (#1000), over one state machine (`sensor-status.ts`).
 	//
-	// Two layouts, one card: the full grid a rider gets set up in (#606's
-	// "Paired Devices" shape), and `compact` — the trainer alone, thumb-sized,
-	// for a running session's header where the grid does not fit.
+	// Two layouts: the list a rider gets set up in, the trainer first, and
+	// `compact` — the trainer alone, thumb-sized, for a running session's
+	// header where the list does not fit.
 	import { device } from '#lib/device.svelte.ts';
 	import type { SensorKind } from '#lib/ble/sensor.ts';
 	import { cardView, restsAsChip } from '#lib/session/sensor-card.ts';
@@ -68,7 +65,7 @@
 		trainer: TrainerSlot;
 		/**
 		 * Kinds one of the rider's OTHER screens holds, as the phrase naming
-		 * it — "on your phone" (#610). A card with one shows that instead of
+		 * it — "on your phone" (#610). A row with one shows that instead of
 		 * a pair button: the hub grants one screen per sensor and would
 		 * refuse a second. Empty on the solo pre-ride screens: a voice channel
 		 * this tab stands in may hold the trainer (#521), and those screens
@@ -76,7 +73,7 @@
 		 */
 		elsewhere?: Record<string, string>;
 		/**
-		 * The line a trainer card shows while another of the rider's screens
+		 * The line a trainer's row shows while another of the rider's screens
 		 * writes its control point (#2075) — `trainerTargetsNote`. The same
 		 * claim `elsewhere.trainer` reports, said as the sentence a rider
 		 * reads, because "paired there" and "driven from there" are different
@@ -86,29 +83,50 @@
 		/** The trainer alone, as one row — a running session's header (#412). */
 		compact?: boolean;
 		/**
-		 * Every control at 44 px, two cards a row at xl: /ride's pre-ride
-		 * holds its buttons to that floor and sits the grid beside its card
-		 * (TARGETS ride-preride 7, #3671).
+		 * Every control at 44 px: /ride's pre-ride holds its buttons to that
+		 * floor (TARGETS ride-preride 7, #3671).
 		 */
 		large?: boolean;
 	} = $props();
 
 	const supported = device.bluetooth;
 
-	const SENSORS: { kind: SensorKind; label: string; icon: typeof Zap }[] = [
-		{ kind: 'heart-rate', label: 'Heart rate', icon: HeartPulse },
-		{ kind: 'power-meter', label: 'Power meter', icon: Zap },
-		{ kind: 'cadence', label: 'Cadence', icon: RotateCw },
+	// `about` is what an unpaired one is worth pairing for, in place of "Not
+	// connected": its Pair button says that already.
+	const SENSORS: {
+		kind: SensorKind;
+		label: string;
+		icon: typeof Zap;
+		about: string;
+	}[] = [
+		{
+			kind: 'heart-rate',
+			label: 'Heart rate',
+			icon: HeartPulse,
+			about: 'In a session your crew sees it, until you stop sharing',
+		},
+		{
+			kind: 'power-meter',
+			label: 'Power meter',
+			icon: Zap,
+			about: "Your ride is scored on it instead of the trainer's watts",
+		},
+		{
+			kind: 'cadence',
+			label: 'Cadence',
+			icon: RotateCw,
+			about: 'Most trainers already send it',
+		},
 	];
 
 	const BUTTON: Record<string, string> = $derived({
 		primary: `btn btn-primary ${large ? 'btn-lg' : 'btn-xs'}`,
 		secondary: `btn btn-secondary ${large ? 'btn-lg' : 'btn-xs'}`,
-		forget: `border-muted/25 hover:border-muted/60 rounded border px-3 text-xs ${large ? 'min-h-11' : 'py-1.5'}`,
+		forget: `btn btn-ghost ${large ? 'btn-lg' : 'btn-xs'}`,
 	});
 
 	// An OpenBikeControl controller (#3335), behind its own gears switch
-	// (ADR-0084 "Inputs"). The same states a sensor's card shows.
+	// (ADR-0084 "Inputs"). The same states a sensor's row shows.
 	const shifterState = $derived<PairState>(
 		shifterSlot.pairing
 			? 'connecting'
@@ -120,22 +138,22 @@
 						? 'failed'
 						: 'idle',
 	);
-	/** One slot, two cards: the card of the input it holds shows its state. */
+	/** One slot, two rows: the row of the input it holds shows its state. */
 	const shifterOn = (via: ShifterInput): PairState =>
 		shifterSlot.input === via ? shifterState : 'idle';
 
 	// The desktop shell's network shifter (#3336), behind its own switch: the
-	// shell browses for BikeControl while a page shows this grid.
+	// shell browses for BikeControl while a page shows this list.
 	const netShifter = $derived(gearsEnabled('obc-net') && obcNet.available);
 	$effect(() => {
 		if (netShifter) obcNet.start();
 	});
 
 	/**
-	 * The optional sensors, each as its card's arguments. On /ride's setup
-	 * (`large`) one that only waits to be paired is a chip in one row under
-	 * the trainer (#4568), so Start stays on the first screen; anything with
-	 * a line to read keeps its card.
+	 * The optional sensors, each as its row's arguments. On /ride's setup
+	 * (`large`) one that only waits to be paired is a chip under the list
+	 * (#4568), so Start stays on the first screen; anything with a line to
+	 * read keeps its row.
 	 */
 	const optional = $derived.by(() => {
 		const list: {
@@ -148,6 +166,8 @@
 			elsewhere?: string;
 			supported?: boolean;
 			unavailable?: string;
+			about?: string | Snippet;
+			error?: string;
 			onPair: () => void;
 			onForget: () => void;
 		}[] = SENSORS.map((sensor) => ({
@@ -158,6 +178,8 @@
 			device: sensors.slot(sensor.kind).name,
 			reading: sensorReading(sensor.kind),
 			elsewhere: elsewhere[sensor.kind],
+			about: sensor.about,
+			error: sensors.slot(sensor.kind).error ?? undefined,
 			onPair: () => void sensors.pair(sensor.kind),
 			onForget: () => void sensors.forget(sensor.kind),
 		}));
@@ -168,6 +190,8 @@
 				icon: Gamepad2,
 				state: shifterOn('obc'),
 				device: shifterSlot.name,
+				about: zwiftLine,
+				error: shifterSlot.error ?? undefined,
 				onPair: () => void shifterSlot.pair(),
 				onForget: () => void shifterSlot.forget(),
 			});
@@ -180,6 +204,7 @@
 				icon: Wifi,
 				state: shifterOn('obc-net'),
 				device: shifterSlot.name,
+				error: shifterSlot.error ?? undefined,
 				supported: true,
 				unavailable: obcNet.denied
 					? 'Allow Local Network for WattRoom in System Settings'
@@ -227,7 +252,14 @@
 	);
 </script>
 
-{#snippet card(args: {
+<!-- The chooser lists OpenBikeControl only (#4236): a Zwift controller never
+     shows there, and this says where it goes. -->
+{#snippet zwiftLine()}
+	Zwift Click, Play or Ride: see
+	<a href="/settings/equipment#controllers" class="btn-link">Controllers</a>
+{/snippet}
+
+{#snippet row(args: {
 	label: string;
 	icon: typeof Zap;
 	required: boolean;
@@ -245,67 +277,65 @@
 	supported?: boolean;
 	/** Why it cannot pair here, said instead of a button. */
 	unavailable?: string;
+	/** What it is worth pairing for, while it only waits to be paired. */
+	about?: string | Snippet;
+	/** Why the last attempt failed, and what to do about it (#2650). */
+	error?: string;
 	onPair: () => void;
 	onForget: () => void;
-	/** The trainer on /ride's setup: the full width of the grid (#4568). */
-	wide?: boolean;
 })}
+	{@const reachable = args.supported ?? supported}
 	{@const view = cardView({
 		state: args.state,
-		supported: args.supported ?? supported,
+		supported: reachable,
 		unavailable: args.unavailable,
 		elsewhere: args.elsewhere,
 		onRide: args.onRide,
 		hint: args.hint,
 		targetsNote: args.targetsNote,
 	})}
-	<div
-		class="panel panel-lg flex min-w-0 flex-col items-center gap-2 text-center {args.wide
-			? 'col-span-full'
-			: ''}"
-	>
+	<li class="flex items-center gap-3 px-4 py-3 sm:gap-4">
 		<args.icon
-			size={28}
-			class={view.shape === 'live' ? 'text-ok' : 'text-muted'}
+			size={20}
+			class="shrink-0 {view.shape === 'live' ? 'text-ok' : 'text-muted'}"
 			opacity={view.instead ? 0.5 : 1}
+			aria-hidden="true"
 		/>
-		<div class="min-w-0">
-			<p class="font-display text-sm font-bold">{args.label}</p>
-			<!-- The tag's one place: its own line under the name. Beside it, it
-			     wrapped under "Heart rate" and stayed beside "Shifter". The
-			     trainer keeps the line blank, so a row's states line up. -->
-			{#if !args.required}
-				<p class="eyebrow">optional</p>
-			{:else if !args.wide}
-				<p class="eyebrow invisible" aria-hidden="true">optional</p>
-			{/if}
+		<!-- The device and its reading are siblings under the name: the e2e finds
+		     the watts beside the trainer's name. -->
+		<div
+			class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-[13px]"
+		>
+			<p class="w-full text-sm font-medium">{args.label}</p>
 			{#if view.shape === 'live'}
-				<p class="mt-0.5 truncate text-xs">{args.device}</p>
-				{#if args.reading}
-					<p class="font-display text-ink text-sm font-bold tabular-nums">
-						{args.reading}
-					</p>
-				{/if}
-				{#if view.note}
-					<!-- The tone is the view's, not this branch's (#2075,
-					     errors.md): a silent trainer is a fault, another screen
-					     driving is not, and the live shape used to paint both red. -->
-					<p
-						class="mt-0.5 text-[11px] {view.tone === 'danger'
-							? 'text-danger'
-							: 'text-muted'}"
-					>
-						{view.note}
-					</p>
-				{/if}
-			{:else}
-				<p
-					class="mt-0.5 text-xs {view.tone === 'danger'
-						? 'text-danger'
-						: 'text-muted'}"
-				>
-					{view.note}
+				<p class="text-muted min-w-0 truncate" title={args.device}>
+					{args.device}
 				</p>
+				{#if args.reading}
+					<p class="num font-bold whitespace-nowrap">{args.reading}</p>
+				{/if}
+			{/if}
+			{#if view.note}
+				<!-- The tone is the view's, not this branch's (#2075, errors.md): a
+				     silent trainer is a fault, another screen driving is not. -->
+				<p
+					class="w-full {view.tone === 'danger' ? 'text-danger' : 'text-muted'}"
+				>
+					{#if args.about && view.button?.variant === 'primary'}
+						{#if typeof args.about === 'string'}{args.about}{:else}{@render args.about()}{/if}
+					{:else}
+						{view.note}
+					{/if}
+				</p>
+			{/if}
+			{#if args.error}
+				<p class="text-danger w-full" role="alert">{args.error}</p>
+			{/if}
+			{#if view.instead && reachable}
+				<!-- Nothing to press, and the reason why (ux.md: never a button that
+				     will fail). A browser that reaches none of them says so once,
+				     under the list. -->
+				<p class="text-muted w-full">{view.instead}</p>
 			{/if}
 		</div>
 		{#if view.button}
@@ -313,20 +343,17 @@
 			     sensor's is secondary, as its chip on /ride's setup is. -->
 			<button
 				onclick={view.button.variant === 'forget' ? args.onForget : args.onPair}
-				class={BUTTON[
+				class="shrink-0 {BUTTON[
 					view.button.variant === 'primary' && !args.required
 						? 'secondary'
 						: view.button.variant
-				]}
+				]}"
+				aria-label="{view.button.label} {args.label.toLowerCase()}"
 			>
 				{view.button.label}
 			</button>
-		{:else if view.instead}
-			<!-- Nothing to press, and the reason why (ux.md: never a button that
-			     will fail). -->
-			<p class="text-muted text-[11px]">{view.instead}</p>
 		{/if}
-	</div>
+	</li>
 {/snippet}
 
 <!-- Phones are spectators (WATTROOM.md, locked) — there is no trainer to
@@ -364,7 +391,7 @@
 					Unpair trainer
 				</button>
 			{:else if trainerView.button}
-				<!-- "Pair trainer", not "Pair": the strip has no card around it to
+				<!-- "Pair trainer", not "Pair": the strip has no row around it to
 				     say what is being paired. -->
 				<!-- Riding size (ux.md): this is the strip a rider sees mid-session,
 				     and re-pairing a dropped trainer is the one big button
@@ -403,7 +430,7 @@
 				</p>
 			{/if}
 			{#if trainer.onSimulate && trainerView.shape !== 'live' && !elsewhere.trainer && !trainer.onRide}
-				<!-- Outside the pair button's branch, as the full grid has it: a
+				<!-- Outside the pair button's branch, as the full list has it: a
 				     browser with no Web Bluetooth still simulates (#2594). -->
 				<button
 					onclick={trainer.onSimulate}
@@ -417,14 +444,8 @@
 			{/if}
 		</div>
 	{:else}
-		<div
-			class="grid grid-cols-2 gap-2 {large
-				? 'sm:grid-cols-4 xl:grid-cols-2'
-				: optional.length === 4
-					? 'sm:grid-cols-3 xl:grid-cols-5'
-					: 'sm:grid-cols-4'}"
-		>
-			{@render card({
+		<ul class="panel panel-flush divide-frame divide-y">
+			{@render row({
 				label: 'Trainer',
 				icon: Bike,
 				required: true,
@@ -435,76 +456,52 @@
 				elsewhere: elsewhere.trainer,
 				targetsNote,
 				onRide: trainer.onRide,
+				error:
+					trainer.state !== 'connecting'
+						? (trainer.error ?? undefined)
+						: undefined,
 				onPair: trainer.onPair,
 				onForget: trainer.onForget,
-				wide: large,
 			})}
-			{#if chips.length}
-				<!-- One row, under the trainer and across the grid (#4568): what a
-				     rider may pair, never what a rider has to read. -->
-				<div class="col-span-full flex flex-wrap gap-2">
-					{#each chips as item (item.key)}
-						<button onclick={item.onPair} class="btn btn-secondary btn-lg">
-							<item.icon size={16} class="text-muted" />
-							{item.label} · Pair
-						</button>
-					{/each}
-					{#if simulates}
-						<!-- In the row rather than under the grid: a line less
-						     between the trainer and Start. -->
-						<button
-							onclick={trainer.onSimulate}
-							class="btn btn-secondary btn-lg"
-						>
-							Ride simulated
-						</button>
-					{/if}
-				</div>
-			{/if}
 			{#each optional as item (item.key)}
 				{#if !item.chip}
-					{@render card({ ...item, required: false })}
+					{@render row({
+						...item,
+						required: false,
+						error: item.state === 'failed' ? item.error : undefined,
+					})}
 				{/if}
 			{/each}
-		</div>
+		</ul>
 		{#if !supported}
-			<!-- Each card already says "needs Chrome or Edge"; this is the part a
-			     rider cannot guess — that waiting for Safari is not a plan. -->
-			<p class="text-muted mt-2 text-xs">
-				Web Bluetooth is Chrome or Edge, on desktop or Android. Safari has said
-				it never will.
+			<!-- The part a rider cannot guess: waiting for Safari is not a plan. -->
+			<p class="text-muted mt-2 text-[13px]">
+				Pairing needs Chrome or Edge, on a computer or on Android. Safari has no
+				Web Bluetooth.
 			</p>
 		{/if}
-		{#if trainer.error && trainer.state !== 'connecting'}
-			<p class="text-danger mt-2 text-xs">{trainer.error}</p>
-		{/if}
-		<!-- The card only says "Couldn't connect"; the why and what-to-do go
-		     here, as the trainer's do (#2650). -->
-		{#each SENSORS as sensor (sensor.kind)}
-			{#if sensorState(sensor.kind) === 'failed'}
-				<p class="text-danger mt-2 text-xs">
-					{sensor.label}: {sensors.slot(sensor.kind).error}
-				</p>
+		{#if chips.length}
+			<!-- Under the list (#4568): what a rider may pair, never what a rider
+			     has to read. -->
+			<div class="mt-3 flex flex-wrap gap-2">
+				{#each chips as item (item.key)}
+					<button onclick={item.onPair} class="btn btn-secondary btn-lg">
+						<item.icon size={16} class="text-muted" />
+						{item.label} · Pair
+					</button>
+				{/each}
+				{#if simulates}
+					<!-- In the row rather than under it: a line less between the
+					     trainer and Start. -->
+					<button onclick={trainer.onSimulate} class="btn btn-secondary btn-lg">
+						Ride simulated
+					</button>
+				{/if}
+			</div>
+			{#if chips.some((item) => item.key === 'obc')}
+				<p class="text-muted mt-2 text-[13px]">{@render zwiftLine()}</p>
 			{/if}
-		{/each}
-		{#if shifterState === 'failed'}
-			<p class="text-danger mt-2 text-xs">
-				{shifterSlot.input === 'obc-net' ? 'Network shifter' : 'Shifter'}: {shifterSlot.error}
-			</p>
-		{/if}
-		{#if gearsEnabled('obc') && shifterState !== 'connected'}
-			<!-- The chooser lists OpenBikeControl only (#4236): a Zwift
-			     controller never shows there, and this says where it goes. -->
-			<p class="text-muted mt-2 text-xs">
-				A Zwift Click, Play or Ride pairs through BikeControl: <a
-					href="/settings/equipment#controllers"
-					class="underline"
-				>
-					Controllers
-				</a>.
-			</p>
-		{/if}
-		{#if simulates && !chips.length}
+		{:else if simulates}
 			<!-- Dev-only (#123): simulated watts in a live session would count for
 			     medals, XP and streaks — the fairness layer takes no fakes. Gone
 			     while another screen holds the trainer: the hub would take no

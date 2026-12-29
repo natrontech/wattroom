@@ -63,14 +63,17 @@
 </script>
 
 {#if sessions.length > 0}
-	<ul class="grid gap-2" aria-label="the crew's sessions">
+	<ul
+		class="panel panel-flush divide-frame divide-y"
+		aria-label="the crew's sessions"
+	>
 		{#each sessions as s (s.id)}
-			<li class="panel flex flex-wrap items-center gap-2 px-3 py-2">
+			<li class="flex flex-wrap items-center gap-2 py-2 pr-2 pl-3">
 				<div class="min-w-[12rem] flex-1">
-					<p class="truncate text-sm font-medium">
-						<Radio size={14} class="text-neon mr-1 inline" />{s.workout}
+					<p class="truncate text-sm font-medium" title={s.workout}>
+						<Radio size={14} class="text-muted mr-1.5 inline" />{s.workout}
 					</p>
-					<p class="text-muted text-xs">
+					<p class="text-muted truncate text-[13px]">
 						{s.coachName} coaching · {s.riders.length} riding
 					</p>
 				</div>
@@ -86,7 +89,7 @@
 					<button
 						onclick={() => void end(s)}
 						disabled={ending === s.id}
-						class="btn btn-danger btn-sm"
+						class="btn btn-ghost btn-sm text-danger"
 					>
 						<Square size={13} />
 						{waiting(s) ? 'Cancel session' : 'End session'}

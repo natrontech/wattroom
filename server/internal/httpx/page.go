@@ -44,12 +44,12 @@ const pageShell = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>{{title}} · WattRoom</title>
 <style>
-:root{color-scheme:light dark;--paper:light-dark(#ffffff,#000000);--raised:light-dark(#ffffff,#1a0736);--ink:light-dark(#180a2e,#ffffff);--muted:light-dark(#60548a,#9182b8);--neon:light-dark(#6f1ad1,#8b2bff)}
+:root{color-scheme:light dark;--paper:light-dark(#ffffff,#000000);--raised:light-dark(#ffffff,#17141f);--ink:light-dark(#17141e,#ffffff);--muted:light-dark(#5f5a70,#a09bb0);--neon:light-dark(#6f1ad1,#8b2bff)}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--paper);color:var(--ink);font:16px/1.5 Barlow,ui-sans-serif,system-ui,sans-serif}
 main{width:min(28rem,calc(100% - 2rem));padding:2rem;border:1px solid color-mix(in srgb,var(--neon) 35%,transparent);border-radius:.75rem;background:var(--raised)}
 .brand{margin:0 0 1.25rem;font:700 .95rem 'Chakra Petch',Barlow,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--neon)}
-h1{margin:0 0 .5rem;font:600 1.4rem/1.3 'Chakra Petch',Barlow,system-ui,sans-serif}
+h1{margin:0 0 .5rem;font:600 1.4rem/1.3 Barlow,system-ui,sans-serif}
 p{margin:0 0 1.25rem;color:var(--muted)}
 strong{color:var(--ink)}
 button,.btn{display:inline-block;padding:.7rem 1.4rem;border:1px solid var(--neon);border-radius:.5rem;background:var(--neon);color:#fff;font:600 1rem Barlow,ui-sans-serif,system-ui,sans-serif;text-decoration:none;cursor:pointer}

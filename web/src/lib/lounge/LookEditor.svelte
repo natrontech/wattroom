@@ -258,8 +258,8 @@
 
 {#snippet heading(label: string, value?: string)}
 	<h3 class="mb-2 flex items-baseline gap-2">
-		<span class="eyebrow">{label}</span>
-		{#if value}<span class="text-ink text-xs">{value}</span>{/if}
+		<span class="text-sm font-semibold">{label}</span>
+		{#if value}<span class="text-muted text-[13px]">{value}</span>{/if}
 	</h3>
 {/snippet}
 
@@ -284,10 +284,10 @@
 					onclick={() => set(o.changes)}
 					aria-pressed={current === o.n}
 					title={o.name}
-					class="group flex flex-col items-center gap-1 rounded-md border p-1.5 transition-colors {current ===
+					class="group flex flex-col items-center gap-1 rounded-lg p-1.5 transition-colors {current ===
 					o.n
-						? 'border-neon bg-neon/10'
-						: 'hover:border-muted/60 border-frame'}"
+						? 'bg-ink/15'
+						: 'hover:bg-ink/6'}"
 				>
 					<canvas
 						{@attach thumb({ ...look, ...o.changes }, crop)}
@@ -299,7 +299,7 @@
 						style:height="{crop.h * crop.scale}px"
 					></canvas>
 					<span
-						class="w-full text-center text-[11px] leading-tight text-balance {current ===
+						class="w-full text-center text-xs leading-tight text-balance {current ===
 						o.n
 							? 'text-ink'
 							: 'text-muted group-hover:text-ink'}"
@@ -363,10 +363,8 @@
 	>
 		<header class="flex items-start justify-between gap-4">
 			<div>
-				<h2 class="font-display text-lg font-bold">Your look</h2>
-				<p class="text-muted text-sm">
-					Your crew sees it in the lounge and riding next to you on the road.
-				</p>
+				<h2 class="section-title">Your look</h2>
+				<p class="text-muted text-[13px]">In the lounge and on the road.</p>
 			</div>
 			<button
 				type="button"
@@ -390,13 +388,13 @@
 						: stage === 'stand'
 							? 'You standing, as you look now'
 							: 'You on the sofa, as you look now'}
-					class="border-frame w-[180px] rounded-md border [image-rendering:pixelated] md:w-[300px]"
+					class="w-[180px] rounded-lg [image-rendering:pixelated] md:w-[300px]"
 					style:aspect-ratio="{SW} / {SH}"
 				></canvas>
 				<div
 					role="radiogroup"
 					aria-label="Where the preview shows you"
-					class="border-frame flex rounded-md border p-0.5"
+					class="bg-ink/6 flex rounded-lg p-0.5"
 				>
 					{#each STAGES as s (s.id)}
 						<button
@@ -404,9 +402,9 @@
 							role="radio"
 							aria-checked={stage === s.id}
 							onclick={() => (stage = s.id)}
-							class="flex items-center gap-1.5 rounded px-2.5 py-1 text-xs pointer-coarse:min-h-10 {stage ===
+							class="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] pointer-coarse:min-h-11 {stage ===
 							s.id
-								? 'bg-ink/10 text-ink'
+								? 'bg-ink/15 text-ink'
 								: 'text-muted hover:text-ink'}"
 						>
 							<s.icon size={14} />
@@ -419,7 +417,7 @@
 						type="button"
 						onclick={() =>
 							set(hairOutOfBeanie({ ...shuffledLook(), skin: look.skin }))}
-						class="btn btn-ghost btn-xs"
+						class="btn btn-ghost btn-sm"
 					>
 						<Dices size={14} /> Surprise me
 					</button>
@@ -427,7 +425,7 @@
 						type="button"
 						onclick={undo}
 						disabled={!history.length}
-						class="btn btn-ghost btn-xs"
+						class="btn btn-ghost btn-sm"
 					>
 						<Undo size={14} /> Undo
 					</button>
@@ -447,9 +445,9 @@
 							role="tab"
 							aria-selected={tab === t.id}
 							onclick={() => (tab = t.id)}
-							class="-mb-px flex min-w-0 flex-1 flex-col items-center gap-0.5 border-b-2 px-1 py-1.5 text-[11px] md:flex-none md:flex-row md:gap-1.5 md:px-3 md:py-2 md:text-sm pointer-coarse:min-h-11 {tab ===
+							class="-mb-px flex min-w-0 flex-1 flex-col items-center gap-0.5 border-b-2 px-1 py-1.5 text-xs md:flex-none md:flex-row md:gap-1.5 md:px-3 md:py-2 md:text-sm pointer-coarse:min-h-11 {tab ===
 							t.id
-								? 'border-neon text-ink font-medium'
+								? 'border-ink text-ink font-medium'
 								: 'text-muted hover:text-ink border-transparent'}"
 						>
 							<t.icon size={16} />
@@ -462,8 +460,7 @@
 					<div class="grid gap-5 pb-2">
 						{#if tab === 'outfits'}
 							<p class="text-muted text-sm">
-								A whole outfit in one tap. Your face and hair stay yours; change
-								any piece after in the other tabs.
+								One tap for the clothes. Your face and hair stay.
 							</p>
 							{@render tiles(
 								'Outfits',
@@ -512,8 +509,8 @@
 							)}
 							{@render swatches('Colour', 'hairColour', HAIR_SWATCHES)}
 							{#if look.hatColour}
-								<p class="text-muted -mt-2 text-xs">
-									Your hat is on. Tall styles go under it cut short.
+								<p class="text-muted -mt-2 text-[13px]">
+									Your hat cuts tall styles short.
 									<button
 										type="button"
 										class="btn-link"

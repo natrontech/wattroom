@@ -57,7 +57,7 @@
 <h1 class="page-title">Third-party notices</h1>
 <p class="page-sub">Open-source software in WattRoom</p>
 
-<p class="text-muted mt-6 text-sm leading-relaxed">
+<p class="text-muted mt-6 text-[15px] leading-relaxed">
 	WattRoom itself is
 	<a
 		href="https://www.gnu.org/licenses/agpl-3.0.html"
@@ -65,12 +65,14 @@
 	>
 		AGPL-3.0
 	</a>
-	— see the <a href="/legal" class="hover:text-ink underline">legal notice</a>.
-	It is built on the work below, each under its own licence, reproduced here
-	because that is what those licences ask for.
+	— see the
+	<a href="/legal" class="hover:text-ink whitespace-nowrap underline">
+		legal notice
+	</a>. It is built on the work below, each under its own licence, reproduced
+	here because that is what those licences ask for.
 </p>
 
-<p class="text-muted mt-3 text-sm leading-relaxed">
+<p class="text-muted mt-3 text-[15px] leading-relaxed">
 	The list errs on the side of including too much: a bundler pulls assets out of
 	build-time dependencies as readily as runtime ones, so everything in the tree
 	is listed rather than only what is strictly linked. The exception is compiled
@@ -98,11 +100,9 @@
 {:else}
 	{#each [{ title: 'Web application', entries: web }, { title: 'Server', entries: go }] as group (group.title)}
 		<section>
-			<h2
-				class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-			>
+			<h2 class="section-title mt-10">
 				{group.title}
-				<span class="text-muted font-normal normal-case">
+				<span class="text-muted font-normal">
 					· {group.entries.length}
 				</span>
 			</h2>
@@ -117,25 +117,25 @@
 									class="text-muted hover:text-ink flex cursor-pointer flex-wrap items-baseline gap-x-2 py-1 text-sm"
 								>
 									<span class="text-ink">{entry.name}</span>
-									<span class="text-[11px]">{entry.version}</span>
-									{#if entry.license}<span class="text-[11px]">
+									<span class="text-xs">{entry.version}</span>
+									{#if entry.license}<span class="text-xs">
 											· {entry.license}
 										</span>{/if}
 								</summary>
 								{#if entry.textMissing}
-									<p class="text-muted mt-1 mb-2 text-[11px] leading-relaxed">
+									<p class="text-muted mt-1 mb-2 text-xs leading-relaxed">
 										This package ships no licence file of its own; the licence
 										it declares is named above.
 									</p>
 								{:else}
 									<pre
-										class="text-muted mt-1 mb-2 overflow-x-auto text-[11px] leading-relaxed whitespace-pre-wrap">{entry.text}</pre>
+										class="text-muted mt-1 mb-2 overflow-x-auto text-xs leading-relaxed whitespace-pre-wrap">{entry.text}</pre>
 								{/if}
 								{#if entry.homepage}
 									<a
 										href={entry.homepage}
 										rel="noreferrer"
-										class="hover:text-ink text-muted mb-2 inline-block text-[11px] underline"
+										class="hover:text-ink text-muted mb-2 inline-block text-xs underline"
 									>
 										project home
 									</a>

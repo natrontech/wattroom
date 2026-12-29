@@ -21,7 +21,7 @@
 {#if draws}
 	<!-- The box already says it to a screen reader; this is its picture. -->
 	<p
-		class="text-muted mt-1 line-clamp-3 text-xs whitespace-pre-wrap"
+		class="text-muted line-clamp-1 min-w-0 text-xs whitespace-normal"
 		aria-hidden="true"
 		data-testid="draft-emoji"
 	>

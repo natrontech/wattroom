@@ -165,13 +165,13 @@
 		);
 		if (!deck) return; // left the channel meanwhile
 		if (answer.gone) {
-			toasts.push(`“${title}” could not be played here — skipped.`);
+			toasts.push(`Skipped: “${title}” could not be played.`);
 			if (answer.act) reportEnded('unplayable');
 			return;
 		}
 		if (!answer.act) return;
 		toasts.push(
-			`“${title}” could not be played here — it plays on for everyone else; you are back in on the next track.`,
+			`“${title}” does not play on this device. You are back in on the next track.`,
 		);
 		listening.stepOut('skip', on, el?.duration ?? 0);
 	}

@@ -369,7 +369,9 @@
 				? 'h-52 sm:h-72'
 				: compact
 					? 'h-14'
-					: 'h-28'}"
+					: editable
+						? 'h-40 sm:h-56'
+						: 'h-28'}"
 		preserveAspectRatio="none"
 	>
 		{#each blocks as block, i (i)}
@@ -383,11 +385,15 @@
 			<polygon
 				points={block.points}
 				style:color={ZONE_VAR[block.zone] || 'var(--color-muted)'}
-				class="{picked || past
-					? 'opacity-80'
-					: block.sprint
-						? 'opacity-30'
-						: 'opacity-45'} {onSelect
+				class="{editable
+					? picked
+						? 'opacity-100'
+						: 'opacity-55'
+					: picked || past
+						? 'opacity-80'
+						: block.sprint
+							? 'opacity-30'
+							: 'opacity-45'} {onSelect
 					? 'cursor-pointer outline-none hover:opacity-70 focus-visible:outline-2 focus-visible:outline-current'
 					: ''}"
 				fill="currentColor"
@@ -500,7 +506,7 @@
 		<!-- The number where the hand is. HTML for the same reason as the FTP
 		     label below: the stretched viewBox would distort <text>. -->
 		<span
-			class="bg-surface-raised text-ink border-muted/30 num pointer-events-none absolute top-1 rounded border px-1.5 py-0.5 text-[10px]"
+			class="bg-surface-raised text-ink border-muted/30 num pointer-events-none absolute top-1 rounded-sm border px-1.5 py-0.5 text-xs"
 			style="left: {Math.min(78, (drag.at / W) * 100)}%"
 		>
 			{drag.readout}
@@ -509,15 +515,14 @@
 	{#if !compact}
 		<!-- HTML, not <text>: preserveAspectRatio="none" would stretch glyphs. -->
 		<span
-			class="text-muted pointer-events-none absolute right-1.5 -translate-y-full {past
-				? 'num'
-				: 'font-mono tracking-widest'} {tv
+			class="text-muted pointer-events-none absolute right-1.5 -translate-y-full {tv ||
+			ride
+				? 'font-mono tracking-widest'
+				: 'num'} {tv
 				? 'text-[3vh] leading-none'
 				: ride
 					? 'text-2xl leading-none'
-					: past
-						? 'text-xs'
-						: 'text-[9px]'}"
+					: 'text-xs'}"
 			style="top: {(y(1) / H) * 100}%"
 		>
 			FTP{past ? ` ${ftp} W` : ''}
@@ -526,11 +531,11 @@
 	{#if heartHead && !past}
 		<!-- What the second line is, at its head: the unit, in its colour. -->
 		<span
-			class="text-watt pointer-events-none absolute -translate-y-full pl-1 font-mono tracking-widest {tv
-				? 'text-[2.4vh] leading-none'
+			class="text-watt pointer-events-none absolute -translate-y-full pl-1 {tv
+				? 'font-mono text-[2.4vh] leading-none tracking-widest'
 				: ride
-					? 'text-base leading-none'
-					: 'text-[9px]'}"
+					? 'font-mono text-base leading-none tracking-widest'
+					: 'text-xs'}"
 			style="left: {Math.min(
 				94,
 				(heartHead.x / W) * 100,
@@ -541,9 +546,8 @@
 	{/if}
 	{#if words}
 		<!-- What each block is, inside it halfway up its lower end (#4159), off
-		     the rider's trace along its top: target and length
-		     in neon lifted toward ink to read over the fill, a target's colour
-		     (G2), the current block's bold. One line
+		     the rider's trace along its top: target and length in ink, which
+		     reads over every zone's fill, the current block's bold. One line
 		     the block's width: a part that does not fit wraps onto a clipped
 		     second line, the length first, so a narrow block says less or
 		     nothing rather than overrun its neighbour. The empty first span,
@@ -557,7 +561,7 @@
 			<p
 				data-testid="block-words"
 				data-now={now}
-				class="num text-label pointer-events-none absolute flex h-[1lh] -translate-y-1/2 flex-wrap justify-center overflow-hidden px-1 leading-tight tracking-wide whitespace-nowrap text-[color-mix(in_oklab,var(--color-neon)_65%,var(--color-ink))] data-[now=false]:font-medium data-[now=false]:opacity-80 data-[now=true]:font-bold"
+				class="num text-label text-ink pointer-events-none absolute flex h-[1lh] -translate-y-1/2 flex-wrap justify-center overflow-hidden px-1 leading-tight tracking-wide whitespace-nowrap data-[now=false]:font-medium data-[now=false]:opacity-80 data-[now=true]:font-bold"
 				style="left:{(block.x0 / W) * 100}%;width:{((block.x1 - block.x0) / W) *
 					100}%;top:{((Math.max(block.yFrom, block.yTo) + BASE) / 2 / H) *
 					100}%"

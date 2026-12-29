@@ -41,7 +41,7 @@
 	</span>
 	{#if wordmark}
 		<span
-			class="font-display text-ink font-bold tracking-tight"
+			class="font-brand text-ink font-bold tracking-tight"
 			style="font-size: {size * 0.62}px"
 		>
 			WattRoom

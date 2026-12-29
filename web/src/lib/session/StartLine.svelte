@@ -68,11 +68,17 @@
 {#if view && card}
 	<section class="panel mt-4" aria-label="start line">
 		<div class="flex items-start gap-3">
-			<Flag size={16} class="text-muted mt-1 shrink-0" />
 			<div class="min-w-0 flex-1">
-				<p class="eyebrow">start line</p>
-				<p class="font-display truncate text-base font-bold">{card.name}</p>
-				<p class="text-muted num mt-0.5 text-xs">
+				<p class="text-muted flex items-center gap-1.5 text-[13px]">
+					<Flag size={13} class="shrink-0" /> Start line
+				</p>
+				<p
+					class="mt-0.5 line-clamp-2 text-lg leading-tight font-semibold break-words"
+					title={card.name}
+				>
+					{card.name}
+				</p>
+				<p class="text-muted mt-1 text-[13px] tabular-nums">
 					km {card.fromKm}–{card.toKm} · {formatDuration(card.seconds)} at crew pace
 				</p>
 				{#if card.chips.length || card.terrainKm}
@@ -89,8 +95,8 @@
 							</span>
 						{/each}
 						{#if card.terrainKm}
-							<span class="text-muted text-xs">
-								Terrain Match starts at km {card.terrainKm}
+							<span class="text-muted text-[13px]">
+								Terrain Match from km {card.terrainKm}
 							</span>
 						{/if}
 					</div>
@@ -98,51 +104,55 @@
 			</div>
 		</div>
 
-		<ul class="mt-3 grid gap-1.5" aria-label="on the line">
+		<ul
+			class="border-frame divide-frame mt-3 divide-y border-y"
+			aria-label="on the line"
+		>
 			{#each view.onLine as rider (rider.id)}
-				<li
-					class="border-frame flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded border px-3 py-1.5"
-				>
-					<span class="min-w-0 flex-1 truncate text-sm font-medium">
+				<li class="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 py-2">
+					<span
+						class="min-w-0 flex-1 basis-full truncate text-sm font-medium sm:basis-32"
+						title={rider.name}
+					>
 						{rider.name}{#if rider.you}<span class="text-muted font-normal">
 								{' (you)'}
 							</span>{/if}
 					</span>
 					<span
-						class="flex items-center gap-1 text-xs {rider.trainer
+						class="flex items-center gap-1 text-[13px] {rider.trainer
 							? 'text-ink'
-							: 'text-muted line-through opacity-60'}"
-						title={rider.trainer ? 'trainer ready' : 'no trainer yet'}
+							: 'text-muted line-through'}"
+						title={rider.trainer ? 'Trainer ready' : 'No trainer yet'}
 					>
-						<Bike size={14} /> trainer
+						<Bike size={14} /> Trainer
 					</span>
 					<span
-						class="flex items-center gap-1 text-xs {rider.heartRate
+						class="flex items-center gap-1 text-[13px] {rider.heartRate
 							? 'text-ink'
-							: 'text-muted line-through opacity-60'}"
-						title={rider.heartRate ? 'heart rate on' : 'no heart rate'}
+							: 'text-muted line-through'}"
+						title={rider.heartRate ? 'Heart rate on' : 'No heart rate'}
 					>
 						<HeartPulse size={14} /> HR
 					</span>
 					<!-- ADR-0048: a number nobody chose says it is a guess. -->
 					<span
-						class="num text-xs {rider.ftpGuess ? 'text-muted' : 'text-ink'}"
+						class="num text-[13px] {rider.ftpGuess ? 'text-muted' : 'text-ink'}"
 					>
 						{rider.ftp} W{rider.ftpGuess ? ' · guess' : ''}
 					</span>
 				</li>
 			{:else}
-				<li class="text-muted text-sm">Nobody is on the line yet.</li>
+				<li class="text-muted py-3 text-sm">Nobody is on the line yet.</li>
 			{/each}
 		</ul>
 		<!-- Races add the grid by Category and the unranked reasons here (#3169). -->
 		{#if view.beside.length}
-			<p class="text-muted mt-2 text-xs">
+			<p class="text-muted mt-2 text-[13px]">
 				{besideWord}: {view.beside.join(', ')}
 			</p>
 		{/if}
 		{#if view.awaited.length}
-			<p class="text-muted mt-1 text-xs">
+			<p class="text-muted mt-1 text-[13px]">
 				Not here yet: {view.awaited.join(', ')}
 			</p>
 		{/if}
@@ -185,12 +195,15 @@
 		{/if}
 		{#if canLeave || channel.canDrive}
 			<!-- The ways out, on a row of their own: beside the ways in they
-			     wrapped, and Cancel stood alone on a second line. -->
-			<div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+			     wrapped, and Cancel stood alone on a second line. Pulled out by
+			     their padding, so the words line up with the text above. -->
+			<div
+				class="-mx-3 mt-2 flex flex-wrap items-center justify-between gap-1 sm:-mx-5"
+			>
 				{#if canLeave}
 					<button
 						onclick={() => channel.control('leave')}
-						class="btn btn-secondary btn-lg max-sm:px-4"
+						class="btn btn-ghost btn-lg max-sm:px-3"
 					>
 						Leave the start line
 					</button>
@@ -199,7 +212,7 @@
 					<!-- The coach's, before the count-in (#4562): nothing is ridden yet, so it goes at once. -->
 					<button
 						onclick={() => cancelSession(channel)}
-						class="btn btn-danger btn-lg ml-auto max-sm:px-4"
+						class="btn btn-ghost btn-lg text-danger ml-auto max-sm:px-3"
 					>
 						Cancel session
 					</button>

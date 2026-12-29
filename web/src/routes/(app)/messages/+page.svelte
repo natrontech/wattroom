@@ -10,16 +10,13 @@
 
 <EmptyState variant="page">
 	{#snippet icon()}
-		<MessagesSquare size={28} class="opacity-60" />
+		<MessagesSquare size={28} class="mx-auto" />
 	{/snippet}
-	<p class="font-display text-ink mt-3 text-base font-bold">Messages</p>
-	<p class="mt-1 text-sm">
-		Your notes between friends. Pick a conversation in the sidebar — a crew's
-		chat channels are under the crew.
-	</p>
+	<h1 class="section-title text-ink mt-3">Messages</h1>
+	<p class="mt-1 text-sm">Pick a conversation in the sidebar.</p>
 	<!-- The way to a first thread (#1819): the sidebar lists threads, never
 	     friends, so "pick a friend in the sidebar" pointed at an empty heading. -->
 	{#snippet cta()}
-		<a href="/friends" class="btn btn-primary btn-xs">Message a friend</a>
+		<a href="/friends" class="btn btn-primary">Message a friend</a>
 	{/snippet}
 </EmptyState>

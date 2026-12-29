@@ -34,7 +34,7 @@
 	{disabled}
 	data-ride-control="flag"
 	{@attach tooltip(label, FLAG_ASKS[sends])}
-	class="border-neon/40 text-neon hover:bg-neon/10 grid h-11 w-14 shrink-0 place-items-center rounded border disabled:opacity-40 max-md:w-11"
+	class="bg-ink/6 text-muted hover:text-ink hover:bg-ink/12 grid h-11 w-14 shrink-0 place-items-center rounded-lg disabled:opacity-40 max-md:w-11"
 	aria-label={label}
 >
 	<Icon size={18} />

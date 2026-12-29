@@ -101,9 +101,7 @@
 <div class="px-2 pt-2" bind:this={header}>
 	{#snippet crewRow(c: CrewRef)}
 		<CrewMark name={c.name} icon={c.icon} imageUrl={c.imageUrl} size={24} />
-		<span
-			class="font-display min-w-0 flex-1 truncate text-[15px] leading-5 font-bold"
-		>
+		<span class="min-w-0 flex-1 truncate text-[15px] leading-5 font-bold">
 			{c.name}
 		</span>
 		{#if c.role === 'owner'}
@@ -117,7 +115,7 @@
 			size={24}
 		/>
 		<span
-			class="font-display flex min-w-0 flex-1 items-center gap-1.5 text-[15px] leading-5 font-bold"
+			class="flex min-w-0 flex-1 items-center gap-1.5 text-[15px] leading-5 font-bold"
 		>
 			<span class="truncate">You</span>
 			<StatusMark line={account.me?.statusLine} size={14} />

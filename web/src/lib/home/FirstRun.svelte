@@ -73,8 +73,8 @@
 		done: ridden,
 		label: 'Ride your first road',
 		hint: canSimulate()
-			? 'a short climb on the simulated trainer, or pair your own'
-			: 'a short climb in the world',
+			? 'A short climb, on your trainer or a simulated one'
+			: 'A short climb in 3D',
 		href: `/ride?road=${INTRO_ROAD_ID}`,
 	});
 	// Its own step: pairing was a word inside the ride step's
@@ -88,7 +88,7 @@
 					{
 						done: ridden || myDevices.trainer === 'connected',
 						label: 'Pair your trainer',
-						hint: 'Devices finds it over Bluetooth',
+						hint: 'Over Bluetooth, on the Devices page',
 						href: '/settings/equipment',
 					},
 				]
@@ -122,13 +122,13 @@
 					{
 						done: named,
 						label: 'Name your crew',
-						hint: `it is “${crew.name}” until you do`,
+						hint: `It is “${crew.name}” until you do`,
 						href: `/crew/${crew.id}/settings`,
 					},
 					{
 						done: invited,
 						label: 'Invite someone',
-						hint: 'the crew’s link gets them in — channels have none of their own',
+						hint: 'Send them the crew’s link',
 						href: `/crew/${crew.id}`,
 					},
 				]
@@ -139,12 +139,15 @@
 
 {#if steps.length > 0 && left > 0}
 	<section class="panel panel-lg mt-6">
-		<p class="eyebrow">getting set up · {left} of {steps.length} to go</p>
-		<ul class="divide-ink/5 mt-2 divide-y">
+		<div class="flex flex-wrap items-baseline justify-between gap-x-4">
+			<h2 class="section-title">Finish getting set up</h2>
+			<p class="text-muted text-sm">{left} of {steps.length} left</p>
+		</div>
+		<ul class="divide-frame mt-2 -mb-3 divide-y">
 			{#each steps as step (step.label)}
 				<li>
 					{#if step.done}
-						<p class="text-muted flex items-center gap-3 py-2 text-sm">
+						<p class="text-muted flex items-center gap-3 py-3 text-sm">
 							<Check size={16} class="text-ok shrink-0" />
 							<span class="line-through">{step.label}</span>
 						</p>
@@ -153,7 +156,7 @@
 					{:else}
 						<a
 							href={step.href}
-							class="hover:bg-surface -mx-2 flex items-center gap-3 rounded px-2 py-2 text-sm transition-colors"
+							class="hover:bg-ink/4 -mx-2 flex items-center gap-3 rounded px-2 py-3 text-sm transition-colors"
 						>
 							<span
 								class="border-muted/40 h-4 w-4 shrink-0 rounded-full border"
@@ -161,9 +164,9 @@
 							></span>
 							<span class="min-w-0 flex-1">
 								<span class="block font-medium">{step.label}</span>
-								<span class="text-muted block text-xs">{step.hint}</span>
+								<span class="text-muted block break-words">{step.hint}</span>
 							</span>
-							<ChevronRight size={14} class="text-muted shrink-0" />
+							<ChevronRight size={16} class="text-muted shrink-0" />
 						</a>
 					{/if}
 				</li>

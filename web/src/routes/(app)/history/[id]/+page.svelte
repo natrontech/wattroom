@@ -248,7 +248,7 @@
 		     opens, with Delete last there too (ux.md, Right-click). -->
 		<header class="mt-3" {@attach contextMenu(() => entriesOf(shown))}>
 			<h1
-				class="font-display text-3xl leading-tight font-bold tracking-tight break-words sm:text-4xl"
+				class="text-3xl leading-tight font-bold tracking-tight break-words sm:text-4xl"
 			>
 				{title ?? ride.workoutName}
 			</h1>
@@ -332,7 +332,7 @@
 
 		{#if figures && figures.rest.length > 0}
 			<dl
-				class="border-frame mt-8 grid grid-cols-3 gap-x-4 gap-y-6 border-t pt-6 sm:grid-cols-6"
+				class="border-frame mt-8 grid grid-cols-3 gap-x-4 gap-y-6 border-t pt-6 lg:grid-cols-6"
 			>
 				{#each figures.rest as figure (figure.label)}
 					<Stat {...figure} />

@@ -1,85 +1,67 @@
 <script lang="ts">
-	// A line's actions on its own row (#2642). The right-click menu is the
-	// shortcut, never the only way (ux.md) — Delete used to live nowhere else.
-	// A desk sees the strip on hover; touch has no hover and a rider three
-	// metres away cannot hit a 13px icon anyway (#663), so there only the ⋯
-	// shows, always, and opens the very menu a long-press does.
-	import Copy from '@lucide/svelte/icons/copy';
+	// A line's actions on its own row (#2642), in a column of their own so they
+	// never lie on the words or push them. The right-click menu is the
+	// shortcut, never the only way (ux.md): "…" opens the same one, and is
+	// there on every line — a keyboard reaches it, and touch, which has no
+	// hover, sees it. A mouse over the line gets the two common ones beside it.
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import SmilePlus from '@lucide/svelte/icons/smile-plus';
-	import Trash2 from '@lucide/svelte/icons/trash-2';
-	import { openMenu, type MenuEntry } from '#lib/context-menu.svelte.ts';
-	import { copyText } from '#lib/copy.ts';
+	import {
+		menuEdge,
+		openMenu,
+		type MenuEntry,
+	} from '#lib/context-menu.svelte.ts';
 
 	let {
-		text,
+		near,
 		onEdit,
 		onReact,
-		onDelete,
 		menu,
 	}: {
-		/** The line's words, for Copy; empty for a picture alone. */
-		text: string;
+		/** The mouse or the focus is on the line. */
+		near: boolean;
 		/** Each is offered only when the thread allows it for this line. */
 		onEdit?: () => void;
 		/** Opens the picker beside the button that asked. */
 		onReact?: (at: HTMLElement) => void;
-		onDelete?: () => void;
 		menu: () => MenuEntry[];
 	} = $props();
 
-	const button = 'icon-btn text-muted-dim hover:text-ink h-6 w-6';
+	const button =
+		'-my-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted hover:text-ink hover:bg-ink/8';
 </script>
 
-<span
-	class="flex shrink-0 gap-1 self-start opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100"
->
-	{#if onEdit}
-		<button
-			onclick={onEdit}
-			class="{button} pointer-coarse:hidden"
-			aria-label="edit message"
-		>
-			<Pencil size={13} />
-		</button>
-	{/if}
-	{#if text}
-		<button
-			onclick={() => void copyText(text, 'Message copied.')}
-			class="{button} pointer-coarse:hidden"
-			aria-label="copy message"
-		>
-			<Copy size={13} />
-		</button>
-	{/if}
-	{#if onReact}
-		<button
-			onclick={(e) => onReact(e.currentTarget)}
-			class="{button} pointer-coarse:hidden"
-			aria-label="react"
-		>
-			<SmilePlus size={14} />
-		</button>
-	{/if}
-	{#if onDelete}
-		<button
-			onclick={onDelete}
-			class="icon-btn text-muted-dim hover:text-danger h-6 w-6 pointer-coarse:hidden"
-			aria-label="delete message"
-		>
-			<Trash2 size={13} />
-		</button>
-	{/if}
+{#if near && onReact}
 	<button
-		onclick={(e) => {
-			const at = e.currentTarget.getBoundingClientRect();
-			openMenu(menu(), at.left, at.bottom + 4, e.currentTarget);
-		}}
-		class={button}
-		aria-label="more actions"
-		aria-haspopup="menu"
+		onclick={(e) => onReact(e.currentTarget)}
+		class="{button} hidden @lg:grid pointer-coarse:hidden"
+		aria-label="react"
+		title="React"
 	>
-		<Ellipsis size={14} />
+		<SmilePlus size={16} />
 	</button>
-</span>
+{/if}
+{#if near && onEdit}
+	<button
+		onclick={onEdit}
+		class="{button} hidden @lg:grid pointer-coarse:hidden"
+		aria-label="edit message"
+		title="Edit"
+	>
+		<Pencil size={15} />
+	</button>
+{/if}
+<button
+	onclick={(e) => {
+		const at = e.currentTarget.getBoundingClientRect();
+		openMenu(menu(), at.left, menuEdge(at), e.currentTarget);
+	}}
+	class="{button} pointer-coarse:text-muted/75 pointer-coarse:-my-2.5 pointer-coarse:-mr-2 pointer-coarse:h-11 pointer-coarse:w-11 {near
+		? ''
+		: 'pointer-fine:opacity-0 pointer-fine:focus-visible:opacity-100'}"
+	aria-label="more actions"
+	aria-haspopup="menu"
+>
+	<Ellipsis size={16} />
+</button>

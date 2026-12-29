@@ -110,7 +110,7 @@
 		     ride in at all, the parent shows no doors (doorsFor). -->
 		{@render aloneDoor(true)}
 		{#if !quiet}
-			<p class="text-muted mt-2 text-xs">
+			<p class="text-muted mt-2 text-[13px]">
 				{crewLive.error}
 				<button onclick={() => void crewLive.reload()} class="btn-link">
 					Retry
@@ -142,16 +142,19 @@
 			</select>
 		</div>
 		{#if where === 'lounge'}
-			<p class="text-muted mt-1.5 text-xs text-pretty" data-testid="lounge-now">
+			<p
+				class="text-muted mt-1.5 text-[13px] text-pretty"
+				data-testid="lounge-now"
+			>
 				{#if others.length > 0}
 					{others.map((o) => o.name).join(', ')}
 					{others.length === 1 ? 'is' : 'are'} there now. Your mic starts off.
 				{:else}
-					Your crew hears you arrive and can drop in. Your mic starts off.
+					Your crew can drop in. Your mic starts off.
 				{/if}
 			</p>
 			<!-- Said once, in the words every surface uses (#2824). -->
-			<p class="text-muted-dim mt-1 text-[11px] text-pretty">
+			<p class="text-muted mt-0.5 text-[13px] text-pretty">
 				{liveNumbersLine}
 			</p>
 		{/if}

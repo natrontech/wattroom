@@ -14,7 +14,7 @@
 	class="safe-px-6 relative grid min-h-dvh place-items-center overflow-hidden"
 >
 	<div
-		class="bg-gridlines pointer-events-none absolute inset-x-0 top-0 h-[45dvh] opacity-40"
+		class="bg-dusk pointer-events-none absolute inset-x-0 top-0 h-[45dvh]"
 		aria-hidden="true"
 	></div>
 
@@ -23,20 +23,18 @@
 			{page.status}
 		</p>
 		{#if notFound}
-			<h1 class="font-display mt-4 text-xl font-bold">
+			<h1 class="page-title-sm mt-4 text-balance">
 				Off the front — there's no page here.
 			</h1>
-			<p class="text-muted mt-2 text-sm">
-				The link may be stale, or what it pointed at is gone.
-			</p>
+			<p class="text-muted mt-2">The link may be old, or its page is gone.</p>
 			<div class="mt-6">
 				<a href="/home" class="btn btn-primary">Back to home</a>
 			</div>
 		{:else}
-			<h1 class="font-display mt-4 text-xl font-bold">We dropped the chain.</h1>
-			<p class="text-muted mt-2 text-sm">
-				Something broke on our side — your setup is fine. A reload usually fixes
-				it; if it keeps happening, send us feedback so we can chase it.
+			<h1 class="page-title-sm mt-4">We dropped the chain.</h1>
+			<p class="text-muted mt-2">
+				Something broke on our side. A reload usually fixes it. If it keeps
+				happening, send us feedback.
 			</p>
 			<div class="mt-6 flex justify-center gap-3">
 				<button class="btn btn-primary" onclick={() => location.reload()}>

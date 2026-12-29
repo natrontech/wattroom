@@ -165,9 +165,9 @@
 		{onkeydown}
 		{disabled}
 		onclick={() => (open ? (open = false) : openList())}
-		class="flex min-h-11 w-full items-center gap-2 rounded border px-3 py-2 text-left text-sm disabled:opacity-50 {open
-			? 'border-neon/50'
-			: 'border-muted/25 hover:border-muted/60'}"
+		class="bg-ink/4 flex min-h-11 w-full items-center gap-2 rounded border px-3 py-2 text-left text-sm disabled:opacity-50 {open
+			? 'border-muted'
+			: 'border-muted-dim/70 hover:border-muted'}"
 	>
 		<span class="min-w-0 flex-1 truncate">{selected?.label ?? ''}</span>
 		<ChevronDown size={14} class="text-muted shrink-0" />
@@ -178,7 +178,7 @@
 		     the longest device name and ran it off the edge of the dialog. Long
 		     labels wrap instead. -->
 		<div
-			class="border-muted/25 bg-surface-raised fixed z-50 rounded border"
+			class="panel panel-flush fixed z-50 overflow-hidden shadow-xl shadow-black/25"
 			style:top={above ? undefined : `${place.top}px`}
 			style:bottom={above ? `${place.bottom}px` : undefined}
 			style:left="{place.left}px"
@@ -223,7 +223,7 @@
 							onmouseenter={() => (active = i)}
 							class="w-full px-3 py-2.5 text-left text-sm break-words {i ===
 							active
-								? 'bg-surface text-ink'
+								? 'bg-ink/8 text-ink'
 								: option.value === value
 									? 'text-ink'
 									: 'text-muted'}"

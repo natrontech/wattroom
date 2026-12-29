@@ -65,10 +65,10 @@
 	}}
 	{@attach portal}
 	class="fixed inset-0 z-40 flex {placement === 'right'
-		? 'bg-paper/50 justify-end'
+		? 'justify-end bg-black/60'
 		: placement === 'corner'
 			? 'items-end sm:p-3'
-			: 'bg-paper/50 safe-p-4 items-center justify-center'}"
+			: 'safe-p-4 items-center justify-center bg-black/60'}"
 	style:z-index={stackedZ(depth)}
 	onclick={(event) => event.target === event.currentTarget && onclose()}
 >
@@ -80,7 +80,7 @@
 			? `bg-surface border-ink/10 h-dvh w-full overflow-y-auto border-l pt-(--safe-top) pr-(--safe-right) pb-(--safe-bottom) ${cls}`
 			: placement === 'corner'
 				? `panel panel-lg max-h-[calc(100dvh-1.5rem-var(--safe-top))] w-full overflow-y-auto max-sm:rounded-b-none max-sm:pb-[calc(1.25rem+var(--safe-bottom))] ${cls}`
-				: `panel panel-lg max-h-[calc(100dvh-2rem-var(--safe-top)-var(--safe-bottom))] w-full overflow-y-auto ${cls}`}
+				: `panel panel-lg max-h-[calc(100dvh-2rem-var(--safe-top)-var(--safe-bottom))] w-full overflow-y-auto rounded-xl shadow-2xl shadow-black/40 sm:p-6 ${cls}`}
 		in:enter={placement === 'right'
 			? { x: 48 }
 			: placement === 'corner' && { y: 24 }}

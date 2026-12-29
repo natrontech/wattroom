@@ -170,7 +170,7 @@
 		>
 			<Logo size={22} {live} />
 			{#if presence.loaded}
-				<span class="font-display text-sm font-bold">WattRoom</span>
+				<span class="font-brand text-sm font-bold">WattRoom</span>
 			{:else}
 				<Skeleton class="h-4 w-24" />
 			{/if}
@@ -260,8 +260,7 @@
 		<div class="eyebrow flex items-center px-2 pt-4 pb-1">
 			<!-- The heading folds the list (#1359): a chevron at the end of a
 			     section heading says fold, not go — the crew switcher above
-			     taught that. A button resets text-transform, so the eyebrow's
-			     uppercase is said again here. /messages itself is reached below
+			     taught that. /messages itself is reached below
 			     md, where the drawer's thread list stands in for this column. -->
 			<!-- Lit while you are on a page under it whose own row cannot say so
 			     (#1863): the same fill and ink every current row in this column
@@ -275,14 +274,14 @@
 				onclick={toggleDms}
 				aria-expanded={!dmsFolded}
 				aria-current={dmsOn ? 'page' : undefined}
-				class="-mx-2 -my-1.5 flex w-[calc(100%+1rem)] items-center rounded px-2 py-1.5 text-left uppercase {dmsOn
+				class="-mx-2 -my-1.5 flex w-[calc(100%+1rem)] items-center rounded px-2 py-1.5 text-left {dmsOn
 					? 'bg-ink/10 text-ink'
 					: 'hover:text-ink'}"
 				title={dmsFolded
 					? 'show your conversations'
 					: 'hide your conversations'}
 			>
-				direct messages{#if dmsFolded && dmsUnread}<span
+				Direct messages{#if dmsFolded && dmsUnread}<span
 						class="{UNREAD_DOT} ml-2"
 						title="someone wrote"
 					></span>{/if}<span
@@ -384,7 +383,7 @@
 		     which is not the desk it is for (G4, #3723). -->
 		<a
 			href="/download"
-			class="text-muted hover:text-ink border-ink/5 ride:hidden flex items-center gap-2 border-t px-4 py-2.5 text-xs"
+			class="text-muted hover:text-ink ride:hidden flex items-center gap-2 px-4 py-2 text-xs"
 		>
 			<Monitor size={14} />
 			Get the desktop app
@@ -394,7 +393,7 @@
 	<!-- A desk's choice (md and up): the drawer below md already hides itself. -->
 	<button
 		onclick={() => hideSidebar(true)}
-		class="text-muted hover:text-ink border-ink/5 ride:hidden hidden items-center gap-2 border-t px-4 py-2 text-xs md:flex"
+		class="text-muted hover:text-ink ride:hidden hidden items-center gap-2 px-4 pt-2 pb-3 text-xs md:flex"
 		title="hide the sidebar"
 	>
 		<PanelLeftClose size={14} />

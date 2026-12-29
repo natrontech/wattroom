@@ -17,6 +17,8 @@
 	} from '#lib/progression.ts';
 	import { untrack, type Snippet } from 'svelte';
 	import Bike from '@lucide/svelte/icons/bike';
+	import Plus from '@lucide/svelte/icons/plus';
+	import X from '@lucide/svelte/icons/x';
 	import { countModal, modals } from '#lib/modals.svelte.ts';
 	import { focusTrap } from '#lib/components/focus-trap.ts';
 	import type { GameStart } from '#lib/session/modes.ts';
@@ -31,6 +33,7 @@
 		type TimeLimit,
 	} from '#lib/workout/search.ts';
 	import { api } from '#lib/api.ts';
+	import { device } from '#lib/device.svelte.ts';
 	import { page } from '$app/state';
 	import { buildFromPicker } from './doors';
 	import type { ControlRoute } from '#lib/protocol.ts';
@@ -165,10 +168,10 @@
 			(e) => !recent.includes(e) && !today.includes(e) && !yours.includes(e),
 		);
 		return [
-			{ label: 'recently ridden', entries: recent },
-			{ label: 'suggested today', entries: today },
-			{ label: 'yours', entries: yours },
-			{ label: 'library', entries: rest },
+			{ label: 'Recently ridden', entries: recent },
+			{ label: 'Suggested today', entries: today },
+			{ label: 'Yours', entries: yours },
+			{ label: 'Library', entries: rest },
 		].filter((g) => g.entries.length > 0);
 	});
 
@@ -262,96 +265,86 @@
 	{#if mode === 'ride' && onRide}
 		<!-- Beside the session, not in it (ADR-0059 amended): the one
 		     thing a rider needs to know before tapping. -->
-		<div class="flex flex-wrap items-center gap-3">
-			<div class="min-w-0 flex-1">
-				<p class="text-sm font-medium">
-					You ride it yourself, beside anything running here.
-				</p>
-				<p class="text-muted mt-1 text-xs">
-					A 3 s count-in, then your own clock. The call sees your numbers; the
-					workout stays yours.
-				</p>
-			</div>
-			<button
-				onclick={() => onRide(workout)}
-				class="btn btn-accent btn-lg shrink-0"
-			>
-				Ride {workout.name}
-			</button>
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+			<p class="text-muted min-w-48 flex-1 text-[13px]">
+				On your own clock, beside anything running here.
+			</p>
+			{@render go(`Ride ${workout.name}`, () => onRide(workout), true)}
 		</div>
 	{:else if alone}
-		<p class="text-muted text-sm">
-			This workout holds your heart rate, and that rides alone: ride it on your
+		<p class="text-muted text-[13px]">
+			This workout holds your heart rate, so it rides alone. Ride it on your
 			own, or take the hold off its steps.
 		</p>
 	{:else if mode === 'start' && onStart}
 		<PairFirst {trainer} why="the targets need something to hold them" />
-		<div class="flex flex-wrap items-center gap-3">
-			<div class="min-w-0 flex-1">
-				<p class="text-sm font-medium">
-					It runs in {channelName}: anyone there can join it and ride with you.
-				</p>
-				<p class="text-muted mt-0.5 text-xs">
-					{route
-						? 'It opens on the start line: Start the ride once a trainer there is ready.'
-						: 'A 10 s countdown, then the shared timeline starts.'}
-				</p>
-			</div>
+		<div class="flex flex-wrap items-center justify-end gap-x-2 gap-y-3">
+			<p
+				class="text-muted min-w-48 flex-1 text-[13px] {route
+					? ''
+					: 'max-md:hidden'}"
+			>
+				Anyone in {channelName} can join.
+				{#if route}It waits on the start line until you start the ride.{/if}
+			</p>
+			<button onclick={() => (mode = 'plan')} class="btn btn-ghost btn-lg">
+				Plan for later
+			</button>
 			<!-- Still offered unpaired: a coach may lead without
 			     riding. Secondary, so it is a choice rather than
 			     the default. -->
-			<button
-				onclick={() => onStart(workout, route)}
-				disabled={busy}
-				class="btn {trainer ? 'btn-secondary' : 'btn-accent'} btn-lg shrink-0"
-			>
-				{trainer ? 'Start without a trainer' : `Start ${workout.name}`}
-			</button>
+			{@render go(
+				trainer ? 'Start without a trainer' : `Start ${workout.name}`,
+				() => onStart(workout, route),
+				!trainer,
+			)}
 		</div>
-		<button onclick={() => (mode = 'plan')} class="btn-link mt-3 text-xs">
-			Plan it for later instead
-		</button>
 	{:else}
-		<div class="flex flex-wrap items-end gap-3">
+		<div class="flex flex-wrap items-end gap-x-4 gap-y-3">
 			<div class="max-md:basis-full">
-				<span class="eyebrow max-md:sr-only">when</span>
+				<span class="eyebrow max-md:sr-only">When</span>
 				<div class="md:mt-1">
 					<WhenPicker bind:value={planAt} bind:timeSet={planTimeSet} {usual} />
 				</div>
 			</div>
 			{@render where?.()}
-			<!-- On a phone it stands beside the note, not above it: the footer is
-			     pinned there, and each line it takes is one the workout loses. -->
-			<button
-				onclick={() => void planIt(workout)}
-				disabled={busy || !planAt}
-				class="btn btn-primary btn-lg ml-auto shrink-0 disabled:opacity-40 max-md:order-1"
-			>
-				Plan it
-			</button>
+			<!-- A private channel's plan reaches its people, not the whole
+			     crew (#2634). -->
+			<p class="text-muted flex-1 text-[13px] md:order-last md:basis-full">
+				Everyone who can join hears about it.
+			</p>
+			<div class="ml-auto flex items-center gap-2">
+				{#if onStart}
+					<button onclick={() => (mode = 'start')} class="btn btn-ghost btn-lg">
+						Start now
+					</button>
+				{/if}
+				<button
+					onclick={() => void planIt(workout)}
+					disabled={busy || !planAt}
+					class="btn btn-primary btn-lg shrink-0"
+				>
+					Plan it
+				</button>
+			</div>
 			{#if refused && refused.at === planAt}
-				<p class="text-danger basis-full text-xs" role="alert">
+				<p class="text-danger basis-full text-[13px]" role="alert">
 					{refused.message}
 				</p>
 			{/if}
-			<div class="text-muted min-w-0 flex-1 text-xs md:-mt-1 md:basis-full">
-				<!-- A private channel's plan reaches its people, not the whole
-				     crew (#2634). -->
-				<p>
-					Everyone who can join it hears about it, and it lands in their
-					calendars.
-				</p>
-				{#if onStart}
-					<button
-						onclick={() => (mode = 'start')}
-						class="btn-link mt-1 md:mt-3"
-					>
-						Start it now instead
-					</button>
-				{/if}
-			</div>
 		</div>
 	{/if}
+{/snippet}
+
+<!-- The one way on. It names what it starts, whose name may be long. -->
+{#snippet go(words: string, onclick: () => void, primary: boolean)}
+	<button
+		{onclick}
+		disabled={busy && mode !== 'ride'}
+		class="btn btn-lg max-w-full {primary ? 'btn-primary' : 'btn-secondary'}"
+	>
+		<span class="line-clamp-2 min-w-0 break-words">{words}</span>
+	</button>
 {/snippet}
 
 <button
@@ -364,7 +357,9 @@
 		event.key === 'Escape' && depth === modals.open && onClose()}
 />
 <!-- A dialog like the kit's Modal and the TV overlay (#1593): named, modal,
-     and focus stays inside until it closes. -->
+     and focus stays inside until it closes. Choice on the left, what it is on
+     the right, the way on at the foot; a phone stacks the three, and the foot
+     never leaves the screen. -->
 <div
 	{@attach () => {
 		const off = countModal();
@@ -378,29 +373,37 @@
 	aria-label={title}
 	tabindex="-1"
 	use:focusTrap
-	class="border-frame bg-surface fixed inset-x-4 top-[max(6dvh,calc(1rem+var(--safe-top)))] z-50 flex flex-col overflow-hidden rounded-xl border md:right-auto md:left-1/2 md:w-[64rem] md:max-w-[calc(100vw-2rem)] md:-translate-x-1/2"
-	style="bottom: max(6dvh, calc(1rem + var(--safe-bottom)))"
+	class="border-frame bg-surface-raised fixed inset-x-3 top-[max(4dvh,calc(0.75rem+var(--safe-top)))] z-50 flex flex-col overflow-hidden rounded-xl border shadow-2xl shadow-black/40 md:right-auto md:left-1/2 md:w-[64rem] md:max-w-[calc(100vw-2rem)] md:-translate-x-1/2"
+	style="bottom: max(4dvh, calc(0.75rem + var(--safe-bottom)))"
 >
-	<header class="border-ink/5 flex items-center gap-4 border-b px-5 py-3.5">
-		<h2 class="font-display text-lg font-bold">{title}</h2>
+	<header
+		class="border-frame flex flex-wrap items-center gap-x-5 gap-y-1 border-b py-2.5 pr-2.5 pl-4 md:pl-5"
+	>
+		<h2 class="section-title">{title}</h2>
 		{#if tabs.length > 1}
-			<div class="border-muted/20 flex gap-1 rounded border p-0.5">
+			<!-- A phone gives them their own line, a third of it each. -->
+			<div class="flex gap-1 max-md:order-last max-md:basis-full max-md:pr-1.5">
 				{#each tabs as t (t.id)}
 					<button
 						onclick={() => (tab = t.id)}
 						aria-pressed={tab === t.id}
-						class="rounded px-3 py-1 text-xs pointer-coarse:min-h-11 {tab ===
+						class="rounded px-3 py-1.5 text-sm max-md:flex-1 pointer-coarse:min-h-11 {tab ===
 						t.id
-							? 'bg-surface-raised text-ink'
-							: 'text-muted hover:text-ink'}"
+							? 'bg-ink/10 text-ink font-medium'
+							: 'text-muted hover:bg-ink/5 hover:text-ink'}"
 					>
 						{t.label}
 					</button>
 				{/each}
 			</div>
 		{/if}
-		<button onclick={onClose} class="btn btn-secondary btn-xs ml-auto">
-			Close
+		<button
+			onclick={onClose}
+			aria-label="Close"
+			title="Close"
+			class="icon-btn pointer-coarse:icon-btn-lg text-muted hover:text-ink hover:bg-ink/5 ml-auto"
+		>
+			<X size={18} />
 		</button>
 	</header>
 
@@ -408,21 +411,17 @@
 		<button
 			onclick={onTogether}
 			disabled={busy}
-			class="border-ink/5 hover:bg-surface-raised flex items-center gap-4 border-b px-5 py-4 text-left"
+			class="border-frame hover:bg-ink/5 flex items-center gap-3 border-b px-4 py-2.5 text-left md:px-5"
 		>
-			<Bike size={28} class="text-neon shrink-0" />
+			<Bike size={20} class="text-muted shrink-0" />
 			<span class="min-w-0 flex-1">
-				<span class="font-display block text-lg font-bold">
-					Each on their own
-				</span>
-				<span class="text-muted block text-sm">
-					Everyone rides their own watts and weight, and you see each other. On
-					a road you spread out: for one bunch, pick a road below.
+				<span class="block text-sm font-semibold">Each on their own</span>
+				<span class="text-muted block text-[13px] leading-snug">
+					Everyone rides their own watts.
 				</span>
 			</span>
-			<span class="btn btn-primary btn-lg shrink-0">Start</span>
+			<span class="btn btn-secondary shrink-0">Start</span>
 		</button>
-		<p class="eyebrow px-5 pt-3">or one workout, or one road in one bunch</p>
 	{/if}
 
 	{#if tab === 'roads' && roadsOn}
@@ -453,19 +452,13 @@
 	{:else if tab === 'workouts' || mode === 'plan'}
 		<!-- Two panes side by side is a desk layout: at 375px the dialog is
 		     343px wide, so a fixed w-72 list left the detail 53px and one word
-		     per line (#634). Below md they stack — list first, since picking is
-		     what the phone came for, and the detail reads at full width under
-		     it. The list gives up height so the detail is never off-screen. -->
-		<div class="flex min-h-0 flex-1 flex-col md:flex-row">
+		     per line (#634). Below md they stack: the list takes the height the
+		     picked workout and the foot leave. -->
+		<div class="flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row">
 			<div
-				class="border-ink/5 flex w-full shrink-0 flex-col border-b md:max-h-none md:w-72 md:border-r md:border-b-0 {mode ===
-				'plan'
-					? 'max-h-[30dvh]'
-					: 'max-h-[38dvh]'}"
+				class="border-frame flex min-h-36 w-full flex-1 flex-col border-b md:min-h-0 md:w-72 md:flex-none md:border-r md:border-b-0"
 			>
-				<!-- On a phone the list is short: the time shares the search's line,
-				     and Build a workout waits at the list's end. -->
-				<div class="flex gap-2 p-2 md:flex-wrap">
+				<div class="flex gap-2 p-3 pb-2">
 					<!-- Never focused by hand: that ran before the focus trap looked,
 					     which then handed focus back to this box, gone with the
 					     dialog, instead of to the button that opened it. -->
@@ -475,18 +468,12 @@
 						class="input input-xs min-w-0 flex-1"
 						aria-label="find a workout"
 					/>
-					<a
-						href={buildHref}
-						class="btn btn-secondary btn-xs shrink-0 max-md:hidden"
-					>
-						Build a workout
-					</a>
-					<TimeSelect bind:value={limit} class="input-xs md:basis-full" />
+					<TimeSelect bind:value={limit} class="input-xs" />
 				</div>
 				{#if shelfError}
 					<!-- The curated list still draws; the rider is told theirs are
 					     missing rather than picking the wrong thing (errors.md). -->
-					<p class="text-danger px-3 py-2 text-xs">
+					<p class="text-danger px-4 py-2 text-xs">
 						Your own workouts could not be loaded.
 						{#if onRetryShelf}
 							<button onclick={onRetryShelf} class="btn-link ml-1">
@@ -495,32 +482,32 @@
 						{/if}
 					</p>
 				{/if}
-				<ul class="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+				<ul class="min-h-0 flex-1 overflow-y-auto px-2">
 					{#each groups as group (group.label)}
-						<li class="eyebrow px-3 pt-3 pb-1">{group.label}</li>
+						<li class="eyebrow px-2 pt-2 pb-1">{group.label}</li>
 						{#each group.entries as entry (entry.id)}
 							<li>
 								<button
 									onclick={() => (pickedId = entry.id)}
-									class="w-full rounded px-3 py-2.5 text-left {picked?.id ===
+									title={entry.workout.name}
+									aria-current={picked?.id === entry.id ? 'true' : undefined}
+									class="w-full rounded px-2 py-2 text-left {picked?.id ===
 									entry.id
-										? 'bg-surface-raised text-ink'
-										: 'text-muted hover:text-ink'}"
+										? 'bg-ink/10'
+										: 'hover:bg-ink/5'}"
 								>
 									<span class="block truncate text-sm font-medium">
 										{entry.workout.name}
 									</span>
-									<span class="num block text-[11px]">
-										{lengthLabel(entry.workout)}
-										<span class="text-muted-dim font-sans">
-											· {entry.focus ?? (entry.yours ? 'yours' : '')}
-										</span>
+									<span class="text-muted block truncate text-xs">
+										<span class="num">{lengthLabel(entry.workout)}</span>
+										· {entry.focus ?? (entry.yours ? 'Yours' : '')}
 									</span>
 								</button>
 							</li>
 						{/each}
 					{:else}
-						<li class="text-muted px-3 py-4 text-xs">
+						<li class="text-muted px-2 py-4 text-[13px]">
 							{#if limit !== null && found.length > 0}
 								Nothing here {fitsWords(limit)}.
 								<button
@@ -530,93 +517,93 @@
 									Any time
 								</button>
 							{:else if query.trim()}
-								Nothing matches — try a zone name, like "threshold".
+								Nothing matches. Try a zone, like "threshold".
 							{:else if shelf.length === 0 && !shelfError}
 								<!-- The shelf has not answered yet (#1766). -->
 								<span aria-busy="true">Loading workouts…</span>
 							{:else}
-								<!-- Teach, do not apologise (ux.md): the shelf carries the
-								     curated library plus your own, so an empty one means
-								     there is one to build. -->
-								Your own workouts land here beside the curated ones.
-								<a href={buildHref} class="btn-link">Build a workout</a>
+								Your own workouts land here beside the library.
 							{/if}
 						</li>
 					{/each}
-					{#if shelf.length > 0}
-						<li class="px-3 py-2 md:hidden">
-							<a href={buildHref} class="btn btn-secondary btn-xs">
-								Build a workout
-							</a>
-						</li>
-					{/if}
+					<!-- In view under a desk's list; a phone, short of height, has it
+					     at the list's end. -->
+					<li class="bg-surface-raised pt-1 pb-2 md:sticky md:bottom-0">
+						<a href={buildHref} class="btn btn-ghost w-full justify-start px-2">
+							<Plus size={15} /> Build a workout
+						</a>
+					</li>
 				</ul>
 			</div>
 
-			{#snippet pickedActions(workout: Workout)}
-				{@render actions(
-					onItsRoad ?? workout,
-					onItsRoad && workoutRoad
-						? { id: workoutRoad.id, fromM: 0 }
-						: undefined,
-					ridesAlone,
-				)}
-			{/snippet}
-			<!-- A plan's When and Plan it stay in view under the scrolling detail:
-			     on a phone they sat below the fold. A window too short to hold
-			     both (a phone on its side) scrolls them as one, and so does one
-			     the footer alone outgrows: a small phone with the date and a
-			     refusal showing. -->
-			<div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
-				{#if picked}
+			{#if picked}
+				<!-- The foot stays in view under the scrolling detail. A window too
+				     short to hold both (a phone on its side) scrolls them as one. -->
+				<div
+					class="flex min-w-0 flex-col max-md:shrink-0 md:min-h-0 md:flex-1 md:overflow-y-auto"
+				>
 					<div
-						class="flex min-h-0 flex-1 flex-col overflow-y-auto p-4 [@media(max-height:30rem)]:flex-none"
+						class="px-4 py-3 md:min-h-40 md:flex-1 md:overflow-y-auto md:p-5"
 					>
-						<p class="font-display font-bold">{picked.workout.name}</p>
-						<p class="text-muted mt-1 text-xs">{picked.summary ?? ''}</p>
-						<div class="panel panel-flush mt-3 shrink-0 overflow-hidden">
-							<IntervalGraph {segments} {total} elapsed={0} {ftp} trace={[]} />
+						<h3
+							class="text-base font-semibold tracking-tight break-words md:text-xl"
+						>
+							{picked.workout.name}
+						</h3>
+						{#if picked.summary}
+							<p class="text-muted mt-0.5 text-sm max-md:hidden">
+								{picked.summary}
+							</p>
+						{/if}
+						<div
+							class="bg-surface mt-2 overflow-hidden rounded-lg md:mt-4 md:[&_svg]:h-48"
+						>
+							<IntervalGraph
+								{segments}
+								{total}
+								elapsed={0}
+								{ftp}
+								trace={[]}
+								compact={device.narrow}
+							/>
 						</div>
 
 						<!-- How long, which zones, which bands — before you commit a session. -->
 						<div
-							class="text-muted mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px]"
+							class="text-muted mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] md:mt-3"
 						>
-							<span class="num">{formatClock(total)}</span>
+							<span class="num text-ink">{formatClock(total)}</span>
 							{#each zones as chip (chip.zone)}
-								<span class="num flex items-center gap-1">
+								<span class="flex items-center gap-1.5">
 									<ZoneDot zone={chip.zone} />Z{chip.zone}
-									{chip.minutes}m
+									<span class="num">{chip.minutes}</span> min
 								</span>
 							{/each}
 							{#each bands as chip (chip)}
-								<span
-									class="border-muted/25 num rounded-full border px-2 py-0.5"
-								>
-									{chip}
-								</span>
+								<span class="num">{chip}</span>
 							{/each}
+							{#if roadsOn && routes && routes.some((r) => !r.ownerOnly)}
+								<RoadRow
+									{routes}
+									bind:chosen={roadId}
+									bind:road={workoutRoad}
+								/>
+							{/if}
 						</div>
-
-						<!-- ONE primary action, for the question that opened the picker.
-						     The other intent is a link, not a second section: two equal
-						     panels under the preview is what made this feel weird. -->
-						{#if roadsOn && routes && routes.some((r) => !r.ownerOnly)}
-							<RoadRow {routes} bind:chosen={roadId} bind:road={workoutRoad} />
-						{/if}
-						{#if mode !== 'plan'}
-							<div class="border-ink/5 mt-auto border-t pt-4">
-								{@render pickedActions(picked.workout)}
-							</div>
-						{/if}
 					</div>
-					{#if mode === 'plan'}
-						<div class="border-ink/5 shrink-0 border-t p-4 max-md:p-3">
-							{@render pickedActions(picked.workout)}
-						</div>
-					{/if}
-				{/if}
-			</div>
+					<div
+						class="border-frame bg-surface-raised shrink-0 border-t px-4 py-3 max-md:sticky max-md:bottom-0 md:px-5 md:py-4"
+					>
+						{@render actions(
+							onItsRoad ?? picked.workout,
+							onItsRoad && workoutRoad
+								? { id: workoutRoad.id, fromM: 0 }
+								: undefined,
+							ridesAlone,
+						)}
+					</div>
+				</div>
+			{/if}
 		</div>
 	{:else if onStartGame}
 		<!-- A game opens its session on the road the row shows (#3794): never
@@ -635,7 +622,7 @@
 			}}
 		>
 			{#if sessionOpen}
-				<p class="text-muted text-xs">
+				<p class="text-muted text-[13px]">
 					A game started now plays inside the session running here.
 				</p>
 			{:else if routes && routes.some((r) => !r.ownerOnly)}

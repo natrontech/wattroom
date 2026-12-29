@@ -2,7 +2,11 @@
 	// The visible way into an object's right-click menu: nothing lives only in
 	// a menu a phone cannot open (docs/spec/ux.md).
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
-	import { openMenu, type MenuEntry } from '#lib/context-menu.svelte.ts';
+	import {
+		menuEdge,
+		openMenu,
+		type MenuEntry,
+	} from '#lib/context-menu.svelte.ts';
 
 	let {
 		label,
@@ -22,7 +26,7 @@
 	type="button"
 	onclick={(event) => {
 		const at = event.currentTarget.getBoundingClientRect();
-		openMenu(items(), at.right, at.bottom + 4, event.currentTarget);
+		openMenu(items(), at.right, menuEdge(at), event.currentTarget);
 	}}
 	{disabled}
 	class="icon-btn text-muted hover:text-ink shrink-0 {cls}"

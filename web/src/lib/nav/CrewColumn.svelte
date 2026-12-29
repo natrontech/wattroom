@@ -154,13 +154,13 @@
 </script>
 
 {#snippet section(label: string, kind: 'text' | 'voice')}
-	<div class="eyebrow flex items-center px-2 pt-4 pb-1">
+	<div class="eyebrow flex items-center px-2 md:pt-4 md:pb-1">
 		{label}
 		{#if admin}
 			<!-- Naming a channel is typing: never mid-ride (ux.md). -->
 			<button
 				onclick={() => (creating = kind)}
-				class="hover:text-ink ride:hidden -my-2 ml-auto grid h-11 w-11 place-items-center md:h-6 md:w-6"
+				class="hover:text-ink ride:hidden ml-auto grid h-11 w-11 place-items-center md:-my-2 md:h-6 md:w-6"
 				title={newLabel(kind).toLowerCase()}
 				aria-label={newLabel(kind).toLowerCase()}
 			>
@@ -232,7 +232,7 @@
 	{#if live.sessions?.length}
 		<!-- The crew's live sessions, above its channels (docs/SESSIONS.md):
 		     nothing while none runs. A neon edge marks the one you ride. -->
-		<div class="eyebrow px-2 pt-4 pb-1">sessions</div>
+		<div class="eyebrow px-2 pt-4 pb-1">Sessions</div>
 		<ul class="space-y-0.5">
 			{#each live.sessions as session (session.id)}
 				{@const href = sessionPath(crew.id, session.id)}
@@ -260,7 +260,7 @@
 			{/each}
 		</ul>
 	{/if}
-	{@render section('chat channels', 'text')}
+	{@render section('Chat channels', 'text')}
 	<ul class="space-y-0.5">
 		{#each texts as c (c.id)}
 			<li>{@render row(c)}</li>
@@ -275,7 +275,7 @@
 		{/each}
 	</ul>
 
-	{@render section('voice channels', 'voice')}
+	{@render section('Voice channels', 'voice')}
 	<ul class="space-y-0.5">
 		{#each voices as c (c.id)}
 			{@const count = mover.occupants(c).length}

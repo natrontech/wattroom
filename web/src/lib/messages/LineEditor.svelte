@@ -65,17 +65,17 @@
 				void submit();
 			}
 		}}
-		class="input max-h-60 w-full resize-none text-sm"
+		class="input field-sizing-content max-h-60 w-full resize-none text-[15px] leading-6"
 		aria-label="edit your message"></textarea>
-	<DraftEmoji text={draft} />
+	<div class="mt-1"><DraftEmoji text={draft} /></div>
 	{#if error}
-		<p class="text-danger mt-1 text-[11px]">{error}</p>
+		<p class="text-danger mt-1 text-xs">{error}</p>
 	{/if}
-	<span class="mt-1 flex flex-wrap items-center gap-2">
+	<span class="mt-2 flex flex-wrap items-center gap-2">
 		<button disabled={saving} class="btn btn-primary btn-xs">Save</button>
 		<button type="button" onclick={onDone} class="btn btn-ghost btn-xs">
 			Cancel
 		</button>
-		<span class="text-muted-dim text-[10px]">{hint}</span>
+		<span class="text-muted text-xs">{hint}</span>
 	</span>
 </form>

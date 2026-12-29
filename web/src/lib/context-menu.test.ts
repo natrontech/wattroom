@@ -5,6 +5,7 @@ import {
 	contextMenu,
 	menu,
 	openMenu,
+	menuEdge,
 	placeMenu,
 	placeRidingMenu,
 	scrollClosesMenu,
@@ -24,6 +25,13 @@ describe('placeMenu', () => {
 		});
 		expect(placeMenu(50, 890, 200, 950, 1440, 900).top).toBe(8);
 	});
+});
+
+it('menuEdge starts a button’s menu under it, or above it low on the screen', () => {
+	expect(menuEdge({ top: 10, bottom: 40 })).toBe(44);
+	expect(menuEdge({ top: innerHeight - 40, bottom: innerHeight - 10 })).toBe(
+		innerHeight - 44,
+	);
 });
 
 // #3943 at 1440 × 900: the canvas beside the 240 px sidebar puts the

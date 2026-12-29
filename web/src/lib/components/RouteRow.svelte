@@ -13,8 +13,9 @@
 	/**
 	 * One route, the same row everywhere a rider's routes are listed (#3683):
 	 * the Workouts shelf, /ride's road picker, a workout's “on a route” and the
-	 * session picker. Its name opens the route page; on the shelf the whole
-	 * card does, and the row's action sits at its bottom right.
+	 * session picker. A name, its climbs' classes, a line of numbers and one
+	 * more line at most. Its name opens the route page; with `card` the whole
+	 * row does.
 	 */
 	let {
 		route,
@@ -28,13 +29,13 @@
 		note,
 	}: {
 		route: StoredRoute;
-		/** The shelf's card: the whole of it opens the route page. */
+		/** The shelf's row: the whole of it opens the route. */
 		card?: boolean;
-		/** Chosen in a picker: the neon border. */
+		/** Chosen in a picker: the filled row. */
 		selected?: boolean;
 		/** Appended to the stat line: a crew's time at its pace. */
 		extra?: string;
-		/** The row's own action, bottom right: Ride, Pick, Ride it. */
+		/** The row's own action, at its right: Ride, Pick, Ride it. */
 		action?: Snippet;
 		/** The right-click and long-press menu, where the row has one. */
 		menu?: () => MenuEntry[];
@@ -45,72 +46,75 @@
 		 * WattRoom road has no route page (#4248).
 		 */
 		href?: string | null;
-		/** A line in the ridden line's place: what is along a WattRoom road. */
+		/**
+		 * A line in the ridden line's place: what is along a WattRoom road, cut
+		 * to one line. Empty for none.
+		 */
 		note?: string;
 	} = $props();
 
 	const chips = $derived(classChips(route.climbs));
+	const line = $derived(note ?? riddenLine(route));
 	const attach = $derived(menu ? contextMenu(menu) : () => () => {});
+	const name = 'line-clamp-2 min-w-0 text-[15px] leading-5 font-semibold';
 </script>
 
 <article
-	class="relative flex flex-col gap-1 {card
-		? 'panel panel-lg hover:border-neon/40 h-full'
-		: 'rounded-lg border px-3 py-2'} {selected
-		? 'border-neon'
+	class="relative flex min-h-14 items-center gap-3 rounded-lg px-3 py-2 transition-colors {selected
+		? 'bg-ink/10'
 		: card
-			? ''
-			: 'border-frame'}"
+			? 'hover:bg-ink/5'
+			: ''}"
 	title={menu ? MENU_HINT : undefined}
 	{@attach attach}
 >
-	<div class="flex items-baseline gap-2">
-		{#if href === null}
-			<span
-				class="font-display line-clamp-2 min-w-0 flex-1 text-base font-bold break-words"
-			>
-				{route.name}
-			</span>
-		{:else}
-			<a
-				href={href ?? withBack(`/workouts/routes/${route.id}`, back)}
-				class="font-display line-clamp-2 min-w-0 flex-1 text-base font-bold break-words hover:underline {card
-					? 'after:absolute after:inset-0'
-					: ''}"
-			>
-				{route.name}
-			</a>
-		{/if}
-		{#if route.ownerOnly}
-			<span
-				class="border-frame text-muted inline-flex shrink-0 items-center gap-1 rounded border px-2 text-xs"
-			>
-				<Lock size={11} /> Only you
-			</span>
-		{/if}
-		{#each chips as cls, i (cls)}
-			<span
-				class="font-display shrink-0 rounded px-2 text-xs leading-5 font-bold {i ===
-				0
-					? 'bg-neon text-on-neon'
-					: 'border-neon/60 border'}"
-			>
-				{cls}
-			</span>
-		{/each}
-	</div>
-	<p class="text-muted num text-xs">
-		{statLine(route)}{extra ? ` · ${extra}` : ''}
-	</p>
-	<!-- Pinned to the card's foot: cards in one row share a height, and a name
-	     on two lines leaves its neighbours' Ride level with its own. -->
-	<div class="mt-auto flex min-h-7 flex-wrap items-center gap-2">
-		<p class="text-muted text-xs">{note ?? riddenLine(route)}</p>
-		{#if action}
-			<!-- Above the card's stretched link, so the action is its own. -->
-			<div class="relative z-10 ml-auto flex items-center gap-2">
-				{@render action()}
-			</div>
+	<div class="min-w-0 flex-1">
+		<div class="flex items-start gap-1.5">
+			{#if href === null}
+				<span class="{name} break-words">{route.name}</span>
+			{:else}
+				<a
+					href={href ?? withBack(`/workouts/routes/${route.id}`, back)}
+					aria-current={card && selected ? 'true' : undefined}
+					class="{name} break-words {card
+						? 'after:absolute after:inset-0'
+						: 'hover:underline'}"
+				>
+					{route.name}
+				</a>
+			{/if}
+			{#each chips as cls, i (cls)}
+				<span
+					class="font-display shrink-0 rounded-sm px-1.5 text-xs leading-5 font-bold {i ===
+					0
+						? 'bg-neon text-on-neon'
+						: 'bg-neon/20'}"
+				>
+					{cls}
+				</span>
+			{/each}
+			{#if route.ownerOnly}
+				<span
+					class="text-muted inline-flex shrink-0 items-center gap-1 text-xs leading-5"
+				>
+					<Lock size={12} /> Only you
+				</span>
+			{/if}
+		</div>
+		<p class="text-muted num mt-0.5 text-[13px] leading-5">
+			{statLine(route)}{extra ? ` · ${extra}` : ''}
+		</p>
+		{#if line}
+			<!-- Clamped, not nowrap: a nowrap line widens a grid that holds the row. -->
+			<p class="text-muted line-clamp-1 text-xs wrap-anywhere" title={line}>
+				{line}
+			</p>
 		{/if}
 	</div>
+	{#if action}
+		<!-- Above the row's stretched link, so the action is its own. -->
+		<div class="relative z-10 flex shrink-0 items-center gap-2">
+			{@render action()}
+		</div>
+	{/if}
 </article>

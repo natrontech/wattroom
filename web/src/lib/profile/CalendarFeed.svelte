@@ -16,6 +16,8 @@
 		copyCalendarLink,
 		RESET_DONE,
 	} from '#lib/calendar-link.ts';
+	import SettingRow from '#lib/components/SettingRow.svelte';
+	import SettingsSection from '#lib/components/SettingsSection.svelte';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import Copy from '@lucide/svelte/icons/copy';
 	import { onMount } from 'svelte';
@@ -55,50 +57,47 @@
 	}
 </script>
 
-<section class="panel panel-xl mt-8">
-	<h2 class="font-display font-bold">Calendar link</h2>
-	<p class="text-muted mt-1 text-xs">
-		{#if error}
-			{error}
-			<button onclick={() => void load()} class="btn-link ml-1">Retry</button>
-		{:else}
-			Every session planned in every crew you ride with lands in your calendar
-			app — subscribe once, "from URL". Join or leave a crew and the calendar
-			follows.
-		{/if}
-	</p>
-	<div class="mt-4 flex flex-wrap items-center gap-3">
-		<button
-			onclick={() => void copyCalendarLink(link)}
-			disabled={!token}
-			class="btn btn-secondary"
-		>
-			<Copy size={14} /> Copy calendar link
-		</button>
-	</div>
+<SettingsSection title="Calendar link">
 	<!-- The warning on the page, not buried (ADR-0021): this link says more than
-	     a room's did. The reset is folded, because needing it is rare. -->
-	<p class="text-muted-dim mt-3 text-[11px]">
-		The link carries a private key: anyone holding it sees what you plan to ride
-		and which crews you are in.
-	</p>
-	<details class="mt-1">
-		<!-- py-1.5: a fold is a control, and 24 px is the floor (#2886). -->
-		<summary
-			class="text-muted hover:text-ink cursor-pointer py-1.5 text-[11px]"
-		>
-			Advanced
+	     a crew's does. The reset is folded, because needing it is rare. -->
+	<SettingRow
+		label="Your crews' sessions, in your calendar app"
+		hint="Anyone with the link sees what you plan to ride and your crews."
+		{error}
+		stack
+	>
+		{#if error}
+			<button
+				onclick={() => void load()}
+				class="btn btn-secondary btn-xs shrink-0"
+			>
+				Retry
+			</button>
+		{:else}
+			<button
+				onclick={() => void copyCalendarLink(link)}
+				disabled={!token}
+				class="btn btn-secondary btn-xs shrink-0"
+			>
+				<Copy size={14} /> Copy calendar link
+			</button>
+		{/if}
+	</SettingRow>
+	<details>
+		<summary class="cursor-pointer py-3.5 text-sm font-medium">
+			Reset the link
 		</summary>
-		<p class="text-muted mt-2 max-w-md text-xs">
-			If the link ever leaks, reset it: every calendar that has the old one
-			stops updating until it subscribes again.
-		</p>
-		<button
-			onclick={() => void rotate()}
-			disabled={!token}
-			class="btn btn-secondary btn-xs mt-2"
-		>
-			Reset calendar link
-		</button>
+		<div class="pb-4 pl-5">
+			<p class="text-muted text-[13px]">
+				If it leaked: every calendar with the old one stops updating.
+			</p>
+			<button
+				onclick={() => void rotate()}
+				disabled={!token}
+				class="btn btn-secondary btn-xs mt-2"
+			>
+				Reset calendar link
+			</button>
+		</div>
 	</details>
-</section>
+</SettingsSection>

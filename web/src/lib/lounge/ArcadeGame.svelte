@@ -257,8 +257,8 @@
 				aria-selected={picked === tab.id}
 				disabled={phase === 'playing'}
 				onclick={() => pick(tab.id)}
-				class="btn btn-xs flex-col gap-1 px-1 {picked === tab.id
-					? 'btn-primary'
+				class="btn flex-col gap-1 px-1 text-xs {picked === tab.id
+					? 'btn-secondary'
 					: 'btn-ghost'}"
 			>
 				<Icon size={18} />
@@ -275,10 +275,10 @@
 			send={(cmd) => onToeggeli?.(cmd)}
 		/>
 	{:else}
-		<p class="eyebrow mt-3">
-			{courseDay ? `Today’s course · ${courseDay}` : 'Today’s course'}
+		<p class="text-muted mt-4 text-sm">{game.how}</p>
+		<p class="text-muted text-[13px]">
+			{courseDay ? `Today’s course, ${courseDay}` : 'Today’s course'}
 		</p>
-		<p class="text-muted mt-1 text-sm">{game.how}</p>
 		<button
 			type="button"
 			aria-label={game.button}
@@ -309,13 +309,8 @@
 				</button>
 			{/if}
 			{#if phase === 'done'}
-				<p class="font-display text-lg font-bold tabular-nums">
-					{game.score(run)} points
-				</p>
-				{#if beat}<p
-						class="font-display bg-neon/20 text-ink rounded px-2 py-0.5 text-sm font-bold"
-						role="status"
-					>
+				<p class="num text-lg font-bold">{game.score(run)} points</p>
+				{#if beat}<p class="text-sm font-semibold" role="status">
 						<Trophy size={14} class="inline" /> New best
 					</p>{/if}
 			{:else if phase === 'ready' && best}
@@ -342,14 +337,18 @@
 			</div>
 		{/if}
 	{/if}
-	<div class="mt-4 flex gap-1" role="tablist" aria-label="Boards">
+	<div
+		class="border-frame mt-5 -ml-2 flex gap-1 border-t pt-4"
+		role="tablist"
+		aria-label="Boards"
+	>
 		{#each [['today', 'Today'], ['top', 'All time'], ['cup', 'This week’s cup']] as const as [id, label] (id)}
 			<button
 				type="button"
 				role="tab"
 				aria-selected={board === id}
 				onclick={() => (board = id)}
-				class="btn btn-xs {board === id ? 'btn-secondary' : 'btn-ghost'}"
+				class="btn btn-sm {board === id ? 'btn-secondary' : 'btn-ghost'}"
 			>
 				{label}
 			</button>
@@ -357,15 +356,14 @@
 	</div>
 	{#if failed && !view}
 		<p class="text-muted mt-2 text-sm">
-			The boards could not be loaded. Close the arcade and open it again.
+			The boards did not load. Close the arcade and open it again.
 		</p>
 	{:else if rows.length}
-		<ol class="mt-2 grid gap-1 text-sm">
+		<ol class="divide-frame mt-2 divide-y text-sm">
 			{#each rows as entry, i (entry.id)}
 				<li
-					class="flex items-center justify-between gap-3 rounded px-1 {entry.id ===
-					you
-						? 'bg-neon/10'
+					class="flex items-center justify-between gap-3 py-2 {entry.id === you
+						? 'font-semibold'
 						: ''}"
 				>
 					<span class="flex min-w-0 items-center gap-1.5 truncate">

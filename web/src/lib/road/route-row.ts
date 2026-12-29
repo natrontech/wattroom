@@ -30,14 +30,15 @@ export function statLine(
 
 /**
  * Where the owner stands with the road: where they left off when there is
- * somewhere to carry on, else how often and when they last rode it.
+ * somewhere to carry on, else how often and when they last rode it. Nothing
+ * for a road not ridden yet: most are, and each row saying so said nothing.
  */
 export function riddenLine(
 	route: Pick<StoredRoute, 'rides' | 'lastRiddenAt' | 'carryOnM'>,
 ): string {
 	if (route.carryOnM !== undefined)
 		return `Left off at km ${formatKm(route.carryOnM)}`;
-	if (!route.rides || !route.lastRiddenAt) return 'Not ridden yet';
+	if (!route.rides || !route.lastRiddenAt) return '';
 	const last = new Date(route.lastRiddenAt).toLocaleDateString(undefined, {
 		day: 'numeric',
 		month: 'short',

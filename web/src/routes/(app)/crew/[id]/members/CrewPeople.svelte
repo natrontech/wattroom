@@ -124,9 +124,6 @@
 		return entries;
 	}
 
-	const roleWord = (role: CrewPerson['role']) =>
-		role === 'owner' ? 'owner' : role === 'admin' ? 'admin' : 'member';
-
 	// The crew is bigger than this list when the viewer shares no channel with
 	// some of it (ADR-0058: visibility follows the channels two riders may
 	// both enter). The header counts the crew, so without this line the page
@@ -139,179 +136,169 @@
 	const statusFor = (person: CrewPerson): PresenceStatus =>
 		statusOf(crewLive.crews, person.id) ??
 		(person.online || person.id === account.me?.id ? 'online' : 'offline');
-	const groups = $derived.by(() => {
-		const online = crew.people.filter((p) => statusFor(p) !== 'offline');
-		const offline = crew.people
-			.filter((p) => statusFor(p) === 'offline')
-			// Most recently around first; never seen since, last.
-			.sort((a, b) => (b.lastActive ?? 0) - (a.lastActive ?? 0));
+	// Who is around first, then everyone else by when they last were, the
+	// longest-gone and the never-seen last (docs/spec/crew.md).
+	const everyone = $derived.by(() => {
+		const gone = (p: CrewPerson) => statusFor(p) === 'offline';
 		return [
-			{ key: 'online', people: online },
-			{ key: 'offline', people: offline },
-		].filter((g) => g.people.length);
+			...crew.people.filter((p) => !gone(p)),
+			...crew.people
+				.filter(gone)
+				.sort((a, b) => (b.lastActive ?? 0) - (a.lastActive ?? 0)),
+		];
 	});
+	const STATUS_WORD: Record<PresenceStatus, string> = {
+		riding: 'Riding',
+		online: 'Online',
+		away: 'Away',
+		offline: 'Offline',
+	};
+	/** What the row says on its right: where they are, or when they last were. */
+	const seen = (person: CrewPerson) =>
+		statusFor(person) === 'offline' && person.lastActive
+			? agoLong(person.lastActive, minuteClock.now)
+			: STATUS_WORD[statusFor(person)];
 
 	const unseen = $derived(
 		Math.max(0, (crew.members ?? 0) - crew.people.length),
 	);
 </script>
 
-{#snippet personRow(person: CrewPerson)}
-	{@const away =
-		statusFor(person) === 'offline' && person.lastActive
-			? agoLong(person.lastActive, minuteClock.now)
-			: ''}
-	<li
-		class="flex min-h-11 items-center gap-3 px-4 py-2.5"
-		title={MENU_HINT}
-		{@attach contextMenu(() => personEntries(person))}
+{#snippet face(person: CrewPerson, status?: PresenceStatus)}
+	<a
+		href={withBack(`/u/${person.id}`, backTo)}
+		class="-m-1.5 shrink-0 p-1.5"
+		{@attach hoverCard(() => person.id)}
 	>
-		<a
-			href={withBack(`/u/${person.id}`, backTo)}
-			class="-m-1.5 shrink-0 p-1.5"
-			{@attach hoverCard(() => person.id)}
-		>
-			<Avatar
-				name={person.displayName}
-				avatarUrl={person.avatarUrl}
-				status={statusFor(person)}
-				ring="var(--color-surface-raised)"
-				size={32}
-			/>
-		</a>
-		<span class="min-w-0 flex-1">
-			<span class="flex items-center gap-1.5">
-				<a
-					href={withBack(`/u/${person.id}`, backTo)}
-					{@attach hoverCard(() => person.id)}
-					class="hover:text-ink truncate text-sm font-medium hover:underline"
-				>
-					{person.displayName}
-				</a>
-				<StatusMark line={person.statusLine} size={13} />
-				{#if person.role === 'owner'}
-					<Crown size={12} class="text-muted" aria-label="owner" />
-				{:else if person.role === 'admin'}
-					<Shield size={12} class="text-muted" aria-label="admin" />
-				{/if}
-			</span>
-			<!-- In a narrow row the last active comes under the name and a plain
-			     member's role goes: beside them it left "since Dec 2026" a word
-			     a line. -->
-			<span class="text-muted block text-[11px]">
-				<span class={person.role === 'member' ? 'hidden @lg:inline' : ''}>
-					{roleWord(person.role)} ·
-				</span>
-				<span class="whitespace-nowrap">
-					since {formatMonth(person.since)}
-					{#if away}<span class="@lg:hidden">·</span>{/if}
-				</span>
-				{#if away}
-					<span class="whitespace-nowrap @lg:hidden">{away}</span>
-				{/if}
-			</span>
-		</span>
-		{#if away && person.lastActive}
-			<!-- When they last had WattRoom open (docs/spec/crew.md): the
-			     group's heading says offline, so the time stands alone. -->
-			<span
-				class="text-muted hidden shrink-0 text-xs @lg:inline"
-				title="Last active {formatStamp(person.lastActive)}"
-			>
-				{away}
-			</span>
-		{/if}
-		{#if person.medals}
-			<!-- The crew's sessions awarded them, lifetime (#1371, #2442).
-			     `relative` keeps the sr-only word from stretching the page (#2735). -->
-			<span
-				class="text-muted relative flex shrink-0 items-center gap-1 text-xs tabular-nums"
-			>
-				<Award size={13} class="text-neon" />
-				{person.medals}
-				<span class="sr-only">
-					{person.medals === 1 ? 'medal' : 'medals'}
-				</span>
-			</span>
-		{/if}
-		{#if canAct(person)}
-			<!-- Role, hand over and ban: the menu the right-click opens, with a
-			     visible way in (#2154). -->
-			<MoreButton
-				label="more actions for {person.displayName}"
-				items={() => personEntries(person)}
-				disabled={busy}
-				class="-mr-2"
-			/>
-		{/if}
-	</li>
+		<Avatar
+			name={person.displayName}
+			avatarUrl={person.avatarUrl}
+			{status}
+			size={36}
+		/>
+	</a>
 {/snippet}
 
-<!-- Who is around first, then everyone else by when they last were
-     (docs/spec/crew.md), the way a chat app's member list reads. -->
-{#each groups as group (group.key)}
-	<h2 class="eyebrow mt-8">{group.key} · {group.people.length}</h2>
-	<ul class="divide-ink/5 panel panel-flush @container mt-2 divide-y">
-		{#each group.people as person (person.id)}
-			{@render personRow(person)}
-		{/each}
-	</ul>
-{/each}
+{#snippet name(person: CrewPerson)}
+	<a
+		href={withBack(`/u/${person.id}`, backTo)}
+		{@attach hoverCard(() => person.id)}
+		class="truncate font-medium hover:underline"
+		title={person.displayName}
+	>
+		{person.displayName}
+	</a>
+{/snippet}
+
+<ul class="divide-frame @container divide-y">
+	{#each everyone as person (person.id)}
+		<li
+			class="flex min-h-16 items-center gap-3 py-2.5"
+			title={MENU_HINT}
+			{@attach contextMenu(() => personEntries(person))}
+		>
+			{@render face(person, statusFor(person))}
+			<div class="min-w-0 flex-1">
+				<p class="flex items-center gap-1.5">
+					{@render name(person)}
+					<StatusMark line={person.statusLine} size={13} />
+				</p>
+				<!-- In a narrow row the last active comes under the name: beside it,
+				     it left the name a word. -->
+				<p class="text-muted truncate text-[13px]">
+					{#if person.role === 'owner'}
+						Owner ·
+					{:else if person.role === 'admin'}
+						Admin ·
+					{/if}
+					{person.role === 'member' ? 'Since' : 'since'}
+					{formatMonth(person.since)}
+					<span class="@lg:hidden">· {seen(person).toLowerCase()}</span>
+				</p>
+			</div>
+			{#if person.medals}
+				<!-- The crew's sessions awarded them, lifetime (#1371, #2442).
+				     `relative` keeps the sr-only word from stretching the page (#2735). -->
+				<span
+					class="text-muted relative flex shrink-0 items-center gap-1 text-[13px]"
+					title={person.medals === 1 ? '1 medal' : `${person.medals} medals`}
+				>
+					<Award size={14} class="text-neon" />
+					<span class="num">{person.medals}</span>
+					<span class="sr-only">
+						{person.medals === 1 ? 'medal' : 'medals'}
+					</span>
+				</span>
+			{/if}
+			<!-- When they last had WattRoom open (docs/spec/crew.md). -->
+			<span
+				class="text-muted hidden w-28 shrink-0 text-right text-[13px] first-letter:uppercase @lg:block"
+				title={person.lastActive
+					? `Last active ${formatStamp(person.lastActive)}`
+					: undefined}
+			>
+				{seen(person)}
+			</span>
+			{#if canAct(person)}
+				<!-- Role, hand over and ban: the menu the right-click opens, with a
+				     visible way in (#2154). -->
+				<MoreButton
+					label="more actions for {person.displayName}"
+					items={() => personEntries(person)}
+					disabled={busy}
+					class="-mr-2"
+				/>
+			{:else if administers}
+				<!-- Holds the column, so the times above and below stay in line. -->
+				<span class="-mr-2 w-10 shrink-0"></span>
+			{/if}
+		</li>
+	{/each}
+</ul>
 {#if unseen > 0}
-	<p class="text-muted mt-2 text-xs">
-		And {unseen === 1 ? '1 more person' : `${unseen} more people`} you do not share
-		a channel with. A crew's list is the crew-mates you have a channel in common with.
+	<p class="text-muted text-sm">
+		And {unseen} more you share no channel with.
 	</p>
 {/if}
 
 {#if administers && crew.banned?.length}
-	<h2 class="eyebrow mt-8">banned from the crew</h2>
-	<p class="text-muted mt-1 text-xs">
-		Lifting a ban lets them back into the open channels — the private ones they
-		were named into stay shut.
-	</p>
-	<ul class="divide-ink/5 panel panel-flush mt-2 divide-y">
-		{#each crew.banned as person (person.id)}
-			<!-- The same links and menu as a person's row (#1934): an admin
-			     checks whom they banned before lifting it. -->
-			<li
-				class="flex min-h-11 items-center gap-3 px-4 py-2.5"
-				title={MENU_HINT}
-				{@attach contextMenu(() => bannedEntries(person))}
-			>
-				<a
-					href={withBack(`/u/${person.id}`, backTo)}
-					class="-m-1.5 shrink-0 p-1.5"
+	<section>
+		<h2 class="section-title">Banned</h2>
+		<p class="text-muted mt-1 text-[13px]">
+			Unban lets them back into the open channels, not the private ones.
+		</p>
+		<ul class="divide-frame mt-1 divide-y">
+			{#each crew.banned as person (person.id)}
+				<!-- The same links and menu as a person's row (#1934): an admin
+				     checks whom they banned before lifting it. -->
+				<li
+					class="flex min-h-16 items-center gap-3 py-2.5"
+					title={MENU_HINT}
+					{@attach contextMenu(() => bannedEntries(person))}
 				>
-					<Avatar
-						name={person.displayName}
-						avatarUrl={person.avatarUrl}
-						ring="var(--color-surface-raised)"
-						size={32}
-					/>
-				</a>
-				<span class="min-w-0 flex-1">
-					<a
-						href={withBack(`/u/${person.id}`, backTo)}
-						class="hover:text-ink block truncate text-sm font-medium hover:underline"
+					{@render face(person)}
+					<div class="min-w-0 flex-1">
+						<p class="flex">{@render name(person)}</p>
+						<p class="text-muted text-[13px]">
+							Since {formatMonth(person.since)}
+						</p>
+					</div>
+					<!-- What lifting it does not reach is said once, above (#1150). -->
+					<button
+						onclick={() =>
+							act(
+								person,
+								'member',
+								`${person.displayName} is back in the crew.`,
+							)}
+						disabled={busy}
+						class="btn btn-secondary btn-xs shrink-0"
+						aria-label="Unban {person.displayName} from the crew"
 					>
-						{person.displayName}
-					</a>
-					<span class="text-muted block text-[11px]">
-						since {formatMonth(person.since)}
-					</span>
-				</span>
-				<!-- What lifting it does not reach is said once, above (#1150). -->
-				<button
-					onclick={() =>
-						act(person, 'member', `${person.displayName} is back in the crew.`)}
-					disabled={busy}
-					class="btn btn-ghost btn-xs shrink-0"
-					aria-label="Unban {person.displayName} from the crew"
-				>
-					Unban
-				</button>
-			</li>
-		{/each}
-	</ul>
+						Unban
+					</button>
+				</li>
+			{/each}
+		</ul>
+	</section>
 {/if}

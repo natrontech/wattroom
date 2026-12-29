@@ -23,15 +23,17 @@
 		y={top}
 		width={w}
 		height={h}
-		rx="6"
-		class="fill-surface-raised stroke-muted/40"
+		rx="8"
+		class="fill-surface-raised stroke-ink/15"
 		stroke-width="1"
 	/>
 	{#each lines as line, i (i)}
 		<text
 			x={left + PAD}
 			y={top + PAD + 8 + i * LINE}
-			class="font-display text-[13px] {i === 0 ? 'fill-ink' : 'fill-muted'}"
+			class="text-[13px] font-medium tabular-nums {i === 0
+				? 'fill-ink'
+				: 'fill-muted'}"
 		>
 			{line}
 		</text>

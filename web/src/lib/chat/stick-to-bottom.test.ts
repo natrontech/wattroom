@@ -152,4 +152,115 @@ describe('stickToBottom (#291)', () => {
 		say(node, box);
 		expect(node.scrollTop).toBe(0);
 	});
+
+	it('keeps following when its own scroll event comes in late', () => {
+		// The browser tells of a scroll a frame later. A picture that landed in
+		// between left the log short of its new end, and that read as "the
+		// reader scrolled back": it stopped following for good.
+		const { node, box } = log(400);
+		stickToBottom(node);
+		box.content = 600;
+		node.dispatchEvent(new Event('scroll'));
+		resize();
+		expect(node.scrollTop).toBe(500);
+	});
+
+	describe('for a reader in the middle', () => {
+		/** Ten lines of `heights`, laid out in the modelled box. */
+		function lines() {
+			const { node, box } = log(0);
+			const heights = new Map<Element, number>();
+			const total = () => [...heights.values()].reduce((a, b) => a + b, 0);
+			const topOf = (line: Element) => {
+				let y = 0;
+				for (const other of node.children) {
+					if (other === line) return y;
+					y += heights.get(other) ?? 0;
+				}
+				return y;
+			};
+			const add = (height: number, first = false) => {
+				const line = document.createElement('p');
+				line.dataset.line = '';
+				line.getBoundingClientRect = () => {
+					const top = topOf(line) - node.scrollTop;
+					return { top, bottom: top + (heights.get(line) ?? 0) } as DOMRect;
+				};
+				heights.set(line, height);
+				if (first) node.prepend(line);
+				else node.append(line);
+				box.content = total();
+				return line;
+			};
+			const set = (line: Element, height: number) => {
+				heights.set(line, height);
+				box.content = total();
+			};
+			const drop = (line: Element) => {
+				heights.delete(line);
+				line.remove();
+				box.content = total();
+			};
+			node.getBoundingClientRect = () => ({ top: 0, bottom: BOX }) as DOMRect;
+			document.body.replaceChildren(node);
+			const all = Array.from({ length: 10 }, () => add(50));
+			stickToBottom(node);
+			node.scrollTop = 210; // ten pixels into the fifth line
+			const placeOf = (line: Element) => line.getBoundingClientRect().top;
+			return { node, all, add, set, drop, placeOf };
+		}
+
+		it('holds the line being read when one above it grows', () => {
+			const { all, set, placeOf } = lines();
+			const was = placeOf(all[4]);
+			set(all[1], 180);
+			resize();
+			expect(placeOf(all[4])).toBe(was);
+		});
+
+		it('holds it while the earlier lines come in, at the very top too', () => {
+			const { node, all, add, placeOf } = lines();
+			node.scrollTop = 0;
+			for (let i = 0; i < 5; i++) add(40, true);
+			resize();
+			expect(placeOf(all[0])).toBe(0);
+		});
+
+		it('holds the next line when the one being read is taken away', () => {
+			const { all, drop, placeOf } = lines();
+			const was = placeOf(all[5]);
+			drop(all[4]);
+			resize();
+			expect(placeOf(all[5])).toBe(was);
+		});
+
+		it('holds it when a line goes above and one as tall comes in below', async () => {
+			// The size of the content is the same: only the lines say it moved.
+			const { all, add, drop, placeOf } = lines();
+			const was = placeOf(all[4]);
+			drop(all[0]);
+			add(50);
+			await new Promise((r) => setTimeout(r, 0));
+			expect(placeOf(all[4])).toBe(was);
+		});
+
+		it('leaves a scroll alone that nobody has told it of yet', async () => {
+			const { node, all, set } = lines();
+			node.addEventListener('scroll', (e) => e.stopImmediatePropagation(), {
+				capture: true,
+			});
+			node.scrollTop = 120;
+			all[8].append(document.createElement('b')); // a card fills in
+			set(all[8], 50);
+			await new Promise((r) => setTimeout(r, 0));
+			expect(node.scrollTop).toBe(120);
+		});
+
+		it('does not move for a line that comes in below', () => {
+			const { node, add } = lines();
+			add(50);
+			resize();
+			expect(node.scrollTop).toBe(210);
+		});
+	});
 });

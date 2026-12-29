@@ -28,7 +28,7 @@
 
 {#if where}
 	<div
-		class="border-ink/5 flex shrink-0 flex-col gap-2 border-b px-3 py-3"
+		class="border-frame flex shrink-0 flex-col gap-2 border-b px-3 py-3"
 		data-testid="ride-elsewhere"
 	>
 		<p class="text-muted text-base">Your ride is on your {where}.</p>

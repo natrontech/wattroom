@@ -63,7 +63,7 @@ describe('the game in the ride focus (#4162)', () => {
 	const props = { game, roster: [], end: () => {}, canControl: true };
 
 	it('draws its own card where it stands alone', () => {
-		expect(render(GamePanel, { props }).body).toContain('border-2');
+		expect(render(GamePanel, { props }).body).toContain('bg-surface-raised');
 	});
 
 	it('draws no card inside a panel', () => {

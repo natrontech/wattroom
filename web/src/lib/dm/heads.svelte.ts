@@ -65,6 +65,9 @@ let timer: ReturnType<typeof setInterval> | undefined;
 // first reports one, which is the count start() already fetched against.
 let heardVersion: number | null = null;
 let lastPoll = 0;
+// Whose list this is, counted: an answer still out at sign-out is the last
+// rider's, and used to land in the next one's list, badges and all.
+let session = 0;
 
 /**
  * How stale the list may get when no ping arrives — a dead socket, or a page
@@ -75,7 +78,9 @@ export const FALLBACK_MS = 60_000;
 
 async function readHeads() {
 	lastPoll = Date.now();
+	const mine = session;
 	const res = await api<{ conversations: DmHead[] }>('/api/dms');
+	if (mine !== session) return;
 	loaded = true;
 	if (!res.ok) {
 		error = res.error.message;
@@ -170,6 +175,7 @@ export const dmHeads = {
 	 * minute for the life of the tab — and its badges outlived the rider.
 	 */
 	stop() {
+		session += 1;
 		clearInterval(timer);
 		timer = undefined;
 		poll.reset();

@@ -64,7 +64,7 @@
 	<!-- A failed read is not an empty one (errors.md). Home's banner says so,
 	     with the Retry: a line here was the same error twice. -->
 {:else if around.length > 0}
-	<div class="mt-3 grid gap-3">
+	<div class="mt-3 grid grid-cols-1 gap-3">
 		{#each around as { crew, channel, others } (channel.id)}
 			<div class="panel panel-lg hover:border-muted/40 transition-colors">
 				<a
@@ -80,7 +80,7 @@
 					{/if}
 					<div class="min-w-0">
 						<!-- Crew first: every crew opens with a Lounge ($lib/whereabouts). -->
-						<p class="font-display truncate font-bold">
+						<p class="truncate font-bold">
 							{crew.name} · {channel.name}
 						</p>
 						<!-- Who is in there now, each with their status (ADR-0060). -->

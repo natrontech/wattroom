@@ -66,7 +66,7 @@ func TestThemeForRefusesWhatTheCatalogueLacks(t *testing.T) {
 		}
 	}
 	// A card with no theme is the one a rider who never chose one gets.
-	if got := (Palette{}).orDefault(); got != defaultPalette || got.surface != hex("#0a0118") {
+	if got := (Palette{}).orDefault(); got != defaultPalette || got.surface != hex("#0b0a11") {
 		t.Errorf("the default palette is %v, want Outrun's dark half", got)
 	}
 }

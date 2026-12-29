@@ -1,24 +1,22 @@
 <script lang="ts">
-	// A section's eyebrow, heading and one line of why (#2995).
+	// A section's heading and one line of why (#2995). `aside`: it stands beside
+	// its rows rather than over them, one size down.
 	let {
-		eyebrow,
 		title,
 		lede,
-		center = false,
-	}: {
-		eyebrow?: string;
-		title: string;
-		lede?: string;
-		center?: boolean;
-	} = $props();
+		aside = false,
+	}: { title: string; lede?: string; aside?: boolean } = $props();
 </script>
 
-<div class={center ? 'mx-auto max-w-2xl text-center' : 'max-w-2xl'}>
-	{#if eyebrow}<p class="eyebrow mb-3">{eyebrow}</p>{/if}
+<div class="max-w-2xl">
 	<h2
-		class="font-display text-3xl font-bold tracking-tight text-balance sm:text-4xl"
+		class="text-4xl leading-[1.05] font-semibold tracking-[-0.025em] text-balance {aside
+			? ''
+			: 'sm:text-5xl'}"
 	>
 		{title}
 	</h2>
-	{#if lede}<p class="text-muted mt-3 text-base text-balance">{lede}</p>{/if}
+	{#if lede}<p class="text-muted mt-4 text-lg leading-snug text-balance">
+			{lede}
+		</p>{/if}
 </div>

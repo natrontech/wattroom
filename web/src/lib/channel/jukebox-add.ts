@@ -23,7 +23,7 @@ const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
  */
 function refuseList(id: string): string | null {
 	if (/^RD/.test(id))
-		return 'That is a YouTube mix, which never ends — open the playlist itself, or queue just the video.';
+		return 'A YouTube mix never ends. Add a playlist or a single video.';
 	if (id === 'LL' || id === 'WL')
 		return 'Liked videos and Watch Later are private to your account, so the jukebox cannot load them. Make a public playlist instead.';
 	return null;

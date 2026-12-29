@@ -84,7 +84,7 @@
 		<!-- Idle lounge: no HUD of glowing zeros (glow marks LIVE data,
 		     ADR-0005) — the TV shows who is here and how to join. -->
 		<div class="flex flex-1 flex-col items-center justify-center text-center">
-			<h1 class="font-display text-[6vh] leading-none font-bold">
+			<h1 class="text-[6vh] leading-none font-bold">
 				{placeName}
 			</h1>
 			<p class="text-muted mt-[2vh] text-[3vh]">
@@ -93,9 +93,7 @@
 					: 'Nobody riding yet'}
 			</p>
 			{#if code}
-				<p class="text-muted mt-[6vh] text-[3vh] tracking-[0.2em] uppercase">
-					crew code
-				</p>
+				<p class="text-muted mt-[6vh] text-[3vh]">Crew code</p>
 				<p
 					class="font-display mt-[1vh] text-[7vh] leading-none font-bold tracking-[0.3em] tabular-nums"
 				>
@@ -103,7 +101,7 @@
 				</p>
 			{/if}
 			<p class="text-muted mt-[6vh] text-[3vh]">
-				No session yet — start one from the laptop.
+				No session yet. Start one from the laptop.
 			</p>
 		</div>
 	{:else}
@@ -134,7 +132,7 @@
 				elapsed={stats?.seconds || elapsed}
 			>
 				{#if idle}<span class="text-muted">
-						No trainer — pair one to see your watts
+						No trainer. Pair one to see your watts
 					</span>{/if}
 			</RideRail>
 		</div>

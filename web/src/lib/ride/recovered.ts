@@ -147,7 +147,7 @@ export function discardBody(ride: RecoveredRide): string {
 	const keep = canSave(ride)
 		? 'Save it to your account or download the .fit first'
 		: 'Download the .fit first';
-	return `“${ride.workoutName}”, ${recordedMinutes(ride)} min recorded — these samples are on this device and nowhere else, so discarding deletes the only copy. ${keep} if you want to keep it.`;
+	return `“${ride.workoutName}”, ${recordedMinutes(ride)} min recorded. This is the only copy, on this device and nowhere else. ${keep} if you want to keep it.`;
 }
 
 /**

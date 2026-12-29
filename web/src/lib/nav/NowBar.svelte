@@ -388,12 +388,12 @@
 				{#if showAv && voiceStatus !== 'off' && playbackBlocked}
 					<!-- The browser refused to start audio with no gesture behind it
 			     (#645). Persistent: read a minute later from three metres. -->
-					<div class="text-muted flex items-center gap-2 text-xs">
+					<div class="text-muted flex items-center gap-2 text-[13px]">
 						<VolumeX size={14} class="shrink-0" />
 						<span class="min-w-0 flex-1">You cannot hear the call.</span>
 						<button
 							onclick={() => void av?.startPlayback()}
-							class="btn btn-secondary btn-xs shrink-0"
+							class="btn btn-secondary btn-sm shrink-0"
 						>
 							Let me hear
 						</button>
@@ -401,26 +401,25 @@
 				{/if}
 				{#if showAv && voiceError && !(voiceStatus === 'failed' && onPlace)}
 					<!-- What the browser refused and where to allow it (#642). -->
-					<div class="flex items-center gap-2 text-xs">
+					<div class="flex items-center gap-2 text-[13px]">
 						<span class="text-danger min-w-0 flex-1">{voiceError.message}</span>
 						{#if voiceError.signIn}
-							<a href="/login" class="btn btn-secondary btn-xs shrink-0">
+							<a href="/login" class="btn btn-secondary btn-sm shrink-0">
 								Sign in
 							</a>
 						{/if}
 					</div>
 				{/if}
 				{#if showAv && voiceStatus !== 'off' && handedOff}
-					<div class="text-muted flex items-center gap-2 text-xs">
+					<div class="text-muted flex items-center gap-2 text-[13px]">
 						<span class="min-w-0 flex-1">
-							Your mic and camera moved to the voice channel open in another
-							tab.
+							Your mic and camera are in another tab.
 						</span>
 						<button
 							onclick={() => av?.takeOver()}
-							class="btn btn-secondary btn-xs shrink-0"
+							class="btn btn-secondary btn-sm shrink-0"
 						>
-							Use this tab instead
+							Use this tab
 						</button>
 					</div>
 				{/if}
@@ -501,25 +500,25 @@
 						<span class="block truncate text-sm font-medium">
 							{place.address.name}
 						</span>
-						<span class="text-muted block truncate text-[11px] max-sm:hidden">
+						<span class="text-muted block truncate text-xs max-sm:hidden">
 							{#if !conn}
-								session
+								Session
 							{:else if voiceStatus === 'live'}
-								<span class="text-ok">in voice</span>{camOn
+								<span class="text-ok">In voice</span>{camOn
 									? ' · camera on'
 									: ''}
 							{:else if voiceStatus === 'connecting'}
-								joining voice…
+								Joining voice…
 							{:else if voiceStatus === 'reconnecting'}
-								<span class="text-warn">voice reconnecting…</span>
+								<span class="text-warn">Voice reconnecting…</span>
 							{:else if voiceStatus === 'failed'}
-								<span class="text-danger">voice failed</span>
+								<span class="text-danger">Voice failed</span>
 							{:else if voiceElsewhere}
-								your voice is on your {voiceElsewhere}
+								Your voice is on your {voiceElsewhere}
 							{:else if voiceDown}
-								voice is down on this server
+								Voice is down on this server
 							{:else}
-								connected, not in voice
+								Not in voice
 							{/if}
 						</span>
 					</span>
@@ -537,7 +536,7 @@
 					bind:this={rideBar.target}
 					{@attach fitRow}
 					data-testid="ride-controls"
-					class="relative flex min-w-0 items-center gap-1.5 overflow-hidden [&_.btn]:min-w-11 [&_.btn]:px-2.5 [&_.btn]:text-base [&_[data-bar-tucked]]:invisible! [&_[data-bar-tucked]]:absolute! [&_[data-ride-control=end]]:order-2 [&_[data-ride-control]]:shrink-0 [&_button]:shrink-0 {stacked
+					class="relative flex min-w-0 items-center gap-1.5 overflow-hidden max-[22.4rem]:gap-1 [&_.btn]:min-w-11 [&_.btn]:px-2.5 [&_.btn]:text-base [&_[data-bar-tucked]]:invisible! [&_[data-bar-tucked]]:absolute! [&_[data-ride-control=end]]:order-2 [&_[data-ride-control]]:shrink-0 [&_button]:shrink-0 {stacked
 						? 'order-first basis-full'
 						: 'flex-[1_1_0]'}"
 				>

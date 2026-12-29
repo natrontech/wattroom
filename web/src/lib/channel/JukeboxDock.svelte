@@ -229,8 +229,8 @@
 						if (youtubeFailureIsGlobal(e.data)) {
 							toasts.push(
 								e.data === 101 || e.data === 150
-									? 'That video blocks playback outside YouTube — skipped. Try another upload of it.'
-									: 'That video could not be played here — skipped.',
+									? 'Skipped: that video only plays on YouTube. Try another upload.'
+									: 'Skipped: that video could not be played.',
 							);
 							chase.over('unplayable');
 							return;
@@ -239,7 +239,7 @@
 						// everyone else and this rider sits the track out, back in on
 						// the next one.
 						toasts.push(
-							'That video could not be played here — it plays on for everyone else; you are back in on the next track.',
+							'That video does not play on this device. You are back in on the next track.',
 						);
 						listening.stepOut('skip', play, playerInfo.duration);
 					},
@@ -389,8 +389,8 @@
 					<div
 						class="text-muted absolute inset-0 grid place-items-center bg-black/80 p-4 text-center text-xs"
 					>
-						The player could not load — a blocker may be stopping YouTube. The
-						music continues for everyone else.
+						The player did not load. A blocker may be stopping YouTube; the
+						music goes on for everyone else.
 					</div>
 				{/if}
 			</div>
@@ -403,7 +403,7 @@
 		     deck is on, read from the tick, and the way back in. Chrome, so
 		     no glow: magenta is live data (ADR-0005). -->
 			<div
-				class="text-muted flex min-h-0 flex-1 flex-col justify-center gap-2 p-3 text-xs"
+				class="text-muted flex min-h-0 flex-1 flex-col justify-center gap-2 p-3 text-[13px]"
 			>
 				<p class="flex min-w-0 items-center gap-1.5">
 					<Music size={13} class="shrink-0" />
@@ -412,10 +412,10 @@
 				<div class="flex min-w-0 items-center justify-between gap-2">
 					<span class="min-w-0 truncate">
 						{listening.mode === 'skip' && backInSec !== null
-							? `back in ${formatClockLong(backInSec)}`
+							? `Back in ${formatClockLong(backInSec)}`
 							: listening.mode === 'skip'
-								? 'back on the next track'
-								: 'everyone else is listening'}
+								? 'Back on the next track'
+								: 'Everyone else is listening'}
 					</span>
 					<button
 						onclick={() => listening.rejoin()}
@@ -434,7 +434,7 @@
 			     live data (ADR-0005). A full-width accent bar read as an
 			     error (#485). -->
 			<div
-				class="border-ink/10 text-muted flex shrink-0 items-center gap-2 border-t px-2 py-1.5 text-[11px]"
+				class="border-frame text-muted flex shrink-0 items-center gap-2 border-t px-2 py-1.5 text-xs"
 			>
 				<VolumeX size={13} class="shrink-0" />
 				<span class="min-w-0 flex-1 truncate">

@@ -6,26 +6,25 @@
 	let { children } = $props();
 	// Under the desktop shell's drag strip (#1188); 0 in a browser.
 	const titleBar = shellTitleBar();
+
+	const links = [
+		{ href: '/legal', label: 'Legal notice' },
+		{ href: '/terms', label: 'Terms' },
+		{ href: '/privacy', label: 'Privacy' },
+		{ href: '/download', label: 'Desktop app' },
+		{ href: 'https://github.com/natrontech/wattroom', label: 'Source' },
+	];
 </script>
 
 {#snippet footer()}
 	<footer
-		class="text-muted mt-12 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]"
+		class="border-frame text-muted mt-16 flex flex-wrap gap-x-5 gap-y-1 border-t pt-5 text-sm"
 	>
-		<a href="/legal" class="hover:text-ink underline">legal notice</a>
-		<span aria-hidden="true">·</span>
-		<a href="/terms" class="hover:text-ink underline">terms</a>
-		<span aria-hidden="true">·</span>
-		<a href="/privacy" class="hover:text-ink underline">privacy</a>
-		<span aria-hidden="true">·</span>
-		<a href="/download" class="hover:text-ink underline">desktop app</a>
-		<span aria-hidden="true">·</span>
-		<a
-			href="https://github.com/natrontech/wattroom"
-			class="hover:text-ink underline"
-		>
-			source on GitHub
-		</a>
+		{#each links as link (link.href)}
+			<a href={link.href} class="hover:text-ink link-standalone">
+				{link.label}
+			</a>
+		{/each}
 	</footer>
 {/snippet}
 
@@ -46,21 +45,18 @@
 		class="cave bg-surface text-ink safe-frame relative min-h-dvh overflow-x-hidden"
 	>
 		<div
-			class="bg-gridlines pointer-events-none absolute inset-x-0 top-0 h-[30dvh] opacity-40"
+			class="bg-dusk pointer-events-none absolute inset-x-0 top-0 h-[30dvh]"
 			aria-hidden="true"
 		></div>
 
-		<!-- The phone-width guard (e2e/phone-width.spec.ts) measures this
-		     container on every public page too: main's overflow-x-hidden would
-		     only hide a page that grew sideways, not stop it. -->
 		<div
 			data-testid="page-body"
-			class="relative z-10 mx-auto w-full max-w-2xl px-6 pt-5 pb-16"
+			class="relative z-10 mx-auto w-full max-w-2xl px-4 pt-5 pb-16 sm:px-6"
 			style={titleBar ? `padding-top: ${titleBar + 20}px` : ''}
 		>
 			<header class="flex items-center justify-between">
 				<a href="/" aria-label="WattRoom home"><Logo size={28} wordmark /></a>
-				<a href="/home" class="btn-link text-xs">to the app</a>
+				<a href="/home" class="btn btn-secondary btn-xs">Open WattRoom</a>
 			</header>
 
 			<div class="mt-10">

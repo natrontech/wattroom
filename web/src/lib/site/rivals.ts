@@ -25,7 +25,7 @@ export type Rival = {
 	voice: string;
 	world: string;
 	openSource: string;
-	/** One paragraph: what it is, fairly. */
+	/** Two or three sentences: what it is, fairly. */
 	summary: string;
 	/** Reasons a rider should pick it over WattRoom. */
 	pickThem: string[];
@@ -39,12 +39,11 @@ export const OURS = {
 	name: 'WattRoom',
 	price: 'Free',
 	runsOn:
-		'Chrome or Edge on Windows, macOS and Android, or the desktop app. No trainer control on iPhone or iPad',
+		'Chrome or Edge on Windows, macOS and Android, or the desktop app; no trainer on iPhone or iPad',
 	together:
 		'Anyone in the voice channel starts any workout; every trainer holds its own rider’s FTP',
 	voice: 'Voice and camera built in, one tap',
-	world:
-		'Routes you import, ridden or raced in 3D with your crew on them, or as their profile; a workout without a road rides on its interval graph',
+	world: 'Your own routes in 3D, ridden or raced with your crew on them',
 	openSource: 'Yes (AGPL), and self-hostable',
 } as const;
 
@@ -61,7 +60,7 @@ export const RIVALS: readonly Rival[] = [
 		world: 'A 3D world with routes, drafting and racing',
 		openSource: 'No',
 		summary:
-			'Zwift is the biggest indoor-cycling world: routes to ride, races around the clock, and a game around every workout. Its group workouts already put each rider on their own FTP. What it does not have is a place for your crew to talk: chat is typed, and the riders who want to hear each other run Discord beside it.',
+			'Zwift is the biggest indoor-cycling world: routes to ride and races around the clock. Its group workouts already put each rider on their own FTP. Chat is typed, and the riders who want to hear each other run Discord beside it.',
 		pickThem: [
 			'You want to race: Zwift’s event calendar and racing scene have no equal.',
 			'You like riding somewhere: routes, climbs and a world to look at.',
@@ -109,7 +108,7 @@ export const RIVALS: readonly Rival[] = [
 		world: 'None: a workout chart',
 		openSource: 'No',
 		summary:
-			'TrainerRoad is a training plan first: adaptive plans that change with how your rides go, and deep analysis afterwards. Its group workouts are the closest thing to WattRoom there is — up to eleven riders, each on their own FTP, talking and seeing each other. Every rider needs a subscription, and group workouts run on the desktop apps.',
+			'TrainerRoad is a training plan first: adaptive plans and deep analysis. Its group workouts are the closest thing to WattRoom there is: up to eleven riders, each on their own FTP, talking and seeing each other. Every rider needs a subscription, and group workouts run on the desktop apps.',
 		pickThem: [
 			'You want a coach in the app: adaptive training plans and analysis are what TrainerRoad is built for.',
 			'You follow a plan more than you ride with friends.',
@@ -142,7 +141,7 @@ export const RIVALS: readonly Rival[] = [
 		world: 'A 3D world with routes, races and prize events',
 		openSource: 'No',
 		summary:
-			'MyWhoosh is the free virtual world: routes, races and events with prize money, and a workout library, at no cost. It is the answer when the question is “Zwift, but free”. It is a world to ride in with other people rather than a place for your own crew to meet and talk.',
+			'MyWhoosh is the free virtual world: routes, races, events with prize money and a workout library. It is a world to ride in with other people rather than a place for your own crew to meet and talk.',
 		pickThem: [
 			'You want a free 3D world with routes and races.',
 			'You want prize events and a large public field to ride against.',

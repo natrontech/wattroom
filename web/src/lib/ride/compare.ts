@@ -95,7 +95,7 @@ export function compareRows(today: RideRecord, best: RideRecord): CompareRow[] {
 export function curveSentence(d30: number, d90: number): string | null {
 	if (d90 <= 0) return null;
 	if (d30 >= d90) {
-		return `Your best 20-minute power in 90 days is ${d90} W — and you set it in the last 30.`;
+		return `Your best 20-minute power in 90 days is ${d90} W, and you set it in the last 30.`;
 	}
 	return `Your best 20-minute power is ${d90} W across 90 days, ${d30} W in the last 30.`;
 }

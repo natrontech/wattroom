@@ -7,6 +7,7 @@
 	// menu: this is a settings surface, not something reached mid-ride, and
 	// AGENTS.md asks that nothing live only in a menu.
 	import Banner from './Banner.svelte';
+	import SettingRow from './SettingRow.svelte';
 	import Skeleton from './Skeleton.svelte';
 	import { account } from '#lib/account.svelte.ts';
 	import * as passkeys from '#lib/passkeys.ts';
@@ -65,7 +66,7 @@
 	// Electron does not implement — "prompt() is and will not be supported" —
 	// so in the desktop shell, which loads this same SPA (ADR-0037), Rename
 	// did nothing and said nothing. In a browser it was an OS dialog with none
-	// of the kit's shape. The add row below is the same input-and-button, so
+	// of the kit's shape. The add row above it is the same input-and-button, so
 	// this is the pattern the surface already had.
 	let renaming = $state<string | null>(null);
 	let draft = $state('');
@@ -97,125 +98,130 @@
 		iso ? new Date(iso).toLocaleDateString() : 'never used';
 </script>
 
-<div>
-	<span class="eyebrow">passkeys</span>
-
-	{#if !browserCan}
-		<p class="text-muted mt-2 text-[11px]">
-			This browser cannot use passkeys. Open WattRoom in a recent Chrome, Safari
-			or Firefox to add one.
-		</p>
-	{:else if !canPasskey}
-		<p class="text-muted mt-2 text-[11px]">
-			This server has passkeys turned off — whoever runs it needs to set
-			WATTROOM_BASE_URL to the address WattRoom is served from. Your other
-			sign-ins still work.
-		</p>
+<!-- Rows of the panel this stands in: the offer, then each key. -->
+{#if !browserCan}
+	<SettingRow
+		label="Passkeys"
+		hint="This browser cannot use them. Try a recent Chrome, Safari or Firefox."
+	/>
+{:else if !canPasskey}
+	<SettingRow
+		label="Passkeys"
+		hint="Off on this server. Whoever runs it needs to set WATTROOM_BASE_URL to the address WattRoom is served from."
+	/>
+{:else}
+	{#if shell}
+		<SettingRow
+			label="Passkeys"
+			hint="Added in your browser: the app cannot show the prompt."
+			stack
+		>
+			<button
+				onclick={() =>
+					window.open(`${location.origin}/settings/profile`, '_blank')}
+				class="btn btn-secondary btn-xs shrink-0"
+			>
+				Open this page in your browser
+			</button>
+		</SettingRow>
 	{:else}
-		{#if error}
-			<div class="mt-2"><Banner>{error}</Banner></div>
-		{/if}
-
-		{#if !loaded}
-			<div class="mt-2"><Skeleton rows={2} class="h-5" /></div>
-		{:else if loadError}
-			<div class="mt-2">
-				<Banner tone="error">
-					{loadError}
-					{#snippet action()}
-						<button onclick={() => void refresh()} class="btn-link text-xs">
-							Retry
-						</button>
-					{/snippet}
-				</Banner>
-			</div>
-		{:else if keys.length === 0}
-			<p class="text-muted mt-2 text-sm">
-				Add one and you can sign in with your phone, your password manager or a
-				security key — no provider, nothing to type.
-			</p>
-		{:else}
-			<ul class="mt-2 grid gap-1.5">
-				{#each keys as key (key.id)}
-					<li class="flex items-center gap-3 text-sm">
-						{#if renaming === key.id}
-							<!-- svelte-ignore a11y_autofocus -->
-							<input
-								bind:value={draft}
-								maxlength="40"
-								autofocus
-								aria-label="rename {key.name}"
-								onkeydown={(e) => {
-									if (e.key === 'Enter') void commitRename(key);
-									if (e.key === 'Escape') renaming = null;
-								}}
-								class="input input-xs min-w-0 flex-1"
-							/>
-							<button
-								onclick={() => void commitRename(key)}
-								class="btn btn-secondary btn-xs"
-							>
-								Save
-							</button>
-							<button
-								onclick={() => (renaming = null)}
-								class="btn btn-ghost btn-xs"
-							>
-								Keep it
-							</button>
-						{:else}
-							<span class="min-w-0 flex-1 truncate">
-								{key.name}
-								<span class="text-muted block text-[11px]">
-									added {when(key.createdAt)} · {key.lastUsedAt
-										? `last used ${when(key.lastUsedAt)}`
-										: 'never used'}
-								</span>
-							</span>
-							<button
-								onclick={() => startRename(key)}
-								class="btn btn-ghost btn-xs"
-							>
-								Rename
-							</button>
-							<button
-								onclick={() => remove(key)}
-								disabled={lastWayIn}
-								title={lastWayIn ? LAST_WAY_IN : undefined}
-								class="btn btn-danger btn-xs disabled:opacity-40"
-							>
-								Remove
-							</button>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		{/if}
-
-		{#if shell}
-			<p class="text-muted mt-3 text-[11px]">
-				Passkeys are added in your browser — the app cannot show the prompt.
-				<button
-					onclick={() =>
-						window.open(`${location.origin}/settings/profile`, '_blank')}
-					class="btn-link text-[11px]"
-				>
-					Open this page in your browser
-				</button>
-			</p>
-		{:else}
-			<div class="mt-3 flex flex-wrap items-center gap-2">
+		<SettingRow
+			label="Passkeys"
+			hint="Sign in with your phone, password manager or security key."
+			{error}
+			stack
+		>
+			<div class="flex shrink-0 items-center gap-2">
 				<input
 					bind:value={name}
 					maxlength="40"
 					placeholder="Phone, YubiKey…"
 					aria-label="name for the passkey"
-					class="input w-40"
+					class="input input-xs min-w-0 flex-1 sm:w-36"
 				/>
-				<button onclick={add} disabled={busy} class="btn btn-secondary btn-xs">
+				<button
+					onclick={add}
+					disabled={busy}
+					class="btn btn-secondary btn-xs shrink-0"
+				>
 					{busy ? 'Waiting…' : 'Add a passkey'}
 				</button>
 			</div>
-		{/if}
+		</SettingRow>
 	{/if}
-</div>
+	{#if shell && error}
+		<div class="py-3.5"><Banner>{error}</Banner></div>
+	{/if}
+
+	{#if !loaded}
+		<div class="py-3.5"><Skeleton rows={2} class="h-5" /></div>
+	{:else if loadError}
+		<div class="py-3.5">
+			<Banner tone="error">
+				{loadError}
+				{#snippet action()}
+					<button onclick={() => void refresh()} class="btn-link text-xs">
+						Retry
+					</button>
+				{/snippet}
+			</Banner>
+		</div>
+	{:else}
+		{#each keys as key (key.id)}
+			{#if renaming === key.id}
+				<div class="setting-row !gap-2">
+					<!-- svelte-ignore a11y_autofocus -->
+					<input
+						bind:value={draft}
+						maxlength="40"
+						autofocus
+						aria-label="rename {key.name}"
+						onkeydown={(e) => {
+							if (e.key === 'Enter') void commitRename(key);
+							if (e.key === 'Escape') renaming = null;
+						}}
+						class="input input-xs min-w-0 flex-1"
+					/>
+					<button
+						onclick={() => void commitRename(key)}
+						class="btn btn-secondary btn-xs"
+					>
+						Save
+					</button>
+					<button
+						onclick={() => (renaming = null)}
+						class="btn btn-ghost btn-xs"
+					>
+						Keep it
+					</button>
+				</div>
+			{:else}
+				<SettingRow
+					label={key.name}
+					hint="Added {when(key.createdAt)} · {key.lastUsedAt
+						? `last used ${when(key.lastUsedAt)}`
+						: 'never used'}"
+				>
+					<div class="flex shrink-0">
+						<button
+							onclick={() => startRename(key)}
+							class="btn btn-ghost btn-xs"
+							aria-label="Rename {key.name}"
+						>
+							Rename
+						</button>
+						<button
+							onclick={() => remove(key)}
+							disabled={lastWayIn}
+							title={lastWayIn ? LAST_WAY_IN : undefined}
+							class="btn btn-ghost btn-xs"
+							aria-label="Remove {key.name}"
+						>
+							Remove
+						</button>
+					</div>
+				</SettingRow>
+			{/if}
+		{/each}
+	{/if}
+{/if}

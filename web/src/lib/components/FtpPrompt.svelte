@@ -41,16 +41,15 @@
 	docs/SPEC.md: prompt when 90-day 0.95 × best-20-min exceeds the set FTP by >2 %.
 	Never auto-apply — FTP moves the difficulty of every workout you own.
 -->
-<div class="border-neon/40 bg-surface-raised rounded-lg border p-5">
+<div class="panel panel-lg">
 	{#if suggested}
-		<p class="font-display font-bold">Your FTP looks low</p>
-		<p class="text-muted mt-1.5 text-xs leading-relaxed">
-			Your best 20 minutes in the last 90 days is {best20} W, which puts your FTP
-			around
-			<span class="text-ink">{suggested} W</span> — {gain}% above the {current} W
-			you have set. Raising it makes every workout harder, so it's your call.
+		<h3 class="font-semibold">Your FTP looks low</h3>
+		<p class="text-muted mt-1 text-sm">
+			Your best 20 minutes in 90 days is {best20} W. That puts your FTP around
+			<span class="text-ink font-medium">{suggested} W</span>, {gain}% above the
+			{current} W you set. Raising it makes every workout harder.
 		</p>
-		<div class="mt-4 flex gap-2">
+		<div class="mt-4 flex flex-wrap gap-2">
 			<button onclick={onApply} class="btn btn-primary">
 				Set FTP to {suggested} W
 			</button>
@@ -60,9 +59,9 @@
 		</div>
 	{/if}
 	{#if weightKg}
-		<div class={suggested ? 'border-edge mt-5 border-t pt-5' : ''}>
-			<p class="font-display font-bold">Confirm your race weight</p>
-			<p class="text-muted mt-1.5 text-xs leading-relaxed">
+		<div class={suggested ? 'border-frame mt-5 border-t pt-5' : ''}>
+			<h3 class="font-semibold">Confirm your race weight</h3>
+			<p class="text-muted mt-1 text-sm">
 				A race places you on a weight confirmed in the last {RaceWeightConfirmDays}
 				days. If yours has changed, save the new one instead.
 			</p>
@@ -71,7 +70,7 @@
 					Still {weightKg} kg? That's right
 				</button>
 				{#if error}
-					<p class="text-danger text-xs" role="alert">{error}</p>
+					<p class="text-danger text-[13px]" role="alert">{error}</p>
 				{/if}
 			</div>
 		</div>

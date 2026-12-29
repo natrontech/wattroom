@@ -30,7 +30,7 @@
 
 	// A dead control with no reason reads as a broken feature — riders report
 	// "bias does nothing" when what is missing is the trainer it trims (#565).
-	const NO_TRAINER = 'Pair a trainer — bias trims the target it holds';
+	const NO_TRAINER = 'Pair a trainer to trim its target';
 	const off = $derived(hint ?? NO_TRAINER);
 </script>
 

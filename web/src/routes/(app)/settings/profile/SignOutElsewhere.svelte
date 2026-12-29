@@ -8,6 +8,7 @@
 	// rider signing out after a borrowed session sees at once whether that
 	// session left a way back in.
 	import Banner from '#lib/components/Banner.svelte';
+	import SettingRow from '#lib/components/SettingRow.svelte';
 	import TokenList from '#lib/profile/TokenList.svelte';
 	import { api } from '#lib/api.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
@@ -44,31 +45,29 @@
 
 <!-- The response to "a passkey was added to your account" (ADR-0030,
      #1607): every other screen signed out, this one kept. -->
-<div class="border-ink/5 text-muted border-t pt-4 text-xs sm:col-span-2">
-	<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+<div>
+	<SettingRow label="Other devices" hint="This one stays signed in.">
 		<button
 			onclick={signOutElsewhere}
 			disabled={signingOut}
-			class="btn btn-secondary btn-xs"
+			class="btn btn-secondary btn-xs shrink-0"
 		>
 			Sign out everywhere else
 		</button>
-		<span class="min-w-48 flex-1">
-			Every other browser and device signed in to this account is signed out;
-			this one stays.
-		</span>
-	</div>
+	</SettingRow>
 	{#if survivors.length > 0}
-		<p class="text-ink mt-3" data-testid="surviving-tokens">
-			Personal tokens are not signed out, and these can still read your rides.
-			Revoke any you did not make.
-		</p>
-		<TokenList
-			bind:tokens={survivors}
-			onError={(message) => (tokenError = message)}
-		/>
+		<div class="pb-3.5">
+			<p class="text-[13px]" data-testid="surviving-tokens">
+				Personal tokens are not signed out, and these can still read your rides.
+				Revoke any you did not make.
+			</p>
+			<TokenList
+				bind:tokens={survivors}
+				onError={(message) => (tokenError = message)}
+			/>
+		</div>
 	{/if}
 	{#if tokenError}
-		<div class="mt-3"><Banner tone="error">{tokenError}</Banner></div>
+		<div class="pb-3.5"><Banner tone="error">{tokenError}</Banner></div>
 	{/if}
 </div>

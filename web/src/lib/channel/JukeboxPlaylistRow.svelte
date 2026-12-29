@@ -215,7 +215,7 @@
 		toasts.push(
 			res.data?.queued
 				? `Queued ${res.data.queued} track${res.data.queued === 1 ? '' : 's'}.`
-				: 'Nothing new to queue — the queue is already full up.',
+				: 'The queue is full.',
 		);
 	}
 
@@ -271,7 +271,8 @@
 			{:else if canManage}
 				<button
 					onclick={() => (renaming = true)}
-					class="block max-w-full truncate text-left text-xs font-medium"
+					class="block max-w-full truncate text-left text-[13px] font-medium"
+					title={playlist.name}
 				>
 					{playlist.name}
 				</button>
@@ -281,11 +282,14 @@
 				     the × are gated on `canManage` and this path was not, so a
 				     member on the crew tab could open the box, type, and read
 				     the server's refusal under the row. -->
-				<span class="block max-w-full truncate text-xs font-medium">
+				<span
+					class="block max-w-full truncate text-[13px] font-medium"
+					title={playlist.name}
+				>
 					{playlist.name}
 				</span>
 			{/if}
-			<p class="text-muted text-[10px]">
+			<p class="text-muted text-xs">
 				{playlist.trackCount}
 				{playlist.trackCount === 1 ? 'track' : 'tracks'}
 			</p>
@@ -294,7 +298,7 @@
 			<button
 				onclick={queue}
 				disabled={busy || !playlist.trackCount}
-				class="btn btn-secondary btn-xs shrink-0 disabled:opacity-40"
+				class="btn btn-secondary btn-sm shrink-0 disabled:opacity-40"
 				aria-label="queue this playlist into {address.name}"
 			>
 				Queue
@@ -305,20 +309,18 @@
 	{#if open}
 		<!-- Folded open the way a queued set opens (JukeboxTrack): indented
 		     under its row on a hairline, not boxed. -->
-		<div class="border-muted/20 mt-1 mb-1.5 ml-3 min-w-0 border-l pl-3">
+		<div class="border-frame mt-1 mb-1.5 ml-3 min-w-0 border-l pl-3">
 			{#if loadError}
-				<p class="text-danger text-[11px] leading-relaxed">
+				<p class="text-danger text-[13px] leading-relaxed">
 					{loadError}
 					<button onclick={() => void load()} class="ml-1 underline">
 						Retry
 					</button>
 				</p>
 			{:else if tracks === null}
-				<p class="text-muted text-[11px]">Loading…</p>
+				<p class="text-muted text-[13px]">Loading…</p>
 			{:else if tracks.length === 0}
-				<p class="text-muted text-[11px]">
-					No tracks yet — search your library or paste a link below.
-				</p>
+				<p class="text-muted text-[13px]">No tracks yet. Add one below.</p>
 			{:else}
 				<ul class="flex flex-col gap-1">
 					{#each tracks as track, i (track.id)}
@@ -342,7 +344,7 @@
 									class="bg-surface h-6 w-11 shrink-0 rounded object-cover"
 								/>
 							{/if}
-							<span class="min-w-0 flex-1 truncate text-[11px]">
+							<span class="min-w-0 flex-1 truncate text-[13px]">
 								{track.playlistTitle ?? track.title}{#if track.artist}<span
 										class="text-muted"
 									>
@@ -350,7 +352,7 @@
 									</span>{/if}
 							</span>
 							{#if track.tracks?.length}
-								<span class="text-muted num shrink-0 text-[9px]">
+								<span class="text-muted num shrink-0 text-xs">
 									{track.tracks.length}
 								</span>
 							{/if}
@@ -382,7 +384,7 @@
 			{#if canManage}
 				<button
 					onclick={() => void remove()}
-					class="btn btn-xs text-danger mt-2 flex items-center gap-1"
+					class="btn btn-ghost btn-sm text-danger mt-2 -ml-3 flex items-center gap-1"
 				>
 					<Trash2 size={12} />Delete playlist
 				</button>
@@ -392,5 +394,5 @@
 
 	<!-- The add box shows the refusal while the row is open; closed, it
 	     has to be said here. -->
-	{#if error && !open}<p class="text-danger pb-1 text-[11px]">{error}</p>{/if}
+	{#if error && !open}<p class="text-danger pb-1 text-[13px]">{error}</p>{/if}
 </li>

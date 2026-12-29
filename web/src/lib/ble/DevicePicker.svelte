@@ -26,7 +26,7 @@
 
 {#if devices}
 	<Modal label="Pair a device" onclose={() => onpick(null)}>
-		<h2 class="font-display flex items-center gap-2 text-lg font-bold">
+		<h2 class="section-title flex items-center gap-2">
 			<!-- The radio is still listening for as long as this is open, and an
 			     empty modal that never moves reads as hung. Chrome pulses its
 			     own for the same reason. -->
@@ -43,13 +43,10 @@
 			     the overwhelmingly common reason for an empty scan, and it is
 			     something the rider can act on from the bike. -->
 			<p class="text-muted mt-2 text-sm">
-				Listening… wake your trainer or strap — turn the cranks, or press its
-				button.
+				Listening… Turn the cranks or press the sensor's button to wake it.
 			</p>
 		{:else}
-			<p class="text-muted mt-2 text-sm">
-				Still listening, so anything else nearby will appear here.
-			</p>
+			<p class="text-muted mt-2 text-sm">Still listening.</p>
 			<!-- A gym is a long list; the modal scrolls its own rather than
 			     growing past the window (ux.md: the page never does). -->
 			<ul class="mt-4 grid max-h-[50vh] gap-2 overflow-y-auto">

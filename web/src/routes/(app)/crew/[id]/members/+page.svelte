@@ -1,9 +1,9 @@
 <script lang="ts">
 	// The crew's Members page (#2453, ADR-0058): the room's Members place and
-	// the crew settings' people half, merged. What the crew adds up to, the
-	// weekly board while the crew keeps one, its people with their roles and
-	// medals, your own two switches, and the sessions it rode in the last 90
-	// days. Owns the four states (errors.md); the people list owns its menus.
+	// the crew settings' people half, merged. What the crew adds up to, its
+	// people with their roles and medals, the weekly board while the crew keeps
+	// one, the sessions it rode in the last 90 days, and your own two switches.
+	// Owns the four states (errors.md); the people list owns its menus.
 	import { page } from '$app/state';
 	import Banner from '#lib/components/Banner.svelte';
 	import RiderPrefs from '#lib/components/RiderPrefs.svelte';
@@ -87,6 +87,10 @@
 	);
 	// Newest first: the most recent evening is the one a rider looks for.
 	const newestFirst = $derived([...(recaps ?? [])].reverse());
+	// Ninety days of a crew that rides twice a week is 26 rows.
+	const FIRST = 5;
+	let allSessions = $state(false);
+	const count = $derived(crew?.members ?? members?.members.length ?? 0);
 </script>
 
 <svelte:head>
@@ -111,65 +115,79 @@
 			{/snippet}
 		</Banner>
 	{:else if !crew || !members || !roster}
-		<Skeleton class="h-8 w-48" />
-		<Skeleton class="mt-6 h-24" />
-		<Skeleton class="mt-6 h-40" />
+		<Skeleton class="h-9 w-48" />
+		<Skeleton class="mt-8 h-64" />
 	{:else}
 		<header>
-			<p class="eyebrow"><a href="/crew/{crew.id}">{crew.name}</a></p>
-			<h1 class="page-title">
-				Members — {crew.members ?? members.members.length}
-			</h1>
+			<h1 class="page-title">Members</h1>
+			<p class="page-sub line-clamp-2 break-words">
+				<a href="/crew/{crew.id}" class="hover:text-ink hover:underline">
+					{crew.name}
+				</a>
+				· {count === 1 ? '1 person' : `${count} people`}
+			</p>
 		</header>
 
-		<div class="mt-6">
-			<TogetherTiles
-				together={members.together}
-				streakWeeks={members.streakWeeks}
-				streakLabel="this crew's streak"
-			/>
+		<div
+			class="mt-8 grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:gap-14"
+		>
+			<div class="grid grid-cols-1 content-start gap-8">
+				<TogetherTiles
+					together={members.together}
+					streakWeeks={members.streakWeeks}
+				/>
+				<CrewPeople crew={roster} onchange={() => void load(id)} />
+			</div>
+
+			<div class="grid grid-cols-1 content-start gap-10">
+				{#if members.boardEnabled}
+					<WeekBoard rows={members.board ?? []} />
+				{/if}
+
+				<section>
+					<h2 class="section-title">Sessions</h2>
+					{#if recaps === null}
+						<div class="mt-3">
+							<Banner tone="error">
+								The crew's sessions could not be loaded.
+								{#snippet action()}
+									<button
+										onclick={() => void load(id)}
+										class="btn-link text-xs"
+									>
+										Retry
+									</button>
+								{/snippet}
+							</Banner>
+						</div>
+					{:else if newestFirst.length === 0}
+						<p class="text-muted mt-1 text-sm">
+							Each session the crew rides stays here for 90 days.
+						</p>
+					{:else}
+						<ul class="divide-frame mt-1 divide-y">
+							{#each allSessions ? newestFirst : newestFirst.slice(0, FIRST) as recap (recap.id)}
+								<li><SessionRecapCard {recap} /></li>
+							{/each}
+						</ul>
+						{#if newestFirst.length > FIRST}
+							<button
+								onclick={() => (allSessions = !allSessions)}
+								aria-expanded={allSessions}
+								class="btn-link link-standalone mt-2 text-[13px] pointer-coarse:min-h-11"
+							>
+								{allSessions ? 'Show fewer' : `Show all ${newestFirst.length}`}
+							</button>
+						{/if}
+					{/if}
+				</section>
+
+				<RiderPrefs
+					path="/api/crews/{crew.id}/me"
+					me={members.me}
+					boardEnabled={members.boardEnabled}
+				/>
+			</div>
 		</div>
-
-		{#if members.boardEnabled}
-			{#if members.board?.length}
-				<WeekBoard rows={members.board} />
-			{:else}
-				<p class="panel text-muted mt-3 text-xs">
-					The weekly board is on. Nobody on it has ridden a session this week
-					yet — it resets Monday.
-				</p>
-			{/if}
-		{/if}
-
-		<CrewPeople crew={roster} onchange={() => void load(id)} />
-
-		<RiderPrefs
-			path="/api/crews/{crew.id}/me"
-			me={members.me}
-			boardEnabled={members.boardEnabled}
-		/>
-
-		<h2 class="eyebrow mt-8">sessions</h2>
-		{#if recaps === null}
-			<Banner tone="error">
-				The crew's sessions could not be loaded.
-				{#snippet action()}
-					<button onclick={() => void load(id)} class="btn-link text-xs">
-						Retry
-					</button>
-				{/snippet}
-			</Banner>
-		{:else if newestFirst.length === 0}
-			<p class="text-muted mt-2 text-xs">
-				Every session the crew rides leaves a card here for 90 days: who came,
-				and for how long.
-			</p>
-		{:else}
-			<ul class="mt-2 grid grid-cols-1 gap-2">
-				{#each newestFirst as recap (recap.id)}
-					<li><SessionRecapCard {recap} /></li>
-				{/each}
-			</ul>
-		{/if}
 	{/if}
 </main>

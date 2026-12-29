@@ -243,7 +243,7 @@ export async function commandFromLink(
 				return {
 					ok: false,
 					message:
-						'That playlist could not be read — it may be private or unlisted. A public playlist works.',
+						'That playlist could not be read. It may be private; a public one works.',
 				};
 			}
 		case 'error':

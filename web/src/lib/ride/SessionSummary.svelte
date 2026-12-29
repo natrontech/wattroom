@@ -3,10 +3,10 @@
 	import { play } from '#lib/sound/cues.ts';
 	import { pulse } from '#lib/motion/transitions.ts';
 	import MedalCard, { type Medal } from '#lib/components/MedalCard.svelte';
+	import Stat from '#lib/components/Stat.svelte';
 	import ZoneBar from '#lib/components/ZoneBar.svelte';
-	import { ZONE_VAR, zoneOf } from '#lib/components/zones.ts';
+	import { ZONE_BG, ZONE_VAR, zoneOf } from '#lib/components/zones.ts';
 	import RecapHeader from '#lib/ride/RecapHeader.svelte';
-	import RecapTiles from '#lib/ride/RecapTiles.svelte';
 	import RoadRecap from '#lib/ride/RoadRecap.svelte';
 	import { BATZEN_DAY_CAP, type RideBatzen } from '#lib/ride/batzen.ts';
 	import {
@@ -20,7 +20,7 @@
 	import type { RaceBracket } from '#lib/protocol.ts';
 	import {
 		recapEyebrow,
-		recapTiles,
+		rideFigures,
 		type RideKind,
 	} from '#lib/ride/recap-frame.ts';
 	import {
@@ -151,9 +151,7 @@
 	// The windows the ride was long enough for (#1559): two of four slots
 	// were dashes on any ride under five minutes, which read as broken.
 	const reached = $derived(curve.filter((point) => point.watts > 0));
-	const unreached = $derived(
-		curve.filter((point) => point.watts === 0).map((point) => point.label),
-	);
+	const strongest = $derived(Math.max(1, ...reached.map((p) => p.watts)));
 	const together = $derived(
 		riders
 			? [...riders].sort(
@@ -167,10 +165,11 @@
 	// The day it closed, kept: a card left open past midnight stays Monday's.
 	const closedAt = new Date();
 	const eyebrow = $derived(recapEyebrow(closedAt, kind, crew));
-	// The ride page's six (#3687 reads the same builder). An unsaved ride
-	// earned nothing on the account, so its tile goes rather than promise it.
-	const tiles = $derived(
-		recapTiles({
+	// The ride page's own numbers (`rideFigures`), one of them leading. An
+	// unsaved ride earned nothing on the account, so its XP goes rather than
+	// promise it.
+	const figures = $derived(
+		rideFigures({
 			seconds,
 			kj,
 			avgWatts: averageWatts(samples),
@@ -179,6 +178,16 @@
 			xp: unsaved ? undefined : xp.total,
 		}),
 	);
+	/** What the XP is made of, each a line of its own. */
+	const earned = $derived<[string, number][]>([
+		[`${kj} kJ ridden`, kj],
+		['On target', Math.round((execution ?? 0) * 50)],
+		...(xp.extra > 0
+			? ([['Streak bonus', xp.extra]] as [string, number][])
+			: xp.extra < 0
+				? ([['Over the day’s XP ceiling', xp.extra]] as [string, number][])
+				: []),
+	]);
 
 	// The save landing (#4515's answer) pulses the XP it put on the account,
 	// once, and only for a card that was showing the estimate before.
@@ -205,33 +214,33 @@
 	<RecapHeader {eyebrow} {title} {titleHref} {actions} />
 
 	{#if status}
-		<div class="has-[*]:mt-3">{@render status()}</div>
+		<div class="has-[*]:mt-4">{@render status()}</div>
 	{/if}
 
-	<!-- Desk (≥ 1280): the trace and the zones on the left at 470 px, the rest
-	     on the right, tops aligned. Narrower, one column in reading order —
-	     the numbers, then the trace, then the rest (TARGETS.md closing-card). -->
-	<div
-		class="mt-4 grid items-start gap-4 xl:grid-cols-[470px_minmax(0,1fr)] xl:grid-rows-[auto_1fr]"
-	>
-		<div class="xl:col-start-2 xl:row-start-1">
-			<RecapTiles {tiles} />
-		</div>
-
-		<section
-			class="panel panel-lg xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:self-start"
-			data-testid="recap-trace"
+	<!-- Laid out as the ride's own page is: one number leads, two stand beside
+	     it, then the picture, then the rest. -->
+	{#if figures.lead}
+		<dl
+			class="mt-7 flex flex-wrap items-end gap-x-7 gap-y-5 sm:gap-x-12"
+			aria-label="the ride in numbers"
 		>
-			{#if trace}
-				<h2 class="eyebrow">how it went</h2>
+			<Stat {...figures.lead} lead />
+			{#each figures.beside as figure (figure.label)}
+				<Stat {...figure} />
+			{/each}
+		</dl>
+	{/if}
+
+	<section class="mt-6" data-testid="recap-trace" aria-label="how it went">
+		{#if trace}
+			<div class="relative -mx-4 sm:mx-0">
 				<!-- viewBox and a percentage width, never a pixel width beside a
 				     measured container (ux.md): it has to fit a phone. -->
 				<svg
 					viewBox="0 0 {TRACE_W} {TRACE_H}"
 					width="100%"
-					height={TRACE_H}
 					preserveAspectRatio="none"
-					class="mt-3 block"
+					class="block h-40 sm:h-56"
 					role="img"
 					aria-label="power over the ride, against your FTP"
 				>
@@ -267,155 +276,155 @@
 						stroke="currentColor"
 						stroke-width="1"
 						stroke-dasharray="4 4"
-						class="text-neon opacity-60"
+						vector-effect="non-scaling-stroke"
+						class="text-muted opacity-70"
 					/>
 				</svg>
-				<p class="text-muted mt-1 text-[11px]">
-					Power, second by second — the dashed line is your FTP ({ftp} W).
-				</p>
-			{/if}
-			<h2 class="eyebrow {trace ? 'mt-5' : ''}">time in zone</h2>
-			{#if totalZoneSeconds > 0}
-				<div class="mt-4">
-					<ZoneBar seconds={zones} legend />
-				</div>
-			{:else}
-				<p class="text-muted mt-3 text-xs">No riding recorded.</p>
-			{/if}
-		</section>
+				<!-- HTML, not <text>: the viewBox stretches. -->
+				<span
+					class="text-muted absolute right-0 -translate-y-full pb-0.5 text-xs leading-none max-sm:right-4"
+					style:top="{(trace.ftpY / TRACE_H) * 100}%"
+				>
+					FTP <span class="num">{ftp}</span> W
+				</span>
+			</div>
+		{/if}
+		{#if totalZoneSeconds > 0}
+			<div class="mt-5"><ZoneBar seconds={zones} legend /></div>
+		{:else}
+			<p class="text-muted text-sm">No riding recorded.</p>
+		{/if}
+	</section>
 
-		<!-- Everything else, two to a row: the road's climbs, the crew's climb
-		     board and the photos land here as more panels (#3141, #3147,
-		     #3230), never as a new column. -->
-		<div
-			class="grid items-start gap-4 sm:grid-cols-2 xl:col-start-2 xl:row-start-2"
+	{#if figures.rest.length > 0}
+		<dl
+			class="border-frame mt-8 grid grid-cols-3 gap-x-4 gap-y-6 border-t pt-6 sm:grid-cols-6"
 		>
-			{#if race?.length}
-				<RaceResults results={race} {you} />
-			{/if}
-			{#if roadSection}
-				<RoadRecap recap={roadSection} />
-			{/if}
-			<section class="panel panel-lg">
-				<h2 class="eyebrow">power curve</h2>
-				<div class="mt-4 grid grid-cols-2 gap-3 2xl:grid-cols-4">
-					{#each reached as point (point.label)}
-						<div>
-							<div
-								class="font-display text-2xl leading-none font-bold tabular-nums"
+			{#each figures.rest as figure (figure.label)}
+				<Stat {...figure} />
+			{/each}
+		</dl>
+	{/if}
+
+	<!-- Everything else, two to a row: the road's climbs, the crew's climb
+	     board and the photos land here as more sections (#3141, #3147,
+	     #3230), never as a new column. -->
+	<div class="mt-10 grid items-start gap-10 lg:grid-cols-2">
+		{#if race?.length}
+			<RaceResults results={race} {you} />
+		{/if}
+		{#if roadSection}
+			<RoadRecap recap={roadSection} />
+		{/if}
+
+		{#if together.length > 1}
+			<!-- The moment the session ends is when who was there matters
+			     (#1559): the card used to report one person's numbers. -->
+			<section>
+				<div class="flex items-baseline justify-between gap-3">
+					<h2 class="section-title">Who rode</h2>
+					{#if together.some((rider) => rider.execution !== undefined)}
+						<span class="text-muted text-[13px]">On target</span>
+					{/if}
+				</div>
+				<ul class="divide-frame mt-1 divide-y">
+					{#each together as rider (rider.id)}
+						<li class="flex items-baseline gap-3 py-2.5 text-sm">
+							<span
+								class="min-w-0 truncate {rider.you ? 'font-semibold' : ''}"
+								title={rider.name}
 							>
-								{point.watts}
-							</div>
-							<div class="eyebrow mt-1 whitespace-nowrap">
-								{point.label}
-							</div>
+								{rider.you ? 'You' : rider.name}
+							</span>
+							{#if rider.execution !== undefined}
+								<span class="num ml-auto font-bold">
+									{Math.round(rider.execution * 100)}<span
+										class="text-muted ml-0.5 text-xs font-medium"
+									>
+										%
+									</span>
+								</span>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+
+		{#if reached.length > 0}
+			<section>
+				<h2 class="section-title">Best power</h2>
+				<dl class="mt-3 space-y-2.5">
+					{#each reached as point (point.label)}
+						<div class="flex items-center gap-3 text-sm">
+							<dt class="text-muted w-12 shrink-0 text-xs">{point.label}</dt>
+							<dd class="contents">
+								<span class="h-2.5 flex-1" aria-hidden="true">
+									<span
+										class="block h-full rounded-full {ZONE_BG[
+											zoneOf(point.watts, ftp)
+										]}"
+										style:width="{(point.watts / strongest) * 100}%"
+									></span>
+								</span>
+								<span class="num w-14 text-right font-bold whitespace-nowrap">
+									{point.watts}
+									<span class="text-muted text-xs font-medium">W</span>
+								</span>
+							</dd>
 						</div>
 					{/each}
-				</div>
-				{#if unreached.length > 0}
-					<p class="text-muted mt-3 text-[11px]">
-						{unreached.join(' and ')} need a longer ride.
-					</p>
-				{/if}
+				</dl>
 			</section>
+		{/if}
 
-			<section class="panel panel-lg">
-				<div class="flex items-baseline gap-3">
-					<h2 class="eyebrow">progress</h2>
-					<span
-						bind:this={xpLine}
-						class="text-muted num ml-auto origin-right text-[11px]"
-					>
-						+{xp.total} XP
-					</span>
-				</div>
-				<ul class="text-muted num mt-3 space-y-1 text-[11px]">
-					<li class="flex">
-						<span>{kj} kJ ridden</span><span class="ml-auto">+{kj}</span>
+		<section>
+			<div class="flex items-baseline justify-between gap-3">
+				<h2 class="section-title">Earned</h2>
+				<span
+					bind:this={xpLine}
+					class="num origin-right text-sm font-bold whitespace-nowrap"
+				>
+					+{xp.total} <span class="text-muted text-xs font-medium">XP</span>
+				</span>
+			</div>
+			<ul class="divide-frame mt-1 divide-y text-sm">
+				{#each earned as [what, points] (what)}
+					<li class="flex justify-between gap-3 py-2">
+						<span class="text-muted">{what}</span>
+						<span class="num">{points < 0 ? '' : '+'}{points}</span>
 					</li>
-					<li class="flex">
-						<span>execution bonus</span><span class="ml-auto">
-							+{Math.round((execution ?? 0) * 50)}
-						</span>
-					</li>
-					{#if xp.extra > 0}
-						<li class="flex">
-							<span>streak bonus</span><span class="ml-auto">+{xp.extra}</span>
-						</li>
-					{:else if xp.extra < 0}
-						<li class="flex">
-							<span>over the day's XP ceiling</span><span class="ml-auto">
-								{xp.extra}
-							</span>
-						</li>
-					{/if}
-				</ul>
+				{/each}
 				{#if batzen && !unsaved}
 					<!-- What the ride paid (#4515): the save's own answer, never a
 					     sum of our own, and only ever on this card. -->
-					<div
-						class="mt-3 flex items-baseline gap-3"
-						data-testid="recap-batzen"
-					>
-						<span class="eyebrow">batzen</span>
-						<span class="text-muted num ml-auto text-[11px]">
-							+{batzen.earned} Batzen
-						</span>
-					</div>
-					{#if batzen.held}
-						<p class="text-muted mt-1 text-[11px]">
-							Riding pays at most {BATZEN_DAY_CAP} Batzen a day, and today's are in.
-						</p>
-					{/if}
+					<li class="py-2" data-testid="recap-batzen">
+						<div class="flex justify-between gap-3">
+							<span class="text-muted">Batzen</span>
+							<span class="num">+{batzen.earned}</span>
+						</div>
+						{#if batzen.held}
+							<p class="text-muted mt-0.5 text-xs">
+								{BATZEN_DAY_CAP} a day is the most riding pays.
+							</p>
+						{/if}
+					</li>
 				{/if}
-				<p class="text-muted mt-2 text-[11px]">
-					{#if unsaved}
-						None of this is on your account: the ride has not been saved.
-					{:else if savedXp === undefined}
-						Your own streak bonus and level land on your account with the ride.
-						Your streak counts your own weeks.
-					{:else}
-						This is the XP the ride put on your account. Your streak counts your
-						own weeks.
-					{/if}
+			</ul>
+			{#if unsaved}
+				<p class="text-muted mt-1 text-[13px]">
+					Not on your account: the ride has not been saved.
 				</p>
+			{/if}
+		</section>
+
+		{#if medal}
+			<section>
+				<h2 class="section-title">Your medal</h2>
+				<div class="stamp-in mt-3">
+					<MedalCard {medal} {placeName} />
+				</div>
 			</section>
-
-			{#if together.length > 1}
-				<!-- The moment the session ends is when who was there matters
-				     (#1559): the card used to report one person's numbers. -->
-				<section class="panel panel-lg sm:col-span-2">
-					<h2 class="eyebrow">who rode</h2>
-					<ul class="mt-3 grid gap-2">
-						{#each together as rider (rider.id)}
-							<li class="flex items-baseline gap-2 text-sm">
-								<span class="truncate {rider.you ? 'font-medium' : ''}">
-									{rider.you ? 'You' : rider.name}
-								</span>
-								{#if rider.execution !== undefined}
-									<span class="text-muted num ml-auto text-xs">
-										{Math.round(rider.execution * 100)}%
-									</span>
-								{/if}
-							</li>
-						{/each}
-					</ul>
-					{#if together.some((rider) => rider.execution !== undefined)}
-						<p class="text-muted mt-2 text-[11px]">
-							Execution — time on target.
-						</p>
-					{/if}
-				</section>
-			{/if}
-
-			{#if medal}
-				<section>
-					<h2 class="eyebrow">your medal</h2>
-					<div class="stamp-in mt-3">
-						<MedalCard {medal} {placeName} />
-					</div>
-				</section>
-			{/if}
-		</div>
+		{/if}
 	</div>
 </article>

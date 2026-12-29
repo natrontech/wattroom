@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Copy from '@lucide/svelte/icons/copy';
 	import GripVertical from '@lucide/svelte/icons/grip-vertical';
+	import Plus from '@lucide/svelte/icons/plus';
 	import Repeat from '@lucide/svelte/icons/repeat';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import ChevronUp from '@lucide/svelte/icons/chevron-up';
@@ -8,6 +9,7 @@
 	import {
 		contextMenu,
 		MENU_HINT,
+		openMenu,
 		type MenuEntry,
 	} from '#lib/context-menu.svelte.ts';
 	import { ZONE_BG, zoneOfStep } from '#lib/components/zones.ts';
@@ -118,8 +120,8 @@
 	}
 </script>
 
-<h2 class="eyebrow">steps</h2>
-<ul class="mt-3 space-y-1.5">
+<h2 class="section-title">Steps</h2>
+<ul class="mt-2 space-y-0.5">
 	{#snippet stepRow(step: WorkoutStep, path: number[])}
 		{@const dragging = dragPath?.join('.') === path.join('.')}
 		{@const lineAbove = dropPath?.join('.') === path.join('.') && !dropAfter}
@@ -156,13 +158,17 @@
 			<button
 				onclick={() => (selected = path)}
 				title={MENU_HINT}
-				class="flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left {isSelected(
+				aria-current={isSelected(path) ? 'step' : undefined}
+				class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors {isSelected(
 					path,
 				)
-					? 'bg-surface-raised border-ink/40'
-					: 'border-frame hover:border-muted/40'}"
+					? 'bg-ink/10'
+					: 'hover:bg-ink/5'}"
 			>
-				<GripVertical size={14} class="text-muted-dim -ml-1 shrink-0" />
+				<GripVertical
+					size={14}
+					class="text-muted-dim -mx-1 shrink-0 pointer-coarse:hidden"
+				/>
 				<span
 					class="h-8 w-1.5 shrink-0 rounded-full {step.type === 'sprint'
 						? 'bg-z7'
@@ -171,30 +177,42 @@
 							: ZONE_BG[zoneOfStep(step, ftp)]}"
 				></span>
 				<span class="min-w-0 flex-1">
-					<span class="block text-sm font-medium capitalize">{step.type}</span>
-					<span class="text-muted block text-xs">{describe(step)}</span>
+					<span class="block text-[15px] font-medium capitalize">
+						{step.type}
+					</span>
+					<span class="text-muted num block text-[13px]">{describe(step)}</span>
 				</span>
-				<span class="text-muted num shrink-0 text-xs">
+				<span class="num shrink-0 text-sm">
 					{formatClock(stepSeconds(step))}
 				</span>
 			</button>
 			{#if step.type === 'repeat'}
 				<!-- The repeat's own steps, indented and just as editable (#255) —
 				     and since #1004, addable and draggable in the same ways. -->
-				<ul class="mt-1.5 mb-1 ml-7 space-y-1.5">
+				<ul class="border-frame mb-2 ml-5 space-y-0.5 border-l pl-3">
 					{#each step.steps as inner, j (j)}
 						{@render stepRow(inner, [...path, j])}
 					{/each}
-					<li class="flex flex-wrap gap-2">
-						{#each STEP_TYPES as type (type)}
-							<button
-								onclick={() =>
-									(selected = addInto(workout, path, type) ?? selected)}
-								class="btn btn-secondary btn-xs capitalize"
-							>
-								+ {type}
-							</button>
-						{/each}
+					<li>
+						<button
+							onclick={(event) => {
+								const at = event.currentTarget.getBoundingClientRect();
+								openMenu(
+									STEP_TYPES.map((type) => ({
+										label: type[0].toUpperCase() + type.slice(1),
+										onSelect: () =>
+											(selected = addInto(workout, path, type) ?? selected),
+									})),
+									at.left,
+									at.bottom + 4,
+									event.currentTarget,
+								);
+							}}
+							class="btn btn-ghost btn-xs"
+							aria-haspopup="menu"
+						>
+							<Plus size={14} /> Add to this repeat
+						</button>
 					</li>
 				</ul>
 			{/if}
@@ -205,13 +223,14 @@
 	{/each}
 </ul>
 
-<div class="mt-3 flex flex-wrap gap-2">
+<div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="add a step">
 	{#each STEP_TYPES as type (type)}
 		<button
 			onclick={() => (selected = append(workout, type))}
 			class="btn btn-secondary btn-xs capitalize"
 		>
-			+ {type}
+			<Plus size={14} />
+			{type}
 		</button>
 	{/each}
 </div>

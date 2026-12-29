@@ -129,20 +129,24 @@
 			? 'text-[min(max(4.75rem,12vh),13vw)] md:text-[min(max(4.75rem,12vh),11vw)]'
 			: 'text-[min(max(4.75rem,12vh),17.5vw)] md:text-[min(max(4.75rem,12vh),14vw)]',
 	);
+	// Under 360 px the pair, a minus and a decimal need a little more room.
 	const TWO =
-		'text-[min(max(3.25rem,9vh),12vw)] md:text-[min(max(3.25rem,9vh),10vw)]';
+		'text-[min(max(3.25rem,9vh),12vw)] max-[22.4rem]:text-[10vw] md:text-[min(max(3.25rem,9vh),10vw)]';
 	const SEC = 'text-[min(max(1.5rem,5vh),7.5vw)]';
 	const WORDS = 'text-[min(max(0.875rem,2.6vh),5vw)] leading-tight';
 	const LABEL =
-		'text-muted text-[max(11px,1.7vh)] leading-none font-semibold tracking-[0.1em] whitespace-nowrap uppercase';
-	const UNIT = 'text-muted ml-[0.15em] text-[0.42em] font-semibold';
+		'text-ink/75 text-[max(11px,1.7vh)] leading-none font-semibold tracking-[0.1em] whitespace-nowrap uppercase';
+	// Ink, not muted: over the world a muted grey is the sky's own colour.
+	const UNIT = 'text-ink/75 ml-[0.15em] text-[0.42em] font-semibold';
 	const NUM = 'font-display block leading-[0.9] font-bold tabular-nums';
 	// One cell: its label over its number, the same on every cell.
 	const CELL = 'flex min-w-0 flex-col gap-[0.8vh]';
 	// The rest, one grid on a phone, one row on a desk: short of room beside
 	// the pair it moves under it whole, and wraps only where that is too narrow.
+	// A phone's grid runs on under the chevron (`--rail-edge`, the surface's),
+	// so three numbers with their units keep to their own columns.
 	const ROW =
-		'grid grid-cols-3 items-end gap-x-4 gap-y-[1.5vh] md:flex md:flex-wrap md:gap-x-[max(1.5rem,2.6vw)]';
+		'max-md:-mr-(--rail-edge,0px) grid grid-cols-3 items-end gap-x-4 gap-y-[1.5vh] md:flex md:flex-wrap md:gap-x-[max(1.5rem,2.6vw)]';
 </script>
 
 {#snippet cell(label: string, value: string, unit = '', testid?: string)}
@@ -172,10 +176,11 @@
 	>
 		<!-- The pair: the watts and the one number a rider reads beside them. -->
 		<div class="flex items-end justify-between gap-x-[max(1.5rem,2.6vw)]">
-			<div class={CELL} data-cell="Watts">
+			<div class="{CELL} shrink-0" data-cell="Watts">
 				<span class={LABEL}>
 					Watts{#if target <= 0 && zone}{' '}· Z{zone}
-						{ZONE_NAMES[zone]}{/if}
+						<!-- A phone's grade stands beside it: the bar below names it. -->
+						<span class="max-md:sr-only">{ZONE_NAMES[zone]}</span>{/if}
 				</span>
 				<span
 					data-testid="rail-watts"
@@ -256,7 +261,8 @@
 						data-testid="rail-next"
 						class="{WORDS} text-ink font-semibold text-balance"
 					>
-						{nextText(block.next)}
+						<!-- A dot stays with the word before it, so no line opens on one. -->
+						{nextText(block.next).replaceAll(' ·', '\u00a0·')}
 					</span>
 				</div>
 			{:else if ahead && !block}

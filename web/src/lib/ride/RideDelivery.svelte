@@ -60,25 +60,22 @@
 				     the activity would mean deleting it, and its kudos and
 				     comments with it. -->
 				<span class="mt-2 block">
-					This ride grew after it was sent: a late reconnect added the rest of
-					it here, and Strava still has the shorter version. WattRoom will not
-					replace the activity — that would take its kudos and comments with it
-					— so export the .fit file and add it to Strava yourself if you want
-					the whole ride there.
+					The ride got longer after it was sent, so Strava has the shorter
+					version. Replacing it would lose its kudos and comments. Export the
+					.fit and add it to Strava yourself for the whole ride.
 				</span>
 			{/if}
 		{:else if delivery.state === 'pending'}
-			Waiting to reach Strava — it is retried on its own, nothing to do.
+			Waiting to reach Strava. It is tried again on its own.
 		{:else}
 			<!-- The cause is almost always Strava being briefly away,
 			     not a disconnection — so the copy no longer guesses at
 			     one, and the action it offers is the one that helps. -->
-			Could not be sent to Strava — it was tried several times over a couple of hours.
-			Your ride is safe here.
+			Strava did not take it after several tries. Your ride is safe here.
 			<button
 				onclick={retryExport}
 				disabled={retrying}
-				class="btn btn-secondary btn-xs mt-2 block"
+				class="btn btn-secondary mt-3 block"
 			>
 				{retrying ? 'Queueing…' : 'Try sending it again'}
 			</button>

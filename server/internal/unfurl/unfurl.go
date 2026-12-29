@@ -147,6 +147,11 @@ func (s *Service) handleUnfurl(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	card, found := s.fetch(r.Context(), key.url)
+	// A page left or reloaded mid-fetch cancels it: that says nothing about the
+	// link, and remembering it left the rider without a card for cacheTTL.
+	if !found && r.Context().Err() != nil {
+		return
+	}
 	s.remember(key, card, found)
 	s.respond(w, entry{card: card, ok: found})
 }

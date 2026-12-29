@@ -26,16 +26,16 @@
 	data-testid="solo-games"
 	aria-label="a game alone"
 >
-	<h2 class="text-sm font-semibold">A game alone:</h2>
+	<h2 class="text-muted w-full text-[13px]">Or a game, on your own</h2>
 	{#each modes as mode (mode.id)}
 		{@const Icon = mode.icon}
 		<button
 			onclick={() => onpick(mode.id)}
 			aria-pressed={picked === mode.id}
 			title="{mode.blurb} On your screen only: your own score."
-			class="btn btn-lg rounded-full border {picked === mode.id
-				? 'border-neon text-ink'
-				: 'border-muted/30 hover:border-muted/60'}"
+			class="btn btn-lg {picked === mode.id
+				? 'btn-secondary ring-ink/30 ring-1'
+				: 'btn-ghost -ml-1'}"
 		>
 			<Icon size={18} />
 			{mode.label}

@@ -9,15 +9,15 @@
 {#if confirmation.current}
 	{@const ask = confirmation.current}
 	<Modal label={ask.title} onclose={() => confirmation.settle(false)}>
-		<h2 class="font-display text-lg leading-tight font-bold">{ask.title}</h2>
+		<h2 class="section-title break-words">{ask.title}</h2>
 		{#if ask.body}
-			<p class="text-muted mt-2 text-sm">{ask.body}</p>
+			<p class="text-muted mt-1.5 text-sm">{ask.body}</p>
 		{/if}
 		<!-- Cancel first in the DOM, so the trap's initial focus lands on the safe
 		     answer: an Enter arriving as the dialog mounts used to end the session
 		     for everyone in it (audit 2026-09-09). Reversed visually, so the action
 		     keeps the left. -->
-		<div class="mt-5 flex flex-row-reverse flex-wrap justify-end gap-2">
+		<div class="mt-6 flex flex-row-reverse flex-wrap justify-end gap-2">
 			<button
 				onclick={() => confirmation.settle(false)}
 				class="btn btn-secondary btn-lg"

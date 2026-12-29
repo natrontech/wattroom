@@ -8,8 +8,8 @@
 	"start_url": "/",
 	"scope": "/",
 	"display": "standalone",
-	"background_color": "#0a0118",
-	"theme_color": "#0a0118",
+	"background_color": "#0b0a11",
+	"theme_color": "#0b0a11",
 	"categories": ["sports", "health", "fitness", "social"],
 	"launch_handler": { "client_mode": "focus-existing" },
 	"icons": [

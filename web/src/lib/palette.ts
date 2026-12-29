@@ -134,9 +134,9 @@ const FAMILY: Record<
 	}
 > = {
 	dark: {
-		surface: { l: 0.122, c: 0.057, h: 0 },
-		raised: { l: 0.196, c: 0.085, h: 0 },
-		muted: { l: 0.64, c: 0.081, h: 0 },
+		surface: { l: 0.148, c: 0.015, h: 0 },
+		raised: { l: 0.203, c: 0.022, h: 0 },
+		muted: { l: 0.7, c: 0.032, h: 0 },
 		ink: { l: 1, c: 0, h: 0 },
 		paper: { l: 0, c: 0, h: 0 },
 		watt: { l: 0.673, c: 0.233, h: 0 },
@@ -157,10 +157,10 @@ const FAMILY: Record<
 		],
 	},
 	light: {
-		surface: { l: 0.967, c: 0.011, h: 0 },
+		surface: { l: 0.966, c: 0.006, h: 0 },
 		raised: { l: 1, c: 0, h: 0 },
-		muted: { l: 0.481, c: 0.086, h: 0 },
-		ink: { l: 0.19, c: 0.069, h: 0 },
+		muted: { l: 0.475, c: 0.036, h: 0 },
+		ink: { l: 0.2, c: 0.02, h: 0 },
 		paper: { l: 1, c: 0, h: 0 },
 		watt: { l: 0.611, c: 0.23, h: 0 },
 		neon: { l: 0.475, c: 0.243, h: 0 },

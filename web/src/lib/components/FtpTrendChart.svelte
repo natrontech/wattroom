@@ -79,21 +79,23 @@
 </script>
 
 {#if sparse}
-	<p class="text-muted text-sm leading-relaxed">
-		Your FTP history appears here once there is one to draw — two rides is where
-		a line starts. It follows the FTP your rides were scored against, a ride
-		with a hard 20 minutes adds a dot, and a ramp test marks the FTP it set on
-		the ride you set it in.
+	<p class="text-muted text-sm">
+		Two rides start your FTP line. A hard 20 minutes adds a dot, a ramp test a
+		diamond.
 	</p>
 {:else}
-	<div class="flex items-center gap-4 text-xs" role="list" aria-label="legend">
+	<div
+		class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs"
+		role="list"
+		aria-label="legend"
+	>
 		<span class="text-muted flex items-center gap-1.5" role="listitem">
 			<span class="bg-ink inline-block h-0.5 w-4"></span>
 			FTP
 		</span>
 		<span class="text-muted flex items-center gap-1.5" role="listitem">
 			<span class="bg-neon inline-block h-2.5 w-2.5 rounded-full"></span>
-			best 20 min of a ride
+			Best 20 min of a ride
 		</span>
 		{#if marks.length > 0}
 			<!-- Only when there is one to explain (ux.md capability gating): a
@@ -101,7 +103,7 @@
 			     got. Shape carries the identity, the colour reinforces it. -->
 			<span class="text-muted flex items-center gap-1.5" role="listitem">
 				<span class="bg-watt inline-block h-2 w-2 rotate-45"></span>
-				FTP a ramp test set
+				Set by a ramp test
 			</span>
 		{/if}
 	</div>
@@ -112,7 +114,7 @@
 			viewBox="0 0 {W} {H}"
 			width="100%"
 			height={H}
-			class="block {onpick ? 'cursor-pointer' : ''}"
+			class="block overflow-visible {onpick ? 'cursor-pointer' : ''}"
 			role="img"
 			aria-label={marks.length > 0
 				? 'FTP, 20-minute bests and the FTP each ramp test set, over time'
@@ -214,10 +216,10 @@
 					lines={[
 						monthLabel(hovered.date),
 						hovered.best20m > 0
-							? `best 20 min ${hovered.best20m} W · FTP ${hovered.ftp} W`
+							? `Best 20 min ${hovered.best20m} W · FTP ${hovered.ftp} W`
 							: `FTP ${hovered.ftp} W`,
 						...(hovered.ftpAfter
-							? [`ramp test set FTP ${hovered.ftpAfter} W`]
+							? [`Ramp test set FTP ${hovered.ftpAfter} W`]
 							: []),
 					]}
 				/>

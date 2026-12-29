@@ -9,8 +9,10 @@
 </script>
 
 {#if trainer}
-	<div class="mb-4">
-		<p class="mb-2 text-sm font-medium">Pair your trainer first — {why}.</p>
+	<div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+		<p class="min-w-48 flex-1 text-sm font-medium">
+			Pair your trainer first: {why}.
+		</p>
 		{@render trainer()}
 	</div>
 {/if}

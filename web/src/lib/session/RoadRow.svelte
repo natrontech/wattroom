@@ -39,12 +39,14 @@
 		);
 </script>
 
-<label class="text-muted mt-3 flex flex-wrap items-center gap-2 text-xs">
-	<span class="eyebrow">road</span>
+<label
+	class="text-muted flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[13px]"
+>
+	Road
 	<select
 		value={chosen}
 		onchange={(event) => void choose(event.currentTarget.value)}
-		class="input input-xs"
+		class="input input-xs max-w-56 min-w-0"
 	>
 		<option value="">No road</option>
 		{#each routes.filter((r) => !r.ownerOnly) as r (r.id)}

@@ -3,7 +3,7 @@ import type { RideBlock } from '#lib/ride/detail.ts';
 import { FREE_RIDE_NAME } from '#lib/ride/free-ride.svelte.ts';
 
 /** The one line a place with no ride yet teaches (ux.md): Home and History say the same thing. */
-export const NO_RIDES_YET = 'No rides yet — every ride you finish lands here.';
+export const NO_RIDES_YET = 'No rides yet. Every ride you finish lands here.';
 
 /** Where a ride was ridden (#2443): a crew, and the voice channel in it. */
 export interface RidePlace {

@@ -104,7 +104,7 @@
 						</span>
 					</span>
 					<span class="min-w-0 flex-1">
-						<span class="font-display block truncate text-[15px] font-bold">
+						<span class="block truncate text-[15px] font-bold">
 							{entry.title}
 						</span>
 						<span class="text-muted block truncate text-xs">
