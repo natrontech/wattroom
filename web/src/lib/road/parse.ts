@@ -57,7 +57,7 @@ const tcxPoint = (el: Element): TrackPoint => ({
 const placed = (p: TrackPoint) =>
 	Number.isFinite(p.lat) && Number.isFinite(p.lon);
 
-/** Each wrapper's points, placed ones only; a file with none of them is one group. */
+/** Each wrapper's points, placed ones only; a stray point is no track, and a file with no wrapper is one group. */
 function grouped(
 	doc: Document,
 	wrapper: string,
@@ -68,7 +68,7 @@ function grouped(
 	const groups = wrappers.length
 		? wrappers.map((w) => Array.from(w.getElementsByTagName(tag), read))
 		: [Array.from(doc.getElementsByTagName(tag), read)];
-	return groups.map((g) => g.filter(placed)).filter((g) => g.length > 0);
+	return groups.map((g) => g.filter(placed)).filter((g) => g.length > 1);
 }
 
 /**
@@ -130,7 +130,14 @@ export type ParsedRoute = {
 	filled: number;
 };
 
-export function parseRoute(source: string | Uint8Array): ParsedRoute {
+/**
+ * `track` reads that one track of a file that carries several, as if it were
+ * alone: its heights and gaps are its own, never the track's before it.
+ */
+export function parseRoute(
+	source: string | Uint8Array,
+	track?: number,
+): ParsedRoute {
 	const bytes =
 		typeof source === 'string'
 			? new TextEncoder().encode(source).byteLength
@@ -156,8 +163,9 @@ export function parseRoute(source: string | Uint8Array): ParsedRoute {
 		throw new RouteError(
 			'This file is not a GPX, TCX or FIT route. Export the route from your planner as GPX, and pick that file.',
 		);
+	const tracks = tracksOf(doc, gpx);
 	return pointsOf(
-		tracksOf(doc, gpx),
+		track === undefined ? tracks : tracks.slice(track, track + 1),
 		fromStrava(doc, gpx) ? 'stravagpx' : gpx ? 'gpx' : 'tcx',
 	);
 }

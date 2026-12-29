@@ -51,21 +51,26 @@ const minus = (n: number) => String(n).replace('-', '−');
 const plural = (n: number, one: string, many: string) =>
 	`${n} ${n === 1 ? one : many}`;
 
-function fixesOf(route: Route, filled: number, flat: boolean): string[] {
+function fixesOf(
+	route: Route,
+	filled: number,
+	flat: boolean,
+	what: 'file' | 'track',
+): string[] {
 	const out: string[] = [];
 	const { spikes, heldM } = route.fixed;
 	if (spikes)
 		out.push(
 			`${plural(spikes, 'GPS fix', 'GPS fixes')} jumped off the road and back, and ${spikes === 1 ? 'was' : 'were'} cut out.`,
 		);
-	if (flat) out.push('The file carries no heights, so the road is flat.');
+	if (flat) out.push(`The ${what} carries no heights, so the road is flat.`);
 	else if (filled)
 		out.push(
-			`${plural(filled, 'point has', 'points have')} no height of ${filled === 1 ? 'its' : 'their'} own and take${filled === 1 ? 's' : ''} the one before.`,
+			`${plural(filled, 'point has', 'points have')} no height of ${filled === 1 ? 'its' : 'their'} own and take${filled === 1 ? 's' : ''} a neighbour’s.`,
 		);
 	if (heldM)
 		out.push(
-			`The file climbs steeper than any road over ${Math.round(heldM)} m, so the grade there is held to ${minus(MinRoadGradePct)} … +${MaxRoadGradePct} %.`,
+			`The ${what} climbs steeper than any road over ${Math.round(heldM)} m, so the grade there is held to ${minus(MinRoadGradePct)} … +${MaxRoadGradePct} %.`,
 		);
 	return out;
 }
@@ -92,17 +97,16 @@ export function importRoute(
 ): RouteOutcome {
 	let parsed: ReturnType<typeof parseRoute>;
 	try {
-		parsed = parseRoute(source);
+		parsed = parseRoute(source, choice.track);
 	} catch (err) {
 		return failed(err);
 	}
 	const { tracks, src, heights, filled } = parsed;
-	if (tracks.length > 1 && choice.track === undefined)
-		return { ok: false, tracks: tracks.map(trackLabel) };
+	if (tracks.length > 1) return { ok: false, tracks: tracks.map(trackLabel) };
 	if (heights === 'none' && !choice.flat) return { ok: false, noHeights: true };
 	let route: Route;
 	try {
-		route = toRoute(tracks[choice.track ?? 0] ?? tracks[0]);
+		route = toRoute(tracks[0]);
 	} catch (err) {
 		return failed(err);
 	}
@@ -113,8 +117,12 @@ export function importRoute(
 			route,
 			src,
 			eleSource: heights,
-			// A count over the whole file says nothing true about one of its tracks.
-			fixes: fixesOf(route, tracks.length > 1 ? 0 : filled, heights === 'none'),
+			fixes: fixesOf(
+				route,
+				filled,
+				heights === 'none',
+				choice.track === undefined ? 'file' : 'track',
+			),
 			referenceSeconds: seconds,
 			legs: Math.ceil(seconds / MaxLegSeconds),
 		},
