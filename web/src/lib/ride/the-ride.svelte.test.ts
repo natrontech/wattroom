@@ -131,7 +131,7 @@ describe('theRide (ADR-0093)', () => {
 
 	// The session keeps the last sample it heard, so a trainer that dropped out
 	// went on riding the game at its last watts.
-	it('sends a game no watts while the trainer is silent, and its own again after', async () => {
+	it('holds a game while the trainer is gone, until the ride runs again', async () => {
 		vi.useFakeTimers();
 		try {
 			await theRide.beginGame(trainer, 'floor-is-lava');
@@ -146,8 +146,15 @@ describe('theRide (ADR-0093)', () => {
 			};
 			expect(next()).toEqual({ action: 'sample', id, watts: 190 });
 			fake.lost = true;
-			expect(next()).toEqual({ action: 'silent', id });
+			expect(next()).toEqual({ action: 'wait', id });
+			// The trainer is back, the ride not yet: its 3 s are not judged.
 			fake.lost = false;
+			fake.state = 'resuming';
+			expect(next()).toEqual({ action: 'wait', id });
+			fake.state = 'running';
+			expect(next()).toEqual({ action: 'sample', id, watts: 190 });
+			// A rider who only stopped pedalling still plays.
+			fake.state = 'autopaused';
 			expect(next()).toEqual({ action: 'sample', id, watts: 190 });
 		} finally {
 			fake.lost = false;

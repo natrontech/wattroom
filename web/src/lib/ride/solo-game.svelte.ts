@@ -49,11 +49,11 @@ export interface SoloGameDeps {
 	 */
 	watts: () => number | null;
 	/**
-	 * The trainer has gone quiet, so `watts` is only the last it sent. The
-	 * second goes to the hub without them, and its disconnect grace judges the
-	 * dropout as it does in a session (docs/spec/game-modes.md).
+	 * The ride waits for its trainer, so `watts` is only the last it sent. The
+	 * game stands still with it (docs/spec/game-modes.md); each second still
+	 * says so, or the hub would let the game go.
 	 */
-	silent?: () => boolean;
+	waiting?: () => boolean;
 	lane?: GameLane;
 	/** Injected so tests can drive the seconds. */
 	every?: (tick: () => void) => () => void;
@@ -94,7 +94,7 @@ export function createSoloGame(deps: SoloGameDeps) {
 				ftpWatts: deps.ftp,
 				weightKg: deps.kg,
 			});
-		else if (deps.silent?.()) lane.sendGame({ action: 'silent', id });
+		else if (deps.waiting?.()) lane.sendGame({ action: 'wait', id });
 		else lane.sendGame({ action: 'sample', id, watts: Math.round(watts) });
 	}
 	const stop = (deps.every ?? eachSecond)(second);
