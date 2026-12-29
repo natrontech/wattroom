@@ -16,6 +16,8 @@ export function createRiderGuards() {
 	let released = $state(false);
 	let resumeIn = $state(0);
 	let held = $state(false);
+	let lost = $state(false);
+	let away = $state(false);
 	// The spiral release (docs/SPEC.md) fires in a session exactly as it does
 	// solo; solo had a banner and a cue for it and the session had nothing —
 	// the resistance vanished for ten seconds unexplained (audit 2026-09-09).
@@ -28,6 +30,8 @@ export function createRiderGuards() {
 		released = guards.released;
 		resumeIn = guards.resumeIn;
 		held = guards.held;
+		lost = guards.lost;
+		away = guards.away;
 		spiralActive = guards.spiralActive;
 		if (phase !== 'autopaused') pausedSeconds = 0;
 	}
@@ -45,6 +49,14 @@ export function createRiderGuards() {
 		/** The rider paused it themselves (#3217); the pedals do not end it. */
 		get held() {
 			return held;
+		},
+		/** Paused because the trainer is gone, until its next sample. */
+		get lost() {
+			return lost;
+		},
+		/** That pause until the ride runs again: guards.ts's `away`. */
+		get away() {
+			return away;
 		},
 		get spiralActive() {
 			return spiralActive;
@@ -71,6 +83,12 @@ export function createRiderGuards() {
 		/** guards.ts's hold(); true when the trainer has to be told. */
 		hold(): boolean {
 			const actuate = guards.hold();
+			sync();
+			return actuate;
+		},
+		/** guards.ts's lose(); true when the trainer has to be told. */
+		lose(): boolean {
+			const actuate = guards.lose();
 			sync();
 			return actuate;
 		},

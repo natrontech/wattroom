@@ -85,7 +85,9 @@ export function createSoloAim(deps: {
 		// left, a sprint is an announced effort they are about to answer.
 		const segment = deps.clock().info.segment;
 		if (deps.state() === 'running' && segment) deps.road.enter(segment);
-		if (deps.clock().sprinting) deps.actuator.sprint(deps.sprint(), deps.ftp);
+		// Not one the trainer was lost in: it waits with the clock.
+		if (deps.clock().sprinting && !deps.guards.away)
+			deps.actuator.sprint(deps.sprint(), deps.ftp);
 		else if (
 			deps.state() === 'running' &&
 			!deps.guards.released &&

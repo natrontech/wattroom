@@ -59,7 +59,7 @@
 	createRideSounds({
 		fault: () => (signalLost ? 'trainer' : null),
 		sprint: () => session?.sprint ?? null,
-		guard: () => guardOfRide(session?.state),
+		guard: () => guardOfRide(session?.state, session?.trainerGone),
 		spiral: () => session?.spiralActive,
 		block: () =>
 			session &&

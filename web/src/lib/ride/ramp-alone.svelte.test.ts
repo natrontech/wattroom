@@ -15,6 +15,7 @@ function fakeSession() {
 	let seconds = $state(0);
 	let recording = $state.raw<{ watts: number; heartRate?: number }[]>([]);
 	let state = $state('running');
+	let trainerGone = $state(false);
 	const info = () => targetAt(segments, 200, seconds);
 	return {
 		segments,
@@ -33,6 +34,23 @@ function fakeSession() {
 		},
 		get sample() {
 			return { at: Date.now(), watts: recording.at(-1)?.watts ?? 0 };
+		},
+		get trainerGone() {
+			return trainerGone;
+		},
+		/** The trainer goes, and is back: the ride counts back in on no target. */
+		async loseTrainer() {
+			state = 'autopaused';
+			trainerGone = true;
+			await tick();
+			trainerGone = false;
+			state = 'resuming';
+			for (let i = 0; i < 3; i++) {
+				recording = [...recording, { watts: 40 }];
+				await tick();
+			}
+			state = 'running';
+			await tick();
 		},
 		skip() {
 			const next = segments[info().segmentIndex + 1];
@@ -81,6 +99,20 @@ describe('the ramp test rolls into a cool-down', () => {
 		expect(ramp.watts).toHaveLength(ridden + RAMP.failSeconds);
 		expect(ftpFromRamp(ramp.watts).ftp).toBe(before);
 		expect(ramp.elapsed).toBe(ridden + RAMP.failSeconds);
+		stop();
+	});
+
+	it('does not take the way back from a lost trainer for the end', async () => {
+		const { session, ramp, stop } = await start();
+		await session.ride(RAMP.warmupSeconds + 4 * RAMP.stepSeconds);
+		await session.loseTrainer();
+		// The trainer is still loading up to the step's target.
+		await session.ride(2, 40);
+		expect(ramp.done).toBe(false);
+		await session.ride(20);
+		expect(ramp.done).toBe(false);
+		await session.ride(RAMP.failSeconds, 10);
+		expect(ramp.done).toBe(true);
 		stop();
 	});
 

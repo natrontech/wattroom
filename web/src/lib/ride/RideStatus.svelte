@@ -52,8 +52,11 @@
 		'btn btn-ride shrink-0 !min-h-[max(44px,6vh)] !px-[max(16px,2vh)] !text-[clamp(1.125rem,2.6vh,2rem)]';
 
 	const pair = createPairAgain((next) => session.repair(next));
+	const paused = $derived(session.state === 'autopaused');
 	const trainer = $derived(
-		signalLost ? trainerLine(quietTrainer(session.trainerStatus)) : null,
+		signalLost
+			? trainerLine(quietTrainer(session.trainerStatus), paused)
+			: null,
 	);
 	// Ride-critical first (errors.md), then the guard, then the missing copy.
 	const held = $derived(
@@ -124,7 +127,7 @@
 				Resume
 			</button>
 		</div>
-	{:else if session.state === 'autopaused'}
+	{:else if paused && !signalLost && !session.trainerGone}
 		<div class="bg-z5/10 mt-4 rounded-lg px-5 py-3">
 			<p class="text-base font-medium">Paused, you stopped pedalling</p>
 			<p class="text-muted text-sm">
@@ -167,6 +170,7 @@
 				fault={{
 					kind: 'trainer',
 					state: quietTrainer(session.trainerStatus),
+					paused,
 				}}
 				onRecover={() => void pair.run()}
 				busy={pair.busy}

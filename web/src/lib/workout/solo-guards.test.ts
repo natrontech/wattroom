@@ -27,6 +27,8 @@ describe('auto-pause and auto-end on a road (#3056)', () => {
 				ended = true;
 				end();
 			},
+			now: () => 0,
+			ridingSince: () => 0,
 		});
 		let pausedAt: number | null = null;
 		for (let s = 0; s < seconds && !ended; s++) {

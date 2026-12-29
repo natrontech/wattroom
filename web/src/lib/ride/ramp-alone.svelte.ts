@@ -64,6 +64,12 @@ export function holdRampAlone(deps: { session: Session }) {
 		});
 	}
 
+	// The trainer went and the test waited for it: the seconds before it was
+	// back on its target say nothing of the rider, so the end is judged from
+	// the first one after.
+	let away = false;
+	let judgedFrom = 0;
+
 	const dispose = $effect.root(() => {
 		// The rider at the end of a ramp will not press a button; the test
 		// notices for them. Against the PRESCRIBED target, not the actuator's:
@@ -73,7 +79,14 @@ export function holdRampAlone(deps: { session: Session }) {
 		// into a result (#792).
 		$effect(() => {
 			if (done) return;
-			const trailing = session.recording.slice(-RAMP.failSeconds).map((s) => ({
+			if (session.trainerGone) away = true;
+			else if (session.state === 'running') away = false;
+			if (away) judgedFrom = session.recording.length;
+			const from = Math.max(
+				judgedFrom,
+				session.recording.length - RAMP.failSeconds,
+			);
+			const trailing = session.recording.slice(from).map((s) => ({
 				watts: s.watts,
 				target: session.info.targetWatts ?? 0,
 			}));

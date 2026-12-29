@@ -246,6 +246,7 @@
 				End ride
 			</button>
 		</div>
+		<RideStatus {session} {signalLost} {noCrashSafety} />
 	{/if}
 
 	{#if session.state === 'countdown'}

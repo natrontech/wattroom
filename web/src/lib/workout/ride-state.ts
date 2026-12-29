@@ -1,5 +1,6 @@
 import type { SensorKind, SensorReading } from '#lib/ble/sensor.ts';
 import type { Trainer } from '#lib/ble/trainer.ts';
+import { MaxBridgedGap } from '#lib/protocol.ts';
 import type { SprintSetup } from '#lib/ride/actuation.svelte.ts';
 import type { RecordedSecond } from './ride-record.svelte';
 import type { Workout } from './types';
@@ -23,6 +24,12 @@ export const SESSION_COUNTDOWN_SECONDS = 10;
 
 /** Past this without a sample the dashboard, and the HUD, say so (#37). */
 export const SIGNAL_LOST_MS = 3000;
+
+/**
+ * Past this without a sample a ride alone pauses (docs/spec/riding.md): the
+ * silence is longer than the record bridges, so nothing ridden in it is kept.
+ */
+export const TRAINER_GONE_MS = (MaxBridgedGap + 1) * 1000;
 
 /**
  * Whether the trainer has gone quiet — the rule both riding pages draw their
