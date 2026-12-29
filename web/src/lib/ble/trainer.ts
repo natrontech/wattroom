@@ -113,7 +113,12 @@ export interface Trainer {
 	readonly frames?: number;
 	readonly poweredFrames?: number;
 	connect(): Promise<void>;
-	disconnect(): Promise<void>;
+	/**
+	 * Let go: no target left on it, and the link dropped. `next` is the trainer
+	 * the ride goes on with, and on the same unit the link and the target are
+	 * its by now, so both are left alone.
+	 */
+	disconnect(next?: Trainer): Promise<void>;
 	/** ERG: trainer holds these watts. Implementations serialize writes behind device acks. */
 	setTargetPower(watts: number): Promise<void>;
 	/** Slope mode: the road to ride (FTMS op 0x11 / WCPS op 0x46). Switches mode to 'sim'. */

@@ -307,6 +307,9 @@ export function createRide(deps: RideDeps) {
 			trainer = next;
 		} catch (cause) {
 			error = pairError(cause);
+			// One handed over mid-reattach goes on trying, and nobody holds it
+			// now: it would come back beside the trainer paired next.
+			void next.disconnect();
 			for (const off of unsubscribe) off();
 			unsubscribe = [];
 		} finally {

@@ -152,9 +152,10 @@ export function createSoloRoadRide(deps: {
 		},
 		/** Ride on with another trainer (#1847): the road and the recording carry on. */
 		repair(next: Trainer) {
-			if (!trainer) return;
+			// The ride ended while it paired: nobody else would let it go.
+			if (!trainer) return void next.disconnect();
 			deafen();
-			void trainer.disconnect();
+			void trainer.disconnect(next);
 			trainer = next;
 			listen(next);
 		},
