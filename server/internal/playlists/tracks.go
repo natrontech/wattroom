@@ -194,7 +194,7 @@ func (s *Service) addTrack(w http.ResponseWriter, r *http.Request, sc scope) {
 		httpx.Fail(w, s.log, "next track position failed", err, "That track could not be added. Try again.")
 		return
 	}
-	if int(next) >= maxSavedTracks {
+	if next.TrackCount >= maxSavedTracks {
 		// A ceiling, so a 429 naming the number and the way out (SPEC:79-81,
 		// #2244) — the track being added is not what is wrong.
 		httpx.WriteCeiling(w, fmt.Sprintf("This playlist holds %d tracks, the most it can. Remove one to add another.", maxSavedTracks))
@@ -219,10 +219,10 @@ func (s *Service) addTrack(w http.ResponseWriter, r *http.Request, sc scope) {
 			return
 		}
 		params = db.InsertPlaylistTrackParams{
-			PlaylistID: p.ID, Position: next, TrackID: library.ID,
+			PlaylistID: p.ID, Position: next.Position, TrackID: library.ID,
 			Title: textx.Clip(library.Title, 200), Tracks: []byte("[]"),
 		}
-	} else if params, ok = trackParams(p.ID, next, cmd); !ok {
+	} else if params, ok = trackParams(p.ID, next.Position, cmd); !ok {
 		httpx.WriteError(w, http.StatusBadRequest, "validation_error", "That is not a track this jukebox can play.")
 		return
 	}
@@ -247,36 +247,13 @@ func (s *Service) deleteTrack(w http.ResponseWriter, r *http.Request, sc scope) 
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "That track does not exist.")
 		return
 	}
-	tx, err := s.store.Pool.Begin(r.Context())
-	if err != nil {
-		httpx.Fail(w, s.log, "delete playlist track: begin failed", err, "That track could not be removed. Try again.")
-		return
-	}
-	defer func() { _ = tx.Rollback(r.Context()) }()
-	q := s.store.Queries.WithTx(tx)
-	if err := q.LockPlaylist(r.Context(), p.ID); err != nil {
-		httpx.Fail(w, s.log, "delete playlist track: lock failed", err, "That track could not be removed. Try again.")
-		return
-	}
-	rows, err := q.DeletePlaylistTrack(r.Context(), db.DeletePlaylistTrackParams{ID: trackID, PlaylistID: p.ID})
+	rows, err := s.store.Queries.DeletePlaylistTrack(r.Context(), db.DeletePlaylistTrackParams{ID: trackID, PlaylistID: p.ID})
 	if err != nil {
 		httpx.Fail(w, s.log, "delete playlist track failed", err, "That track could not be removed. Try again.")
 		return
 	}
 	if rows == 0 {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "That track does not exist.")
-		return
-	}
-	// addTrack reads "full" off the last position, so a gap left here would
-	// count as a track for ever.
-	if err = q.ShiftPlaylistPositions(r.Context(), p.ID); err == nil {
-		err = q.ClosePlaylistGaps(r.Context(), p.ID)
-	}
-	if err == nil {
-		err = tx.Commit(r.Context())
-	}
-	if err != nil {
-		httpx.Fail(w, s.log, "delete playlist track: renumber failed", err, "That track could not be removed. Try again.")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
