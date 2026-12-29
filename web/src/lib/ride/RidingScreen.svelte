@@ -301,6 +301,7 @@
 					m: session.road?.along ?? on.along,
 					mps: session.road?.mps ?? 0,
 					reverse: session.road?.reverse ?? on.reverse,
+					at: session.road?.at,
 				})}
 				{watts}
 				silent={signalLost}

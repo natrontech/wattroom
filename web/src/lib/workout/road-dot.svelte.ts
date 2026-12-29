@@ -116,6 +116,8 @@ export function createRoadDot(workout: Workout, kg: () => number) {
 						/** The dot on it: metres from its first, and its speed. */
 						along: m - pinned.originM,
 						mps: here?.virtualMps ?? 0,
+						/** The wall second it stands for, ms epoch (#4831). */
+						at: here?.at,
 						/** This lap runs back down the road: `along` counts down (#4261). */
 						reverse,
 						/** Where the ride starts and each block ends, on it. */
@@ -162,7 +164,7 @@ export function createRoadDot(workout: Workout, kg: () => number) {
 			if (here.atEnd && !pins) {
 				ride.turn('back');
 				// The lap's first sample stands where it starts (#3117).
-				here = ride.start();
+				here = ride.start(here.at);
 			}
 			reverse = ride.reverse;
 			return here;

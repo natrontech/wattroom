@@ -22,6 +22,8 @@ export interface RoadSecond {
 	felt: number;
 	/** The dot has reached the end of the way it rides (#3205). */
 	atEnd: boolean;
+	/** The wall second it stands for, ms epoch (#4831); absent before the first. */
+	at?: number;
 }
 
 /**
@@ -60,7 +62,7 @@ export function createRoadRide(
 	const from = opts.reverse ? road.length - start : start;
 	const pace = createPace(opts.mps ?? 0);
 	const grade = opts.grade ?? createRideGrade();
-	let lastAt: number | undefined;
+	let lastSecond: number | undefined;
 	function place(seconds: number): RoadSecond {
 		const along = Math.min(from + pace.distance, ridden.length);
 		// The dot stops at the end of its way; what comes next is the
@@ -87,21 +89,21 @@ export function createRoadRide(
 			return pace.speed;
 		},
 		/** Where it stands before its first second: where the lap starts. */
-		start: (): RoadSecond => place(1),
+		start: (at?: number): RoadSecond => ({ ...place(1), at }),
 		/**
-		 * One sample at `at` (ms). The dot moves by the whole seconds since the
-		 * last, held to 0–MaxRoadCatchUpSeconds: a tab the browser throttled catches up a little,
-		 * and never teleports down the road.
+		 * One sample at `at` (ms). The dot moves by the wall seconds begun since
+		 * the last, as the record counts them, so readings a little off 1 Hz
+		 * add up to the time that passed (#4831). Held to
+		 * 0–MaxRoadCatchUpSeconds: a tab the browser throttled catches up a
+		 * little, and never teleports down the road.
 		 */
 		second(watts: number, at: number): RoadSecond {
+			const second = Math.floor(at / 1000);
 			const seconds =
-				lastAt === undefined
+				lastSecond === undefined
 					? 1
-					: Math.min(
-							MaxRoadCatchUpSeconds,
-							Math.max(0, Math.round((at - lastAt) / 1000)),
-						);
-			lastAt = at;
+					: Math.min(MaxRoadCatchUpSeconds, Math.max(0, second - lastSecond));
+			lastSecond = second;
 			for (let i = 0; i < seconds; i++) {
 				const along = from + pace.distance;
 				if (along >= ridden.length) break;
@@ -113,7 +115,7 @@ export function createRoadRide(
 					0,
 				);
 			}
-			return place(seconds);
+			return { ...place(seconds), at: second * 1000 };
 		},
 	};
 }
@@ -222,16 +224,17 @@ export function createRoadLaps(
 			if (loop && last.atEnd) {
 				next(reverse ? road.length : 0, reverse, ride.mps);
 				// The lap's first sample stands on the line (#3117).
-				last = tag(ride.start());
+				last = tag(ride.start(last.at));
 			} else if (repeats !== null && last.atEnd) {
 				if (reverse === repeats) ascents += 1;
+				const { at: turned } = last;
 				turn('back');
-				last = tag(ride.start());
+				last = tag(ride.start(turned));
 			}
 			return last;
 		},
 		/** Where this lap starts, before its first second. */
-		start: (): RoadSecond => tag(ride.start()),
+		start: (at?: number): RoadSecond => tag(ride.start(at)),
 		turn,
 		/** The next lap from metre `m`, `way` down the stored road or up it (#3117). */
 		jump(m: number, way: boolean) {

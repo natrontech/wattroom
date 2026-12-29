@@ -568,6 +568,7 @@
 					m: road?.m ?? on.m,
 					mps: road?.virtualMps ?? 0,
 					reverse: road?.reverse ?? on.reverse,
+					at: road?.at,
 				})}
 				{mates}
 				{watts}

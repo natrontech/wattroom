@@ -233,5 +233,7 @@ describe('a workout alone whose trainer is gone', () => {
 		seconds(6, 140);
 		expect(session.state).toBe('running');
 		expect(session.road!.m).toBeGreaterThan(stood);
+		// Not by the minute away: a few seconds' ride at most.
+		expect(session.road!.m - stood).toBeLessThan(120);
 	});
 });
