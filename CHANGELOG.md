@@ -17,6 +17,19 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2026.12.15] - 2026-12-30
+
+### Fixed
+
+- In a game you ride alone, the game now pauses with your ride when the trainer drops out, and goes on where it stopped once you ride again. Before, it kept playing at your last watts. (#4835)
+- A route file with several tracks no longer mixes their heights, asks before it rides a track without heights flat, and has a "Choose another track" button. (#4836)
+- Ride a workout alone and lose your trainer, and the workout now pauses until it is back. It goes on where it stopped, where it used to run on without recording you. (#4834)
+- Riding alone on a road, your ride now keeps its full time and distance even when your trainer reports unevenly over Bluetooth, and your rider no longer slows down and catches up again. (#4833)
+- On a Mac, a trainer that lost power or Bluetooth for a few minutes mid-ride left "Pair again" stuck on "Pairing…" until you reloaded. Now the ride tells you the trainer is lost, and pairing it again carries the ride on. After your own workout in a voice channel, the trainer stays connected for the next ride instead of standing on "Reconnecting". (#4832)
+- Pairing the same trainer again during a ride keeps its connection, where it used to be cut once more and set to 0 W. A trainer or sensor that does not answer while reconnecting is given up after 20 seconds and tried again, where WattRoom could wait on it for the rest of the ride. (#4783)
+- When your trainer misses a target or a grade, WattRoom now sends it again. When the trainer drops WattRoom's control, WattRoom asks for it back and sends your target or grade again. Riding a road alone, your grade returns as soon as the trainer reconnects. (#4774)
+- Building a workout on a phone or tablet is easier: tap a step and its settings open right under it, and a deleted step comes back with one tap on Undo. (#4830)
+
 ## [2026.12.14] - 2026-12-29
 
 ### Added
@@ -4889,7 +4902,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.14...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.15...HEAD
+[2026.12.15]: https://github.com/natrontech/wattroom/compare/2026.12.14...2026.12.15
 [2026.12.14]: https://github.com/natrontech/wattroom/compare/2026.12.13...2026.12.14
 [2026.12.13]: https://github.com/natrontech/wattroom/compare/2026.12.11...2026.12.13
 [2026.12.12]: https://github.com/natrontech/wattroom/compare/2026.12.11...2026.12.12
