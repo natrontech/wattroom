@@ -10,8 +10,8 @@ import (
 
 // moveTrack puts one saved entry at a new index (#1428) — the queue's "move",
 // on the shelf: the index is clamped the way jukebox_actions clamps, and the
-// rest keeps its order. Every row is renumbered in one transaction, so a
-// playlist never reads with a gap or a duplicate position.
+// rest keeps its order. Every row is renumbered in one transaction, so no
+// reader sees two tracks in one place.
 // ponytail: O(n) updates per move, n ≤ maxSavedTracks; a single-statement
 // renumber if somebody drags through a 300-track list all evening.
 func (s *Service) moveTrack(w http.ResponseWriter, r *http.Request, sc scope) {
