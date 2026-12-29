@@ -53,7 +53,10 @@ export interface RideSoundDeps {
 /** The guard phase a solo session's state stands for, for `guard` above. */
 export function guardOfRide(
 	state: RideState | undefined,
+	/** The trainer went, not the rider: the fault's own cue says that. */
+	trainerGone = false,
 ): GuardPhase | undefined {
+	if (trainerGone) return undefined;
 	if (state === 'autopaused' || state === 'resuming' || state === 'running')
 		return state;
 	return undefined;
@@ -64,6 +67,7 @@ export interface SoloSession {
 	state: RideState;
 	sprint?: SprintState | null;
 	spiralActive?: boolean;
+	trainerGone?: boolean;
 	leadIn?: number;
 	info: { segmentIndex: number };
 	countdownRemaining: number;
@@ -84,7 +88,7 @@ export function soloRideSounds(
 	return {
 		fault: () => (signalLost() ? 'trainer' : null),
 		sprint: () => session()?.sprint ?? null,
-		guard: () => guardOfRide(session()?.state),
+		guard: () => guardOfRide(session()?.state, session()?.trainerGone),
 		spiral: () => session()?.spiralActive,
 		block: () => {
 			const s = session();
@@ -159,12 +163,14 @@ export function createRideSounds(deps: RideSoundDeps) {
 
 	// The spiral release (docs/SPEC.md): the target drops on purpose, and
 	// comes back — said the way auto-pause is, since it feels the same.
-	const heardSpiral = changes<boolean>((on) =>
+	const heardSpiral = changes<boolean>((on) => {
+		// Ended by a pause, not by the target coming back.
+		if (!on && deps.guard() !== 'running') return;
 		play(on ? 'block' : 'go', {
 			semitones: on ? -5 : 0,
 			say: on ? 'Cadence collapsed: targets off' : 'Targets back on',
-		}),
-	);
+		});
+	});
 	$effect(() => heardSpiral(deps.spiral() ?? false));
 
 	// A fault, and its recovery, announce themselves too. The banner is the

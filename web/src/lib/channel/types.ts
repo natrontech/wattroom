@@ -116,4 +116,6 @@ export interface Fault {
 	 * channel-only: the device itself has no network, so the problem is on
 	 * this end (#2121). */
 	state: 'reconnecting' | 'lost' | 'silent' | 'no-power' | 'offline';
+	/** Trainer-only: a ride alone waits for it (docs/spec/riding.md). */
+	paused?: boolean;
 }

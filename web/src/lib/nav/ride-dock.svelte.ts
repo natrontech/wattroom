@@ -79,23 +79,29 @@ export const rideDock = {
 		action?: string;
 		name?: string;
 	} | null {
-		const session = theRide.session;
-		// The frame's ChannelStatus says a channel ride's, once (#2885).
-		if (inChannel()) return null;
+		const channel = inChannel();
+		// The frame's ChannelStatus says a channel ride's, once (#2885), but not
+		// your own workout's: that one took the trainer, and only its page says.
+		if (channel && !channel.ownRide.riding) return null;
+		const session = channel ? channel.ownRide.session : theRide.session;
+		const road = channel ? null : theRide.road;
 		if (rideDock.stale)
 			return {
 				...trainerLine(
-					quietTrainer((theRide.road?.solo ?? session)?.trainerStatus),
+					quietTrainer((road?.solo ?? session)?.trainerStatus),
+					!road && session?.state === 'autopaused',
 				),
 				alert: true,
 			};
-		if (theRide.noCrashSafety)
+		if (!channel && theRide.noCrashSafety)
 			return { text: statusLine('no-crash-copy').text, alert: false };
 		return null;
 	},
 	/** Ride on with the trainer the chooser picked (#1847). */
 	repair(next: Trainer) {
-		if (theRide.road) theRide.road.solo.repair(next);
+		const own = inChannel()?.ownRide;
+		if (own?.riding) own.session?.repair(next);
+		else if (theRide.road) theRide.road.solo.repair(next);
 		else if (theRide.session) theRide.session.repair(next);
 		// The ride was put away while it paired: nobody else would let it go.
 		else void next.disconnect();
