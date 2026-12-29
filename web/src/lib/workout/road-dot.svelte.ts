@@ -34,6 +34,8 @@ export function createRoadDot(workout: Workout, kg: () => number) {
 		: null;
 	let start = $state(first?.fromM ?? 0);
 	let entered: Segment | undefined;
+	/** Blocks entered at a metre of their own, so far. */
+	let jumps = 0;
 	let here = $state.raw<RoadSecond | null>(null);
 	let reverse = $state(false);
 	// The ride's, kept with the dot so a riding screen opened again says it whole.
@@ -45,6 +47,14 @@ export function createRoadDot(workout: Workout, kg: () => number) {
 	const readout = $derived(
 		pinned ? readoutAt(pinned.road, m - pinned.originM, reverse) : null,
 	);
+	/** A new lap from metre `along`: the server takes the jump (#3598). */
+	function jumpTo(along: number, way: boolean) {
+		if (!pinned || !ride) return;
+		ride.jump(along, way);
+		reverse = way;
+		start = pinned.originM + ride.from;
+		here = null;
+	}
 	return {
 		get pinned() {
 			return pinned;
@@ -60,11 +70,23 @@ export function createRoadDot(workout: Workout, kg: () => number) {
 				segment.fromM === undefined
 			)
 				return;
-			// A new lap from the block's metre: the server takes the jump (#3598).
-			ride.jump(segment.fromM - pinned.originM, false);
-			reverse = false;
-			start = pinned.originM + ride.from;
-			here = null;
+			jumps += 1;
+			jumpTo(segment.fromM - pinned.originM, false);
+		},
+		/**
+		 * Where the dot stands as a block is skipped. The answer, when the
+		 * Skip is taken back, rides `segment` on without entering it again:
+		 * from here if a block since moved the dot to its own metre, else
+		 * from where it has rolled to.
+		 */
+		mark(): (segment: Segment) => void {
+			const along = m - (pinned?.originM ?? 0);
+			const way = reverse;
+			const before = jumps;
+			return (segment) => {
+				entered = segment;
+				if (jumps !== before) jumpTo(along, way);
+			};
 		},
 		get m() {
 			return m;

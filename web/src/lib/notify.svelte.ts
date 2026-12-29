@@ -13,7 +13,12 @@
  * the notification lands in the conversation and, on macOS, the notification
  * carries a reply field; in a browser a click does the same and there is no
  * reply.
+ *
+ * On a phone only the service worker (static/sw.js) shows one, with the same
+ * tag and the same click: Chrome on Android throws on `new Notification`, and
+ * an iPhone's or iPad's home-screen app takes it without a word.
  */
+import { detectOS } from '#lib/desktop.ts';
 import { toasts } from '#lib/toast.svelte.ts';
 const KEY = 'wattroom.notify.v1'; // '1' on, '0' off; the shell's default is on
 const OFFER_KEY = 'wattroom.notify-offer.v1'; // 'no' once waved away
@@ -61,6 +66,10 @@ let enabled = $state(
 	inShell() ? stored() !== '0' : stored() === '1' && granted(),
 );
 
+// The last attempt to set up or show a notification came to nothing: what
+// keeps Settings from saying "On" over a switch that reaches nobody.
+let failed = $state(false);
+
 // The in-context offer (#1485), remembered where the switch it flips is
 // remembered: per device. A notification permission belongs to one browser,
 // so a rider who said no here and rides from a second machine is a rider who
@@ -104,17 +113,37 @@ async function answer(tag: string, href: string | undefined, text: string) {
 	// No reply field on this one: the field that just failed would send the
 	// same text at the same closed door. The href is the thread, where the
 	// reply can be typed again.
-	send('Not sent', said, `${tag}:refused`, { href });
+	void send('Not sent', said, `${tag}:refused`, { href });
 	// And for when they come back: this one waits rather than expiring.
 	toasts.push(`Not sent — ${said}`, { tone: 'error', href, seconds: 0 });
 }
 
-function send(
+/** A phone or tablet; an iPad says "Macintosh", and no Mac has a touch screen. */
+function workerOnly(): boolean {
+	const os = detectOS(navigator.userAgent);
+	return os === 'phone' || (os === 'mac' && navigator.maxTouchPoints > 1);
+}
+
+/** The service worker, registered if nothing has yet, or null where it cannot be. */
+async function worker(): Promise<ServiceWorkerRegistration | null> {
+	try {
+		const { serviceWorker } = navigator;
+		if (!(await serviceWorker.getRegistration('/')))
+			await serviceWorker.register('/sw.js');
+		// Only an active worker shows anything.
+		return await serviceWorker.ready;
+	} catch {
+		return null;
+	}
+}
+
+/** Whether it was handed over to be shown. */
+async function send(
 	title: string,
 	body: string,
 	tag: string,
 	opts: { href?: string; reply?: ReplyTo; icon?: NotificationIcon },
-) {
+): Promise<boolean> {
 	if (opts.reply) replies.set(tag, opts.reply.send);
 	else replies.delete(tag);
 	const shell = bridge();
@@ -127,23 +156,47 @@ function send(
 			replyPlaceholder: opts.reply?.placeholder,
 			icon: opts.icon,
 		});
-		return;
+		return true;
 	}
+	// Taken back in the site settings since this page loaded.
+	if (!granted()) {
+		enabled = false;
+		return false;
+	}
+	const icon = opts.icon && `/notify/${opts.icon}.png`;
+	let shown = false;
 	try {
+		if (workerOnly()) throw new TypeError('only a worker shows one here');
 		// tag dedupes a burst into one notification per stream.
 		const n = new Notification(title, {
 			body,
 			tag,
-			icon: opts.icon && `/notify/${opts.icon}.png`,
+			icon,
 		});
 		n.onclick = () => {
 			window.focus();
 			if (opts.href) navigate(opts.href);
 			n.close();
 		};
+		shown = true;
 	} catch {
-		/* a refused notification is not an error worth surfacing */
+		try {
+			const registration = await worker();
+			// Dressed as sw.js dresses a push, and its click handler opens `url`.
+			await registration?.showNotification(title, {
+				body,
+				tag,
+				icon: icon ?? '/favicon.png',
+				badge: '/icons/monochrome-192.png',
+				data: { url: opts.href },
+			});
+			shown = !!registration;
+		} catch {
+			/* not shown, which is the answer */
+		}
 	}
+	failed = !shown;
+	return shown;
 }
 
 export const notify = {
@@ -157,8 +210,11 @@ export const notify = {
 	 * In a browser, call from a click — the permission prompt needs the
 	 * gesture. Answers with the browser's verdict, so a switch can say
 	 * "blocked" instead of offering the same click again (#1330's audit).
+	 * 'unavailable' is a phone that allowed them but has no worker to show one.
 	 */
-	async enable(): Promise<'granted' | 'denied' | 'default' | 'shell'> {
+	async enable(): Promise<
+		'granted' | 'denied' | 'default' | 'shell' | 'unavailable'
+	> {
 		if (inShell()) {
 			enabled = true;
 			store('1');
@@ -166,6 +222,10 @@ export const notify = {
 		}
 		if (typeof Notification === 'undefined') return 'denied';
 		const verdict = await Notification.requestPermission();
+		// A phone needs the worker to show anything, so it is made ready before
+		// the switch says "on".
+		failed = verdict === 'granted' && workerOnly() && !(await worker());
+		if (failed) return 'unavailable';
 		enabled = verdict === 'granted';
 		if (enabled) store('1');
 		return verdict;
@@ -177,8 +237,13 @@ export const notify = {
 			? 'unsupported'
 			: Notification.permission;
 	},
+	/** The last attempt to set up or show one failed; a success clears it. */
+	get failed() {
+		return failed;
+	},
 	disable() {
 		enabled = false;
+		failed = false;
 		store('0');
 	},
 	/**
@@ -216,17 +281,18 @@ export const notify = {
 		opts: { href?: string; reply?: ReplyTo; icon?: NotificationIcon } = {},
 	) {
 		if (!enabled || typeof document === 'undefined' || !away()) return;
-		send(title, body, tag, opts);
+		void send(title, body, tag, opts);
 	},
 	/**
 	 * One notification while the rider IS looking (#1440): the only way to
 	 * see what one looks like without asking a friend to message you — and,
 	 * in the shell, what puts the OS permission prompt in front of them now
 	 * rather than the first time a message lands while they are elsewhere.
+	 * Answers whether it was shown.
 	 */
-	test() {
-		if (!enabled) return;
-		send(
+	async test(): Promise<boolean> {
+		if (!enabled) return false;
+		return send(
 			'WattRoom',
 			'Notifications work. A message, an arrival, a session starting or a poke reaches you like this while the app is behind another window.',
 			'test',

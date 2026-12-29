@@ -184,6 +184,31 @@ func TestGearStateFromANonHolderIsDropped(t *testing.T) {
 	}
 }
 
+func TestANonHolderNeverCostsTheHolderItsAnswer(t *testing.T) {
+	for kind, send := range map[string]func(remoteRig, *client){
+		"gear": func(r remoteRig, c *client) { r.h.gearState(c, r.rm, c.rider, protocol.GearState{Label: "G9"}) },
+		"pause": func(r remoteRig, c *client) {
+			r.h.pauseState(c, r.rm, c.rider, protocol.PauseState{Pausable: true})
+		},
+		"view": func(r remoteRig, c *client) { r.h.viewState(c, r.rm, c.rider, protocol.ViewState{Look: "map"}) },
+	} {
+		t.Run(kind, func(t *testing.T) {
+			r := newRemoteRig(t)
+			at := time.Now()
+			r.h.now = func() time.Time { return at }
+			send(r, r.phone)
+			send(r, r.desktop)
+			if heard(r.phone) == nil {
+				t.Fatal("the phone's own message used up the slot of the riding screen's answer")
+			}
+			send(r, r.desktop)
+			if got := heard(r.phone); got != nil {
+				t.Errorf("a second answer in the same moment got through: %+v", got)
+			}
+		})
+	}
+}
+
 func TestViewStateReachesOnlyTheRidersOtherScreens(t *testing.T) {
 	for _, tc := range []struct {
 		name  string

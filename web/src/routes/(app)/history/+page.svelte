@@ -30,14 +30,14 @@
 	import { createHistoryStore, type RideRecord } from '#lib/history.svelte.ts';
 	import DeviceRide from '#lib/ride/DeviceRide.svelte';
 	import { toasts } from '#lib/toast.svelte.ts';
+	import { createRideList } from '#lib/ride/older-rides.svelte.ts';
 	import RideRow from '#lib/ride/RideRow.svelte';
+	import { byWeek, weekBars, weekLabel } from '#lib/ride/weeks.ts';
+	import { formatDuration } from '#lib/format.ts';
 	import { untrack } from 'svelte';
 	import type { PageData } from './$types';
 	import {
 		NO_RIDES_YET,
-		rideCursorOf,
-		rideCursorQuery,
-		type RideCursor,
 		type RidesPage,
 		type ServerRide,
 	} from '#lib/ride/list.ts';
@@ -112,39 +112,18 @@
 		if (ok) device.clear();
 	}
 
-	let rides = $state<ServerRide[] | null>(untrack(() => data.rides));
+	// The list is paged (#1549). An older page's failure is its own inline
+	// line — the page banner is for the page.
+	const list = untrack(() => createRideList(data));
+	const rides = $derived(list.rides);
 	let error = $state<string | null>(untrack(() => data.ridesError));
-	// The list is paged (#1549): the server says whether older rides exist,
-	// and the next page begins before the oldest one here. Its failure is
-	// its own inline line — the page banner is for the page.
-	let more = $state(untrack(() => data.more));
-	// The cursor is the server's own (#2064) — see rideCursorOf. `more` says
-	// there are older rides AND that we were told where they start: a page
-	// that claims one without the other would loop on the same rows.
-	let cursor = $state<RideCursor | null>(untrack(() => data.cursor));
-	let loadingMore = $state(false);
-	let moreError = $state<string | null>(null);
-	function takePage(page: RidesPage) {
-		cursor = rideCursorOf(page);
-		more = !!page.more && !!cursor;
-	}
-	async function loadMore() {
-		if (!cursor || loadingMore) return;
-		loadingMore = true;
-		moreError = null;
-		const res = await api<RidesPage>(`/api/rides?${rideCursorQuery(cursor)}`);
-		loadingMore = false;
-		if (!res.ok) {
-			moreError = res.error.message;
-			return;
-		}
-		rides = [...(rides ?? []), ...res.data.rides];
-		takePage(res.data);
-	}
+	const weeks = $derived(byWeek(rides ?? []));
+	const bars = $derived(weekBars(weeks, list.more));
+	const tallest = $derived(Math.max(...bars.map((bar) => bar.seconds), 0));
 
 	// What the row's menu leaves to this page once a ride is gone.
 	function forget(ride: ServerRide) {
-		rides = rides?.filter((r) => r.id !== ride.id) ?? null;
+		list.remove(ride.id);
 		// The charts count this ride — they have to be asked again.
 		void loadProgression();
 	}
@@ -168,6 +147,7 @@
 	});
 
 	// A chart's drilldown (the rides chart above, once /progression's) lands here with ?ride=<id> — ring it.
+	const linked = $derived(page.url.searchParams.get('ride'));
 	let highlightId = $state<string | null>(null);
 
 	// A ride that never reached the account waits here (#2616): Home and the
@@ -177,42 +157,25 @@
 	async function load() {
 		const res = await api<RidesPage>('/api/rides');
 		if (res.ok) {
-			rides = res.data.rides;
-			// Retry starts the list over, so the cursor has to as well —
-			// keeping the old one would page from a row this list no longer
-			// ends on.
-			takePage(res.data);
+			list.restart(res.data);
 			error = null;
-			await ring(rides);
+			await ring(linked);
 		} else {
 			error = res.error.message;
 		}
 	}
 
 	// The rides arrive seeded from load() (#772) and nothing calls load()
-	// until Retry — so the mount is where the ring happens now (#824).
+	// until Retry — so the mount is where the ring happens now (#824). It
+	// follows the address alone: following the list too, every older page
+	// looked for the ride again and took the view back to it.
 	$effect(() => {
-		const seeded = untrack(() => rides);
-		if (seeded) void ring(seeded);
+		const picked = linked;
+		untrack(() => void ring(picked));
 	});
 
-	/** Pages forward until the ride is on the page, or the history runs out
-	 *  (#1687): a chart plots a year, the list holds one page, and a click
-	 *  on an older dot used to do nothing at all. */
-	async function ensureLoaded(id: string): Promise<boolean> {
-		while (!rides?.some((ride) => ride.id === id)) {
-			if (!more || moreError) return false;
-			await loadMore();
-		}
-		return true;
-	}
-
-	async function ring(list: ServerRide[]) {
-		const picked = page.url.searchParams.get('ride');
-		if (picked && !list.some((ride) => ride.id === picked)) {
-			await ensureLoaded(picked);
-		}
-		if (picked && rides?.some((ride) => ride.id === picked)) {
+	async function ring(picked: string | null) {
+		if (picked && (await list.find(picked))) {
 			highlightId = picked;
 			await tick();
 			// Instant, retried: smooth scrolling gets cancelled by the route
@@ -251,7 +214,7 @@
 	// The drilldowns stay put now: the ride they point at is further down this
 	// same page, so they ring it instead of navigating.
 	async function ringRide(id: string) {
-		if (!(await ensureLoaded(id))) return;
+		if (!(await list.find(id))) return;
 		highlightId = id;
 		await tick();
 		document.getElementById(`ride-${id}`)?.scrollIntoView({ block: 'center' });
@@ -285,9 +248,6 @@
 
 <main class="page">
 	<h1 class="page-title">Rides</h1>
-	<p class="page-sub">
-		Private by default — share one with your friends from its row.
-	</p>
 
 	{#if recoverError}
 		<div class="mt-6"><Banner tone="error">{recoverError}</Banner></div>
@@ -375,24 +335,76 @@
 				</Banner>
 			</div>
 		{/if}
-		<ul class="mt-8 grid items-start gap-2 xl:grid-cols-2">
-			{#each rides as ride (ride.id)}
-				<RideRow
-					{ride}
-					server={ride}
-					highlighted={highlightId === ride.id}
-					{forget}
-				/>
-			{/each}
-		</ul>
-		{#if more}
+		<!-- The newest week with a ride in it leads: this one, or on a Monday
+		     morning the last. -->
+		{@const newest = weeks[0]}
+		<div class="mt-5 flex items-end justify-between gap-6">
+			<p class="shrink-0">
+				<span
+					class="font-display block text-5xl leading-none font-bold tracking-tight tabular-nums sm:text-6xl"
+				>
+					{formatDuration(newest.seconds)}
+				</span>
+				<span class="text-muted mt-2 block text-sm">
+					{weekLabel(newest.at)}, {newest.rides.length}
+					{newest.rides.length === 1 ? 'ride' : 'rides'}
+				</span>
+			</p>
+			{#if tallest > 0}
+				<div
+					class="flex h-20 max-w-xl flex-1 items-end gap-1 sm:h-24 sm:gap-2"
+					role="img"
+					aria-label="Your time on the bike, week by week, this week last"
+				>
+					{#each bars as bar (bar.at)}
+						<span
+							class="max-w-16 flex-1 rounded-t {bar.at === newest.at
+								? 'bg-ink'
+								: 'bg-neon/50'}"
+							style:height="max(3px, {(bar.seconds / tallest) * 100}%)"
+							title="{weekLabel(bar.at)}: {formatDuration(bar.seconds)}"
+						></span>
+					{/each}
+				</div>
+			{/if}
+		</div>
+		{#each weeks as week, i (week.at)}
+			<section class="mt-8">
+				<div class="border-frame flex items-baseline gap-3 border-b pb-2">
+					<h2 class="font-bold">{weekLabel(week.at)}</h2>
+					<!-- With older rides to load, the last week may not be whole. -->
+					{#if !list.more || i < weeks.length - 1}
+						<p class="text-muted num ml-auto text-xs">
+							{week.rides.length}
+							{week.rides.length === 1 ? 'ride' : 'rides'} · {formatDuration(
+								week.seconds,
+							)}
+						</p>
+					{/if}
+				</div>
+				<ul class="divide-frame divide-y">
+					{#each week.rides as ride (ride.id)}
+						<RideRow
+							{ride}
+							server={ride}
+							highlighted={highlightId === ride.id}
+							{forget}
+						/>
+					{/each}
+				</ul>
+			</section>
+		{/each}
+		{#if list.more}
 			<div class="mt-3">
-				{#if moreError}
+				{#if list.error}
 					<div class="mb-2">
 						<Banner tone="error">
-							{moreError}
+							{list.error}
 							{#snippet action()}
-								<button onclick={loadMore} class="btn-link text-xs">
+								<button
+									onclick={() => void list.loadMore()}
+									class="btn-link text-xs"
+								>
 									Retry
 								</button>
 							{/snippet}
@@ -400,23 +412,23 @@
 					</div>
 				{/if}
 				<button
-					onclick={loadMore}
-					disabled={loadingMore}
+					onclick={() => void list.loadMore()}
+					disabled={list.loading}
 					class="btn btn-secondary"
 				>
-					{loadingMore ? 'Loading…' : 'Load older rides'}
+					{list.loading ? 'Loading…' : 'Load older rides'}
 				</button>
 			</div>
 		{/if}
 	{/if}
 
 	{#if device.all.length > 0}
-		<h2 class="eyebrow mt-10">on this device only</h2>
+		<h2 class="section-title mt-10">On this device only</h2>
 		<p class="text-muted mt-1 text-xs">
 			Summaries the server did not take. Open one to save it to your account
 			while this device still has its seconds. A ride under a minute stays here.
 		</p>
-		<ul class="mt-3 grid items-start gap-2 xl:grid-cols-2">
+		<ul class="divide-frame mt-3 divide-y">
 			{#each device.all as ride (ride.id)}
 				<RideRow
 					{ride}
@@ -473,7 +485,7 @@
 			{/each}
 		</div>
 	{:else if progression.rides.length > 0}
-		<h2 class="eyebrow mt-10">progression</h2>
+		<h2 class="section-title mt-10">Progression</h2>
 		<div class="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
 			<span class="text-muted text-xs">
 				Category
@@ -496,7 +508,7 @@
 			<div class="panel panel-xl">
 				<h2 class="text-ink text-sm font-semibold">Best power by duration</h2>
 				<!-- ADR-0016: every load-derived surface says what it is scoped to (#1692). -->
-				<span class="text-muted-dim ml-2 text-[11px]">
+				<span class="text-muted-dim text-[11px]">
 					based on your WattRoom rides
 				</span>
 				<!-- Interpretation lives in the UI, not the rider's head: every
@@ -515,7 +527,7 @@
 			<div class="panel panel-xl">
 				<h2 class="text-ink text-sm font-semibold">FTP over the last year</h2>
 				<!-- ADR-0016: every load-derived surface says what it is scoped to (#1692). -->
-				<span class="text-muted-dim ml-2 text-[11px]">
+				<span class="text-muted-dim text-[11px]">
 					based on your WattRoom rides
 				</span>
 				<p class="text-muted mt-0.5 mb-4 max-w-2xl text-xs">
@@ -534,7 +546,7 @@
 					<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
 						<h2 class="text-ink text-sm font-semibold">Training load</h2>
 						<!-- ADR-0016: every load-derived surface says what it is scoped to (#1692). -->
-						<span class="text-muted-dim ml-2 text-[11px]">
+						<span class="text-muted-dim text-[11px]">
 							based on your WattRoom rides
 						</span>
 						{#if load.building}

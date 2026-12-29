@@ -138,10 +138,7 @@
 	const seconds = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
 </script>
 
-<div
-	class="border-edge rounded-lg border p-2"
-	style="background: color-mix(in oklab, var(--color-surface) 70%, transparent)"
->
+<div class="bg-ink/5 rounded-lg p-2">
 	<svg
 		viewBox="0 0 {W} {H}"
 		width="100%"
@@ -207,9 +204,9 @@
 </div>
 
 <div class="mt-2.5 grid grid-cols-2 gap-x-5 gap-y-2.5">
-	<label class="block text-xs">
+	<label class="block text-[13px]">
 		<span class="text-muted">
-			start · <span class="font-display tabular-nums">{seconds(start)}</span>
+			Start <span class="num text-ink">{seconds(start)}</span>
 		</span>
 		<input
 			type="range"
@@ -221,9 +218,9 @@
 			class="mt-0.5 w-full"
 		/>
 	</label>
-	<label class="block text-xs">
+	<label class="block text-[13px]">
 		<span class="text-muted">
-			end · <span class="font-display tabular-nums">{seconds(end)}</span>
+			End <span class="num text-ink">{seconds(end)}</span>
 		</span>
 		<input
 			type="range"
@@ -235,9 +232,9 @@
 			class="mt-0.5 w-full"
 		/>
 	</label>
-	<label class="block text-xs">
+	<label class="block text-[13px]">
 		<span class="text-muted">
-			fade in · <span class="font-display tabular-nums">{seconds(fadeIn)}</span>
+			Fade in <span class="num text-ink">{seconds(fadeIn)}</span>
 		</span>
 		<input
 			type="range"
@@ -249,9 +246,9 @@
 			class="mt-0.5 w-full"
 		/>
 	</label>
-	<label class="block text-xs">
+	<label class="block text-[13px]">
 		<span class="text-muted">
-			fade out · <span class="font-display tabular-nums">
+			Fade out <span class="num text-ink">
 				{seconds(fadeOut)}
 			</span>
 		</span>
@@ -265,9 +262,9 @@
 			class="mt-0.5 w-full"
 		/>
 	</label>
-	<label class="col-span-2 block text-xs">
+	<label class="col-span-2 block text-[13px]">
 		<span class="text-muted">
-			gain · <span class="font-display tabular-nums">
+			Gain <span class="num text-ink">
 				{gainDb > 0 ? '+' : ''}{gainDb.toFixed(1)} dB
 			</span>
 		</span>
@@ -284,16 +281,11 @@
 </div>
 
 {#if tooLong}
-	<p
-		class="border-danger/40 text-danger mt-2.5 rounded border px-3 py-2 text-xs"
-	>
-		A clip can be at most 60 seconds — this keeps {seconds(kept)}. Move a handle
-		in.
+	<p class="text-danger mt-3 text-[13px]" role="alert">
+		This keeps {seconds(kept)}, the most is 60 s. Move a handle in.
 	</p>
 {:else if refusal}
-	<p
-		class="border-danger/40 text-danger mt-2.5 rounded border px-3 py-2 text-xs"
-	>
+	<p class="text-danger mt-3 text-[13px]" role="alert">
 		{refusal}
 	</p>
 {/if}
@@ -301,25 +293,23 @@
 <div class="mt-3 flex items-center gap-2">
 	<button
 		onclick={listen}
-		title={sounding
-			? 'stop — only you hear this'
-			: 'preview the edit — only you'}
-		class="btn btn-secondary btn-xs {sounding ? 'text-watt' : ''}"
+		title={sounding ? 'Stop, only you hear this' : 'Preview, only you'}
+		class="btn btn-secondary {sounding ? 'text-watt' : ''}"
 	>
 		{#if sounding}<Pause size={13} />{:else}<Play size={13} />{/if}
-		{sounding ? 'playing · only you' : 'Preview'}
+		{sounding ? 'Playing, only you' : 'Preview'}
 	</button>
-	<span class="text-muted font-display text-xs tabular-nums">
-		keeps {seconds(kept)}{sounding ? ' · loops' : ''}
+	<span class="text-muted num text-[13px]">
+		{seconds(kept)} kept
 	</span>
 	<span class="flex-1"></span>
-	<button onclick={() => boardPanel.back()} class="btn btn-ghost btn-xs">
+	<button onclick={() => boardPanel.back()} class="btn btn-ghost">
 		Cancel
 	</button>
 	<button
 		onclick={() => void save()}
 		disabled={saving || tooLong}
-		class="btn btn-primary btn-xs"
+		class="btn btn-primary"
 	>
 		{saving ? 'Saving…' : 'Save'}
 	</button>

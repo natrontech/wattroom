@@ -157,7 +157,7 @@
 					</span>
 				{/if}
 			</div>
-			<span class="eyebrow order-1 {tv ? 'text-[3vh]' : ''}">watts</span>
+			<span class="eyebrow order-1 {tv ? 'text-[3vh]' : ''}">Watts</span>
 			<!-- The zone you are actually in, named (#1531, ADR-0046): the gauge
 			     has been tinted by it since #386 and never said which one, so the
 			     colour was a code with no key on the one screen that could give

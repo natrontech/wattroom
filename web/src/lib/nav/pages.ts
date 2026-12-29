@@ -70,7 +70,7 @@ export const pages: {
 ];
 
 /**
- * What is yours (#4617, the sidebar's You mode only): a short group above
+ * What is yours (#4617, the sidebar's You mode only): a short group under
  * the rows you ride from. It holds a page once the page exists: the garage
  * joins once it opens between rides, not only inside one.
  * Medals stay on the rider page, which used to be reachable only from your

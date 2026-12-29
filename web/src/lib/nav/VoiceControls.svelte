@@ -12,6 +12,7 @@
 	import { rideBar } from '#lib/nav/ride-bar.svelte.ts';
 	import { device } from '#lib/device.svelte.ts';
 	import Headphones from '@lucide/svelte/icons/headphones';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import Mic from '@lucide/svelte/icons/mic';
 	import MicOff from '@lucide/svelte/icons/mic-off';
 	import ScreenShare from '@lucide/svelte/icons/screen-share';
@@ -82,8 +83,8 @@
 				</span>
 			</button>
 		{:else if docked}
-			<span class="text-muted flex-1 px-1 text-xs">
-				{voiceStatus === 'connecting' ? 'joining voice…' : 'reconnecting…'}
+			<span class="text-muted flex-1 px-1 text-[13px]">
+				{voiceStatus === 'connecting' ? 'Joining voice…' : 'Reconnecting…'}
 			</span>
 		{/if}
 		<span class="contents {REST}"><QuickAudio compact /></span>
@@ -96,10 +97,10 @@
 					? 'text-ok'
 					: 'text-danger'}"
 			title="{micStarting
-				? 'mic starting'
+				? 'Mic starting'
 				: micOn
-					? 'mute'
-					: 'unmute'} · {MENU_HINT}"
+					? 'Mute'
+					: 'Unmute'} · {MENU_HINT}"
 			aria-label="microphone"
 			aria-pressed={micOn}
 			aria-busy={micStarting}
@@ -108,16 +109,17 @@
 				return voice ? micMenu(voice, () => voice.toggleMic()) : [];
 			})}
 		>
-			{#if micStarting}<span class="text-[10px] leading-none">
-					starting
-				</span>{:else if micOn}<Mic size={18} />{:else}<MicOff size={18} />{/if}
+			{#if micStarting}<LoaderCircle
+					size={18}
+					class="motion-safe:animate-spin"
+				/>{:else if micOn}<Mic size={18} />{:else}<MicOff size={18} />{/if}
 		</button>
 		<button
 			onclick={() => av?.toggleCam()}
 			class="{ICON} {REST} {camOn
 				? 'text-ok'
 				: 'text-muted-dim hover:text-muted'}"
-			title={camOn ? 'turn camera off' : 'turn camera on'}
+			title={camOn ? 'Turn camera off' : 'Turn camera on'}
 			aria-label="camera"
 			aria-pressed={camOn}
 		>
@@ -127,7 +129,7 @@
 			<button
 				onclick={() => av?.flipCam()}
 				class="{ICON} {REST} text-muted-dim hover:text-muted"
-				title="front or back camera"
+				title="Front or back camera"
 				aria-label="flip camera"
 			>
 				<SwitchCamera size={18} />
@@ -140,7 +142,7 @@
 			class="{ICON} max-sm:hidden {sharing
 				? 'bg-danger/15 text-danger'
 				: 'text-muted-dim hover:text-muted'}"
-			title={sharing ? 'stop sharing your screen' : 'share your screen'}
+			title={sharing ? 'Stop sharing your screen' : 'Share your screen'}
 			aria-label="share screen"
 			aria-pressed={sharing}
 		>

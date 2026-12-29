@@ -91,10 +91,10 @@
 	);
 	const said = $derived(
 		stretch === 'carry' && carry !== null
-			? `From km ${formatKm(carry)} to the end, where you left off.`
+			? `Where you left off, to the end.`
 			: stretch === 'climb' && climb
-				? `From the foot of Climb ${classed.indexOf(climb) + 1} at km ${formatKm(climb.startM)}; its top is at km ${formatKm(climb.topM)}.`
-				: `All ${formatKm(length)} km, from the start.`,
+				? `Km ${formatKm(climb.startM)} to the top at km ${formatKm(climb.topM)}.`
+				: `All ${formatKm(length)} km.`,
 	);
 	$effect(() =>
 		onaction?.({
@@ -104,27 +104,30 @@
 		}),
 	);
 	const chip = (on: boolean) =>
-		`btn btn-xs rounded-full border ${on ? 'border-neon text-ink' : 'border-muted/30 hover:border-muted/60'}`;
+		`rounded px-3 py-1.5 text-sm pointer-coarse:min-h-11 ${on ? 'bg-ink/10 text-ink font-medium' : 'text-muted hover:bg-ink/5 hover:text-ink'}`;
 </script>
 
-<div class="flex flex-col gap-4">
+<div class="flex flex-col gap-5">
 	<div>
-		<p class="eyebrow">How</p>
-		<div class="mt-2 grid gap-2" role="group" aria-label="how to ride it">
+		<h2 class="section-title">How</h2>
+		<div class="mt-2 grid gap-1" role="group" aria-label="how to ride it">
 			{#each WAYS as w (w.key)}
 				<button
 					type="button"
 					onclick={() => (way = w.key)}
 					aria-pressed={way === w.key}
-					class="flex w-full items-start gap-3 rounded-lg border px-3 py-2 text-left {way ===
+					class="flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left transition-colors {way ===
 					w.key
-						? 'border-neon'
-						: 'border-frame hover:border-muted/60'}"
+						? 'bg-ink/10'
+						: 'hover:bg-ink/5'}"
 				>
-					<w.icon size={16} class="text-muted mt-1 shrink-0" />
+					<w.icon
+						size={18}
+						class="mt-0.5 shrink-0 {way === w.key ? '' : 'text-muted'}"
+					/>
 					<span class="min-w-0">
 						<span class="text-ink block text-sm font-semibold">{w.label}</span>
-						<span class="text-muted block text-xs">{w.line}</span>
+						<span class="text-muted block text-[13px]">{w.line}</span>
 					</span>
 				</button>
 			{/each}
@@ -134,7 +137,7 @@
 	{#if chosen.stretch}<div>
 			<p class="eyebrow">Which stretch</p>
 			<div
-				class="mt-2 flex flex-wrap gap-2"
+				class="mt-2 flex flex-wrap gap-1"
 				role="group"
 				aria-label="which stretch"
 			>
@@ -167,7 +170,7 @@
 			</div>
 			{#if stretch === 'climb' && classed.length > 1}
 				<div
-					class="mt-2 flex flex-wrap gap-2"
+					class="mt-2 flex flex-wrap gap-1"
 					role="group"
 					aria-label="which climb"
 				>
@@ -182,7 +185,7 @@
 					{/each}
 				</div>
 			{/if}
-			<p class="text-muted mt-2 text-xs">{said}</p>
+			<p class="text-muted mt-2 text-[13px]">{said}</p>
 		</div>{/if}
 
 	<div class="order-first lg:order-none {onaction ? 'lg:max-xl:hidden' : ''}">
@@ -190,7 +193,7 @@
 			<button type="button" disabled class="btn btn-primary btn-lg w-full">
 				{chosen.primary ?? chosen.label}
 			</button>
-			<p class="text-muted mt-2 text-xs">{spectatorRideLine}</p>
+			<p class="text-muted mt-2 text-[13px]">{spectatorRideLine}</p>
 		{:else}
 			<a href={chosen.href(fromM)} class="btn btn-primary btn-lg w-full">
 				{chosen.primary ?? chosen.label}

@@ -45,16 +45,20 @@ describe('an open mic that stopped sending (#4220)', () => {
 		expect(dead).not.toHaveBeenCalled();
 	});
 
-	it('asks a stopped graph to run, and is dead when it will not', () => {
-		const ctx = graph();
-		const dead = vi.fn();
-		watchMicHealth({ capture: capture(), ctx }, dead, () => true);
-		ctx.state = 'suspended';
-		ctx.fire('statechange');
-		expect(ctx.resume).toHaveBeenCalled();
-		vi.advanceTimersByTime(DEAD_MS);
-		expect(dead).toHaveBeenCalledOnce();
-	});
+	// `interrupted` is what an iPhone calls it after a phone call.
+	it.each(['suspended', 'interrupted'])(
+		'asks a %s graph to run, and is dead when it will not',
+		(stopped) => {
+			const ctx = graph();
+			const dead = vi.fn();
+			watchMicHealth({ capture: capture(), ctx }, dead, () => true);
+			ctx.state = stopped;
+			ctx.fire('statechange');
+			expect(ctx.resume).toHaveBeenCalled();
+			vi.advanceTimersByTime(DEAD_MS);
+			expect(dead).toHaveBeenCalledOnce();
+		},
+	);
 
 	it('leaves a hidden tab’s graph to the browser (#214)', () => {
 		const ctx = graph();

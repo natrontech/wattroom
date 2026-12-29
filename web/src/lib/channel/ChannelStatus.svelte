@@ -79,7 +79,7 @@
 				bufferedSeconds={holdsRiding ? drop.seconds : undefined}
 				onRecover={() => live.retry()}
 				note={game?.phase === 'running' && ELIMINATION_MODES.has(game.mode)
-					? `${Math.max(0, DISCONNECT_GRACE_SECONDS - drop.seconds)} s of the game's disconnect grace left — your pedalling is buffered and counts when you're back.`
+					? `${Math.max(0, DISCONNECT_GRACE_SECONDS - drop.seconds)} s left to come back into the game. Your pedalling is kept and counts.`
 					: undefined}
 			/>
 		</div>
@@ -92,7 +92,7 @@
 		<div class="shrink-0 px-5 pt-4">
 			<div
 				role="status"
-				class="border-neon/40 bg-surface-raised flex items-center gap-4 rounded-lg border px-5 py-3"
+				class="bg-surface-raised flex items-center gap-4 rounded-lg px-5 py-3"
 			>
 				{#if rideCtl.guard === 'resuming'}
 					<span
@@ -100,13 +100,12 @@
 					>
 						{rideCtl.guardResumeIn}
 					</span>
-					<p class="text-sm">Picking back up — ease in.</p>
+					<p class="text-base">Picking back up. Ease in.</p>
 				{:else}
 					<p class="text-sm">
-						<span class="font-medium">Paused — you stopped pedalling.</span>
+						<span class="font-medium">Paused, you stopped pedalling.</span>
 						<span class="text-muted">
-							Your targets are released; the session rides on. Start pedalling
-							to pick them back up.
+							Pedal to pick your targets back up. The session rides on.
 						</span>
 					</p>
 				{/if}
@@ -119,15 +118,14 @@
 		<div class="shrink-0 px-5 pt-4">
 			<div
 				role="status"
-				class="border-neon/40 bg-surface-raised flex items-center gap-4 rounded-lg border px-5 py-3"
+				class="bg-surface-raised flex items-center gap-4 rounded-lg px-5 py-3"
 			>
 				<p class="text-sm">
 					<span class="font-medium">
-						Cadence collapsed — targets are off for a moment.
+						Cadence too low, so targets are off for a moment.
 					</span>
 					<span class="text-muted">
-						Spin back up; the resistance returns by itself. This is deliberate,
-						not a dropout.
+						Spin up and the resistance returns by itself.
 					</span>
 				</p>
 			</div>
@@ -193,12 +191,11 @@
 			<Banner tone="error">
 				<p>
 					<span class="font-medium">
-						The channel came back without the session — the server restarted.
+						The server restarted and the session is gone.
 					</span>
 					<span class="text-muted">
 						{live.lostSession.minutes} min of {live.lostSession.workoutName}
-						never reached your account. This browser still has the ride: Rides offers
-						it back, to save or download.
+						are not in your account yet. This browser kept them.
 					</span>
 				</p>
 				{#snippet action()}
@@ -217,13 +214,12 @@
 			<Banner tone="warn">
 				<p>
 					<span class="font-medium">
-						The server restarted, and the session on the road went with it.
+						The server restarted and the session is gone.
 					</span>
 					<span class="text-muted">
-						The bunch was at km {resumeKm(road)}: start
-						{road.workoutName} again from there{device.spectator
-							? ', from the screen you ride at'
-							: ''}.
+						The bunch was at km {resumeKm(road)} of {road.workoutName}.{device.spectator
+							? ' Start it again from the screen you ride on.'
+							: ''}
 					</span>
 				</p>
 				{#snippet action()}
@@ -254,10 +250,9 @@
 						This browser is not keeping its own copy of this ride.
 					</span>
 					<span class="text-muted">
-						Storage would not open — a private window, or site data switched
-						off. The session records and saves your ride as usual, but if the
-						server restarts or this tab dies there will be nothing here to
-						recover.
+						Your ride still saves as usual. But if this tab or the server stops
+						before the end, it is lost. A private window or blocked site data
+						causes this.
 					</span>
 				</p>
 			</Banner>
@@ -277,15 +272,14 @@
 	{#if shared?.phase === 'paused'}
 		<div class="shrink-0 px-5 pt-4">
 			<Banner tone="warn">
-				<p class="flex items-center gap-3 text-xs">
+				<p class="flex items-center gap-3">
 					<span
 						class="bg-z5 h-2 w-2 shrink-0 rounded-full motion-safe:animate-pulse"
 					></span>
 					<span>
 						<span class="font-medium">The session is paused.</span>
 						<span class="text-muted">
-							Targets are released — spin easy until {shared.coachName ||
-								'the coach'} resumes.
+							Spin easy until {shared.coachName || 'the coach'} resumes.
 						</span>
 					</span>
 				</p>
@@ -300,7 +294,7 @@
 		     two taps deep behind the hamburger. -->
 		<div class="shrink-0 px-5 pt-4">
 			<Banner tone="warn">
-				You cannot hear the call — the browser is waiting for a tap.
+				Your browser needs a tap before you can hear the call.
 				{#snippet action()}
 					<button
 						onclick={() => void av.startPlayback()}

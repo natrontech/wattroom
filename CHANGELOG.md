@@ -17,6 +17,101 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2026.12.14] - 2026-12-29
+
+### Added
+
+- WattRoom has a new look on every page: calmer colours, larger headings, far less text, and nothing cut off on a phone. Chat is rebuilt: pictures and link cards no longer make the messages jump, a message that did not go out stays there with "Try again", and a half-written one is still there when you come back. A crew's planned session can be started from the crew's home page once it is due. (#4820)
+- You can import .mrc workout files, beside .zwo and .erg. (#4819)
+- Home, Rides and each ride's page have a new look. Today's ride leads Home with its workout as a picture, Rides is sorted by week, and a ride's page opens with how much of it was on target and a large graph. On a phone, Export .fit is now under "…". Form and your weekly time are on Rides, XP on your rider page. (#4812)
+- Pages are calmer. Each has one clear main button, and rarely used actions like Move, Rename, Delete and Leave are behind a "…" button. Your answer to a planned session shows as ticked, tap the lock on a ride to share it, and "Start or join a crew" is in the crew switcher at the top left. On a phone, the plan in the lounge no longer hides under the view switch. (#4809)
+
+### Fixed
+
+- The arcade no longer calls a worse run "New best" after one it could not save (#4828)
+- A full playlist has room again once you delete some of its tracks from Music (#4827)
+- When two riders save a track to the same crew playlist at the same moment, both tracks get in. One of them used to be refused. (#4825)
+- In a voice channel, the phone remote no longer misses a pause or a new button such as End ride. Its own message could make it miss what your riding screen answered. (#4824)
+- Riding free in a voice channel, your phone now offers "Use as your remote", and the remote has End ride. (#4821)
+- In Settings, your sign-ins, passkeys and "Sign out everywhere else" are together in one box, apart from your name and FTP. (#4818)
+- The phone remote says when it has lost its connection and holds its buttons, so a press is never lost or late. It catches up with your ride once it is back, without you opening it again. (#4817)
+- When someone in your crew starts a session, you get a notice, and Home offers to join it. It leaves your screen as soon as it ends. (#4815)
+- "Find a crew" marks the crews you're already in, shows long names in full, and a crew you open there has a way back to the list (#4814)
+- Pressing "…" a second time closes its menu, a friend's menu no longer offers "Add friend", and a planned session's link opens on that session (#4811)
+- The crew's Workouts page shows "Plan it again" only on workouts you can plan, instead of a greyed-out button on every other card, and has a way back to the Schedule. (#4810)
+- When a call starts in your crew, the notification reaches every phone and computer you switched it on for, not only one of them. A call you saw because WattRoom was open no longer keeps the next one quiet for half an hour. (#4808)
+- An imported .erg keeps a long block as one block instead of one a minute, and drops the ".erg" from its name. The import now also says when a file's on-screen messages, or the cadence on a warm-up or ramp, were left out. (#4807)
+- On a phone or tablet, the volume sliders and folded rows under Settings → Devices are big enough for a thumb, and device names are no longer cut off on a tablet. On a computer the five sensors sit in one row. (#4806)
+- Paste a crew's invite link into the "join with a code" box and it works; a code with spaces or dashes does too. A saved ride photo is named after the day you rode, also late in the evening. (#4804)
+- Crew settings say what each box does, and picking an icon works with the arrow keys (#4803)
+- A road ridden in laps, or out and back, shows its whole distance on the ride's picture and the closing card (#4802)
+- A weight like 72.5 kg is saved, rounded, instead of refused (#4801)
+- Members fits a phone again, with names in full and session cards that are not cut off (#4800)
+- An arcade score that could not be saved says so, and one tap saves it again (#4797)
+- A race no longer carries an empty graph under your numbers, a game on the TV draws your power, and the team-car radio no longer calls "km 0. Race on." again when you reload mid-race. After a dropped connection it names the last distance you passed, not the first. (#4798)
+- A Töggeli challenge goes away once it lapses, and the table is free again after your connection drops (#4795)
+- On a phone, your music library shows each track's full title instead of its first few letters. When you add several MP3s at once, the ones that could not be added are listed with the reason. (#4794)
+
+## [2026.12.13] - 2026-12-28
+
+### Added
+
+- In a workout, the last three seconds before a clearly harder block now tick 3-2-1, and the block's clock beats with them, so you can bring your legs up before the load lands. It works riding alone and in a session, and stays quiet before easier blocks and after blocks shorter than 20 seconds. (#4786)
+- When you plan a crew session you are counted in at once, also when your AI coach plans it for you, so the crew sees your name on it. Only offering the time? Tap I'm out. (#4785)
+- Workouts and the session picker have a time beside the search: up to 45 min, 1 h or 90 min. The lists then show only what fits, and on Workouts the curated one that fills your time best comes first. (#4781)
+- Once you have ridden what you planned for today, Home says so with its minutes and execution and opens the ride, instead of offering it again. This week now also shows the rides of your own plan beside your crews' sessions. (#4779)
+- Open a past workout and its graph shows the blocks you were asked to ride under the power you rode, with your heart rate as a thin line and the minutes along the bottom. Average and highest heart rate and average cadence are there as numbers too. Rides saved before WattRoom kept their blocks show power and heart rate only. (#4776)
+- Skipped a block by accident on a ride alone? An Undo now stands on the riding screen for 8 seconds, big enough to hit from the bike, whether you skipped there or on your phone. It takes you back to the second you left. (#4782)
+- The ramp test now has the riding screen every ride has: big watts, target, "Step 3 of 25" with the time left and your cadence across the top, the whole staircase in view, and I'm done apart from the other buttons. A step also names the zone it is really in, where it always said "Active recovery". (#4784)
+
+### Fixed
+
+- A conversation with a friend showed only its newest 200 messages; "Earlier messages" now brings in the rest. (#4791)
+- When a coach plans a block of days and the connection drops partway, none of it stays on your plan. A refused route ride no longer leaves a workout on your shelf, and a coach reads a route ride as "Route ride" even after you delete the route. (#4770)
+- A crew chat showed only its newest 100 messages; "Earlier messages" now brings in the rest. A temporary message put up as the announcement comes down when its timer runs out, and links that end in a bracket open the right page. (#4766)
+- Undo on a deleted playlist no longer stops at the first track it cannot restore, and says what is missing. A playlist that cannot be loaded says so instead of looking empty, and removing a track from a full playlist makes room for another. (#4760)
+- On an Android phone the in-app notifications you turned on never appeared. Now they do, and a tap opens the right page. If your browser cannot show them, WattRoom says so and what to do, where it used to say "On" and "Sent". (#4787)
+- Pressing play again, jumping or starting a YouTube song over no longer reloads the video for the whole crew, and when two riders skip the same song, only that song goes. "That was quick" no longer appears at the end of a song when you pressed nothing. (#4777)
+- Picking "System default" moves the call back to your normal speakers. On an iPhone, the crew's voices are asked to play again after a phone call interrupts them. A short connection drop no longer turns "Showering" into plain Away. (#4772)
+- Planning a crew session for another day now starts at your crew's usual time, or 19:00, instead of the hour it is now, and a time you typed stays when you change the day. Once planned, WattRoom confirms the time and shows the session on the Schedule. On a phone, the day, the time and Plan it stay in view below the workout. (#4780)
+- A page you open starts at its top instead of partway down where you had left the last one, and Back, Forward and a reload return you to the place you were at. Page Up, Page Down, Home and End scroll a page as soon as it opens, without a click into it first. (#4775)
+- Opening Rides from a link to an older ride, or to one that is gone, no longer freezes the tab, and neither does tapping an older dot on a chart while rides are still loading. "Load older rides" no longer takes you back up to the ride you came for. (#4788)
+- On a ramp test, a stray tap on your phone can no longer pause the test or skip a step. The phone's TV button works there, and End stops the test into its cool-down with a second tap. (#4778)
+- While you ride a workout, the target has its own number beside your watts. "Paused" and "Trainer reconnecting" are readable from the bike with a big button, and on a phone three-digit watts no longer run into the interval clock. Time now shows how long you rode, also after a skip. (#4773)
+- A single impossible reading, such as 4,000 W or a negative watt from a power meter, no longer stops a ride from saving, and a cadence sensor that restarts no longer shows 250 rpm. (#4771)
+- On a phone a ride's buttons line up, and its numbers no longer break over two lines (#4769)
+- Adding YouTube music recovers from a bad connection: a track whose title could not be read asks again the next time you add it, and a playlist can be read again without reloading the page. (#4768)
+- On a phone, the ride button on Home has the full width and the place to ride sits under it. Recent rides say "Fri 18 Dec" and "1 h 11", like the Rides page. (#4765)
+- The workout editor saves a workout that rides a road, one tap or two on Save makes one workout, Undo after loading another workout edits yours again, and a sprint can be dragged longer on the graph. (#4763)
+- On a tablet the numbers on a rider's page no longer run out of their tiles, and on a phone the page is shorter. Shared rides show the weekday instead of a bare date. (#4761)
+- An .erg file with lap markers imports, and one in % of FTP no longer comes in as watts (#4759)
+- Rides shows more rides on a phone, with the weekday, and says what the percentage is (#4758)
+- A message you were still writing no longer follows you to the next friend you open, pressing Enter twice while a picture uploads sends it once, and the unread dot goes away when you come back to an open conversation. (#4757)
+- If your connection drops just as a crew session ends, the seconds you rode offline now always make it into your saved ride, even while the server is still saving it. (#4756)
+- Searching for a workout finds "vo2", "2x20" or "sweetspot" as you type them, on the Workouts page and when you start a session. The results come right under the search field, and on a wider screen each workout card is a line shorter. (#4755)
+- In the Americas, an evening import from intervals.icu now brings today's workout too. Sessions near a clock change keep their time when you move them or plan the next leg, and a downloaded ride carries the day you rode it. (#4754)
+- When you save the queue as a playlist and the connection drops, it now says so instead of calling the missing songs somebody else's music. (#4753)
+- While you ride a crew session, the bar's "Back to ride" is there on every page and opens the session; it used to drop you on Home. On the start line and in the count-in, Leave and Cancel no longer crowd the buttons that get you riding. (#4752)
+- If you reload during a crew session, the summary at the end shows your whole ride. It used to show only the part after the reload, or nothing when that was under a minute. (#4751)
+- Undoing a skip no longer throws riders with the Music panel open onto the error page when the next song had already moved on by itself. (#4750)
+- Home's Form tile says what your number means ("building nicely") instead of a code word, a recent ride older than a week shows its date, and on a phone the ride's name has a line of its own. (#4749)
+- On an upright tablet your ride's time and gear no longer run off the screen, and the Pair trainer card in a voice channel has room around its text. (#4748)
+- When a friend you share no crew with joins or leaves a crew session, your friends list now shows it straight away, as it does for a voice channel. It used to keep the old line until something else refreshed the list. (#4747)
+- In a crew that is listed in the directory, starting a session on one of your own routes now asks whether to share the route with the crew, and a yes starts it. It used to stop at "Anyone who joins will see this route." with nothing to press. (#4744)
+- On a phone, the filters on Routes now take three lines, so the first roads show without scrolling. When no route fits your filters, one button clears them. (#4745)
+- On a phone or tablet, the friends list shows where a friend is under their name, so the name is no longer cut to two letters. A friend code that doesn't work marks its field until you change it, and an empty list has a button that copies your code. (#4742)
+- "Skip this one for me" on house radio lets you back in when the next record starts. (#4741)
+- Undoing a skip no longer puts house radio before a queued song (#4740)
+- When a library song is deleted while it plays, only that song is skipped, not the next one as well. (#4739)
+- Videos and library songs from your voice channel keep playing when you open a crew session, and the Music panel controls them from there. In TV mode the video no longer covers the title and the Exit button. (#4738)
+- Skipping a library song just for yourself now lets you back in on the next one, and the song stays skipped when someone else winds or pauses it. (#4733)
+
+## [2026.12.12] - 2026-12-27
+
+### Fixed
+
+- The sign-in code in your email is now ten letters and works for half an hour, in any browser. Asking for another one keeps the ones you already have, and reloading the page brings you back to the code.
+
 ## [2026.12.11] - 2026-12-20
 
 ### Added
@@ -4794,7 +4889,10 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.11...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.14...HEAD
+[2026.12.14]: https://github.com/natrontech/wattroom/compare/2026.12.13...2026.12.14
+[2026.12.13]: https://github.com/natrontech/wattroom/compare/2026.12.11...2026.12.13
+[2026.12.12]: https://github.com/natrontech/wattroom/compare/2026.12.11...2026.12.12
 [2026.12.11]: https://github.com/natrontech/wattroom/compare/2026.12.10...2026.12.11
 [2026.12.10]: https://github.com/natrontech/wattroom/compare/2026.12.9...2026.12.10
 [2026.12.9]: https://github.com/natrontech/wattroom/compare/2026.12.8...2026.12.9

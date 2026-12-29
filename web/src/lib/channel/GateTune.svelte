@@ -43,7 +43,7 @@
 	const metering = $derived(micOn || micTesting);
 </script>
 
-<span class="eyebrow">{voiceMode === 'gate' ? 'level & gate' : 'level'}</span>
+<span class="text-sm">{voiceMode === 'gate' ? 'Level and gate' : 'Level'}</span>
 <GateMeter
 	level={micLevel}
 	effective={gateNow}
@@ -54,18 +54,18 @@
 />
 <!-- One status line (#4170). SPEC doubles the gate under music; the mark
      shows where it actually sits, and the line says why it moved. -->
-<p class="text-muted mt-1 text-xs leading-snug">
+<p class="text-muted mt-1 text-[13px] leading-snug">
 	{#if !metering}
-		Join voice or test your mic to see your level.
+		Turn your mic on or test it to see your level.
 	{:else if voiceMode === 'ptt'}
-		{transmitting ? 'transmitting' : 'hold Space to talk'}
+		{transmitting ? 'Transmitting' : 'Hold Space to talk'}
 	{:else}
-		{#if transmitting}<span class="text-ok">gate open</span>{:else}gate closed{/if}
+		{#if transmitting}<span class="text-ok">Gate open</span>{:else}Gate closed{/if}
 		·
 		{gateAuto
 			? transmitting
 				? 'the call hears you'
-				: 'set by your room'
+				: 'set by the noise around you'
 			: gateNow !== gateThreshold
 				? 'held higher under music'
 				: transmitting
@@ -75,10 +75,14 @@
 </p>
 {#if onNoiseSuppression}
 	<!-- The defaults are right for nearly every rider; these stay folded. -->
-	<details class="mt-2 text-xs">
-		<summary class="text-muted cursor-pointer">Advanced</summary>
+	<details class="mt-2 text-[13px]">
+		<summary class="text-muted cursor-pointer pointer-coarse:py-3.5">
+			Advanced
+		</summary>
 		{#if voiceMode === 'gate' && onGateAuto}
-			<label class="mt-2 flex items-start gap-2">
+			<label
+				class="mt-2 flex min-h-6 items-start gap-2 pointer-coarse:min-h-11"
+			>
 				<input
 					type="checkbox"
 					checked={gateAuto}
@@ -87,12 +91,12 @@
 				<span>
 					Automatic gate
 					<span class="text-muted block">
-						follows the noise in your room; dragging the mark sets it by hand
+						Follows the noise around you. Drag the mark to set it yourself.
 					</span>
 				</span>
 			</label>
 		{/if}
-		<label class="mt-2 flex items-start gap-2">
+		<label class="mt-2 flex min-h-6 items-start gap-2 pointer-coarse:min-h-11">
 			<input
 				type="checkbox"
 				checked={noiseSuppression}
@@ -102,8 +106,8 @@
 				Noise cancellation
 				<span class="text-muted block">
 					{noiseFault
-						? 'not running on this machine, so the gate works alone'
-						: 'takes fan, drivetrain and breathing out from under your voice'}
+						? 'Not running on this machine, so the gate works alone.'
+						: 'Takes out fan, drivetrain and breathing.'}
 				</span>
 			</span>
 		</label>

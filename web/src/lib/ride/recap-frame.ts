@@ -22,12 +22,17 @@ export interface RecapNumbers {
 	/** 0–1; absent when nothing scorable was ridden (#1454). */
 	execution?: number;
 	xp?: number;
+	/** The ride page's own, where the ride carried a strap or a cadence. */
+	avgHr?: number;
+	maxHr?: number;
+	avgCadence?: number;
 }
 
 /**
  * The ride page's six numbers in the ride page's order, three by two. A
  * number the ride has no answer for drops its tile rather than showing 0:
- * a zero there reads as a ride that went nowhere.
+ * a zero there reads as a ride that went nowhere. Heart rate and cadence follow
+ * on the ride page, which alone hands them in.
  */
 export function recapTiles(ride: RecapNumbers): RecapTile[] {
 	const tiles: (RecapTile | false)[] = [
@@ -53,17 +58,64 @@ export function recapTiles(ride: RecapNumbers): RecapTile[] {
 			value: String(ride.xp),
 			unit: 'XP',
 		},
+		!!ride.avgHr && {
+			label: 'average heart rate',
+			value: String(ride.avgHr),
+			unit: 'bpm',
+		},
+		!!ride.maxHr && {
+			label: 'highest heart rate',
+			value: String(ride.maxHr),
+			unit: 'bpm',
+		},
+		!!ride.avgCadence && {
+			label: 'average cadence',
+			value: String(ride.avgCadence),
+			unit: 'rpm',
+		},
 	];
 	return tiles.filter((tile): tile is RecapTile => tile !== false);
+}
+
+/** What a ride's own page and its closing card call them, where a word is enough. */
+const SHORT: Record<string, string> = {
+	execution: 'on target',
+	'average heart rate': 'heart rate',
+	'highest heart rate': 'max heart rate',
+	'average cadence': 'cadence',
+};
+
+/**
+ * The same numbers as both pages set them: the one it leads with, which
+ * is how much of the ride was on target and else its length, the length and
+ * the average beside it, and the rest in their order.
+ */
+export function rideFigures(ride: RecapNumbers): {
+	lead?: RecapTile;
+	beside: RecapTile[];
+	rest: RecapTile[];
+} {
+	const tiles = recapTiles(ride).map((tile) => ({
+		...tile,
+		label: SHORT[tile.label] ?? tile.label,
+	}));
+	const lead = tiles.find((t) => t.label === 'on target') ?? tiles[0];
+	const beside = tiles.filter(
+		(t) => t !== lead && ['duration', 'average'].includes(t.label),
+	);
+	return {
+		lead,
+		beside,
+		rest: tiles.filter((t) => t !== lead && !beside.includes(t)),
+	};
 }
 
 /** The ride's mode, as docs/SPEC.md's glossary names the five. */
 export type RideKind = 'Free ride' | 'Workout' | 'Bunch ride' | 'Race' | 'Game';
 
 /**
- * “<weekday> · <ride kind> · Solo|<crew>” — the eyebrow over a finished
- * ride's title (TARGETS.md, closing-card). The `eyebrow` utility upper-cases
- * it; the words stay in sentence case for a screen reader.
+ * “<weekday> · <ride kind> · Solo|<crew>”: the line under a finished ride's
+ * title (TARGETS.md, closing-card).
  */
 export function recapEyebrow(
 	when: Date,

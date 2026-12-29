@@ -40,20 +40,15 @@
 </script>
 
 <PairFirst {trainer} why="a race places you by your watts" />
-<div class="flex flex-wrap items-center gap-3">
-	<div class="min-w-0 flex-1">
-		<p class="text-sm font-medium">
-			It runs in {channelName}: anyone there can join it before the flag.
-		</p>
-		<p class="text-muted mt-1 text-xs">
-			{held ??
-				`A ${SESSION_COUNTDOWN_SECONDS} s countdown, then ${RaceNeutralSeconds / 60} neutral minutes to km 0.`}
-		</p>
-	</div>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+	<p class="text-muted min-w-48 flex-1 text-[13px]">
+		{held ??
+			`Anyone in ${channelName} can join before the flag: a ${SESSION_COUNTDOWN_SECONDS} s countdown, then ${RaceNeutralSeconds / 60} neutral minutes.`}
+	</p>
 	<button
 		onclick={() => onStart(race)}
 		disabled={busy || !!held}
-		class="btn {trainer ? 'btn-secondary' : 'btn-accent'} btn-lg shrink-0"
+		class="btn {trainer ? 'btn-secondary' : 'btn-primary'} btn-lg shrink-0"
 	>
 		{trainer ? 'Start without a trainer' : `Start ${name}`}
 	</button>

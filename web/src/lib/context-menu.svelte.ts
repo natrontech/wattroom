@@ -59,12 +59,19 @@ export const menu = $state<{
 	back: HTMLElement | null;
 }>({ items: [], x: 0, y: 0, anchor: null, back: null });
 
+/** A button that says it opens a menu, unlike a row that merely has one. */
+export const opensMenu = (anchor: HTMLElement | null): boolean =>
+	!!anchor?.matches('[aria-haspopup="menu"]');
+
+/** Opens the menu; the button that opened it, pressed again, closes it. */
 export function openMenu(
 	items: MenuEntry[],
 	x: number,
 	y: number,
 	anchor: HTMLElement | null,
 ): void {
+	if (menu.items.length > 0 && menu.anchor === anchor && opensMenu(anchor))
+		return closeMenu();
 	menu.items = items;
 	menu.x = x;
 	menu.y = y;
@@ -131,6 +138,15 @@ export function placeMenu(
 	if (top + h + margin > vh) top = Math.max(margin, y - h);
 	return { left, top };
 }
+
+/**
+ * Where a button's own menu starts: under the button, or, low on the screen,
+ * above it. placeMenu() ends a menu that does not fit at its point, and from
+ * under the button that is over it: Delete, last in the list, landed beneath
+ * the pointer that opened it.
+ */
+export const menuEdge = (button: { top: number; bottom: number }): number =>
+	button.bottom > innerHeight / 2 ? button.top - 4 : button.bottom + 4;
 
 export type Rect = { left: number; top: number; right: number; bottom: number };
 

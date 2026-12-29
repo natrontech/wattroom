@@ -66,10 +66,10 @@ road, not a mode:
 
 ## The Routes view (defaults — tune in alpha; #3692)
 
-Filter chips under Workouts · Routes, each an "at most"; a group with none lit
-is no bound. `$lib/road/route-filter.ts` holds them.
+Three filters on Routes, each an "at most"; one left on its name is no bound.
+`$lib/road/route-filter.ts` holds them.
 
-| Chip group   | Values                                                                                                                  |
+| Filter       | Values                                                                                                                  |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | Distance     | up to **20**, **50**, **100 km**                                                                                        |
 | Climbing     | up to **250**, **500**, **1,000 m**                                                                                     |

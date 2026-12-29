@@ -100,7 +100,8 @@ function ensure(): { ctx: AudioContext; master: GainNode } | null {
 		master.gain.value = level();
 	}
 	// Browsers start the context suspended until a user gesture; every play attempt retries.
-	if (ctx.state === 'suspended') void ctx.resume();
+	// An iPhone stops it as `interrupted` after a phone call.
+	if (ctx.state !== 'running') void ctx.resume().catch(() => {});
 	return { ctx, master: master! };
 }
 
@@ -227,6 +228,11 @@ const TICK_STEPS: Record<number, number> = { 3: 0, 2: 3, 1: 7 };
 
 export function playCountdownTick(secondsLeft: number): void {
 	play('countdown', { semitones: TICK_STEPS[secondsLeft] ?? 0 });
+}
+
+/** The 3-2-1 before a harder block: the same rise, in the block tone's voice. */
+export function playLeadInTick(secondsLeft: number): void {
+	play('lead-in', { semitones: TICK_STEPS[secondsLeft] ?? 0 });
 }
 
 /** The full 3-2-1-go sequence, at real cadence. */

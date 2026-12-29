@@ -75,9 +75,10 @@ func (rm *channelState) run(log *slog.Logger, now func() time.Time, saver Sessio
 		lastTick = now()
 		timer.Reset(rm.tickIntervalLocked(now()))
 		if len(rm.clients) == 0 {
-			ended, idleFor := rm.tickEmptyLocked(now, saver != nil)
+			state, ended, idleFor := rm.tickEmptyLocked(now, saver != nil)
 			locked = false
 			rm.mu.Unlock()
+			rm.tellMoved(state, "", nil, &last)
 			rm.handOff(log, now, saver, ended)
 			// Nothing left to do, and nobody to do it for (#2297): the hub
 			// drops the room and this goroutine ends. Only the hub can say
@@ -90,6 +91,7 @@ func (rm *channelState) run(log *slog.Logger, now func() time.Time, saver Sessio
 			continue
 		}
 		out := rm.tickLocked(now, dt, saver != nil)
+		rm.lapseInvitesLocked(log, now())
 		locked = false
 		rm.mu.Unlock()
 		rm.announceTick(log, now, saver, &out, &last)
@@ -98,10 +100,24 @@ func (rm *channelState) run(log *slog.Logger, now func() time.Time, saver Sessio
 }
 
 // tickMemory is what one tick remembers of the last, to ping the lobby only
-// when the phase or the riding set changed (#251).
+// when the session, its phase or the riding set changed (#251).
 type tickMemory struct {
-	phase, riding string
-	riders        []string
+	session, riding string
+	riders          []string
+}
+
+// tellMoved pings whoever lists the channel or its session. A session called
+// off on its start line keeps the phase "idle", so its id counts too; and one
+// may end with nobody in the room, which every crew mate still lists.
+func (rm *channelState) tellMoved(state protocol.SessionState, riding string, ridingIDs []string, last *tickMemory) {
+	session := state.ID + " " + state.Phase
+	if rm.changed == nil || (session == last.session && riding == last.riding) {
+		return
+	}
+	// Both sets: whoever stopped riding reads as stopped on a friend's
+	// list, just as whoever started reads as riding (#2324).
+	rm.changed(append(append([]string(nil), last.riders...), ridingIDs...))
+	last.session, last.riding, last.riders = session, riding, ridingIDs
 }
 
 // tickOut is one tick as its locked half built it, for the half that runs
@@ -129,7 +145,7 @@ type tickOut struct {
 // tickEmptyLocked is a tick with nobody in the channel: the clock still
 // closes a session and says what happened, and says how long the room has
 // been idle for the hub to let go of it. Caller holds rm.mu.
-func (rm *channelState) tickEmptyLocked(now func() time.Time, saving bool) (*sessionEnd, time.Duration) {
+func (rm *channelState) tickEmptyLocked(now func() time.Time, saving bool) (protocol.SessionState, *sessionEnd, time.Duration) {
 	rm.endAbandonedGameLocked(now())
 	rm.endAbandonedSessionLocked(now())
 	// Nobody to tick to, but the clock still runs (audit 2026-09-09):
@@ -155,7 +171,7 @@ func (rm *channelState) tickEmptyLocked(now func() time.Time, saving bool) (*ses
 	// crossed to done releases the room from this tick on, and one
 	// still running holds it however empty the room is (forget.go).
 	idleFor := rm.idleForLocked(state, now())
-	return ended, idleFor
+	return state, ended, idleFor
 }
 
 // tickLocked advances the channel one tick and builds what it sends. Caller
@@ -366,12 +382,7 @@ func (rm *channelState) rosterLocked(tick *protocol.ServerTick, now func() time.
 func (rm *channelState) announceTick(log *slog.Logger, now func() time.Time, saver SessionSaver, out *tickOut, last *tickMemory) {
 	// Chat pings the lobby from its own HTTP write (#2437); the tick
 	// pings for what only it sees change.
-	if rm.changed != nil && (out.tick.State.Phase != last.phase || out.ridingKey != last.riding) {
-		// Both sets: whoever stopped riding reads as stopped on a friend's
-		// list, just as whoever started reads as riding (#2324).
-		rm.changed(append(append([]string(nil), last.riders...), out.ridingIDs...))
-		last.phase, last.riding, last.riders = out.tick.State.Phase, out.ridingKey, out.ridingIDs
-	}
+	rm.tellMoved(out.tick.State, out.ridingKey, out.ridingIDs, last)
 	// Stable roster order, so tiles do not shuffle every second.
 	sort.Slice(out.tick.Roster, func(i, j int) bool { return out.tick.Roster[i].ID < out.tick.Roster[j].ID })
 

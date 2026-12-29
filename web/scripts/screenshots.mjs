@@ -286,7 +286,7 @@ async function classic() {
 	// Noor on the sofa: a phone spectates (WATTROOM.md, ADR-0058).
 	await sofa.page.goto(sessionPath);
 	await sofa.page
-		.getByText(/^following /i)
+		.getByText(/^watching /i)
 		.first()
 		.waitFor({ timeout: 30_000 });
 	await shoot(sofa.page, 'phone');
@@ -296,19 +296,16 @@ async function classic() {
 	await desk.page.getByText(CHAT.at(-1)[1]).waitFor();
 	await shoot(desk.page, 'crew');
 
-	// The deck on its own: the panel widened and the window tall enough that
-	// the deck's 45 % cap holds the queue under it too.
+	// The jukebox over the now bar, the window tall enough for its queue.
 	if (music) {
 		await desk.page.setViewportSize({ width: DESKTOP.width, height: 2000 });
-		await desk.page.evaluate(() =>
-			localStorage.setItem('wattroom.pane.side-panel', '{"w":400}'),
-		);
 		await desk.page.goto(world.voicePath);
-		const deck = desk.page
-			.locator('section')
-			.filter({ has: desk.page.locator('.eyebrow', { hasText: /^jukebox$/ }) });
-		await deck.getByText(TRACKS[0].title).first().waitFor();
-		await deck.getByText('in sync').waitFor({ timeout: 30_000 });
+		await desk.page.getByTitle(/^Playing: /).click();
+		const deck = desk.page.getByRole('dialog', { name: 'Jukebox' });
+		await deck
+			.getByText(/^queued by/i)
+			.first()
+			.waitFor();
 		await shoot(desk.page, 'jukebox', deck);
 	}
 
@@ -333,10 +330,13 @@ async function classic() {
 	for (const r of everyone)
 		await r.page
 			.getByRole('dialog', { name: 'Session summary' })
-			.getByRole('button', { name: /^Back to/ })
+			.getByRole('button', { name: 'Done' })
 			.click();
 
 	// --- the game modes: the start dialog's other tab ------------------------------
+	// "Done" leaves the coach on the session that ended: back to the call.
+	await host.page.goto(`${world.voicePath}/training`);
+	await host.page.getByRole('button', { name: 'Ride simulated' }).click();
 	const games = await openPicker(host, 'Games');
 	await games.getByRole('button', { name: 'Start game' }).first().waitFor();
 	await shoot(host.page, 'game-modes');
@@ -422,13 +422,20 @@ async function worldShots() {
 				.getByRole('button', { name: 'Ride simulated' })
 				.click({ timeout: 30_000 });
 		}
+		// Her own copy: no list offers the Pass loop itself any more.
+		await ownRoad(mara);
 		const picker = await openPicker(mara, 'Roads');
-		await picker.getByRole('button', { name: 'Pick' }).first().click();
+		await picker
+			.getByRole('listitem')
+			.filter({ hasText: OWN_ROAD })
+			.getByRole('button', { name: /^Pick/ })
+			.click();
 		await picker.getByRole('button', { name: 'From a km' }).click();
 		await picker
 			.getByRole('spinbutton', { name: 'Start at km' })
 			.fill(String(SESSION_FROM_KM));
-		await picker.getByRole('button', { name: /^Start Pass loop/ }).click();
+		// A road of a rider's own starts under its length, never its name.
+		await picker.getByRole('button', { name: /^Start Road/ }).click();
 		await mara.page.waitForURL('**/s/**');
 		await ines.page
 			.getByRole('link', { name: 'Join the ride' })
@@ -544,9 +551,15 @@ async function ownRoad(owner) {
 
 /** The host's start dialog, open on one of its tabs. */
 async function openPicker(host, tab) {
-	await host.page
-		.getByRole('button', { name: 'Start a session' })
-		.click({ timeout: 30_000 });
+	// On a bar without room for it, it waits under "…".
+	const start = host.page.getByRole('button', { name: 'Start a session' });
+	const more = host.page.getByRole('button', { name: 'More ride controls' });
+	await start.or(more).first().waitFor({ timeout: 30_000 });
+	if (await start.isVisible()) await start.click();
+	else {
+		await more.click();
+		await host.page.getByRole('menuitem', { name: 'Start a session' }).click();
+	}
 	const picker = host.page.getByRole('dialog', { name: 'Start a session' });
 	await picker.getByRole('button', { name: tab }).click();
 	return picker;

@@ -31,9 +31,20 @@
 		 */
 		onclear?: () => void;
 	} = $props();
+
+	// A temporary line leaves at its time (#2644): nothing pings then, so an
+	// open page takes it down by its own clock.
+	let ranOut = $state(false);
+	$effect(() => {
+		const at = announcement?.expiresAt;
+		ranOut = !!at && at <= Date.now();
+		if (!at || ranOut) return;
+		const timer = setTimeout(() => (ranOut = true), at - Date.now());
+		return () => clearTimeout(timer);
+	});
 </script>
 
-{#if announcement}
+{#if announcement && !ranOut}
 	<!-- Neon, not watt: ADR-0005 keeps the glow and the magenta for live data,
 	     and a notice is chrome however much it matters. -->
 	<div

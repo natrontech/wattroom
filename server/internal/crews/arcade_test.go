@@ -2,6 +2,7 @@ package crews
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/natrontech/wattroom/server/internal/store"
 	"github.com/natrontech/wattroom/server/internal/store/db"
 )
 
@@ -62,6 +64,100 @@ func TestArcadeSavesBestPerGameAndDay(t *testing.T) {
 	}
 	if len(out.Cup) != 1 || out.Cup[0].Wins != 2 {
 		t.Errorf("two games won today: %+v", out.Cup)
+	}
+}
+
+// The hub hands a won match over and hears nothing back, so a win that is not
+// kept is only a line in the log: this is what would notice.
+func TestToeggeliWinsLandOnTheCrewsBoard(t *testing.T) {
+	h := setup(t)
+	crew := h.newCrew(t, "alice", "Velvet Hammer")
+	h.join(t, "bob", crew)
+	table := store.UUIDString(h.voice(t, crew))
+	alice, bob := h.users.ByToken["alice"].ID, h.users.ByToken["bob"].ID
+	// Bob won four matches a month ago: his total, but not his day or week.
+	day, _ := arcadeDay(time.Now())
+	if _, err := h.store.Pool.Exec(t.Context(),
+		"insert into crew_arcade_scores (crew_id, game, user_id, day, score) values ($1, 'toeggeli', $2, $3, 4)",
+		crew.ID, bob, day.AddDate(0, 0, -30)); err != nil {
+		t.Fatalf("an old win: %v", err)
+	}
+
+	heard := &countingPresence{}
+	h.svc.SetPresence(heard)
+	// No such rider, no such channel: neither may land anywhere or stop the rest.
+	h.svc.Won(table, "nobody")
+	h.svc.Won(store.UUIDString(alice), store.UUIDString(alice))
+	// Two tables can end in the same moment, so the wins are not in a row.
+	for range 3 {
+		h.svc.Won(table, store.UUIDString(alice))
+	}
+	h.svc.Won(table, store.UUIDString(bob))
+	for deadline := time.Now().Add(5 * time.Second); heard.count() < 4; time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("the crew heard of %d wins, want 4", heard.count())
+		}
+	}
+
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, crewPath(crew, "/arcade"), nil)
+	req.Header.Set("X-Test-User", "alice")
+	w := httptest.NewRecorder()
+	h.mux.ServeHTTP(w, req)
+	var out arcadeView
+	if err := json.NewDecoder(w.Body).Decode(&out); err != nil {
+		t.Fatalf("decoding the cabinet: %v", err)
+	}
+	board := out.Games["toeggeli"]
+	if got := standings(board.Top); got != "bob 5, alice 3" {
+		t.Errorf("all time: %s, want bob 5, alice 3", got)
+	}
+	if got := standings(board.Today); got != "alice 3, bob 1" {
+		t.Errorf("today: %s, want alice 3, bob 1", got)
+	}
+	if board.Best != 3 {
+		t.Errorf("alice's own wins: %d, want 3", board.Best)
+	}
+	if len(out.Cup) != 2 || out.Cup[0].Name != "alice" || out.Cup[0].Wins != 3 || out.Cup[1].Wins != 1 {
+		t.Errorf("this week's cup: %+v, want alice 3, bob 1", out.Cup)
+	}
+}
+
+func standings(board []arcadeEntry) string {
+	out := make([]string, len(board))
+	for i, e := range board {
+		out[i] = fmt.Sprintf("%s %d", e.Name, e.Score)
+	}
+	return strings.Join(out, ", ")
+}
+
+func TestArcadeBoardKeepsTheBestFive(t *testing.T) {
+	day := time.Date(2026, 11, 4, 0, 0, 0, 0, time.UTC)
+	rider := func(n byte) pgtype.UUID { return pgtype.UUID{Bytes: [16]byte{n}, Valid: true} }
+	var bests []db.CrewArcadeBestsRow
+	for i, r := range []struct {
+		name  string
+		score int32
+	}{{"f", 40}, {"late", 90}, {"early", 90}, {"a", 100}, {"d", 60}, {"c", 70}} {
+		// Each an hour before the one above, so "early" beat "late" to 90.
+		at := day.Add(time.Duration(10-i) * time.Hour)
+		bests = append(bests, db.CrewArcadeBestsRow{
+			Game: "bergpreis", UserID: rider(byte(i + 1)), DisplayName: r.name, Score: r.score, //nolint:gosec // six riders
+			SetAt: pgtype.Timestamptz{Time: at, Valid: true},
+		})
+	}
+	week := []db.CrewArcadeSinceRow{
+		{Game: "bergpreis", UserID: rider(5), DisplayName: "d", Score: 60, Day: pgtype.Date{Time: day.AddDate(0, 0, -1), Valid: true}},
+		{Game: "bergpreis", UserID: rider(1), DisplayName: "f", Score: 40, Day: pgtype.Date{Time: day, Valid: true}},
+	}
+	board := arcadeOf(store.UUIDString(rider(1)), day, bests, week, nil)["bergpreis"]
+	if got := standings(board.Top); got != "a 100, early 90, late 90, c 70, d 60" {
+		t.Errorf("top %s, want the best five, the earlier of two equal scores first", got)
+	}
+	if got := standings(board.Today); got != "f 40" {
+		t.Errorf("today %s, want only the run of the day", got)
+	}
+	if board.Best != 40 {
+		t.Errorf("own best %d, want 40 though five riders are ahead", board.Best)
 	}
 }
 

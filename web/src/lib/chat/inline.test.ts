@@ -105,4 +105,18 @@ describe('parseInline crew emoji', () => {
 		expect(parseInline('`:x_y:`', '')).toEqual([{ text: ':x_y:', code: true }]);
 		expect(parseInline(':a_b_c:', '').some((p) => p.italic)).toBe(false);
 	});
+
+	it('keeps a bracket that is part of the link, and not the one around it', () => {
+		const wiki = 'https://en.wikipedia.org/wiki/Cadence_(cycling)';
+		for (const [text, url] of [
+			[wiki, wiki],
+			[`see ${wiki}.`, wiki],
+			[`(${wiki})`, wiki],
+			['(see https://a.b/c)', 'https://a.b/c'],
+			['(https://a.b/c).', 'https://a.b/c'],
+			['https://a.b/(x)/y?z=(1)', 'https://a.b/(x)/y?z=(1)'],
+			['https://a.b/c(', 'https://a.b/c'],
+		])
+			expect(parseInline(text, '').find((p) => p.href)?.href).toBe(url);
+	});
 });

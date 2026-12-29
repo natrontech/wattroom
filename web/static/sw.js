@@ -1,8 +1,10 @@
 // WattRoom's service worker (WATTROOM.md "Notifications"): it shows a Web
-// Push and opens WattRoom when one is tapped, and does nothing else. No fetch
-// handler and no cache, so every page and asset comes from the network as if
-// it were not here, and the deploy guard keeps owning reloads. It is
-// registered only once a rider turns a push switch on (lib/push.svelte.ts).
+// Push and opens WattRoom when a notification is tapped, and does nothing
+// else. No fetch handler and no cache, so every page and asset comes from the
+// network as if it were not here, and the deploy guard keeps owning reloads.
+// It is registered only once a rider turns a push switch on
+// (lib/push.svelte.ts), or in-app notifications on a phone, where only a
+// worker can show one (lib/notify.svelte.ts).
 
 // A new copy takes over push at once. With no fetch handler, nothing a page
 // loads changes hands, and no page reloads for it.
@@ -29,7 +31,7 @@ self.addEventListener('push', (event) => {
 	);
 });
 
-// A tap opens where the push points. An open window goes there itself,
+// A tap opens where the notification points. An open window goes there itself,
 // client-side, so its call and its ride keep going; with none, a new one.
 self.addEventListener('notificationclick', (event) => {
 	event.notification.close();

@@ -54,9 +54,9 @@
 			: 'bg-danger'}"
 	></span>
 	<div class="min-w-0">
-		<p class="text-sm font-medium">{copy.title}</p>
-		<p class="text-muted text-xs">{copy.detail}</p>
-		{#if note}<p class="text-xs">{note}</p>{/if}
+		<p class="text-base font-semibold">{copy.title}</p>
+		<p class="text-muted text-sm">{copy.detail}</p>
+		{#if note}<p class="text-sm">{note}</p>{/if}
 	</div>
 	{#if offered}
 		<!-- Its own row at phone width (#1628): beside 200 characters of

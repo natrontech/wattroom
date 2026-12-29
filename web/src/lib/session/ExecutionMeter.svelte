@@ -30,13 +30,13 @@
 	);
 </script>
 
-<div class="bg-surface-raised ring-ink/10 rounded-lg p-4 ring-1">
-	<p class="eyebrow">execution</p>
+<div class="bg-surface-raised rounded-lg p-4">
+	<p class="text-muted text-[13px]">On target</p>
 	<ul class="mt-3 space-y-1.5">
 		{#each ranked as entry (entry.id)}
 			<li class="flex items-center gap-2.5" data-testid="execution-row">
 				<span
-					class="w-12 shrink-0 truncate text-[11px] {entry.you
+					class="w-16 shrink-0 truncate text-xs {entry.you
 						? 'text-ink'
 						: 'text-muted'}"
 				>
@@ -56,9 +56,9 @@
 					class="h-1.5 w-1.5 shrink-0 rounded-full {entry.inBand
 						? 'bg-z4'
 						: 'bg-muted/30'}"
-					title={entry.inBand ? 'in band' : 'off target'}
+					title={entry.inBand ? 'In the band now' : 'Off target now'}
 				></span>
-				<span class="num w-8 shrink-0 text-right text-[11px]">
+				<span class="num w-9 shrink-0 text-right text-xs">
 					{entry.pct === null ? '—' : `${entry.pct}%`}
 				</span>
 			</li>

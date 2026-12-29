@@ -44,60 +44,60 @@
 		class="max-w-xs"
 		onclose={() => connectionInfo.close()}
 	>
-		<h2 class="text-ink mb-4 text-sm font-semibold">
+		<h2 class="section-title mb-3 break-words">
 			{rider?.name ?? 'This rider'}
 		</h2>
 		{#if rider}
 			<dl class="grid grid-cols-[auto_1fr] items-baseline gap-x-6 gap-y-3">
-				<dt class="eyebrow">Ping</dt>
+				<dt class="text-muted text-sm">Ping</dt>
 				<dd
 					data-testid="connection-ping"
-					class="text-ink num justify-self-end text-lg"
+					class="text-ink num justify-self-end text-base"
 					aria-label={ping > 0 ? `${ping} milliseconds` : 'ping not measured'}
 				>
 					{#if ping > 0}
 						{ping}<span class="text-muted text-xs"> ms</span>
 					{:else}
-						<span class="text-muted">—</span>
+						<span class="text-muted">–</span>
 					{/if}
 				</dd>
 
-				<dt class="eyebrow">Quality</dt>
+				<dt class="text-muted text-sm">Quality</dt>
 				<dd
 					data-testid="connection-quality"
-					class="justify-self-end font-mono text-lg {measured === 'poor' ||
+					class="justify-self-end text-base capitalize {measured === 'poor' ||
 					measured === 'lost'
 						? 'text-danger'
 						: 'text-ink'}"
 				>
-					{measured ?? '—'}
+					{measured ?? '–'}
 				</dd>
 
-				<dt class="eyebrow">Device</dt>
+				<dt class="text-muted text-sm">Device</dt>
 				<dd
 					data-testid="connection-device"
-					class="text-ink justify-self-end font-mono text-lg"
+					class="text-ink justify-self-end text-base"
 				>
-					{device ?? '—'}
+					{device ?? '–'}
 				</dd>
 
 				{#if you}
 					<!-- Yours alone (#2131). The server sends this to the socket it
 					     belongs to and never puts it on the roster, so there is no
 					     other rider's address here to withhold. -->
-					<dt class="eyebrow">IP</dt>
+					<dt class="text-muted text-sm">IP</dt>
 					<dd
 						data-testid="connection-ip"
 						class="text-ink justify-self-end font-mono text-sm break-all"
 					>
-						{connection.live.ownIp ?? '—'}
+						{connection.live.ownIp ?? '–'}
 					</dd>
 				{/if}
 			</dl>
 			{#if !measured}
 				<!-- Capability gating (ux.md): a dash with no reason reads as
 				     broken. One line on why, not a sentence about the number. -->
-				<p class="text-muted mt-4 text-xs">Quality needs voice.</p>
+				<p class="text-muted mt-4 text-[13px]">Quality needs voice.</p>
 			{/if}
 		{:else}
 			<!-- They left while the panel was open; the roster is the truth. -->

@@ -114,7 +114,7 @@
 			return resolved;
 		} catch {
 			setError =
-				'That playlist could not be read — it may be private, unlisted or empty.';
+				'That playlist could not be read. It may be private, unlisted or empty.';
 			return null;
 		}
 	}
@@ -140,7 +140,7 @@
 				queueTrack(hits[0]);
 				reset();
 			} else {
-				addError = `${nothing(q)} Paste a YouTube link to add anything else.`;
+				addError = `${nothing(q)} Or paste a YouTube link.`;
 			}
 			return;
 		}
@@ -203,28 +203,31 @@
 		value={text}
 		oninput={(e) => search(e.currentTarget.value)}
 		placeholder="Song or YouTube link…"
-		class="input input-xs min-w-0 flex-1"
+		class="input min-w-0 flex-1"
 		aria-label={channel
 			? 'add music: search the libraries of everyone here, or paste a YouTube link'
 			: 'add music: search your library, or paste a YouTube link'}
 	/>
 	<button
 		disabled={!text.trim() || busy}
-		class="btn btn-secondary btn-xs shrink-0 disabled:opacity-40"
+		class="btn btn-secondary shrink-0 px-3 disabled:opacity-40"
 		aria-label="add to the queue"
 	>
-		<Plus size={14} />
+		<Plus size={16} />
 	</button>
 </form>
 
 {#if hits.length}
 	<!-- Inline, under the field: a tap per hit, the way the Music page's own
 	     rows queue, and no dropdown to aim at mid-ride. -->
-	<ul class="flex min-w-0 flex-col gap-1" aria-label="library matches">
+	<ul
+		class="divide-frame flex min-w-0 flex-col divide-y"
+		aria-label="library matches"
+	>
 		{#each hits as track (track.id)}
-			<li class="flex min-w-0 items-center gap-1.5">
-				<Music size={12} class="text-muted shrink-0" />
-				<span class="min-w-0 flex-1 truncate text-[11px]">
+			<li class="flex min-w-0 items-center gap-2 py-1.5">
+				<Music size={14} class="text-muted shrink-0" />
+				<span class="min-w-0 flex-1 truncate text-[13px]" title={track.title}>
 					{track.title}{#if track.artist}<span class="text-muted">
 							· {track.artist}
 						</span>{/if}{#if channel && track.uploadedBy}<span
@@ -233,7 +236,7 @@
 							· from {track.uploadedBy}
 						</span>{/if}
 				</span>
-				<span class="text-muted num shrink-0 text-[10px]">
+				<span class="text-muted num shrink-0 text-xs">
 					{trackClock(track.durationMs)}
 				</span>
 				<button
@@ -247,8 +250,8 @@
 		{/each}
 	</ul>
 {:else if searched}
-	<p class="text-muted text-[11px] leading-snug">
-		{nothing(searched)} Paste a YouTube link to add anything else.
+	<p class="text-muted text-[13px] leading-snug">
+		{nothing(searched)} Or paste a YouTube link.
 	</p>
 {/if}
 
@@ -256,34 +259,37 @@
 	<!-- Two big targets, inline: a modal mid-ride is a precision gesture with
 	     extra steps. The playlist reads itself behind the question so the
 	     button can say how much you would be queueing. -->
-	<div class="border-neon/30 bg-surface min-w-0 rounded-lg border p-2">
-		<p class="text-muted mb-2 text-[11px] leading-snug">
-			That link sits inside a playlist.
-		</p>
+	<div class="bg-ink/6 min-w-0 rounded-lg p-3">
+		<p class="mb-2 text-[13px] leading-snug">That link is in a playlist.</p>
 		<div class="flex min-w-0 gap-1.5">
 			<button
 				onclick={chooseVideo}
 				disabled={busy}
-				class="btn btn-secondary btn-xs min-w-0 flex-1 disabled:opacity-40"
+				class="btn btn-secondary btn-sm min-w-0 flex-1 px-2 disabled:opacity-40"
 			>
 				Just this video
 			</button>
 			<button
 				onclick={chooseSet}
 				disabled={busy || !!setError}
-				class="btn btn-secondary btn-xs min-w-0 flex-1 disabled:opacity-40"
+				class="btn btn-secondary btn-sm min-w-0 flex-1 px-2 disabled:opacity-40"
 			>
 				{#if setError}The playlist{:else if set}The whole playlist · {set.tracks
 						.length}{:else}The whole playlist…{/if}
 			</button>
 		</div>
 		{#if setError}
-			<p class="text-danger mt-1.5 text-[11px] leading-snug">{setError}</p>
+			<p class="text-danger mt-1.5 text-[13px] leading-snug">{setError}</p>
 		{/if}
 	</div>
 {/if}
 
-{#if addError || refusal}<p class="text-danger text-xs">
+{#if addError || refusal}<p class="text-danger text-[13px]">
 		{addError ?? refusal}
 	</p>{/if}
-{#if addNote}<p class="text-muted text-[11px] leading-snug">{addNote}</p>{/if}
+<!-- A playlist answers after the note is up: refused is not saved. -->
+{#if addNote && !(refusal && verb === 'Saved')}<p
+		class="text-muted text-[13px] leading-snug"
+	>
+		{addNote}
+	</p>{/if}

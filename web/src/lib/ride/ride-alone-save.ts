@@ -57,7 +57,7 @@ export function saveRideAlone(
 	if (summary.seconds === 0) {
 		ended?.end();
 		// Not a summary of zeros with an export that 400s (#1544).
-		answers.status('Nothing was recorded — no watts reached the app.', null);
+		answers.status('Nothing was recorded: no watts reached the app.', null);
 		return;
 	}
 	const id = `${current.startedAt.getTime()}`;

@@ -1,8 +1,9 @@
 import type { RideRecord } from '#lib/history.svelte.ts';
+import type { RideBlock } from '#lib/ride/detail.ts';
 import { FREE_RIDE_NAME } from '#lib/ride/free-ride.svelte.ts';
 
 /** The one line a place with no ride yet teaches (ux.md): Home and History say the same thing. */
-export const NO_RIDES_YET = 'No rides yet — every ride you finish lands here.';
+export const NO_RIDES_YET = 'No rides yet. Every ride you finish lands here.';
 
 /** Where a ride was ridden (#2443): a crew, and the voice channel in it. */
 export interface RidePlace {
@@ -128,6 +129,8 @@ export interface ServerRide extends RideRecord {
 	title?: string;
 	/** The workout's own name where its road named the ride (#3055). */
 	workoutOwnName?: string;
+	/** The workout's blocks; absent on a ride without one, and on older rides. */
+	blocks?: RideBlock[];
 }
 
 /** One page of the rides list (#1549). */

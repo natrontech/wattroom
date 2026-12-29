@@ -10,8 +10,8 @@ import (
 
 // moveTrack puts one saved entry at a new index (#1428) — the queue's "move",
 // on the shelf: the index is clamped the way jukebox_actions clamps, and the
-// rest keeps its order. Every row is renumbered in one transaction, so a
-// playlist never reads with a gap or a duplicate position.
+// rest keeps its order. Every row is renumbered in one transaction, so no
+// reader sees two tracks in one place.
 // ponytail: O(n) updates per move, n ≤ maxSavedTracks; a single-statement
 // renumber if somebody drags through a 300-track list all evening.
 func (s *Service) moveTrack(w http.ResponseWriter, r *http.Request, sc scope) {
@@ -31,7 +31,18 @@ func (s *Service) moveTrack(w http.ResponseWriter, r *http.Request, sc scope) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid_request", "That request could not be read.")
 		return
 	}
-	rows, err := s.store.Queries.ListPlaylistTracks(r.Context(), p.ID)
+	tx, err := s.store.Pool.Begin(r.Context())
+	if err != nil {
+		httpx.Fail(w, s.log, "reorder: begin failed", err, "The playlist could not be reordered. Try again.")
+		return
+	}
+	defer func() { _ = tx.Rollback(r.Context()) }()
+	q := s.store.Queries.WithTx(tx)
+	if err := q.LockPlaylist(r.Context(), p.ID); err != nil {
+		httpx.Fail(w, s.log, "reorder: lock failed", err, "The playlist could not be reordered. Try again.")
+		return
+	}
+	rows, err := q.ListPlaylistTracks(r.Context(), p.ID)
 	if err != nil {
 		httpx.Fail(w, s.log, "list playlist tracks failed", err, "The playlist could not be loaded.")
 		return
@@ -53,13 +64,6 @@ func (s *Service) moveTrack(w http.ResponseWriter, r *http.Request, sc scope) {
 		rows = append(rows[:to], append([]db.ListPlaylistTracksRow{moved}, rows[to:]...)...)
 	}
 
-	tx, err := s.store.Pool.Begin(r.Context())
-	if err != nil {
-		httpx.Fail(w, s.log, "reorder: begin failed", err, "The playlist could not be reordered. Try again.")
-		return
-	}
-	defer func() { _ = tx.Rollback(r.Context()) }()
-	q := s.store.Queries.WithTx(tx)
 	if err := q.ShiftPlaylistPositions(r.Context(), p.ID); err != nil {
 		httpx.Fail(w, s.log, "reorder: shift failed", err, "The playlist could not be reordered. Try again.")
 		return

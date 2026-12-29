@@ -34,6 +34,8 @@ let gear = $state.raw<GearState | null>(null);
 let pause = $state.raw<PauseState | null>(null);
 let view = $state.raw<ViewState | null>(null);
 let refusal = $state<string | null>(null);
+// Dropped, not merely unopened: the first dial of a page is no fault.
+let down = $state(false);
 const listeners = new Set<(cmd: RemoteCommand) => void>();
 const games = new Set<(frame: SoloGameFrame) => void>();
 
@@ -65,15 +67,18 @@ export const riderLane = {
 	 */
 	opened(next: (msg: LobbyClientMessage) => void) {
 		send = next;
+		down = false;
 		say({ ride: claim });
 	},
 	/** The socket closed: nothing sends until it opens again. */
 	closed() {
 		send = null;
+		down = true;
 	},
 	/** The socket stopped for good (signed out): forget the ride elsewhere. */
 	reset() {
 		send = null;
+		down = false;
 		elsewhere = '';
 		gear = pause = view = null;
 		refusal = null;
@@ -119,6 +124,9 @@ export const riderLane = {
 	},
 	get remoteRefusal() {
 		return refusal;
+	},
+	get down() {
+		return down;
 	},
 
 	// The riding screen's half.

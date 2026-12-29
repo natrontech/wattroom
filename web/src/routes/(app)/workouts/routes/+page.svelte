@@ -1,5 +1,4 @@
 <script lang="ts">
-	import FileUp from '@lucide/svelte/icons/file-up';
 	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
@@ -17,7 +16,6 @@
 	import { device, isSpectator } from '#lib/device.svelte.ts';
 	import { fileDrop, handFiles } from '#lib/file-drop.svelte.ts';
 	import { formatDuration } from '#lib/format.ts';
-	import { routePrivacyLine } from '#lib/privacy-copy.ts';
 	import {
 		LISTED_ROADS,
 		homeRoad,
@@ -93,8 +91,6 @@
 	});
 
 	let bounds = $state<RouteBounds>({ km: null, up: null, hours: null });
-	const toggle = (key: keyof RouteBounds, value: number) =>
-		(bounds[key] = bounds[key] === value ? null : value);
 
 	// A source is a tab only where it has roads; one source needs no tabs.
 	const r = $derived(page.url.searchParams.get('r'));
@@ -145,14 +141,12 @@
 	// How sits under the road, a screen below the fold, and Ride it with it.
 	let action = $state<{ id: string; href: string; label: string } | null>(null);
 
-	// The rail's last card takes a file by drag and hands it to the importer.
+	// The page takes a route file by drag and hands it to the importer.
 	const drop = fileDrop((files) => {
 		handFiles(files);
 		void goto('/workouts/import?as=route');
 	});
 
-	const chip = (on: boolean) =>
-		`btn btn-xs max-sm:px-1 rounded-full border ${on ? 'border-neon text-ink' : 'border-muted/30 hover:border-muted/60'}`;
 	const groups = $derived([
 		{
 			key: 'km' as const,
@@ -170,7 +164,7 @@
 			? [
 					{
 						key: 'hours' as const,
-						label: 'At your pace',
+						label: 'Time',
 						values: ROUTE_BOUNDS.hours,
 						say: (v: number) => `up to ${v} h`,
 					},
@@ -181,10 +175,25 @@
 
 <svelte:head><title>Routes · WattRoom</title></svelte:head>
 
-<main class="page">
+<main
+	class="page {drop.over
+		? 'outline-neon outline-2 -outline-offset-8 outline-solid'
+		: ''}"
+	{...drop.on}
+>
 	<div class="page-header">
-		<h1 class="page-title">Routes</h1>
-		<a href="/workouts/import?as=route" class="btn btn-secondary">
+		<div>
+			<h1 class="page-title">Routes</h1>
+			{#if routes && !hasOwn}
+				<!-- Teach, do not apologise: one line, and the door is beside it. -->
+				<p class="page-sub">Import a GPX, TCX or FIT to ride your own.</p>
+			{/if}
+		</div>
+		<a
+			href="/workouts/import?as=route"
+			class="btn btn-secondary"
+			title="Or drop a GPX, TCX or FIT on this page"
+		>
 			Import a route
 		</a>
 	</div>
@@ -206,7 +215,7 @@
 		</div>
 	{:else if routes === null || homes === null}
 		<div
-			class="mt-6 grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)_300px]"
+			class="mt-6 grid gap-8 lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)_280px]"
 			aria-busy="true"
 		>
 			<Skeleton class="h-16" rows={3} />
@@ -214,57 +223,47 @@
 			<Skeleton class="hidden h-40 xl:block" />
 		</div>
 	{:else}
-		{#if hasOwn}
-			<div class="mt-4 flex flex-wrap gap-1" role="group" aria-label="source">
-				{#each [{ key: 'yours', label: 'Your routes' }, { key: 'wattroom', label: 'WattRoom roads' }] as const as s (s.key)}
-					<button
-						onclick={() => (chosen = s.key)}
-						aria-pressed={source === s.key}
-						class="rounded px-3 py-1.5 text-xs pointer-coarse:min-h-11 {source ===
-						s.key
-							? 'bg-surface-raised text-ink'
-							: 'text-muted hover:text-ink'}"
-					>
-						{s.label}
-					</button>
-				{/each}
-			</div>
-		{:else}
-			<!-- Teach, do not apologise: one line, and the doors are on the page. -->
-			<p class="text-muted mt-4 text-sm">
-				Your routes ride here — import a GPX, TCX or FIT.
-			</p>
-		{/if}
-
-		<!-- A phone gives each group one line: wrapped, three groups took five,
-		     and the first road started halfway down the screen. -->
-		<div class="mt-4 flex flex-col gap-x-6 gap-y-2 sm:flex-row sm:flex-wrap">
-			{#each groups as g (g.key)}
-				<div
-					class="grid grid-cols-[4rem_repeat(3,minmax(0,1fr))] items-center gap-2 sm:flex"
-					role="group"
-					aria-label={g.label}
-				>
-					<span class="eyebrow">{g.label}</span>
-					{#each g.values as v (v)}
+		<div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+			{#if hasOwn}
+				<div class="flex gap-1" role="group" aria-label="source">
+					{#each [{ key: 'yours', label: 'Your routes' }, { key: 'wattroom', label: 'WattRoom roads' }] as const as s (s.key)}
 						<button
-							onclick={() => toggle(g.key, v)}
-							aria-pressed={bounds[g.key] === v}
-							class={chip(bounds[g.key] === v)}
+							onclick={() => (chosen = s.key)}
+							aria-pressed={source === s.key}
+							class="rounded px-3 py-1.5 text-sm pointer-coarse:min-h-11 {source ===
+							s.key
+								? 'bg-ink/10 text-ink font-medium'
+								: 'text-muted hover:bg-ink/5 hover:text-ink'}"
 						>
-							{g.say(v)}
+							{s.label}
 						</button>
 					{/each}
 				</div>
-			{/each}
+			{/if}
+			<!-- Each an "at most"; field-sizing keeps the three on a phone's line. -->
+			<div class="flex flex-wrap gap-2">
+				{#each groups as g (g.key)}
+					<select
+						bind:value={bounds[g.key]}
+						aria-label={g.label}
+						title={g.key === 'hours' ? 'At your pace' : undefined}
+						class="input field-sizing-content"
+					>
+						<option value={null}>{g.label}</option>
+						{#each g.values as v (v)}
+							<option value={v}>{g.say(v)}</option>
+						{/each}
+					</select>
+				{/each}
+			</div>
 		</div>
 
 		<div
-			class="mt-6 grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start xl:grid-cols-[240px_minmax(0,1fr)_300px]"
+			class="mt-4 grid gap-8 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start xl:grid-cols-[280px_minmax(0,1fr)_280px]"
 		>
-			<div class="flex min-w-0 flex-col gap-2 lg:row-span-2 xl:row-span-1">
+			<div class="min-w-0 max-lg:-mx-3 lg:row-span-2 xl:row-span-1">
 				<ul
-					class="grid gap-2"
+					class="grid gap-1"
 					aria-label={source === 'yours' ? 'your routes' : 'WattRoom roads'}
 					data-sveltekit-reset="false"
 				>
@@ -273,25 +272,24 @@
 						<li class="min-w-0">
 							<RouteRow
 								route={x}
+								card
 								selected={desk.current && selected?.id === x.id}
 								extra={t !== undefined ? formatDuration(t) : undefined}
-								note={homeRoad(x.id)?.story}
+								note={homeRoad(x.id) ? '' : undefined}
 								href={desk.current
 									? `${HERE}?r=${encodeURIComponent(x.id)}`
 									: undefined}
-							>
-								{#snippet action()}
-									{#if !desk.current}
-										<a href={rideHref(x)} class="btn btn-primary btn-xs">
-											{x.carryOnM !== undefined ? 'Carry on' : 'Ride'}
-										</a>
-									{/if}
-								{/snippet}
-							</RouteRow>
+								action={desk.current ? undefined : ride}
+							/>
+							{#snippet ride()}
+								<a href={rideHref(x)} class="btn btn-secondary">
+									{x.carryOnM !== undefined ? 'Carry on' : 'Ride'}
+								</a>
+							{/snippet}
 						</li>
 					{:else}
-						<li class="text-muted px-3 py-4 text-xs">
-							No route fits those bounds.
+						<li class="text-muted px-3 py-4 text-sm">
+							No route fits those limits.
 							<button
 								onclick={() => (bounds = { km: null, up: null, hours: null })}
 								class="btn btn-secondary btn-xs text-ink mt-2 flex"
@@ -301,21 +299,11 @@
 						</li>
 					{/each}
 				</ul>
-				<a
-					href="/workouts/import?as=route"
-					{...drop.on}
-					class="text-muted flex items-center gap-2 rounded-lg border border-dashed px-3 py-4 text-sm transition-colors {drop.over
-						? 'border-neon bg-neon/5'
-						: 'border-muted/25 hover:border-muted/60'}"
-				>
-					<FileUp size={16} class="shrink-0" />
-					<!-- Nothing to drag under a finger. -->
-					<span class="pointer-coarse:hidden">Drop a GPX, TCX or FIT</span>
-					<span class="hidden pointer-coarse:inline">
-						Import a GPX, TCX or FIT
-					</span>
-				</a>
-				<p class="text-muted text-xs">{routePrivacyLine}</p>
+				{#if source === 'yours'}
+					<p class="text-muted mt-3 px-3 text-xs">
+						Only you see where your routes are.
+					</p>
+				{/if}
 			</div>
 
 			{#if desk.current && selected}
@@ -324,7 +312,7 @@
 					aria-label="the road"
 				>
 					<div>
-						<h2 class="font-display text-lg font-bold">
+						<h2 class="page-title-sm break-words">
 							<a
 								href={withBack(
 									`${HERE}/${encodeURIComponent(selected.id)}`,
@@ -336,6 +324,11 @@
 							</a>
 						</h2>
 						<RouteStatRow parts={statRow(selected, loop)} />
+						{#if homeRoad(selected.id)}
+							<p class="text-muted mt-2 max-w-prose text-sm">
+								{homeRoad(selected.id)?.story}
+							</p>
+						{/if}
 					</div>
 					{#snippet outline()}
 						{#if shape || shapeNote}
@@ -390,7 +383,7 @@
 			<!-- Ride it stays in view below xl (Peloton's sticky Start): the bar
 			     sits under the road's column and stops at the page's end. -->
 			<div
-				class="bg-surface border-frame sticky bottom-0 z-10 -mx-8 mt-6 hidden border-t px-8 py-3 lg:max-xl:grid lg:max-xl:grid-cols-[240px_minmax(0,1fr)] lg:max-xl:gap-6"
+				class="bg-surface border-frame sticky bottom-0 z-10 -mx-8 mt-6 hidden border-t px-8 py-3 lg:max-xl:grid lg:max-xl:grid-cols-[280px_minmax(0,1fr)] lg:max-xl:gap-8"
 			>
 				<a href={action.href} class="btn btn-primary btn-lg col-start-2">
 					{action.label}

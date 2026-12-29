@@ -1,5 +1,6 @@
 import { account } from '#lib/account.svelte.ts';
 import { api } from '#lib/api.ts';
+import { createPlausible } from '#lib/ble/plausible.ts';
 import type { RideBatzen } from '#lib/ride/batzen.ts';
 import { toasts } from '#lib/toast.svelte.ts';
 import { byReference } from '#lib/workout/road-workout.ts';
@@ -141,6 +142,25 @@ function offTheRoad(ride: RideUpload): RideUpload {
  */
 export const UPLOAD_TIMEOUT_MS = 120_000;
 
+/**
+ * A ride recorded before the drivers dropped bad packets still waits in a
+ * buffer with one in it, and the server refuses the whole ride over it.
+ */
+function withoutGlitches(ride: RideUpload): RideUpload {
+	const plausible = createPlausible();
+	return {
+		...ride,
+		samples: ride.samples.map((second) => {
+			const { watts, cadence, heartRate } = plausible({
+				watts: second.watts,
+				cadence: second.cadence,
+				heartRate: second.hr as number | undefined,
+			});
+			return { ...second, watts, cadence, hr: heartRate ?? 0 };
+		}),
+	};
+}
+
 const post = (ride: RideUpload) =>
 	api<{ id?: string; xp?: number; batzen?: RideBatzen }>('/api/rides', {
 		method: 'POST',
@@ -161,6 +181,7 @@ export async function uploadRide(ride: RideUpload): Promise<
 	  }
 	| { failure: SaveFailure }
 > {
+	ride = withoutGlitches(ride);
 	let res = await post(ride);
 	// Refused over its road alone (#4262): a road the account holds no route
 	// for, a mate's or one buffered before #4262. The seconds still save.

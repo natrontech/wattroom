@@ -15,15 +15,20 @@
 	const where = $derived(
 		device.narrow && !theRide.live ? riderLane.elsewhere : '',
 	);
-	// The ride ended or moved here: the remote has nothing to press.
+	// The ride ended or moved here: the remote has nothing to press. A riding
+	// screen that only lost its connection is back in seconds, and the remote
+	// with it, without the rider finding the button again.
+	const BACK_WITHIN_MS = 30_000;
 	$effect(() => {
-		if (!where) open = false;
+		if (where) return;
+		const gone = setTimeout(() => (open = false), BACK_WITHIN_MS);
+		return () => clearTimeout(gone);
 	});
 </script>
 
 {#if where}
 	<div
-		class="border-ink/5 flex shrink-0 flex-col gap-2 border-b px-3 py-3"
+		class="border-frame flex shrink-0 flex-col gap-2 border-b px-3 py-3"
 		data-testid="ride-elsewhere"
 	>
 		<p class="text-muted text-base">Your ride is on your {where}.</p>

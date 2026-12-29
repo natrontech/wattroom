@@ -40,9 +40,9 @@ describe('compareRows for an unscored ride', () => {
 			ride({ id: 'today', execution: 0, executionScored: false }),
 			ride({ id: 'best', execution: 0.9 }),
 		);
-		const execution = rows.find((r) => r.label === 'execution')!;
+		const execution = rows.find((r) => r.label === 'on target')!;
 		expect(execution).toEqual({
-			label: 'execution',
+			label: 'on target',
 			today: '—',
 			best: '90%',
 			delta: '',

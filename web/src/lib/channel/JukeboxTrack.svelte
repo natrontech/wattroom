@@ -151,7 +151,7 @@
 			{/if}
 			{#if position}
 				<span
-					class="bg-paper/70 text-ink num absolute bottom-0 left-0 rounded-tr px-1 text-[9px]"
+					class="bg-paper/70 text-ink num absolute bottom-0 left-0 rounded-tr px-1 text-xs leading-4"
 				>
 					{position}
 				</span>
@@ -159,7 +159,7 @@
 			{#if tracks.length}
 				<!-- The stack says "more than one" before any words do. -->
 				<span
-					class="border-neon/50 bg-paper/80 text-muted num absolute right-0 bottom-0 rounded-tl border-t border-l px-1 text-[9px]"
+					class="bg-paper/80 text-ink num absolute right-0 bottom-0 rounded-tl px-1 text-xs leading-4"
 				>
 					{tracks.length}
 				</span>
@@ -167,12 +167,15 @@
 		</div>
 
 		<div class="min-w-0 flex-1">
-			<p class="truncate text-xs leading-tight">
+			<p
+				class="truncate text-[13px] leading-tight font-medium"
+				title={tracks.length ? entry.playlistTitle : entry.title}
+			>
 				{tracks.length ? entry.playlistTitle : entry.title}
 			</p>
-			<p class="text-muted truncate text-[10px]">
+			<p class="text-muted mt-0.5 truncate text-xs">
 				{#if tracks.length}
-					playlist · {tracks.length} tracks · {entry.addedBy}
+					{tracks.length} tracks · {entry.addedBy}
 				{:else if entry.artist}
 					<!-- The artist is what a rider recognises a pool track by;
 					     who queued it still follows, as on every other row. -->
@@ -208,12 +211,12 @@
 				aria-pressed={mine}
 				aria-label={mine ? 'remove your vote' : 'vote for this track'}
 				title={mine ? 'Take your vote back' : 'Vote it up the queue'}
-				class="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded border {mine
-					? 'border-neon bg-neon/15 text-ink'
-					: 'border-muted/20 text-muted hover:border-muted/50'}"
+				class="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg {mine
+					? 'bg-ink/20 text-ink'
+					: 'bg-ink/6 text-muted hover:bg-ink/12'}"
 			>
 				<ChevronUp size={12} />
-				<span class="num text-[10px] leading-none">{votes}</span>
+				<span class="num text-xs leading-none">{votes}</span>
 			</button>
 		{/if}
 
@@ -257,7 +260,7 @@
 		     verbs: a queued playlist is one thing, and pretending a track can
 		     be pulled out of it would be a button that fails (errors.md). -->
 		<ol
-			class="border-muted/20 text-muted mt-1.5 ml-4 flex flex-col gap-1 border-l pl-3 text-[10px]"
+			class="border-frame text-muted mt-1.5 ml-4 flex flex-col gap-1 border-l pl-3 text-xs"
 		>
 			{#each tracks as track, i (track.videoId + i)}
 				<li class="flex min-w-0 gap-1.5">

@@ -17,6 +17,16 @@ export interface Thread {
 	head: DmHead;
 }
 
+/**
+ * What was said last. The row is named after the friend, so only a line of
+ * your own says whose it is.
+ */
+function preview(head: DmHead): string {
+	const said = headPreview(head);
+	if (!head.mine) return said;
+	return head.poke ? `You ${said}` : `You: ${said}`;
+}
+
 function dmThread(head: DmHead, unread: boolean): Thread {
 	return {
 		key: `dm:${head.peerId}`,
@@ -24,7 +34,7 @@ function dmThread(head: DmHead, unread: boolean): Thread {
 		name: head.peerName,
 		unread,
 		at: head.at,
-		preview: `${head.mine ? 'you' : head.peerName}: ${headPreview(head)}`,
+		preview: preview(head),
 		head,
 	};
 }

@@ -115,7 +115,7 @@ export function refuseChord(c: Chord): string | null {
 	if (!c.alt && !c.ctrl && !c.meta) {
 		// A bare letter on the window is the bug this module exists to fix,
 		// whoever asks for it.
-		return 'That chord needs Alt, Ctrl or Cmd — a bare key would fire the board while you were doing something else.';
+		return 'Add Alt, Ctrl or Cmd to that key.';
 	}
 	const label = chordLabel(c);
 	if (/^Digit[1-9]$/.test(c.code)) {
@@ -135,7 +135,7 @@ export function refuseChord(c: Chord): string | null {
 	};
 	const taken = HELD_BY_THE_BROWSER[c.code];
 	if (taken && (c.ctrl || c.meta) && !c.alt && !c.shift) {
-		return `${label} ${taken} — the browser takes it before WattRoom sees it. Pick another chord.`;
+		return `${label} ${taken}. Pick another chord.`;
 	}
 	return null;
 }

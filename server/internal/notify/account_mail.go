@@ -37,7 +37,7 @@ a WattRoom account, ignore this — nothing happens until someone follows it.`, 
 	})
 }
 
-// SendSignInCode puts the six digits that sign a rider in in front of them.
+// SendSignInCode puts the ten letters that sign a rider in in front of them.
 // From the alarm's sender, not the bulk one: it is the way in, and a filter
 // on the ride mail must not be what keeps a rider out.
 func (s *Service) SendSignInCode(ctx context.Context, to, code string) error {
@@ -45,16 +45,17 @@ func (s *Service) SendSignInCode(ctx context.Context, to, code string) error {
 
 %s
 
-Type it where you asked for it. It works for ten minutes. If you did not ask
-to sign in to WattRoom, ignore this. Nothing happens without the code.`, code)
+Type it where you asked for it. It works for half an hour. If you did not ask
+to sign in to WattRoom, ignore this. Nothing happens without the code. Never
+give it to anyone who asks for it.`, code)
 	// No Lead: nothing in this mail is live data, so nothing in it glows.
 	return s.send(ctx, mail{
 		From: s.alertFrom,
 		To:   to, Subject: code + " is your WattRoom code",
 		Heading: code,
 		Body: []string{
-			"That is your WattRoom sign-in code. Type it where you asked for it. It works for ten minutes.",
-			"If you did not ask to sign in to WattRoom, ignore this. Nothing happens without the code.",
+			"That is your WattRoom sign-in code. Type it where you asked for it. It works for half an hour.",
+			"If you did not ask to sign in to WattRoom, ignore this. Nothing happens without the code. Never give it to anyone who asks for it.",
 		},
 		Text: text,
 	})

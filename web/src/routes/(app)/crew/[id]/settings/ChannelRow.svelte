@@ -5,6 +5,7 @@
 	// voice channel — its sounds and its autoplay. Everything saves on
 	// change; the list around it owns the order and re-reads after each save.
 	import Select from '#lib/components/Select.svelte';
+	import SettingRow from '#lib/components/SettingRow.svelte';
 	import {
 		deleteLabel,
 		setNamedInChannel,
@@ -24,6 +25,7 @@
 	import { toasts } from '#lib/toast.svelte.ts';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import GripVertical from '@lucide/svelte/icons/grip-vertical';
 	import Lock from '@lucide/svelte/icons/lock';
 	import MessageCircle from '@lucide/svelte/icons/message-circle';
@@ -149,117 +151,153 @@
 <details class="group" {@attach contextMenu(entries)}>
 	<summary
 		title={MENU_HINT}
-		class="hover:bg-ink/5 flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm [&::-webkit-details-marker]:hidden"
+		class="hover:bg-ink/5 -mx-2 flex min-h-11 cursor-pointer list-none items-center gap-2.5 rounded px-2 text-sm"
 	>
-		<GripVertical size={14} class="text-muted-dim shrink-0 cursor-grab" />
-		<Icon size={15} class="text-muted shrink-0" />
-		<span class="min-w-0 flex-1 truncate">{channel.name}</span>
+		<GripVertical
+			size={14}
+			class="text-muted-dim shrink-0 cursor-grab pointer-coarse:hidden"
+		/>
+		<Icon size={16} class="text-muted shrink-0" />
+		<span class="min-w-0 flex-1 truncate font-medium" title={channel.name}>
+			{channel.name}
+		</span>
 		{#if channel.private}
-			<span class="text-muted-dim flex items-center gap-1 text-[11px]">
-				<Lock size={12} /> private
+			<span class="text-muted flex shrink-0 items-center gap-1 text-xs">
+				<Lock size={12} /> Private
 			</span>
 		{/if}
+		<ChevronDown
+			size={16}
+			class="text-muted shrink-0 transition-transform group-open:rotate-180"
+		/>
 	</summary>
 
-	<div class="border-ink/5 space-y-4 border-t px-4 py-4">
-		<label class="block">
-			<span class="eyebrow">name</span>
+	<div class="divide-frame mb-3 divide-y sm:pl-6">
+		<SettingRow label="Name" for="{channel.id}-name" stack>
 			<input
+				id="{channel.id}-name"
 				bind:value={name}
 				onchange={rename}
 				disabled={busy}
 				maxlength={MaxChannelNameChars}
-				class="input mt-1 w-full"
+				class="input w-full sm:w-72"
 			/>
-		</label>
+		</SettingRow>
 
 		<div>
-			<label class="flex cursor-pointer items-start gap-3">
+			<SettingRow
+				label="Private"
+				hint="Only the owner, admins and members named here find it, {channel.kind ===
+				'text'
+					? 'read it and write in it'
+					: 'hear it and ride in it'}."
+				for="{channel.id}-private"
+			>
 				<input
+					id="{channel.id}-private"
 					type="checkbox"
-					class="mt-0.5"
+					class="switch"
 					checked={channel.private}
-					onchange={() => void patch({ private: !channel.private })}
+					onchange={async ({ currentTarget: box }) => {
+						await patch({ private: !channel.private });
+						// Refused, nothing changed that would put the switch back.
+						box.checked = channel.private;
+					}}
 					disabled={busy}
 				/>
-				<span class="min-w-0">
-					<span class="block text-sm font-medium">Private</span>
-					<span class="text-muted block text-xs">
-						Only the crew's owner, its admins and the members named here can
-						find it, {channel.kind === 'text'
-							? 'read it and write in it'
-							: 'hear it and ride in it'}.
-					</span>
-				</span>
-			</label>
+			</SettingRow>
 			{#if channel.private}
-				<ul class="mt-2 space-y-1 pl-7">
-					{#each channel.members ?? [] as member (member.id)}
-						<li class="flex items-center gap-2 text-sm">
-							<span class="flex min-w-0 flex-1 items-center gap-1.5">
-								<span class="truncate">{member.displayName}</span>
-								<!-- From the crew's people this row is handed — this page
-								     does not teach the face cache. -->
-								<StatusMark
-									line={people.find((p) => p.id === member.id)?.statusLine}
-									size={12}
-								/>
-							</span>
-							<button
-								onclick={() => void takeOut(member)}
+				<div class="pb-3.5">
+					<ul>
+						{#each channel.members ?? [] as member (member.id)}
+							<li class="flex min-h-10 items-center gap-2 text-sm">
+								<span class="flex min-w-0 flex-1 items-center gap-1.5">
+									<span class="truncate" title={member.displayName}>
+										{member.displayName}
+									</span>
+									<!-- From the crew's people this row is handed — this page
+									     does not teach the face cache. -->
+									<StatusMark
+										line={people.find((p) => p.id === member.id)?.statusLine}
+										size={12}
+									/>
+								</span>
+								<button
+									onclick={() => void takeOut(member)}
+									disabled={busy}
+									class="btn btn-ghost btn-xs"
+									aria-label="Take out {member.displayName}"
+								>
+									Take out
+								</button>
+							</li>
+						{:else}
+							<li class="text-muted text-[13px]">Nobody named yet.</li>
+						{/each}
+					</ul>
+					{#if nameable.length > 0}
+						<div class="mt-2 sm:max-w-72">
+							<Select
+								label="name a member into {channel.name}"
 								disabled={busy}
-								class="btn btn-ghost btn-xs"
-							>
-								Take out
-							</button>
-						</li>
-					{:else}
-						<li class="text-muted text-xs">Nobody named yet.</li>
-					{/each}
-				</ul>
-				{#if nameable.length > 0}
-					<div class="mt-2 pl-7">
-						<Select
-							label="name a member into {channel.name}"
-							disabled={busy}
-							value=""
-							options={[
-								{ value: '', label: 'Name a member…' },
-								...nameable.map((p) => ({ value: p.id, label: p.displayName })),
-							]}
-							onchange={(id) => id && void setNamed(id, true)}
-						/>
-					</div>
-				{/if}
+								value=""
+								options={[
+									{ value: '', label: 'Name a member…' },
+									...nameable.map((p) => ({
+										value: p.id,
+										label: p.displayName,
+									})),
+								]}
+								onchange={(id) => id && void setNamed(id, true)}
+							/>
+						</div>
+					{/if}
+				</div>
 			{/if}
 		</div>
 
 		{#if channel.kind === 'voice'}
-			<div>
-				<span class="eyebrow">sounds</span>
-				<div class="mt-1">
+			<SettingRow label="Sounds" stack>
+				<div class="w-full sm:w-72">
 					<Select
 						label="sound pack for {channel.name}"
 						disabled={busy}
 						value={channel.soundPack ?? 'base'}
 						options={[
-							{ value: 'base', label: 'Base — the synthwave set' },
-							{ value: 'silent', label: 'Silent — visual cues only' },
+							{ value: 'base', label: 'Base, the synthwave set' },
+							{ value: 'silent', label: 'Silent, visual cues only' },
 						]}
 						onchange={(soundPack) =>
 							void patch({ soundPack: soundPack as 'base' | 'silent' })}
 					/>
 				</div>
-			</div>
+			</SettingRow>
 			<ChannelAutoplay {channel} {playlists} onsaved={() => void onchange()} />
 		{/if}
 
-		<button
-			onclick={() => void remove()}
-			disabled={busy}
-			class="btn btn-danger btn-xs"
-		>
-			{deleteLabel(channel.kind)}
-		</button>
+		<!-- The context menu's moves, for a hand that cannot drag. -->
+		<div class="-ml-3 flex flex-wrap gap-x-1 pt-2">
+			<button
+				onclick={() => onmove(channel.position - 1)}
+				disabled={first}
+				class="btn btn-ghost btn-xs"
+			>
+				Move up
+			</button>
+			<button
+				onclick={() => onmove(channel.position + 1)}
+				disabled={last}
+				class="btn btn-ghost btn-xs"
+			>
+				Move down
+			</button>
+			<button
+				onclick={() => void remove()}
+				disabled={busy}
+				class="btn btn-ghost btn-xs text-danger ml-auto"
+			>
+				{deleteLabel(channel.kind)}
+			</button>
+		</div>
 	</div>
 </details>

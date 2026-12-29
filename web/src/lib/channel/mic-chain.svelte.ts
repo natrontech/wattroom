@@ -539,7 +539,9 @@ export function createMicChain(host: MicChainHost) {
 		},
 		/** Suspended contexts do not run their audio thread — no level, no gate. */
 		resume() {
-			if (chain?.ctx?.state === 'suspended') void chain.ctx.resume();
+			// `interrupted` is an iPhone's word for the same (av-output.ts).
+			if (chain?.ctx && chain.ctx.state !== 'running')
+				void chain.ctx.resume().catch(() => {});
 			return !chain?.ctx || chain.ctx.state === 'running';
 		},
 		/** Stepping away, or handing the mic to another tab, is not a fault. */

@@ -7,6 +7,7 @@ const heard = vi.hoisted(() => ({ cues: [] as string[] }));
 vi.mock('#lib/sound/cues.ts', () => ({
 	play: (id: string) => void heard.cues.push(id),
 	playCountdownTick: (n: number) => void heard.cues.push(`tick:${n}`),
+	playLeadInTick: (n: number) => void heard.cues.push(`lead:${n}`),
 }));
 vi.mock('#lib/server-clock.ts', () => ({ serverNow: () => 0 }));
 
@@ -96,6 +97,66 @@ describe('createRideSounds', () => {
 		await tick();
 		expect(heard.cues).toEqual([]);
 		stop();
+	});
+
+	// The 3-2-1 before a harder block: one tick a second, the block cue its
+	// landing, whatever the clock does in between.
+	async function leadIns(
+		seen: (number | undefined)[],
+		over: Partial<RideSoundDeps> = {},
+	) {
+		heard.cues.length = 0;
+		let left = $state<number | undefined>(undefined);
+		const stop = $effect.root(() => {
+			createRideSounds(quiet({ ...over, leadIn: () => left }));
+		});
+		await tick();
+		for (const second of seen) {
+			left = second;
+			await tick();
+		}
+		stop();
+		return [...heard.cues];
+	}
+
+	it('ticks once a second before a harder block, and never twice over a pause', async () => {
+		expect(await leadIns([0, 3, 3, 2, 1, 0])).toEqual([
+			'lead:3',
+			'lead:2',
+			'lead:1',
+		]);
+		expect(await leadIns([3, 2, undefined, 2, 1, 0])).toEqual([
+			'lead:3',
+			'lead:2',
+			'lead:1',
+		]);
+	});
+
+	it('says only the second a late clock lands on, and counts again after +1 min', async () => {
+		expect(await leadIns([0, 1, 0])).toEqual(['lead:1']);
+		expect(await leadIns([3, 2, 0, 3, 2, 1, 0])).toEqual([
+			'lead:3',
+			'lead:2',
+			'lead:3',
+			'lead:2',
+			'lead:1',
+		]);
+	});
+
+	// serverNow is 0 here: one sprint is on, the other only shows its podium.
+	it('leaves the count to a sprint armed over it, until that sprint ends', async () => {
+		const armed = { startsAtMs: -1000, endsAtMs: 14_000 };
+		expect(await leadIns([3, 2, 1, 0], { sprint: () => armed })).toEqual([
+			'klaxon',
+			'go',
+		]);
+		const over = { startsAtMs: -16_000, endsAtMs: -1000 };
+		expect(await leadIns([3, 2, 1, 0], { sprint: () => over })).toEqual([
+			'klaxon',
+			'lead:3',
+			'lead:2',
+			'lead:1',
+		]);
 	});
 
 	it('hears auto-pause and the resume count from the session state', async () => {

@@ -368,6 +368,7 @@ describe('MAP (#3645)', () => {
 describe('RACE (#3174)', () => {
 	const race = (over: Partial<RaceReadout> = {}): RaceReadout => ({
 		at: 0,
+		klaxonAt: 0,
 		phase: 'racing',
 		par: 18.4,
 		category: 'C',

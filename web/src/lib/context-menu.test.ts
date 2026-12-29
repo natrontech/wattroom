@@ -4,6 +4,8 @@ import {
 	closeMenu,
 	contextMenu,
 	menu,
+	openMenu,
+	menuEdge,
 	placeMenu,
 	placeRidingMenu,
 	scrollClosesMenu,
@@ -23,6 +25,13 @@ describe('placeMenu', () => {
 		});
 		expect(placeMenu(50, 890, 200, 950, 1440, 900).top).toBe(8);
 	});
+});
+
+it('menuEdge starts a button’s menu under it, or above it low on the screen', () => {
+	expect(menuEdge({ top: 10, bottom: 40 })).toBe(44);
+	expect(menuEdge({ top: innerHeight - 40, bottom: innerHeight - 10 })).toBe(
+		innerHeight - 44,
+	);
 });
 
 // #3943 at 1440 × 900: the canvas beside the 240 px sidebar puts the
@@ -116,6 +125,24 @@ describe('contextMenu', () => {
 		detach();
 		button.remove();
 		node.remove();
+	});
+
+	// A second press on "…" opened the menu again instead of closing it.
+	it('closes on a second press of the button that opened it', () => {
+		const items = [{ label: 'Message', onSelect: () => {} }];
+		const button = document.createElement('button');
+		button.setAttribute('aria-haspopup', 'menu');
+		openMenu(items, 0, 0, button);
+		expect(menu.items).toHaveLength(1);
+		openMenu(items, 0, 0, button);
+		expect(menu.items).toHaveLength(0);
+
+		// A row that merely has a menu opens it again, at the new place.
+		const row = document.createElement('div');
+		openMenu(items, 0, 0, row);
+		openMenu(items, 9, 9, row);
+		expect([menu.items.length, menu.x]).toEqual([1, 9]);
+		closeMenu();
 	});
 
 	// The roster is rebuilt from every server tick, so the attachment on a

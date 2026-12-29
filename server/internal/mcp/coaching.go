@@ -106,8 +106,7 @@ func (s *Service) shelfEntry(ctx context.Context, user db.User, row db.Workout, 
 	out := shelfWorkout{
 		ID: store.UUIDString(row.ID), Name: row.Name, SavedAt: row.CreatedAt.Time.Format(time.RFC3339), Coach: row.Coach,
 	}
-	route := roadOf(row.Definition)
-	if route == "" {
+	if !workout.OnRoad(string(row.Definition)) {
 		out.Minutes = minutesOf(row.Definition)
 		return out, nil
 	}
@@ -119,7 +118,7 @@ func (s *Service) shelfEntry(ctx context.Context, user db.User, row db.Workout, 
 		}
 		*routes = found
 	}
-	if r, ok := (*routes)[route]; ok {
+	if r, ok := (*routes)[roadOf(row.Definition)]; ok {
 		out.Km, out.GainM = kmOf(r.LengthM), &r.GainM
 	}
 	return out, nil
@@ -179,9 +178,12 @@ func (s *Service) getWorkout(ctx context.Context, user db.User, args json.RawMes
 	if entry.Coach != nil {
 		out["coach"] = *entry.Coach
 	}
-	if entry.Km != nil {
-		// A road's workout names the road: its numbers stand for it.
-		out["km"], out["gainM"] = entry.Km, entry.GainM
+	if workout.OnRoad(string(row.Definition)) {
+		// A road's workout names the road: its numbers stand for it, and none
+		// do once the route is deleted.
+		if entry.Km != nil {
+			out["km"], out["gainM"] = entry.Km, entry.GainM
+		}
 		return out, nil
 	}
 	out["minutes"], out["workout"] = entry.Minutes, json.RawMessage(row.Definition)
@@ -201,7 +203,7 @@ func (s *Service) updateWorkout(ctx context.Context, user db.User, args json.Raw
 	if err != nil {
 		return nil, err
 	}
-	if roadOf(row.Definition) != "" {
+	if workout.OnRoad(string(row.Definition)) {
 		return nil, errInvalidParams("A route ride is changed in WattRoom. Plan another with plan_route_ride.")
 	}
 	id := store.UUIDString(row.ID)
@@ -240,12 +242,25 @@ func (s *Service) deleteWorkout(ctx context.Context, user db.User, args json.Raw
 	// Enough to put it back: create_workout with `workout`, then plan_block
 	// on the days it left. A route ride is planned again with plan_route_ride.
 	out := map[string]any{"deleted": row.Name, "unplannedDays": unplanned}
-	if roadOf(row.Definition) != "" {
+	if workout.OnRoad(string(row.Definition)) {
 		out["deleted"] = "Route ride"
 	} else {
 		out["workout"] = json.RawMessage(row.Definition)
 	}
 	return out, nil
+}
+
+// plannedDay is one day of the rider's plan, or a refusal.
+func (s *Service) plannedDay(ctx context.Context, user db.User, raw string) (pgtype.UUID, db.GetPersonalPlanRow, error) {
+	id, err := idArg(raw, "planId must be a planned day's id from get_schedule")
+	if err != nil {
+		return id, db.GetPersonalPlanRow{}, err
+	}
+	row, err := s.store.Queries.GetPersonalPlan(ctx, db.GetPersonalPlanParams{ID: id, UserID: user.ID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = errInvalidParams("That planned ride does not exist. get_schedule lists the plan.")
+	}
+	return id, row, err
 }
 
 func (s *Service) movePlanned(ctx context.Context, user db.User, args json.RawMessage) (any, error) {
@@ -256,14 +271,14 @@ func (s *Service) movePlanned(ctx context.Context, user db.User, args json.RawMe
 	if err := decode(args, &in, "planId and day"); err != nil {
 		return nil, err
 	}
-	id, err := idArg(in.PlanID, "planId must be a planned day's id from get_schedule")
+	id, row, err := s.plannedDay(ctx, user, in.PlanID)
 	if err != nil {
 		return nil, err
 	}
 	if _, err := s.viaAPI(ctx, user, http.MethodPut, "/api/plan/"+store.UUIDString(id), map[string]any{"day": in.Day}); err != nil {
 		return nil, err
 	}
-	return map[string]any{"id": store.UUIDString(id), "day": in.Day}, nil
+	return map[string]any{"id": store.UUIDString(id), "day": in.Day, "was": row.Day.Time.Format(time.DateOnly)}, nil
 }
 
 func (s *Service) unplan(ctx context.Context, user db.User, args json.RawMessage) (any, error) {
@@ -273,14 +288,7 @@ func (s *Service) unplan(ctx context.Context, user db.User, args json.RawMessage
 	if err := decode(args, &in, "planId"); err != nil {
 		return nil, err
 	}
-	id, err := idArg(in.PlanID, "planId must be a planned day's id from get_schedule")
-	if err != nil {
-		return nil, err
-	}
-	row, err := s.store.Queries.GetPersonalPlan(ctx, db.GetPersonalPlanParams{ID: id, UserID: user.ID})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, errInvalidParams("That planned ride does not exist. get_schedule lists the plan.")
-	}
+	id, row, err := s.plannedDay(ctx, user, in.PlanID)
 	if err != nil {
 		return nil, err
 	}
@@ -325,12 +333,20 @@ func (s *Service) planBlock(ctx context.Context, user db.User, args json.RawMess
 }
 
 func (s *Service) undoPlans(ctx context.Context, user db.User, planned []map[string]any) {
+	ctx, cancel := undoing(ctx)
+	defer cancel()
 	for _, p := range planned {
 		id, _ := p["id"].(string)
 		if _, err := s.viaAPI(ctx, user, http.MethodDelete, "/api/plan/"+id, nil); err != nil {
 			s.log.Warn("mcp plan_block rollback failed", "user", store.UUIDString(user.ID), "plan", id, "err", err)
 		}
 	}
+}
+
+// undoing is a context to take a half-done write back in: it outlives the
+// call's own, whose end may be why the write stopped halfway.
+func undoing(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), callTimeout)
 }
 
 // apart is how far two amounts differ, as a share of the larger: 0 alike,
@@ -377,6 +393,7 @@ func (s *Service) planRouteRide(ctx context.Context, user db.User, args json.Raw
 	}
 	routeID := store.UUIDString(best.ID)
 	workoutID, err := s.store.Queries.OpenRoadWorkout(ctx, db.OpenRoadWorkoutParams{OwnerID: user.ID, RouteID: routeID})
+	saved := false
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		// The road at its own grade from its start, as Ride on a route with no
@@ -401,17 +418,30 @@ func (s *Service) planRouteRide(ctx context.Context, user db.User, args json.Raw
 		if workoutID, err = store.ParseUUID(id); err != nil {
 			return nil, err
 		}
+		saved = true
 	case err != nil:
 		return nil, err
 	}
 	out, err := s.viaAPI(ctx, user, http.MethodPost, "/api/plan", map[string]any{"workoutId": store.UUIDString(workoutID), "day": in.Day})
 	if err != nil {
+		if saved {
+			s.dropWorkout(ctx, user, store.UUIDString(workoutID))
+		}
 		return nil, err
 	}
 	return map[string]any{
 		"id": out["id"], "day": out["day"], "workoutId": out["workoutId"],
 		"workout": "Route ride", "km": kmOf(best.LengthM), "gainM": best.GainM,
 	}, nil
+}
+
+// dropWorkout takes a workout this call saved off the shelf again.
+func (s *Service) dropWorkout(ctx context.Context, user db.User, id string) {
+	ctx, cancel := undoing(ctx)
+	defer cancel()
+	if _, err := s.viaAPI(ctx, user, http.MethodDelete, "/api/workouts/"+id, nil); err != nil {
+		s.log.Warn("mcp plan_route_ride rollback failed", "user", store.UUIDString(user.ID), "workout", id, "err", err)
+	}
 }
 
 // ownSession is a crew session the rider planned. Jan's rule for a coach:

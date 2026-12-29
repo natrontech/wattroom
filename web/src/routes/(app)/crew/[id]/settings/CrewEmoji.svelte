@@ -8,6 +8,7 @@
 	import { api } from '#lib/api.ts';
 	import { compressImage } from '#lib/chat/media.ts';
 	import Banner from '#lib/components/Banner.svelte';
+	import SettingsSection from '#lib/components/SettingsSection.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import { confirm } from '#lib/confirm.svelte.ts';
 	import {
@@ -29,6 +30,9 @@
 
 	const list = $derived(crewEmoji.list(crewId));
 	const full = $derived(list.length >= MaxCrewEmoji);
+	const FIRST = 12;
+	let all = $state(false);
+	const shown = $derived(all ? list : list.slice(0, FIRST));
 
 	let loading = $state(true);
 	let loadError = $state<string | null>(null);
@@ -110,17 +114,15 @@
 	}
 </script>
 
-<section id="emoji" class="panel panel-xl mt-5 scroll-mt-4">
-	<h2 class="font-display font-bold">Emoji</h2>
-	<p class="text-muted mt-1.5 text-xs">
-		The crew's own — a reaction, or in a message as <code>:name:</code>. Any
-		member adds one. {list.length} of {MaxCrewEmoji}.
-	</p>
-
+<SettingsSection
+	title="Emoji"
+	id="emoji"
+	hint="The crew's own, for reactions and as :name: in chat. Any member adds one."
+>
 	{#if loading && list.length === 0}
-		<Skeleton rows={2} class="mt-3 h-10" />
+		<div class="py-4"><Skeleton rows={2} class="h-10" /></div>
 	{:else if loadError && list.length === 0}
-		<div class="mt-3">
+		<div class="py-3.5">
 			<Banner tone="error">
 				{loadError}
 				{#snippet action()}
@@ -130,18 +132,12 @@
 				{/snippet}
 			</Banner>
 		</div>
-	{:else if list.length === 0}
-		<p class="text-muted mt-3 text-sm">
-			None yet. Add the first — a face, an in-joke, the climb everyone hates.
-		</p>
-	{:else}
+	{:else if list.length > 0}
 		<ul
-			class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-1.5"
+			class="grid grid-cols-1 gap-x-6 py-2 min-[26rem]:grid-cols-2 lg:grid-cols-3"
 		>
-			{#each list as emoji (emoji.id)}
-				<li
-					class="bg-surface-raised flex min-w-0 items-center gap-2 rounded px-2 py-1.5"
-				>
+			{#each shown as emoji (emoji.id)}
+				<li class="flex min-h-10 min-w-0 items-center gap-2.5">
 					<img
 						src="/api/crews/{crewId}/emoji/{emoji.id}"
 						alt=""
@@ -149,76 +145,92 @@
 						height="24"
 						class="shrink-0 object-contain"
 					/>
-					<span class="min-w-0 flex-1 truncate font-mono text-xs">
+					<span
+						class="min-w-0 flex-1 truncate font-mono text-[13px]"
+						title=":{emoji.name}:"
+					>
 						:{emoji.name}:
 					</span>
 					{#if administers || emoji.userId === account.me?.id}
 						<button
 							onclick={() => void remove(emoji)}
-							class="icon-btn text-muted-dim hover:text-danger h-6 w-6"
+							class="icon-btn text-muted-dim hover:text-danger h-8 w-8 pointer-coarse:h-11 pointer-coarse:w-11"
 							aria-label="delete :{emoji.name}:"
-							title="delete :{emoji.name}:"
+							title="Delete :{emoji.name}:"
 						>
-							<Trash2 size={13} />
+							<Trash2 size={14} />
 						</button>
 					{/if}
 				</li>
 			{/each}
+			{#if list.length > FIRST}
+				<li class="flex min-h-10 items-center">
+					<button
+						onclick={() => (all = !all)}
+						aria-expanded={all}
+						class="btn btn-ghost btn-xs -ml-3"
+					>
+						{all ? 'Show fewer' : `Show all ${list.length}`}
+					</button>
+				</li>
+			{/if}
 		</ul>
 	{/if}
 
-	{#if full}
-		<p class="text-muted mt-3 text-xs">
-			The crew has {MaxCrewEmoji} — take one down to add another.
-		</p>
-	{:else}
-		<form
-			class="mt-4 flex flex-wrap items-start gap-2"
-			onsubmit={(e) => {
-				e.preventDefault();
-				void add();
-			}}
-		>
-			<input
-				bind:this={picker}
-				type="file"
-				accept="image/png,image/gif,image/webp,image/jpeg"
-				class="hidden"
-				onchange={(e) => {
-					picked(e.currentTarget.files?.[0]);
-					e.currentTarget.value = '';
+	<div class="py-4">
+		{#if full}
+			<p class="text-muted text-[13px]">
+				The crew has {MaxCrewEmoji}. Take one down to add another.
+			</p>
+		{:else}
+			<form
+				class="flex flex-wrap items-start gap-2"
+				onsubmit={(e) => {
+					e.preventDefault();
+					void add();
 				}}
-			/>
-			<button
-				type="button"
-				onclick={() => picker?.click()}
-				class="btn btn-secondary max-w-full"
 			>
-				<span class="truncate">{file ? file.name : 'Pick a picture'}</span>
-			</button>
-			<label class="flex min-w-0 flex-1 basis-40 items-center gap-1">
-				<span class="text-muted font-mono text-sm">:</span>
 				<input
-					bind:value={name}
-					maxlength={MaxEmojiNameChars}
-					placeholder="name"
-					aria-label="emoji name"
-					aria-invalid={!!nameError}
-					class="input min-w-0 flex-1 font-mono"
+					bind:this={picker}
+					type="file"
+					accept="image/png,image/gif,image/webp,image/jpeg"
+					class="hidden"
+					onchange={(e) => {
+						picked(e.currentTarget.files?.[0]);
+						e.currentTarget.value = '';
+					}}
 				/>
-				<span class="text-muted font-mono text-sm">:</span>
-			</label>
-			<button disabled={busy} class="btn btn-primary">Add</button>
-		</form>
-		{#if nameError}
-			<p class="text-danger mt-1 text-xs">{nameError}</p>
+				<button
+					type="button"
+					onclick={() => picker?.click()}
+					class="btn btn-secondary btn-xs max-w-full max-sm:w-full"
+				>
+					<span class="truncate">{file ? file.name : 'Pick a picture'}</span>
+				</button>
+				<label class="flex min-w-0 flex-1 basis-40 items-center gap-1">
+					<span class="text-muted font-mono text-sm">:</span>
+					<input
+						bind:value={name}
+						maxlength={MaxEmojiNameChars}
+						placeholder="name"
+						aria-label="emoji name"
+						aria-invalid={!!nameError}
+						class="input input-xs min-w-0 flex-1 font-mono"
+					/>
+					<span class="text-muted font-mono text-sm">:</span>
+				</label>
+				<button disabled={busy} class="btn btn-secondary btn-xs">Add</button>
+			</form>
+			{#if nameError}
+				<p class="text-danger mt-1.5 text-[13px]" role="alert">{nameError}</p>
+			{/if}
+			{#if fileError}
+				<p class="text-danger mt-1.5 text-[13px]" role="alert">{fileError}</p>
+			{/if}
+			<p class="text-muted mt-2 text-[13px]">
+				<span class="num">{list.length}</span> of {MaxCrewEmoji}. Square works
+				best; a GIF up to {MaxEmojiBytes / 1024} KB.
+			</p>
 		{/if}
-		{#if fileError}
-			<p class="text-danger mt-1 text-xs">{fileError}</p>
-		{/if}
-		<p class="text-muted-dim mt-1.5 text-[11px]">
-			PNG, WebP or JPEG, drawn at 128 px — square works best. A GIF keeps its
-			animation up to {MaxEmojiBytes / 1024} KB.
-		</p>
-	{/if}
-</section>
+	</div>
+</SettingsSection>

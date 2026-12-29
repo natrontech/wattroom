@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -157,7 +159,7 @@ func TestPlanBlockIsAllOrNothing(t *testing.T) {
 	}
 	first, last := idOf(planned[0]), idOf(planned[2])
 
-	if moved, e := planCall(t, mux, "wra_plan", "move_planned_workout", `{"planId":"`+first+`","day":"`+inDays(2)+`"}`); e != "" || moved["day"] != inDays(2) {
+	if moved, e := planCall(t, mux, "wra_plan", "move_planned_workout", `{"planId":"`+first+`","day":"`+inDays(2)+`"}`); e != "" || moved["day"] != inDays(2) || moved["was"] != inDays(1) {
 		t.Fatalf("move_planned_workout: %v %v", moved, e)
 	}
 	off, e := planCall(t, mux, "wra_plan", "unplan_workout", `{"planId":"`+last+`"}`)
@@ -196,6 +198,18 @@ func TestPlanBlockIsAllOrNothing(t *testing.T) {
 	}
 }
 
+func newRoute(t *testing.T, st *store.Store, owner db.User, name string, lengthM, gainM int32) pgtype.UUID {
+	t.Helper()
+	r, err := st.Queries.CreateRoute(t.Context(), db.CreateRouteParams{
+		OwnerID: owner.ID, Src: "gpx", Name: name, GenName: "Road", Road: []byte("x"), RoadHash: name,
+		LengthM: lengthM, GainM: gainM, Climbs: []byte(`[]`), EleSource: "file",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r.ID
+}
+
 // A coach asks for a distance and a climb; WattRoom picks the rider's
 // closest route and plans it. Nothing the coach reads names the route: not
 // the answer, not the shelf, not the plan (ADR-0063).
@@ -204,18 +218,8 @@ func TestPlanRouteRideHidesTheRoute(t *testing.T) {
 	if _, e := planCall(t, mux, "wra_plan", "plan_route_ride", `{"day":"`+inDays(1)+`","km":40}`); !strings.Contains(e, "no routes") {
 		t.Fatalf("no routes: %q", e)
 	}
-	route := func(name string, lengthM, gainM int32) pgtype.UUID {
-		r, err := st.Queries.CreateRoute(t.Context(), db.CreateRouteParams{
-			OwnerID: user.ID, Src: "gpx", Name: name, GenName: "Road", Road: []byte("x"), RoadHash: name,
-			LengthM: lengthM, GainM: gainM, Climbs: []byte(`[]`), EleSource: "file",
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return r.ID
-	}
-	flat := route(testx.Corridor.Places[0], 41_200, 120)
-	hilly := route(testx.Corridor.Route, 52_940, 1312)
+	flat := newRoute(t, st, user, testx.Corridor.Places[0], 41_200, 120)
+	hilly := newRoute(t, st, user, testx.Corridor.Route, 52_940, 1312)
 
 	var reads []string
 	got, e := planCall(t, mux, "wra_plan", "plan_route_ride", `{"day":"`+inDays(1)+`","km":50,"gainM":1200}`)
@@ -332,5 +336,88 @@ func TestACoachRearrangesOnlyTheRidersOwnSessions(t *testing.T) {
 	}
 	if n, err := st.Queries.CountCrewUpcoming(t.Context(), crew); err != nil || n != 1 {
 		t.Errorf("the crew has %d sessions (%v), want bob's alone", n, err)
+	}
+}
+
+// A workout outlives its route, and still says nothing of it: no numbers are
+// left to stand for the road, so it is a route ride and no more.
+func TestARouteRideOutlivesItsRouteUnnamed(t *testing.T) {
+	mux, st, user := setup(t)
+	route := newRoute(t, st, user, testx.Corridor.Route, 41_200, 120)
+	planned, e := planCall(t, mux, "wra_plan", "plan_route_ride", `{"day":"`+inDays(1)+`","km":40}`)
+	if e != "" {
+		t.Fatalf("plan_route_ride: %v", e)
+	}
+	if _, err := st.Pool.Exec(t.Context(), "delete from routes where id = $1", route); err != nil {
+		t.Fatal(err)
+	}
+	id := fmt.Sprint(planned["workoutId"])
+	for _, call := range [][2]string{
+		{"list_workouts", `{}`}, {"get_schedule", `{}`},
+		{"get_workout", `{"workoutId":"` + id + `"}`}, {"delete_workout", `{"workoutId":"` + id + `"}`},
+	} {
+		got, e := planCall(t, mux, "wra_plan", call[0], call[1])
+		raw, _ := json.Marshal(got)
+		read := string(raw)
+		if e != "" || !strings.Contains(read, `"Route ride"`) {
+			t.Errorf("%s: %s %v, want a Route ride", call[0], read, e)
+		}
+		if strings.Contains(read, store.UUIDString(route)) || testx.Leak(read) != "" {
+			t.Errorf("%s names the route: %s", call[0], read)
+		}
+	}
+}
+
+// A refused day leaves the shelf as it was: no workout nobody planned.
+func TestARefusedRouteRideLeavesNoWorkout(t *testing.T) {
+	mux, st, user := setup(t)
+	newRoute(t, st, user, testx.Corridor.Route, 41_200, 120)
+	shelf := func() int64 {
+		n, err := st.Queries.CountUserWorkouts(t.Context(), user.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	refused := `{"day":"` + inDays(-30) + `","km":40}`
+	if _, e := planCall(t, mux, "wra_plan", "plan_route_ride", refused); e == "" || shelf() != 0 {
+		t.Errorf("a refused day: %q, and the shelf holds %d", e, shelf())
+	}
+	// One that was there before the call stays.
+	if _, e := planCall(t, mux, "wra_plan", "plan_route_ride", `{"day":"`+inDays(1)+`","km":40}`); e != "" {
+		t.Fatalf("plan_route_ride: %v", e)
+	}
+	if _, e := planCall(t, mux, "wra_plan", "plan_route_ride", refused); e == "" || shelf() != 1 {
+		t.Errorf("a refused day on a road already on the shelf: %q, and the shelf holds %d", e, shelf())
+	}
+}
+
+// A block cut off halfway, by the coach hanging up or the call's time running
+// out, comes off the plan whole, like one that was refused.
+func TestABlockCutOffHalfwayComesOffThePlan(t *testing.T) {
+	mux, st, user := setup(t)
+	saved, e := planCall(t, mux, "wra_plan", "create_workout", `{"workout":`+sweetSpot+`}`)
+	if e != "" {
+		t.Fatalf("create_workout: %v", e)
+	}
+	ctx, hangUp := context.WithCancel(t.Context())
+	defer hangUp()
+	posts := 0
+	api := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			if posts++; posts == 3 {
+				hangUp()
+			}
+		}
+		mux.ServeHTTP(w, r)
+	})
+	s := New(st, &fakeTokens{user: &user}, api, metadataURL, slog.New(slog.DiscardHandler))
+	entry := func(d string) string { return `{"workoutId":"` + fmt.Sprint(saved["id"]) + `","day":"` + d + `"}` }
+	block := `{"plans":[` + entry(inDays(1)) + `,` + entry(inDays(2)) + `,` + entry(inDays(3)) + `]}`
+	if out, err := s.planBlock(ctx, user, json.RawMessage(block)); err == nil {
+		t.Fatalf("plan_block answered %v after the coach hung up", out)
+	}
+	if left, err := s.ownPlan(t.Context(), user); err != nil || len(left) != 0 {
+		t.Errorf("half a block stayed on the plan: %v (%v)", left, err)
 	}
 }

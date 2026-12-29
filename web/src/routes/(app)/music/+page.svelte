@@ -52,12 +52,20 @@
 	// upload's refusal, so it cannot say whether the empty state is true — a
 	// failed first read drew "Add the first tracks" under the banner (#2848).
 	let listed = $state(false);
+	// Whether the list on screen answers a search or a tag: just after the box
+	// is cleared, "no hits" is not yet "no tracks".
+	let narrowed = $state(false);
 	let error = $state<string | null>(null);
 	let query = $state('');
 	// A library with nothing in it: its empty state holds the one Add MP3s,
 	// and the header's button steps aside (the crew Schedule's shape).
-	const empty = $derived(listed && tracks.length === 0 && !tag && !query);
+	const empty = $derived(
+		listed && tracks.length === 0 && !narrowed && !tag && !query,
+	);
 	let uploading = $state<string[]>([]);
+	// The files of this drop that did not get in, each with why: a folder's
+	// next song landing must not take back the word on the one before it.
+	let refused = $state<string[]>([]);
 	let editing = $state<string | null>(null);
 	const drop = fileDrop((files) => void add(files));
 
@@ -67,7 +75,10 @@
 	// and a skeleton flashing between keystrokes reads as breakage.
 	async function load(q: string, showSkeleton = true) {
 		if (showSkeleton) loading = true;
-		const res = await listTracks(q, tag);
+		const shelf = tag;
+		const res = await listTracks(q, shelf);
+		// A slow answer never lands under a newer search.
+		if (q !== query || shelf !== tag) return;
 		loading = false;
 		if (!res.ok) {
 			error = res.error.message;
@@ -75,6 +86,7 @@
 		}
 		error = null;
 		listed = true;
+		narrowed = Boolean(q || shelf);
 		tracks = res.data.tracks;
 		// Counted over the whole pool, so the row does not empty out as a rider
 		// narrows — the other shelves are how they get back.
@@ -99,20 +111,20 @@
 
 	async function add(files: FileList | null) {
 		if (!files?.length) return;
+		if (!uploading.length) refused = [];
 		for (const file of Array.from(files)) {
 			const refusal = whyNotUploadable(file);
 			if (refusal) {
-				error = refusal;
+				refused = [...refused, refusal];
 				continue;
 			}
 			uploading = [...uploading, file.name];
 			const res = await uploadTrack(file);
 			uploading = uploading.filter((n) => n !== file.name);
 			if (!res.ok) {
-				error = res.error.message;
+				refused = [...refused, `${file.name}: ${res.error.message}`];
 				continue;
 			}
-			error = null;
 			// A track already in the pool comes back rather than duplicating, so
 			// say which happened — silence would read as a failed upload.
 			const already = tracks.some((t) => t.id === res.data.id);
@@ -244,7 +256,12 @@
 				p,
 				hint: channelName,
 			})),
-			...mine.all.map((p) => ({ store: mine, p, hint: 'yours' })),
+			...mine.all.map((p) => ({
+				store: mine,
+				p,
+				// Whose list it is only matters beside a crew's.
+				hint: crewLists?.all.length ? 'yours' : undefined,
+			})),
 		];
 		if (targets.length) {
 			if (entries.length) entries.push('separator');
@@ -256,7 +273,8 @@
 					onSelect: () => void saveTo(track, store, p.id, p.name),
 				});
 		}
-		if (owned(track))
+		if (owned(track)) {
+			if (targets.length) entries.push('separator');
 			entries.push(
 				{ label: 'Edit', icon: Pencil, onSelect: () => (editing = track.id) },
 				'separator',
@@ -267,6 +285,7 @@
 					onSelect: () => void remove(track),
 				},
 			);
+		}
 		return entries;
 	}
 </script>
@@ -294,28 +313,52 @@
 		<div class="min-w-0">
 			<h1 class="page-title">Music</h1>
 			<p class="page-sub">
-				Your own library. Everything here plays in any voice channel you are in.
-				2 GB.
+				Your MP3s, up to 2 GB. They play in any voice channel you join.
 			</p>
 		</div>
 		{#if !empty}{@render addButton()}{/if}
 	</header>
 
-	<LibraryPlaylists store={mine} address={connection?.address} />
+	<!-- Nothing to search in an empty library: Add MP3s is the one thing to do. -->
+	{#if !empty}
+		<LibraryPlaylists store={mine} address={connection?.address} />
+		<h2 class="section-title mt-10">Tracks</h2>
+		<label class="relative mt-3 block">
+			<Search
+				size={16}
+				class="text-muted pointer-events-none absolute top-1/2 left-3 -translate-y-1/2"
+			/>
+			<input
+				value={query}
+				oninput={(event) => search(event.currentTarget.value)}
+				placeholder="Search titles, artists, albums"
+				aria-label="Search your library"
+				class="input h-11 w-full pl-10"
+			/>
+		</label>
+	{/if}
 
-	<label class="relative mt-4 block">
-		<Search
-			size={14}
-			class="text-muted pointer-events-none absolute top-1/2 left-3 -translate-y-1/2"
-		/>
-		<input
-			value={query}
-			oninput={(event) => search(event.currentTarget.value)}
-			placeholder="Search titles, artists, albums"
-			aria-label="Search your library"
-			class="input w-full pl-9"
-		/>
-	</label>
+	<!-- The shelf labels. They scroll sideways in their own strip rather than
+	     widening the page (ux.md, phone width). -->
+	{#if facets.length}
+		<div
+			class="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-8 sm:px-8"
+		>
+			{#each facets as facet (facet.tag)}
+				<button
+					onclick={() => pick(facet.tag)}
+					aria-pressed={tag === facet.tag}
+					class="shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors pointer-coarse:min-h-11 {tag ===
+					facet.tag
+						? 'bg-ink text-paper'
+						: 'bg-ink/6 hover:bg-ink/10'}"
+				>
+					{facet.tag}
+					<span class="ml-1 tabular-nums opacity-70">{facet.tracks}</span>
+				</button>
+			{/each}
+		</div>
+	{/if}
 
 	<LibraryPicked
 		{picked}
@@ -325,26 +368,6 @@
 		{crewLists}
 		onDone={() => selected.clear()}
 	/>
-
-	<!-- The shelf labels. Wide enough to scroll sideways in their own strip
-	     rather than widening the page (ux.md, phone width). -->
-	{#if facets.length}
-		<div class="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1">
-			{#each facets as facet (facet.tag)}
-				<button
-					onclick={() => pick(facet.tag)}
-					aria-pressed={tag === facet.tag}
-					class="shrink-0 rounded-full border px-3 py-1.5 text-xs transition-colors {tag ===
-					facet.tag
-						? 'border-neon bg-neon/15 text-fg'
-						: 'border-muted/30 text-muted hover:border-neon/50'}"
-				>
-					{facet.tag}
-					<span class="text-muted-dim ml-1 tabular-nums">{facet.tracks}</span>
-				</button>
-			{/each}
-		</div>
-	{/if}
 
 	{#if error}
 		<div class="mt-4">
@@ -359,33 +382,46 @@
 		</div>
 	{/if}
 
+	{#if refused.length}
+		<div class="mt-4">
+			<Banner tone="error">
+				<p>Not added:</p>
+				<ul class="mt-1 space-y-1 break-words">
+					{#each refused as line, i (i)}<li>{line}</li>{/each}
+				</ul>
+				{#snippet action()}
+					<button onclick={() => (refused = [])} class="btn btn-ghost btn-xs">
+						OK
+					</button>
+				{/snippet}
+			</Banner>
+		</div>
+	{/if}
+
 	<!-- Drop anywhere on the list, not just on a target: a rider dragging a
 	     folder of MP3s should not have to aim. -->
 	<div
 		role="region"
 		aria-label="Your library"
 		{...drop.on}
-		class="mt-4 rounded-lg {drop.over
-			? 'outline-neon/70 outline-2 outline-dashed'
+		class="{empty ? 'mt-8' : 'mt-4'} rounded-lg {drop.over
+			? 'bg-neon/8 ring-neon ring-2'
 			: ''}"
 	>
 		{#each uploading as name (name)}
-			<div class="panel text-muted mb-2 text-sm">
+			<p class="text-muted border-frame border-b py-3.5 text-sm break-words">
 				Uploading {name}…
-			</div>
+			</p>
 		{/each}
 
 		{#if loading}
-			<Skeleton rows={5} class="mb-2 h-14" />
+			<Skeleton rows={5} class="mb-2 h-16" />
 		{:else if !listed}
 			<!-- The banner above says why and offers Retry; an empty library
 			     under it would be a guess. -->
 		{:else if tracks.length === 0 && tag}
 			<EmptyState>
-				{#snippet icon()}<Music
-						size={20}
-						class="text-muted-dim mb-2"
-					/>{/snippet}
+				{#snippet icon()}<Music size={24} />{/snippet}
 				<p class="text-sm">
 					Nothing tagged “{tag}”{query ? ` matches “${query}”` : ''}.
 				</p>
@@ -397,31 +433,17 @@
 			</EmptyState>
 		{:else if tracks.length === 0 && query}
 			<EmptyState>
-				{#snippet icon()}<Music
-						size={20}
-						class="text-muted-dim mb-2"
-					/>{/snippet}
+				{#snippet icon()}<Music size={24} />{/snippet}
 				<p class="text-sm">Nothing here matches “{query}”.</p>
-				<p class="text-muted mt-1 text-xs">
-					Search runs over titles, artists and albums — and every one of those
-					is editable, so a track with bad tags can be fixed rather than
-					re-uploaded.
-				</p>
 			</EmptyState>
-		{:else if tracks.length === 0}
+		{:else if empty}
 			<EmptyState>
-				{#snippet icon()}<Music
-						size={20}
-						class="text-muted-dim mb-2"
-					/>{/snippet}
-				<p class="text-sm">
-					This is your library. Everything here plays in any voice channel's
-					jukebox, with no video tile in the way.
-				</p>
+				{#snippet icon()}<Music size={24} />{/snippet}
+				<p>No tracks yet. Add MP3s, or drop them here.</p>
 				{#snippet cta()}{@render addButton()}{/snippet}
 			</EmptyState>
 		{:else}
-			<ul class="space-y-2">
+			<ul class="divide-frame divide-y">
 				{#each tracks as track (track.id)}
 					<LibraryTrackRow
 						{track}
@@ -434,10 +456,8 @@
 						onPicked={(on) =>
 							on ? selected.add(track.id) : selected.delete(track.id)}
 						onQueue={() => queue(track)}
-						onEdit={() => (editing = track.id)}
 						onCancel={() => (editing = null)}
 						onSave={(fields) => void save(track, fields)}
-						onDelete={() => void remove(track)}
 					/>
 				{/each}
 			</ul>
@@ -445,10 +465,14 @@
 				<!-- The page promises these play in a voice channel; with none
 				     open there is nothing to queue into, so it says how rather
 				     than drawing a button that cannot work (ux.md). -->
-				<p class="text-muted mt-3 text-xs">
-					Open a voice channel to queue any of these into its jukebox.
+				<p class="text-muted mt-4 text-[13px]">
+					Join a voice channel to queue tracks into its jukebox.
 				</p>
 			{/if}
 		{/if}
 	</div>
+
+	{#if empty}
+		<LibraryPlaylists store={mine} address={connection?.address} />
+	{/if}
 </main>

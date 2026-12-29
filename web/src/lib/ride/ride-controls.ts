@@ -75,8 +75,15 @@ export const PHOTOS_FULL = `A ride keeps ${MaxRidePhotos} photos. They are on it
 /** The ride holds all the photos it keeps: Photo waits, on the bar and the phone. */
 export const photosFull = (taken: number) => taken >= MaxRidePhotos;
 
-/** Why TV and Flag wait on the phone: the riding screen has neither now. */
-export const NOT_ON_SCREEN = 'TV and Flag are not on your riding screen now.';
+/** Why TV and Flag wait on the phone: what the riding screen has not now. */
+export const NOT_ON_SCREEN = {
+	both: 'TV and Flag are not on your riding screen now.',
+	tv: 'TV is not on your riding screen now.',
+	flag: 'Flag is not on your riding screen now.',
+};
+
+/** How long the phone's first End tap waits for the second. */
+export const END_ARMED_MS = 3000;
 
 export const LOOK_WORDS: Record<ViewSegment, string> = {
 	'3d': '3D',
@@ -106,7 +113,8 @@ const offers = (view: ViewState | null, action: Offered) =>
  * The phone's tiles, in the bar's order, each held while the riding screen
  * cannot run it. A control that never applies to this ride is left off:
  * Camera and Photo off a road, Pause, +1 min and Skip on a session (its
- * clock is the coach's), Cheer alone, End where the bar has no End ride. One hint, the first that
+ * clock is the coach's) and on a ramp test (its clock is the test's), Cheer
+ * alone, End where the bar has no End ride. One hint, the first that
  * applies, says why a tile waits.
  */
 export function phoneTiles({ view, pause, social }: PhoneView): {
@@ -151,9 +159,13 @@ export function phoneTiles({ view, pause, social }: PhoneView): {
 					? NO_BLOCKS
 					: pause?.pausable && pause.last
 						? LAST_BLOCK
-						: !screen.tv || !screen.flag
-							? NOT_ON_SCREEN
-							: null;
+						: !screen.tv && !screen.flag
+							? NOT_ON_SCREEN.both
+							: !screen.tv
+								? NOT_ON_SCREEN.tv
+								: !screen.flag
+									? NOT_ON_SCREEN.flag
+									: null;
 	return { tiles, hint };
 }
 

@@ -62,18 +62,14 @@
 		// of a sample blob for two fields.
 		feel.rpe = res.data.rpe;
 		feel.note = res.data.note;
-		toasts.push(anything ? 'Saved — only you can see this.' : 'Cleared.');
+		toasts.push(anything ? 'Saved. Only you see it.' : 'Cleared.');
 	}
 </script>
 
-<section class="panel panel-xl mt-3">
-	<h2 class="eyebrow">how it felt</h2>
-	<p class="text-muted mt-0.5 mb-4 flex max-w-2xl items-start gap-1.5 text-xs">
-		<Lock size={13} class="mt-px shrink-0" />
-		<span>
-			Two rides with the same watts can feel nothing alike. Sharing a ride
-			shares its numbers — this stays on your account, always.
-		</span>
+<section>
+	<h2 class="section-title">How did it feel?</h2>
+	<p class="text-muted mt-1 mb-4 flex items-center gap-1.5 text-[13px]">
+		<Lock size={13} class="shrink-0" /> Only you see this, shared ride or not
 	</p>
 
 	{#if error}
@@ -90,7 +86,7 @@
 	{/if}
 
 	<fieldset>
-		<legend class="eyebrow mb-2">how hard it felt</legend>
+		<legend class="mb-2 text-sm font-medium">How hard it felt</legend>
 		<!-- Five per row on a phone keeps every target past ux.md's 44 px; ten
 		     across from sm up, where the whole scale reads as one line. -->
 		<div class="grid max-w-lg grid-cols-5 gap-1.5 sm:grid-cols-10">
@@ -108,17 +104,17 @@
 				</button>
 			{/each}
 		</div>
-		<p class="text-muted mt-2 text-xs">
+		<p class="text-muted mt-2 text-[13px]">
 			{#if rpe === null}
-				1 very easy · 10 maximal. Tap a number, or leave it — nothing needs it.
+				1 very easy, 10 maximal
 			{:else}
-				{rpeText(rpe)}. Tap it again to un-rate the ride.
+				{rpeText(rpe)}. Tap it again to clear.
 			{/if}
 		</p>
 	</fieldset>
 
 	<div class="mt-5">
-		<label for="ride-note" class="eyebrow">what you'd tell yourself</label>
+		<label for="ride-note" class="text-sm font-medium">Note to yourself</label>
 		<textarea
 			id="ride-note"
 			bind:value={note}
@@ -129,15 +125,12 @@
 			class="input mt-2 block w-full resize-y"></textarea>
 		<p
 			id="ride-note-count"
-			class="mt-1.5 text-xs {tooLong ? 'text-danger' : 'text-muted'}"
+			class="mt-1.5 text-[13px] {tooLong ? 'text-danger' : 'text-muted'}"
 		>
 			{#if tooLong}
-				{-left} characters too many — a note is up to {MaxRideNoteChars}.
+				{-left} characters too many. A note is up to {MaxRideNoteChars}.
 			{:else if left <= 50}
 				{left} characters left.
-			{:else}
-				A sentence is plenty. Six weeks from now it is the only thing the
-				numbers cannot tell you.
 			{/if}
 		</p>
 	</div>
@@ -158,13 +151,13 @@
 					rpe = null;
 					note = '';
 				}}
-				class="btn btn-ghost btn-xs"
+				class="btn btn-ghost btn-lg"
 			>
 				Clear
 			</button>
 		{/if}
 		{#if !changed && (feel.rpe !== null || feel.note !== null)}
-			<span class="text-muted text-xs">Saved.</span>
+			<span class="text-muted text-[13px]">Saved.</span>
 		{/if}
 	</div>
 </section>

@@ -42,9 +42,9 @@
 	const beside = $derived(micId ? null : automatic);
 </script>
 
-<div class="grid gap-4 {stacked ? '' : 'sm:grid-cols-3'}">
+<div class="grid gap-4 {stacked ? '' : 'lg:grid-cols-3'}">
 	<label class="block">
-		<span class="eyebrow">microphone</span>
+		<span class="text-sm">Microphone</span>
 		<div class="mt-1">
 			<Select
 				label="Microphone"
@@ -58,13 +58,13 @@
 			/>
 		</div>
 		{#if beside}
-			<p class="text-muted-dim mt-1 text-[11px]">
-				The computer's mic, so your Bluetooth headphones keep music quality.
+			<p class="text-muted mt-1 text-[13px]">
+				Your computer's mic, so Bluetooth headphones keep music quality.
 			</p>
 		{/if}
 	</label>
 	<label class="block">
-		<span class="eyebrow">camera</span>
+		<span class="text-sm">Camera</span>
 		<div class="mt-1">
 			<Select
 				label="Camera"
@@ -76,7 +76,9 @@
 	</label>
 	{#if canPickOutput}
 		<label class="block">
-			<span class="eyebrow">speakers · voice only</span>
+			<span class="text-sm">
+				Speakers <span class="text-muted">for voice</span>
+			</span>
 			<div class="mt-1">
 				<Select
 					label="Speakers"
@@ -89,14 +91,14 @@
 	{/if}
 </div>
 {#if devices.mics.length > 0 && !devices.mics.some((d) => d.label)}
-	<p class="text-muted-dim mt-2 text-[11px]">
+	<p class="text-muted mt-2 text-[13px]">
 		{#if onName}
-			Names appear once the browser grants the mic —
+			Names appear once the browser grants the mic.
 			<button type="button" class="btn-link" onclick={onName}>
-				name them now
-			</button>.
+				Name them now
+			</button>
 		{:else}
-			Names appear once a mic test or a voice join grants mic access.
+			Names appear once the browser grants the mic.
 		{/if}
 	</p>
 {/if}

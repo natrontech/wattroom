@@ -57,10 +57,16 @@ export async function compressImage(
 			.getContext('2d')
 			?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 		bitmap.close();
-		const blob = await new Promise<Blob | null>((resolve) =>
-			canvas.toBlob(resolve, 'image/webp', 0.8),
-		);
-		return blob && blob.size <= MAX_IMAGE_BYTES ? blob : null;
+		// Safari writes no WebP and hands back a PNG instead, which for a
+		// phone's photo is over the cap: every camera picture from an iPhone was
+		// refused. A JPEG of it is a few hundred KB.
+		for (const type of ['image/webp', 'image/jpeg']) {
+			const blob = await new Promise<Blob | null>((resolve) =>
+				canvas.toBlob(resolve, type, 0.8),
+			);
+			if (blob && blob.size <= MAX_IMAGE_BYTES) return blob;
+		}
+		return null;
 	} catch {
 		return null;
 	}

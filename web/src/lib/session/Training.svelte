@@ -187,6 +187,8 @@
 			channel.segments.length > 0 &&
 			(inFocus !== 'media' || inWorld || phoneRoad),
 	);
+	// A race or a game has no workout, so slot 1 has no strip of one either.
+	const stripped = $derived(!graphed && channel.segments.length > 0);
 	// A road with no graph to draw (#4192): a race or a game on a road has no
 	// segments, so the Skyline stands in the horizon where the workout's graph
 	// would, and slot 1 carries the road line instead of a block.
@@ -401,10 +403,10 @@
 			title={channel.shared?.workoutName ?? ''}
 			more={rider.you && channel.you.inSession ? sessionMore : undefined}
 			status={trainerLine}
-			strip={graphed ? undefined : strip}
+			strip={stripped ? strip : undefined}
 		>
 			{#if !rider.you}<span class="text-muted">
-					following {rider.name}
+					Watching {rider.name}
 				</span>{/if}{#if channel.race}<RaceRadio race={channel.race} />{/if}
 		</RideRail>
 	{/snippet}
@@ -460,7 +462,7 @@
 					)}
 					drives={!!channel.trainer && channel.actuating}
 					status={trainerLine}
-					strip={graphed ? undefined : strip}
+					strip={stripped ? strip : undefined}
 				/>
 				{#if channel.race}
 					<div class="px-4 pb-3">
@@ -474,9 +476,10 @@
 			{#if phone && inFocus === 'sprint'}
 				<!-- A sprint on a phone is its moment card, the head under it
 				     keeping the one watts figure (D12), as a solo phone ride's. -->
-				<div class="p-4">{@render moment()}</div>
+				{@render moment()}
 			{:else if inFocus === 'sprint' && channel.sprint && !inWorld}
-				<section class="min-h-0 px-6">
+				<!-- Wide enough for a name beside its bar and two numbers. -->
+				<section class="min-h-0 w-[26rem] max-w-full px-6 py-4">
 					<SprintMoment
 						sprint={channel.sprint}
 						myWatts={channel.you.watts}
@@ -485,7 +488,9 @@
 				</section>
 			{:else if inFocus === 'game' && !racing}
 				<section
-					class="min-h-0 overflow-y-auto {inWorld ? 'px-4 py-3' : 'px-4'}"
+					class="min-h-0 max-w-[26rem] overflow-y-auto {inWorld
+						? 'px-4 py-3'
+						: 'px-4'}"
 				>
 					{@render gamePanel()}
 				</section>
@@ -500,16 +505,10 @@
 					/>
 				</section>
 			{:else if phone && !channel.you.inSession}
-				<!-- A phone beside the bike is the roadside (#3022), and says
-				     once why there is nothing to pair (ux.md: teach). -->
-				<section class="p-4">
+				<!-- A phone beside the bike is the roadside (#3022); the rail says
+				     whose ride it shows. -->
+				<section class="p-3">
 					<RoadsideDeck to={watched} />
-					{#if device.spectator}
-						<p class="text-muted mt-3 text-2xl leading-7">
-							Spectating — cheers land in the voice channel. Bring a laptop to
-							ride.
-						</p>
-					{/if}
 				</section>
 			{/if}
 		{/snippet}
@@ -534,7 +533,7 @@
 		{#snippet crew()}
 			{#if racing}
 				<!-- The race heads its crew's panel, as v3-race's groups (#4210). -->
-				<div class="px-4">{@render gamePanel()}</div>
+				<div class="max-w-[26rem] px-4">{@render gamePanel()}</div>
 			{/if}
 			{#if phone && crewShown}
 				<!-- A phone's crew is the rows (no watts figure beside the head's,
@@ -576,16 +575,14 @@
 			     shared screen the strip; flat it gives way to the player — two
 			     grounds is one too many — and a game's session has no timeline
 			     to draw (#2597). -->
-				<div
-					class={inWorld
-						? 'h-full'
-						: `relative ${phoneRoad ? 'min-h-40' : 'min-h-28'} flex-1`}
-				>
+				<div class={inWorld ? 'h-full' : 'relative min-h-20 flex-1'}>
 					<div class={inWorld ? 'h-full' : 'absolute inset-0'}>
 						<IntervalGraph
 							ride
 							compact={media}
-							words={media ? undefined : { bias: channel.bias }}
+							words={media || (phone && crewShown)
+								? undefined
+								: { bias: channel.bias }}
 							marker={!channel.youStale}
 							segments={channel.segments}
 							{total}
@@ -612,7 +609,7 @@
 				</div>
 			{:else if phoneRoad && channel.ridden}
 				<!-- A phone on a road: the Skyline full width (TARGETS phone-ride-road 4). -->
-				<div class="relative min-h-40 flex-1">
+				<div class="relative min-h-20 flex-1">
 					<div class="absolute inset-0">
 						<Skyline
 							road={channel.ridden.road}

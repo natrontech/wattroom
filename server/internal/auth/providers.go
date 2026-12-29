@@ -104,6 +104,9 @@ func fetchGoogle(ctx context.Context, cfg *oauth2.Config, tok *oauth2.Token) (id
 	if err := getJSON(ctx, cfg, tok, "https://openidconnect.googleapis.com/v1/userinfo", &v); err != nil {
 		return identity{}, err
 	}
+	if v.Sub == "" {
+		return identity{}, errors.New("auth: google profile has no id")
+	}
 	return identity{ProviderUserID: v.Sub, DisplayName: v.Name, AvatarURL: v.Picture}, nil
 }
 
@@ -116,6 +119,9 @@ func fetchGitHub(ctx context.Context, cfg *oauth2.Config, tok *oauth2.Token) (id
 	}
 	if err := getJSON(ctx, cfg, tok, "https://api.github.com/user", &v); err != nil {
 		return identity{}, err
+	}
+	if v.ID == 0 {
+		return identity{}, errors.New("auth: github profile has no id")
 	}
 	name := v.Name
 	if name == "" {

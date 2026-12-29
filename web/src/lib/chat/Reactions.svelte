@@ -22,17 +22,17 @@
 </script>
 
 {#if shown.length > 0}
-	<span class="mt-0.5 flex flex-wrap gap-1">
+	<span class="mt-1.5 flex flex-wrap gap-1.5">
 		{#each shown as [cheer, count] (cheer)}
 			<button
 				onclick={() => onReact(cheer)}
 				aria-label="{cheer} {count}"
 				aria-pressed={!!myReacts[`${id}:${cheer}`]}
-				class="inline-flex min-h-6 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] tabular-nums ring-1 {myReacts[
+				class="inline-flex min-h-7 items-center gap-1.5 rounded-full px-2.5 text-xs tabular-nums ring-1 pointer-coarse:min-h-9 pointer-coarse:px-3 {myReacts[
 					`${id}:${cheer}`
 				]
 					? 'ring-neon bg-neon/15'
-					: 'ring-ink/10 bg-surface-raised'}"
+					: 'bg-ink/6 hover:bg-ink/10 ring-transparent'}"
 			>
 				<CheerIcon {cheer} size={14} />{count}
 			</button>

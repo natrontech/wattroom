@@ -1,4 +1,3 @@
-import { untrack } from 'svelte';
 import { rideRoom } from '#lib/channel/ride-room.svelte.ts';
 import type { ViewState } from '#lib/protocol.ts';
 import { computerShown } from '#lib/session/computer-shown.svelte.ts';
@@ -32,19 +31,26 @@ type Entry = { action: Offered; run: () => void; over: boolean };
 export function createRideOffers() {
 	// Raw: an entry is compared by identity when it is withdrawn.
 	let entries = $state.raw<Entry[]>([]);
+	// The same list, not reactive: an effect's teardown reads state as it was
+	// before the update, so withdrawing from `entries` dropped an offer made in
+	// the same update (End, as TV offered again).
+	let latest: Entry[] = [];
+	const set = (next: Entry[]) => {
+		latest = next;
+		entries = next;
+	};
 	let flags = $state(0);
 	let tv = $state(false);
 	return {
 		/**
-		 * Offers `action` until the returned function is called. Untracked,
-		 * so an effect that offers does not rerun on its own offer. An offer
+		 * Offers `action` until the returned function is called. Reads no
+		 * state, so an effect that offers does not rerun on its own offer. An offer
 		 * `over` the others runs in their place whenever they were made.
 		 */
 		offer(action: Offered, run: () => void, over = false): () => void {
 			const entry: Entry = { action, run, over };
-			untrack(() => (entries = [...entries, entry]));
-			return () =>
-				untrack(() => (entries = entries.filter((e) => e !== entry)));
+			set([...latest, entry]);
+			return () => set(latest.filter((e) => e !== entry));
 		},
 		/**
 		 * Runs the latest offer of `action`, one made `over` the others
@@ -77,7 +83,7 @@ export function createRideOffers() {
 			tv = on;
 		},
 		reset() {
-			entries = [];
+			set([]);
 			flags = 0;
 			tv = false;
 		},

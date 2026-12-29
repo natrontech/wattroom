@@ -12,6 +12,7 @@ const block = (trainer: BlockTrainer): Block => ({
 	band: { low: 249, high: 275 },
 	last: null,
 	next: null,
+	leadIn: 0,
 	trainer,
 });
 

@@ -3,15 +3,11 @@
 	import CtaBand from '#lib/site/CtaBand.svelte';
 	import Faq from '#lib/site/Faq.svelte';
 	import PageHero from '#lib/site/PageHero.svelte';
+	import Screen from '#lib/site/Screen.svelte';
 	import SectionHead from '#lib/site/SectionHead.svelte';
 	import Seo from '#lib/site/Seo.svelte';
 	import { RIVALS } from '#lib/site/rivals.ts';
-	import {
-		article,
-		CHECKED,
-		monthYear,
-		ZWIFT_ALTERNATIVE,
-	} from '#lib/site/seo.ts';
+	import { article, ZWIFT_ALTERNATIVE } from '#lib/site/seo.ts';
 
 	// The hub for "zwift alternative" (#2995). What ranks for it is honest
 	// comparison: a table, dated prices, sources, and saying plainly when
@@ -51,6 +47,25 @@
 		},
 	];
 
+	const not = [
+		{
+			name: 'An open world',
+			line: 'You ride the roads you pick, with your crew on them.',
+		},
+		{
+			name: 'A racing scene',
+			line: 'Races happen inside your crew, not on a public calendar.',
+		},
+		{
+			name: 'A coach',
+			line: 'There is a library and an editor, but no adaptive plan.',
+		},
+		{
+			name: 'An iPhone app',
+			line: 'Safari cannot reach a trainer. Join the call from the phone, ride from a laptop.',
+		},
+	];
+
 	const faq = [
 		{
 			q: 'Is WattRoom really free?',
@@ -58,19 +73,19 @@
 		},
 		{
 			q: 'Can I bring my Zwift workouts?',
-			a: 'Yes: import your .zwo files (and .erg files from other apps) into the workout editor. Every target is a percentage of FTP, so they ride the same.',
+			a: 'Yes: import your .zwo files, and .erg files from other apps, in the workout editor.',
 		},
 		{
 			q: 'Is there racing?',
-			a: 'Yes, inside your crew. Pick one of your roads, tap Race it, and ride a Race, Last Light or Wheelrace on W/kg, in a real bunch where the wheel ahead shelters you. Results are per Category on the closing card. There is no public race calendar, and seven games decided by watts alone — sprints, eliminations, Watt Golf — sit beside the races.',
+			a: 'Yes, inside your crew: a Race, Last Light or Wheelrace on one of your roads, on W/kg, with the wheel ahead sheltering you and results per Category.',
 		},
 		{
 			q: 'Does my trainer work?',
-			a: 'If it speaks Bluetooth FTMS, which most current smart trainers do, and you use Chrome or Edge on a laptop, desktop or Android phone — or the desktop app.',
+			a: 'If it speaks Bluetooth FTMS, as most current smart trainers do, and you use Chrome or Edge on a computer or an Android phone, or the desktop app.',
 		},
 		{
 			q: 'Can I use WattRoom and Zwift together?',
-			a: 'Not on the same trainer at the same time: one app controls it. But plenty of crews ride Zwift on race night and WattRoom on workout night.',
+			a: 'Not on the same trainer at the same time: one app controls it. Plenty of crews race on Zwift and do their workouts on WattRoom.',
 		},
 	];
 </script>
@@ -80,106 +95,91 @@
 <PageHero
 	eyebrow="A free Zwift alternative"
 	title="Your roads in 3D, your crew in your ear"
-	lede="WattRoom is for crews who want to train together: a standing space with text and voice channels, your own roads ridden in a 3D world, structured ERG workouts with every trainer on its own FTP, races on W/kg and games decided by watts. No subscription, no install."
+	lede="A space for your crew with voice built in, ERG workouts on everyone’s own FTP, races on W/kg and games. No subscription, no install."
 />
 
-<section class="mx-auto w-full max-w-6xl px-4 sm:px-6">
-	<SectionHead
-		eyebrow="Side by side"
-		title="WattRoom, Zwift, TrainerRoad and MyWhoosh"
-		lede="We make WattRoom, so read this knowing that. Every claim about the others links to where we checked it, in {monthYear(
-			CHECKED,
-		)}."
+<section class="mx-auto mt-14 w-full max-w-6xl px-4 sm:mt-16 sm:px-6">
+	<Screen
+		name="world-ghost"
+		eager
+		width={1440}
+		height={900}
+		alt="A free ride on a valley road in the 3D world: the rider’s see-through ghost from an earlier ride just up the road, its day named on the profile below, and Easier and Harder in the bar at the bottom"
 	/>
-	<div class="mt-8">
-		<CompareTable rivals={RIVALS} />
-	</div>
 </section>
 
-<section class="mx-auto mt-20 w-full max-w-6xl px-4 sm:px-6">
-	<SectionHead title="One comparison at a time" />
-	<div class="mt-8 grid gap-4 md:grid-cols-3">
-		{#each RIVALS as r (r.slug)}
-			<a href="/vs/{r.slug}" class="panel panel-xl hover:border-neon/50 block">
-				<p class="eyebrow">Compare</p>
-				<h3 class="font-display mt-2 text-xl font-bold">
-					WattRoom vs {r.name}
-				</h3>
-				<p class="text-muted mt-3 text-sm leading-relaxed">{r.pickThem[0]}</p>
-				<p class="mt-4 text-sm underline">Read the comparison</p>
-			</a>
-		{/each}
+<section class="mx-auto mt-24 w-full max-w-6xl px-4 sm:mt-36 sm:px-6">
+	<SectionHead title="Next to Zwift, TrainerRoad and MyWhoosh" />
+	<div class="mt-10">
+		<CompareTable rivals={RIVALS} />
 	</div>
+	<details class="mt-4">
+		<summary class="text-muted hover:text-ink cursor-pointer py-1 text-sm">
+			Sources
+		</summary>
+		<ul class="mt-2 flex flex-col text-sm">
+			{#each RIVALS.flatMap((r) => r.sources) as s (s.url)}
+				<li>
+					<a
+						href={s.url}
+						class="text-muted hover:text-ink block py-1.5 hover:underline"
+					>
+						{s.label}
+					</a>
+				</li>
+			{/each}
+		</ul>
+		<p class="text-muted mt-3 max-w-2xl text-xs">
+			Zwift, TrainerRoad and MyWhoosh are trademarks of their owners. WattRoom
+			is not affiliated with any of them.
+		</p>
+	</details>
+	<ul class="mt-8 flex flex-wrap gap-3">
+		{#each RIVALS as r (r.slug)}
+			<li>
+				<a href="/vs/{r.slug}" class="btn btn-secondary">
+					WattRoom vs {r.name}
+				</a>
+			</li>
+		{/each}
+	</ul>
 </section>
 
 <section
-	class="mx-auto mt-20 grid w-full max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-2"
+	class="mx-auto mt-24 grid w-full max-w-6xl gap-x-16 gap-y-20 px-4 sm:mt-36 sm:px-6 lg:grid-cols-2"
 >
 	<div>
 		<SectionHead title="What WattRoom is not" />
-		<ul
-			class="text-muted mt-5 flex list-disc flex-col gap-2 pl-5 leading-relaxed"
-		>
-			<li>
-				An open world. You ride the roads you pick, with your crew on them.
-			</li>
-			<li>
-				A racing scene. Races happen inside your crew, not on a public calendar.
-			</li>
-			<li>
-				A game of power-ups. Games are decided by watts alone, races by W/kg in
-				a real bunch.
-			</li>
-			<li>
-				A coach. There are no adaptive plans; there is a library and an editor.
-			</li>
-			<li>
-				On your iPhone. Safari cannot talk to a trainer, so iOS riders join the
-				crew and the call from a phone, and ride from a laptop.
-			</li>
+		<ul class="divide-frame mt-6 divide-y">
+			{#each not as n (n.name)}
+				<li class="py-3.5">
+					<p class="font-medium">{n.name}</p>
+					<p class="text-muted text-sm">{n.line}</p>
+				</li>
+			{/each}
 		</ul>
 	</div>
 	<div>
-		<SectionHead title="Other apps worth knowing" />
-		<ul class="mt-5 flex flex-col gap-3">
+		<SectionHead title="Other apps to know" />
+		<ul class="divide-frame mt-6 divide-y">
 			{#each others as o (o.url)}
-				<li class="text-sm leading-relaxed">
-					<a href={o.url} class="font-semibold hover:underline" rel="nofollow">
+				<li class="py-3.5">
+					<a href={o.url} class="font-medium hover:underline" rel="nofollow">
 						{o.name}
 					</a>
-					<span class="text-muted">— {o.line}</span>
-					{#if o.source}
-						<a
-							href={o.source}
-							class="text-muted hover:text-ink text-xs underline"
-						>
-							source
-						</a>
-					{/if}
+					<p class="text-muted text-sm">
+						{o.line}
+						{#if o.source}
+							<a href={o.source} class="btn-link">Source</a>
+						{/if}
+					</p>
 				</li>
 			{/each}
 		</ul>
 	</div>
 </section>
 
-<section class="mx-auto mt-20 w-full max-w-6xl px-4 sm:px-6">
-	<details class="panel">
-		<summary class="cursor-pointer text-sm font-semibold">
-			Sources for the table
-		</summary>
-		<ul class="text-muted mt-3 flex flex-col gap-1.5 text-sm">
-			{#each RIVALS.flatMap((r) => r.sources) as s (s.url)}
-				<li><a href={s.url} class="hover:text-ink underline">{s.label}</a></li>
-			{/each}
-		</ul>
-		<p class="text-muted mt-3 text-xs">
-			Zwift, TrainerRoad and MyWhoosh are trademarks of their owners. WattRoom
-			is not affiliated with any of them.
-		</p>
-	</details>
-</section>
-
-<div class="mt-24">
+<div class="mt-24 sm:mt-36">
 	<Faq items={faq} />
 </div>
 

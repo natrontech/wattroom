@@ -112,3 +112,75 @@ it('runs an all-road workout for its written seconds without scoring it', async 
 		ride.stop();
 	}
 });
+
+it('puts the dot back where it stood when a Skip that moved it is taken back', async () => {
+	vi.useFakeTimers();
+	const trainer = new SimulatedTrainer({ replay: [] });
+	const ride = createRideSession({
+		trainer,
+		workout: {
+			...workout,
+			steps: [
+				{ type: 'road', seconds: 60, fromM: 300 },
+				{ type: 'road', seconds: 60, fromM: 1200 },
+				{ type: 'steady', seconds: 60, target: 0.6 },
+			],
+		},
+		ftp: 250,
+		kg: () => 75,
+	});
+	let at = 0;
+	const seconds = (n: number) => {
+		for (let i = 0; i < n; i++) {
+			ride.onSample({ watts: 300, cadence: 90, at: ++at * 1000 });
+			ride.tick();
+		}
+	};
+	try {
+		await ride.start();
+		ride.tick(COUNTDOWN_SECONDS);
+		seconds(20);
+		const left = ride.road!.m;
+		expect(left).toBeGreaterThan(300);
+		ride.skip();
+		expect(ride.road!.m).toBe(1200);
+		seconds(3);
+		ride.undoSkip();
+		// Back on its metre, not at the block's own start again.
+		expect(ride.road!.m).toBeCloseTo(left);
+		seconds(1);
+		expect(ride.road!.m).toBeGreaterThan(left);
+		expect(ride.road!.m).toBeLessThan(left + 20);
+	} finally {
+		ride.stop();
+	}
+});
+
+it('keeps the dot rolling through a Skip into a block with no metre, and its Undo', async () => {
+	vi.useFakeTimers();
+	const trainer = new SimulatedTrainer({ replay: [] });
+	const ride = createRideSession({ trainer, workout, ftp: 250, kg: () => 75 });
+	let at = 0;
+	const seconds = (n: number) => {
+		for (let i = 0; i < n; i++) {
+			ride.onSample({ watts: 300, cadence: 90, at: ++at * 1000 });
+			ride.tick();
+		}
+	};
+	try {
+		await ride.start();
+		ride.tick(COUNTDOWN_SECONDS);
+		ride.skip(); // the road block at 500 m
+		seconds(3);
+		ride.skip();
+		seconds(3);
+		const rolled = ride.road!.m;
+		expect(rolled).toBeGreaterThan(500);
+		ride.undoSkip();
+		expect(ride.info.segmentIndex).toBe(1);
+		seconds(1);
+		expect(ride.road!.m).toBeGreaterThan(rolled);
+	} finally {
+		ride.stop();
+	}
+});

@@ -12,4 +12,6 @@ export type RemoteLink = {
 	readonly pause: PauseState | null;
 	readonly view: ViewState | null;
 	readonly remoteRefusal: string | null;
+	/** This phone's socket dropped and dials again: a press goes nowhere. */
+	readonly down: boolean;
 };

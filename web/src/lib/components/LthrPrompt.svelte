@@ -25,16 +25,15 @@
 	Friel's time trial from a hard group-ride effort. Saying so is what the gate
 	would have done, and it is why the rider decides rather than the app.
 -->
-<div class="border-neon/40 bg-surface-raised rounded-lg border p-5">
-	<p class="font-display font-bold">That ride looks like a threshold test</p>
-	<p class="text-muted mt-1.5 text-xs leading-relaxed">
-		You held <span class="text-ink">{suggested} bpm</span> over the last 20
-		minutes of a solo 30-minute ride — {gain}% above the {current} bpm you have set.
-		That is the measurement threshold heart rate comes from,
-		<em>if you rode it all out</em>. If you were pacing yourself, or riding with
-		someone, keep what you have — this can't tell the difference.
+<div class="panel panel-lg">
+	<h3 class="font-semibold">That ride looks like a threshold test</h3>
+	<p class="text-muted mt-1 text-sm">
+		You held <span class="text-ink font-medium">{suggested} bpm</span> over the
+		last 20 minutes of a solo 30-minute ride, {gain}% above the {current} bpm you
+		set. That is your threshold heart rate <em>if you rode it all out</em>. If
+		not, keep what you have: this can't tell the difference.
 	</p>
-	<div class="mt-4 flex gap-2">
+	<div class="mt-4 flex flex-wrap gap-2">
 		<button onclick={onApply} class="btn btn-primary">
 			Set LTHR to {suggested} bpm
 		</button>

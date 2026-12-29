@@ -1,4 +1,5 @@
 import { api, apiBlob, type ApiResult } from '#lib/api.ts';
+import { localDay } from '#lib/workout/plan.svelte.ts';
 
 /**
  * A ride's photos on its page (docs/spec/riding.md "The ride's pictures"):
@@ -24,7 +25,7 @@ export function photoFilename(
 	n: number,
 	view: PhotoView,
 ): string {
-	const day = startedAt.slice(0, 10);
+	const day = localDay(new Date(startedAt));
 	return `wattroom-${day}-photo-${n}${view === 'overhead' ? '-overhead' : ''}.jpg`;
 }
 

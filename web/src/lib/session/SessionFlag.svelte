@@ -54,9 +54,9 @@
 <FlagButton onflag={() => void flag()} sends="now" disabled={sending} />
 
 {#if sent || error}
-	<p class="text-muted w-full text-xs {error ? 'text-danger' : ''}">
+	<p class="text-muted w-full text-[13px] {error ? 'text-danger' : ''}">
 		{#if error}
-			{error} Nothing was sent — tap again when you can.
+			{error} Nothing was sent. Tap again when you can.
 		{:else}
 			{FLAG_SAID.now}
 		{/if}

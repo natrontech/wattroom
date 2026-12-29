@@ -6,7 +6,7 @@
 	// #2440). Owns the four states
 	// (errors.md).
 	import { goto } from '$app/navigation';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import { account } from '#lib/account.svelte.ts';
 	import {
 		confirmCalendarReset,
@@ -15,22 +15,29 @@
 	} from '#lib/calendar-link.ts';
 	import Banner from '#lib/components/Banner.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
+	import MoreButton from '#lib/components/MoreButton.svelte';
 	import NotifyOffer from '#lib/components/NotifyOffer.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import WhenPicker from '#lib/components/WhenPicker.svelte';
 	import WorkoutPreview from '#lib/components/WorkoutPreview.svelte';
 	import { toLocalInput } from '#lib/components/when.ts';
 	import { confirm } from '#lib/confirm.svelte.ts';
-	import { contextMenu, MENU_HINT } from '#lib/context-menu.svelte.ts';
+	import {
+		contextMenu,
+		MENU_HINT,
+		type MenuEntry,
+	} from '#lib/context-menu.svelte.ts';
 	import { fetchCrew, type Crew } from '#lib/crew.ts';
 	import {
 		cancelCrewPlan,
 		crewCalendarLink,
+		crewTime,
 		fetchCrewSchedule,
 		mayRearrange,
 		moveCrewPlan,
 		planCrewSession,
 		planDue,
+		planPath,
 		planPlace,
 		pressAnswer,
 		rotateCrewCalendar,
@@ -39,8 +46,6 @@
 		type CrewPlan,
 	} from '#lib/crew-schedule.ts';
 	import { device } from '#lib/device.svelte.ts';
-	import { channelConnection } from '#lib/channel/connection.svelte.ts';
-	import { needsTrainer } from '#lib/session/sensor-status.ts';
 	import { formatWhen } from '#lib/format.ts';
 	import { presence } from '#lib/presence.svelte.ts';
 	import { pingFollower } from '#lib/stale.ts';
@@ -55,11 +60,13 @@
 	import { segmentsDuration } from '#lib/workout/engine.ts';
 	import { customWorkouts } from '#lib/workout/custom.svelte.ts';
 	import { buildShelf } from '#lib/workout/shelf.ts';
-	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
-	import Copy from '@lucide/svelte/icons/copy';
+	import CalendarDays from '@lucide/svelte/icons/calendar-days';
+	import History from '@lucide/svelte/icons/history';
 	import Plus from '@lucide/svelte/icons/plus';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import { untrack } from 'svelte';
 	import type { PageData } from './$types';
+	import PlanStart from '../PlanStart.svelte';
 	import { planEntries, startHint } from './plan-menu';
 
 	let { data }: { data: PageData } = $props();
@@ -79,11 +86,12 @@
 		!!marked && !!plans?.some((plan) => plan.id === marked),
 	);
 	$effect(() => {
+		// Read here, not in the microtask: a second plan made on this page moves
+		// the mark while markedListed stays true.
+		const row = `plan-${marked}`;
 		if (!markedListed) return;
 		queueMicrotask(() =>
-			document
-				.getElementById(`plan-${marked}`)
-				?.scrollIntoView({ block: 'center' }),
+			document.getElementById(row)?.scrollIntoView({ block: 'center' }),
 		);
 	});
 	let busy = $state(false);
@@ -124,6 +132,7 @@
 	const shelf = $derived(buildShelf(custom.all));
 
 	async function plan(name: string, json: string, startsAtIso: string) {
+		const from = page.url.pathname;
 		busy = true;
 		const res = await planCrewSession(id, {
 			workoutName: name,
@@ -136,7 +145,13 @@
 		// field (#2613).
 		if (!res.ok) return res.error.message;
 		picking = false;
+		toasts.push(`${name} is planned for ${formatWhen(res.data.startsAt)}.`);
 		await reload();
+		// Its own row, marked and scrolled to: the list runs soonest first, so a
+		// plan for next week lands below the fold. Not for a rider who has left
+		// the page meanwhile: it would bring them back.
+		if (navigating.to || page.url.pathname !== from) return;
+		await goto(planPath(id, res.data.id), { replace: true, reset: false });
 	}
 
 	const minutes = (json: string) =>
@@ -174,11 +189,13 @@
 
 	/** No inverse exists — the answers go with it — so it asks first. */
 	async function cancel(entry: CrewPlan) {
-		const n = going(entry).length;
+		// The others: a planner is in their own plan from the start, and is the
+		// one reading this.
+		const n = going(entry).filter((who) => who.id !== account.me?.id).length;
 		const mailed =
 			!!account.me?.mailAvailable && Date.parse(entry.startsAt) > serverNow();
 		const who = n
-			? `${n} rider${n === 1 ? ' has' : 's have'} said they're in — they lose the plan`
+			? `${n} other rider${n === 1 ? ' has' : 's have'} said they're in — they lose the plan`
 			: 'The crew loses the plan';
 		const ok = await confirm({
 			title: `Cancel “${entry.workoutName}”?`,
@@ -193,20 +210,7 @@
 		await reload();
 	}
 
-	/** Opens the session in the plan's channel — or the one picked above,
-	 *  for a plan that named none — and takes you there (#2440). A channel
-	 *  another coach holds answers with their name. */
-	// The gear first (#2594, #2880), read the way the plan's card in the voice
-	// channel reads it: the trainer this screen's connection holds, or one
-	// another screen of yours holds. Starting unpaired stays a choice — a
-	// coach may lead without riding — but a named one, not an accident.
-	const unpaired = $derived(
-		needsTrainer(
-			channelConnection.current?.ride.trainer,
-			channelConnection.current?.live.pairing,
-		),
-	);
-
+	/** Opens the plan's session with you as coach and takes you there (#2440). */
 	async function start(entry: CrewPlan) {
 		busy = true;
 		const res = await startCrewPlan(id, entry.id);
@@ -225,7 +229,7 @@
 			choose: (word) => void choose(entry, word),
 			share: () =>
 				void shareLink(
-					`${location.origin}/crew/${id}/schedule`,
+					`${location.origin}${planPath(id, entry.id)}`,
 					'Link copied.',
 				),
 			rearranges: !!crew && mayRearrange(entry, crew.role),
@@ -258,6 +262,26 @@
 		toasts.push(RESET_DONE);
 	}
 
+	/** What the crew's calendar has besides its link: the reader's other crews,
+	 *  and the reset for a leaked link, which 95% of crews never need (ux.md). */
+	function calendarEntries(): MenuEntry[] {
+		const entries: MenuEntry[] = [
+			{
+				label: 'All your crews in one calendar',
+				icon: CalendarDays,
+				onSelect: () => void goto('/settings/data'),
+			},
+		];
+		if (administers)
+			entries.push('separator', {
+				label: 'Reset calendar link',
+				icon: RotateCcw,
+				danger: true,
+				onSelect: () => void resetCalendar(),
+			});
+		return entries;
+	}
+
 	async function retry() {
 		error = null;
 		await reload();
@@ -268,15 +292,61 @@
 	<title>Schedule · {crew?.name ?? 'Crew'} · WattRoom</title>
 </svelte:head>
 
-{#snippet firstPlan()}
-	{@render planButton('Plan the first session')}
-{/snippet}
-
+<!-- The page's filled button, until a plan is due and its start is. -->
 {#snippet planButton(label: string)}
-	<button onclick={() => (picking = true)} class="btn btn-primary btn-xs">
-		<Plus size={13} />
+	<button
+		onclick={() => (picking = true)}
+		class="btn {plans?.some((plan) => planDue(plan.startsAt))
+			? 'btn-secondary'
+			: 'btn-primary'}"
+	>
+		<Plus size={15} />
 		{label}
 	</button>
+{/snippet}
+
+<!-- Share, move and cancel: the right-click's menu. -->
+{#snippet more(entry: CrewPlan, cls: string)}
+	<MoreButton
+		label="More for {entry.workoutName}, {formatWhen(entry.startsAt, true)}"
+		items={() => entriesOf(entry)}
+		class={cls}
+	/>
+{/snippet}
+
+{#snippet meta(entry: CrewPlan)}
+	{[
+		`${minutes(entry.workoutJson)} min`,
+		planPlace(entry),
+		`planned by ${entry.createdBy}`,
+	]
+		.filter(Boolean)
+		.join(' · ')}
+{/snippet}
+
+{#snippet moveForm(entry: CrewPlan)}
+	{#if movingId === entry.id}
+		<div class="mt-4">
+			<WhenPicker bind:value={moveAt} timeSet />
+			{#if moveRefused?.id === entry.id && moveRefused.at === moveAt}
+				<p class="text-danger mt-2 text-sm" role="alert">
+					{moveRefused.message}
+				</p>
+			{/if}
+			<div class="mt-3 flex flex-wrap gap-2">
+				<button
+					onclick={() => void move(entry)}
+					disabled={busy || !moveAt}
+					class="btn btn-primary"
+				>
+					Move to this time
+				</button>
+				<button onclick={() => (movingId = null)} class="btn btn-ghost">
+					Keep the time
+				</button>
+			</div>
+		</div>
+	{/if}
 {/snippet}
 
 <main class="page">
@@ -294,136 +364,132 @@
 			</Banner>
 		</div>
 	{:else if !crew || !plans}
-		<Skeleton rows={3} class="mt-4 h-20" />
+		<Skeleton class="h-9 w-40" />
+		<Skeleton class="mt-6 h-56" />
 	{:else}
-		<header class="page-header mb-4">
-			<div class="min-w-0">
-				<h1 class="page-title">Schedule</h1>
-				<p class="page-sub">
-					What {crew.name} has planned ·
-					<a href="/crew/{crew.id}/workouts" class="hover:text-ink underline">
-						Ridden together
-					</a>
-				</p>
+		<header class="page-header">
+			<h1 class="page-title">Schedule</h1>
+			<div class="flex flex-wrap items-center gap-2">
+				<a href="/crew/{crew.id}/workouts" class="btn btn-ghost max-sm:order-1">
+					<History size={15} /> Ridden together
+				</a>
+				{#if plans.length > 0}{@render planButton('Plan a session')}{/if}
 			</div>
-			{#if plans.length > 0}{@render planButton('Plan a session')}{/if}
 		</header>
 
 		{#if plans.length === 0}
-			<div class="panel">
-				<EmptyState cta={firstPlan}>
-					Sessions are how a crew agrees on a time. Plan one and it shows up
-					here, on everyone's Home, and in their calendar.
+			<div class="mt-6">
+				<EmptyState>
+					Plan a session and it shows here, on everyone's Home and in their
+					calendar.
+					{#snippet cta()}{@render planButton('Plan the first session')}
+					{/snippet}
 				</EmptyState>
 			</div>
 		{:else}
-			<ul class="space-y-2">
+			<ul class="@container mt-6">
 				{#each plans as entry, i (entry.id)}
-					<li
-						id="plan-{entry.id}"
-						aria-current={entry.id === marked ? 'true' : undefined}
-						class="panel px-4 py-3 {i === 0
-							? 'border-neon/40'
-							: ''} {entry.id === marked ? 'ring-neon ring-2' : ''}"
-						title={MENU_HINT}
-						{@attach contextMenu(() => entriesOf(entry))}
-					>
-						<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-							<CalendarClock size={16} class="text-muted shrink-0" />
-							<div class="min-w-0 flex-1">
-								<p class="eyebrow">
-									{i === 0 ? 'next session in this crew' : 'after that'}
-								</p>
-								<p class="font-display truncate text-base font-bold">
-									{entry.workoutName}
-								</p>
-								<p class="text-muted mt-0.5 text-xs">
-									{formatWhen(entry.startsAt, true)} · {minutes(
-										entry.workoutJson,
-									)} min · {planPlace(entry)} · planned by {entry.createdBy}
-								</p>
-							</div>
-							<span
-								class="flex shrink-0 basis-full flex-wrap items-center gap-3 sm:basis-auto"
-							>
-								<!-- The cockpit stays on the screen a coach rides on (#1767):
-								     a phone plans, and does not start. -->
-								{#if planDue(entry.startsAt)}
-									{#if device.spectator}
-										<span class="text-ink text-xs font-medium">
-											starting soon
-										</span>
-									{:else}
-										<!-- A plan opens a session of the crew's own, in no voice
-										     channel (docs/SESSIONS.md): one Start for every plan. -->
-										{#if unpaired}<a
-												href="/settings/equipment"
-												class="text-muted text-xs underline"
-											>
-												Pair your trainer first
-											</a>{/if}
-										<button
-											onclick={() => void start(entry)}
-											disabled={busy}
-											class="btn {unpaired ? 'btn-secondary' : 'btn-primary'}"
+					<!-- The next one leads with its picture; the ones after it are rows. -->
+					{#if i === 0}
+						<li
+							id="plan-{entry.id}"
+							aria-current={entry.id === marked ? 'true' : undefined}
+							class="lead-card {entry.id === marked
+								? 'ring-neon ring-2 ring-inset'
+								: ''}"
+							title={MENU_HINT}
+							{@attach contextMenu(() => entriesOf(entry))}
+						>
+							<div class="px-4 pt-5 sm:px-6">
+								<div class="flex items-start gap-3">
+									<div class="min-w-0 flex-1">
+										<p class="text-sm font-medium tabular-nums">
+											{formatWhen(entry.startsAt, true)}
+										</p>
+										<h2
+											class="mt-1 line-clamp-2 text-2xl leading-tight font-semibold tracking-tight break-words"
+											title={entry.workoutName}
 										>
-											{unpaired ? 'Start without a trainer' : 'Start now'}
-										</button>
-									{/if}
-								{/if}
-								{#if mayRearrange(entry, crew.role)}
-									<button
-										onclick={() => {
-											movingId = movingId === entry.id ? null : entry.id;
-											moveAt = toLocalInput(new Date(entry.startsAt));
-										}}
-										disabled={busy}
-										class="btn btn-secondary btn-xs"
-									>
-										Move…
-									</button>
-									<button
-										onclick={() => void cancel(entry)}
-										disabled={busy}
-										class="btn btn-danger btn-xs"
-									>
-										Cancel session
-									</button>
-								{/if}
-							</span>
-						</div>
-						<div class="mt-2">
-							<RsvpRow
-								plan={entry}
-								onChoose={(word) => void choose(entry, word)}
-							/>
-						</div>
-						{#if movingId === entry.id}
-							<div class="mt-2 flex flex-wrap items-center gap-2">
-								<WhenPicker bind:value={moveAt} />
-								<button
-									onclick={() => void move(entry)}
-									disabled={busy || !moveAt}
-									class="btn btn-secondary btn-xs disabled:opacity-40"
-								>
-									Move to this time
-								</button>
+											{entry.workoutName}
+										</h2>
+										<p class="text-muted mt-1 text-sm break-words">
+											{@render meta(entry)}
+										</p>
+									</div>
+									{@render more(entry, '-mt-2 -mr-2')}
+								</div>
+								<div class="mt-4 flex flex-wrap items-start gap-x-6 gap-y-3">
+									<div class="min-w-0 flex-1 basis-72">
+										<RsvpRow
+											plan={entry}
+											onChoose={(word) => void choose(entry, word)}
+										/>
+									</div>
+									<PlanStart
+										plan={entry}
+										{busy}
+										onstart={() => void start(entry)}
+									/>
+								</div>
+								{@render moveForm(entry)}
 							</div>
-							{#if moveRefused?.id === entry.id && moveRefused.at === moveAt}
-								<p class="text-danger mt-2 text-xs" role="alert">
-									{moveRefused.message}
-								</p>
-							{/if}
-						{/if}
-						<div class="mt-3">
-							<WorkoutPreview
-								segments={parseSharedSegments(entry.workoutJson)}
-								ftp={account.me?.ftpWatts ?? 200}
-								compact={i > 0}
-								legendClass="mb-1.5"
-							/>
-						</div>
-					</li>
+							<div class="mt-5">
+								<WorkoutPreview
+									segments={parseSharedSegments(entry.workoutJson)}
+									ftp={account.me?.ftpWatts ?? 200}
+									names={false}
+									legendClass="mb-1.5 px-4 sm:px-6"
+								/>
+							</div>
+						</li>
+					{:else}
+						<li
+							id="plan-{entry.id}"
+							aria-current={entry.id === marked ? 'true' : undefined}
+							class="-mx-3 px-3 {entry.id === marked
+								? 'ring-neon rounded-lg ring-2'
+								: ''}"
+							title={MENU_HINT}
+							{@attach contextMenu(() => entriesOf(entry))}
+						>
+							<div class="py-4 {i > 1 ? 'border-frame border-t' : ''}">
+								<div
+									class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 @4xl:grid-cols-[8.5rem_minmax(0,1fr)_minmax(0,24rem)_auto]"
+								>
+									<div class="min-w-0 @4xl:contents">
+										<p class="text-sm font-medium tabular-nums">
+											{formatWhen(entry.startsAt, true)}
+										</p>
+										<div class="min-w-0">
+											<h3
+												class="truncate leading-6 font-semibold"
+												title={entry.workoutName}
+											>
+												{entry.workoutName}
+											</h3>
+											<p class="text-muted truncate text-sm">
+												{@render meta(entry)}
+											</p>
+										</div>
+									</div>
+									{@render more(entry, '-mr-2 self-start @4xl:order-last')}
+									<div class="col-span-2 min-w-0 @4xl:col-span-1">
+										<RsvpRow
+											plan={entry}
+											onChoose={(word) => void choose(entry, word)}
+										/>
+									</div>
+								</div>
+								<PlanStart
+									plan={entry}
+									{busy}
+									onstart={() => void start(entry)}
+									class="mt-3"
+								/>
+								{@render moveForm(entry)}
+							</div>
+						</li>
+					{/if}
 				{/each}
 			</ul>
 			<!-- Beside the plans that make it worth having (ADR-0042, #2612):
@@ -434,17 +500,9 @@
 		{#if crew.icsToken}
 			<!-- The crew's calendar (ADR-0021, #2441): shareable with people who
 			     are not in it, and it leaves out a private channel's plans. -->
-			<div class="panel mt-4 flex flex-wrap items-center gap-3">
-				<CalendarClock size={16} class="text-muted shrink-0" />
-				<p class="text-muted min-w-0 flex-1 text-xs">
-					This crew's schedule as a calendar link, for anyone — plans in private
-					channels stay out of it. Your own calendar, every crew at once, is in <a
-						href="/settings/data"
-						class="underline"
-					>
-						Settings → Data
-					</a>.
-				</p>
+			<div
+				class="border-frame mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-4"
+			>
 				<button
 					onclick={() =>
 						void copyCalendarLink(
@@ -454,34 +512,18 @@
 								crew?.icsToken ?? '',
 							),
 						)}
-					class="btn btn-secondary btn-xs shrink-0 basis-full sm:basis-auto"
+					class="btn btn-secondary btn-xs"
 				>
-					<Copy size={13} /> Copy calendar link
+					<CalendarDays size={13} /> Copy calendar link
 				</button>
+				<MoreButton
+					label="More for the calendar link"
+					items={calendarEntries}
+				/>
+				<p class="text-muted min-w-0 flex-1 basis-56 text-[13px]">
+					Anyone with the link sees this schedule.
+				</p>
 			</div>
-			{#if administers}
-				<!-- For a leaked link, which 95% of crews never need (ux.md):
-				     folded, with the one line that says what it breaks. -->
-				<details class="mt-2">
-					<!-- py-1.5: a fold is a control, and 24 px is the floor (#2886). -->
-					<summary
-						class="text-muted hover:text-ink cursor-pointer py-1.5 text-[11px]"
-					>
-						Advanced
-					</summary>
-					<p class="text-muted mt-2 max-w-md text-xs">
-						The calendar link carries a private key for this crew. If it ever
-						leaks, reset it: every calendar that has the old link stops updating
-						until it subscribes again.
-					</p>
-					<button
-						onclick={() => void resetCalendar()}
-						class="btn btn-secondary btn-xs mt-2"
-					>
-						Reset calendar link
-					</button>
-				</details>
-			{/if}
 		{/if}
 	{/if}
 </main>
@@ -495,6 +537,7 @@
 		intent="plan"
 		ftp={account.me?.ftpWatts ?? 200}
 		{busy}
+		usual={crewTime(plans ?? [])}
 		onPlan={plan}
 		onClose={() => (picking = false)}
 	></SessionPicker>

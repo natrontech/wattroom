@@ -85,7 +85,7 @@
 			// And across reloads: the outbox never sends it again.
 			await refuseRide(ride.rideId, outcome.failure.message);
 			onError(
-				`${outcome.failure.message} The ride is still here: download its .fit to keep it.`,
+				`${outcome.failure.message} The ride is still here. Download its .fit to keep it.`,
 			);
 			return;
 		}
@@ -96,49 +96,45 @@
 </script>
 
 {#each rides.all as ride (ride.rideId)}
-	<div
-		class="border-z4/40 bg-z4/10 mt-6 rounded-lg border px-4 py-3 text-left text-sm"
-	>
-		<p>
-			Recovered an unfinished ride — {ride.workoutName},
-			{new Date(ride.startedAt).toLocaleString()},
-			{recordedMinutes(ride)} min recorded.
+	{@const saves = canSave(ride) && !refused.includes(ride.rideId)}
+	{@const at = resumeAt(ride)}
+	<div class="panel mt-6">
+		<h2 class="font-semibold break-words">Unfinished: {ride.workoutName}</h2>
+		<p class="text-muted num mt-0.5 text-sm">
+			{new Date(ride.startedAt).toLocaleString()} · {recordedMinutes(ride)} min
 		</p>
-		<div class="mt-2 flex gap-2">
-			{#if canSave(ride) && !refused.includes(ride.rideId)}
+		<div class="mt-3 flex flex-wrap gap-2">
+			{#if saves}
 				<button
 					onclick={() => save(ride)}
 					disabled={busy}
-					class="btn btn-primary btn-xs"
+					class="btn btn-primary"
 				>
 					Save to your account
 				</button>
 			{/if}
-			<button
-				onclick={() => download(ride)}
-				disabled={busy}
-				class="btn {canSave(ride) && !refused.includes(ride.rideId)
-					? 'btn-secondary'
-					: 'btn-primary'} btn-xs"
-			>
-				Download .fit
-			</button>
-			<button onclick={() => discard(ride)} class="btn btn-secondary btn-xs">
-				Discard
-			</button>
 			<!-- A ride on a road carries on along it from where it stopped
 			     (#3027) — a new ride from that metre; this one stays to save. -->
-			{#if resumeAt(ride)}
-				{@const at = resumeAt(ride)!}
+			{#if at}
 				<a
 					href="/ride?road={encodeURIComponent(at.routeId)}&from={Math.floor(
 						at.m,
 					)}"
-					class="btn btn-secondary btn-xs"
+					class="btn btn-secondary"
 				>
 					Resume at km {(at.m / 1000).toFixed(1)}
 				</a>
 			{/if}
+			<button
+				onclick={() => download(ride)}
+				disabled={busy}
+				class="btn {saves ? 'btn-secondary' : 'btn-primary'}"
+			>
+				Download .fit
+			</button>
+			<button onclick={() => discard(ride)} class="btn btn-ghost text-danger">
+				Discard
+			</button>
 		</div>
 	</div>
 {/each}

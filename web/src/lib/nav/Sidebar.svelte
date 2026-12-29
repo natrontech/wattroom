@@ -99,7 +99,7 @@
 	$effect(() => {
 		untrack(() => updates.start());
 	});
-	// In no crew, the way in is a sheet: join with a code, or start one (#2480).
+	// The way into a crew is a sheet: join with a code, or start one (#2480).
 	let opening = $state(false);
 	$effect(() => {
 		pathname;
@@ -155,7 +155,7 @@
 	     (#1016), so the mark had no job left here. Before the first crew
 	     there is none to name, so the mark and the wordmark keep the row. -->
 	{#if crews.length > 0}
-		<CrewSwitcher {crews} {crew} onpick={pick} />
+		<CrewSwitcher {crews} {crew} onpick={pick} onadd={() => (opening = true)} />
 	{:else}
 		<!-- The wordmark is day zero AND "not read yet" (#2173). Saying so is
 		     the difference between a rider with no crew and a rider whose
@@ -170,7 +170,7 @@
 		>
 			<Logo size={22} {live} />
 			{#if presence.loaded}
-				<span class="font-display text-sm font-bold">WattRoom</span>
+				<span class="font-brand text-sm font-bold">WattRoom</span>
 			{:else}
 				<Skeleton class="h-4 w-24" />
 			{/if}
@@ -185,12 +185,12 @@
 			<!-- A crew's pages, its text channels, its voice channels (#2447). -->
 			<CrewColumn {crew} {pathname} />
 		{:else}
-			<!-- What is yours, then what you ride from (#4617): one list, the
-			     group ended by a hairline rather than a heading of its own. -->
+			<!-- Home first, as in a crew's column, then what is yours (#4617): one
+			     list, the groups parted by a hairline rather than headings. -->
 			<ul class="space-y-0.5">
-				{#each [...youPages, ...pages] as entry, i (entry.href)}
+				{#each [...pages, ...youPages] as entry, i (entry.href)}
 					{@const on = destination === entry.href}
-					{#if i === youPages.length && i > 0}
+					{#if i === pages.length}
 						<li
 							role="separator"
 							class="border-ink/10 mx-2 !my-2 border-t"
@@ -260,8 +260,7 @@
 		<div class="eyebrow flex items-center px-2 pt-4 pb-1">
 			<!-- The heading folds the list (#1359): a chevron at the end of a
 			     section heading says fold, not go — the crew switcher above
-			     taught that. A button resets text-transform, so the eyebrow's
-			     uppercase is said again here. /messages itself is reached below
+			     taught that. /messages itself is reached below
 			     md, where the drawer's thread list stands in for this column. -->
 			<!-- Lit while you are on a page under it whose own row cannot say so
 			     (#1863): the same fill and ink every current row in this column
@@ -275,14 +274,14 @@
 				onclick={toggleDms}
 				aria-expanded={!dmsFolded}
 				aria-current={dmsOn ? 'page' : undefined}
-				class="-mx-2 -my-1.5 flex w-[calc(100%+1rem)] items-center rounded px-2 py-1.5 text-left uppercase {dmsOn
+				class="-mx-2 -my-1.5 flex w-[calc(100%+1rem)] items-center rounded px-2 py-1.5 text-left {dmsOn
 					? 'bg-ink/10 text-ink'
 					: 'hover:text-ink'}"
 				title={dmsFolded
 					? 'show your conversations'
 					: 'hide your conversations'}
 			>
-				direct messages{#if dmsFolded && dmsUnread}<span
+				Direct messages{#if dmsFolded && dmsUnread}<span
 						class="{UNREAD_DOT} ml-2"
 						title="someone wrote"
 					></span>{/if}<span
@@ -322,16 +321,7 @@
 					<li
 						title={MENU_HINT}
 						{@attach contextMenu(() =>
-							// DMs are friends-only (ADR-0012), so a head here is a
-							// friend or an ex-friend (#1814) — the menu offered
-							// "Add friend" to both, and the server refuses it for
-							// the first (#2169). The list this row already reads
-							// for its presence dot answers which.
-							personMenu(head.peerId, goto, {
-								conversation: true,
-								friendship: friends.list?.find((f) => f.id === head.peerId)
-									?.status,
-							}),
+							personMenu(head.peerId, goto, { conversation: true }),
 						)}
 					>
 						<a
@@ -393,7 +383,7 @@
 		     which is not the desk it is for (G4, #3723). -->
 		<a
 			href="/download"
-			class="text-muted hover:text-ink border-ink/5 ride:hidden flex items-center gap-2 border-t px-4 py-2.5 text-xs"
+			class="text-muted hover:text-ink ride:hidden flex items-center gap-2 px-4 py-2 text-xs"
 		>
 			<Monitor size={14} />
 			Get the desktop app
@@ -403,7 +393,7 @@
 	<!-- A desk's choice (md and up): the drawer below md already hides itself. -->
 	<button
 		onclick={() => hideSidebar(true)}
-		class="text-muted hover:text-ink border-ink/5 ride:hidden hidden items-center gap-2 border-t px-4 py-2 text-xs md:flex"
+		class="text-muted hover:text-ink ride:hidden hidden items-center gap-2 px-4 pt-2 pb-3 text-xs md:flex"
 		title="hide the sidebar"
 	>
 		<PanelLeftClose size={14} />

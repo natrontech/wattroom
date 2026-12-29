@@ -132,22 +132,26 @@ func (h *Hub) viewState(c *client, rm *channelState, rider protocol.Rider, v pro
 }
 
 // fromHolder sends frame to the rider's screens other than the
-// trainer-holding tab, and only when c is that tab.
+// trainer-holding tab, and only when c is that tab. The holder check comes
+// before the rate limit: the rider's screens share one slot per kind, and one
+// that is not the holder must not use it up (#4822).
 func (h *Hub) fromHolder(c *client, rm *channelState, rider protocol.Rider, kind string, frame protocol.ServerMessage) {
-	if !rm.allow(kind, rider.ID, h.now(), remoteMinGap) {
-		return
-	}
 	rm.mu.Lock()
 	owner, taken := rm.claims[rider.ID]["trainer"]
+	if !taken || owner.tab != tabOf(c) {
+		rm.mu.Unlock()
+		return
+	}
 	var others []*client
-	if taken && owner.tab == tabOf(c) {
-		for other := range rm.clients {
-			if other.rider.ID == rider.ID && tabOf(other) != owner.tab {
-				others = append(others, other)
-			}
+	for other := range rm.clients {
+		if other.rider.ID == rider.ID && tabOf(other) != owner.tab {
+			others = append(others, other)
 		}
 	}
 	rm.mu.Unlock()
+	if !rm.allow(kind, rider.ID, h.now(), remoteMinGap) {
+		return
+	}
 	for _, other := range others {
 		other.sendJSON(h.log, frame)
 	}

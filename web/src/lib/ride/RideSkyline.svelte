@@ -35,8 +35,8 @@
 </script>
 
 {#if road && drawn}
-	<section class="panel panel-xl mt-3" aria-label="the road you rode">
-		<h2 class="eyebrow">the road</h2>
+	<section class="mt-10" aria-label="the road you rode">
+		<h2 class="section-title">The road</h2>
 		<p class="text-muted mt-1 mb-4 text-xs">
 			{km} km, as you rode it — laps and all.
 		</p>

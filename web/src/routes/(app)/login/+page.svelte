@@ -4,6 +4,7 @@
 	import Logo from '#lib/brand/Logo.svelte';
 	import LandingHero from '#lib/brand/LandingHero.svelte';
 	import { GITHUB_MARK, GOOGLE_G } from '#lib/brand/icons.ts';
+	import KeyRound from '@lucide/svelte/icons/key-round';
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import { account } from '#lib/account.svelte.ts';
 	import { landing, rememberNext, takeNext } from '#lib/auth/next.ts';
@@ -136,7 +137,7 @@
 		github: { label: 'Continue with GitHub' },
 		strava: {
 			label: 'Connect with Strava',
-			note: 'also connects ride upload',
+			note: 'Also connects ride upload',
 		},
 		dev: { label: 'Dev sign-in (local only)' },
 	};
@@ -170,6 +171,18 @@
 	// "which one did I use?", and the one that stops a second empty account.
 	const previous = lastProvider();
 
+	const links = [
+		{ href: '/legal', label: 'Legal' },
+		{ href: '/terms', label: 'Terms' },
+		{ href: '/privacy', label: 'Privacy' },
+		{ href: 'https://github.com/natrontech/wattroom', label: 'Star on GitHub' },
+		{ href: 'https://natron.io', label: 'Natron' },
+	];
+
+	/** Every way in but the email code: one look, the mark on the left. */
+	const way =
+		'btn btn-secondary w-full justify-start gap-3 px-4 py-3 text-left';
+
 	function start(id: string) {
 		rememberNext(nextAfterSignIn());
 		rememberProvider(id);
@@ -183,49 +196,48 @@
 	class="cave bg-surface text-ink safe-px-6 relative grid min-h-dvh place-items-center"
 >
 	<div
-		class="bg-gridlines pointer-events-none absolute inset-x-0 top-0 h-[45dvh] opacity-40"
+		class="bg-dusk pointer-events-none absolute inset-x-0 top-0 h-[45dvh]"
 		aria-hidden="true"
 	></div>
 
 	<!-- In the desktop shell this is the first screen, on a window built for a
 	     desk (#1188): the pitch and the live-session scene on the left, the one
-	     sign-in on the right. In a browser the card stands alone as before. -->
+	     sign-in on the right. In a browser the sign-in stands alone. -->
 	<div
 		class="relative w-full {shell
 			? 'max-w-5xl lg:grid lg:grid-cols-[1.15fr_minmax(20rem,1fr)] lg:items-center lg:gap-14'
-			: 'max-w-md'}"
+			: 'max-w-sm'} py-10"
 	>
 		{#if shell}
 			<div class="hidden lg:block">
 				<Logo size={40} wordmark />
-				<h1 class="font-display mt-8 text-4xl leading-tight font-bold">
+				<h1 class="mt-8 text-5xl leading-none font-semibold tracking-tight">
 					Train together, not alone.
 				</h1>
-				<p class="text-muted mt-3 max-w-md text-base leading-relaxed">
-					A crew, a coach, and everyone's watts on one screen. Your trainer does
-					the rest.
+				<p class="text-muted mt-4 max-w-md text-lg leading-snug">
+					Your crew, your voices, your roads in 3D.
 				</p>
 				<div class="mt-8 w-full max-w-xl"><LandingHero /></div>
 			</div>
 		{/if}
-		<div
-			class="shell-card bg-surface-raised/80 px-8 py-10 text-center backdrop-blur"
-		>
+		<div class="text-center">
 			<a
 				href="/"
 				class="inline-block {shell ? 'lg:hidden' : ''}"
 				aria-label="WattRoom home"
 			>
-				<Logo size={52} wordmark />
+				<Logo size={40} wordmark />
 			</a>
-			<p class="text-muted mt-3 text-sm {shell ? 'lg:hidden' : ''}">
-				Train together, not alone.
-			</p>
+			{#if shell}
+				<h2 class="page-title mt-8 lg:mt-0">Sign in</h2>
+			{:else}
+				<h1 class="page-title mt-8">Sign in</h1>
+			{/if}
 			{#if invite}
 				<!-- The invite is the reason they are here: name the crew before
 				     asking for anything. Sign-in lands them on its door (#1236). -->
 				<div
-					class="border-muted/20 mt-6 flex items-center gap-3 rounded-lg border px-4 py-3 text-left"
+					class="bg-surface-raised mt-6 flex items-center gap-3 rounded-xl px-4 py-3 text-left"
 				>
 					<CrewMark
 						name={invite.name}
@@ -235,17 +247,11 @@
 						class="rounded-lg"
 					/>
 					<p class="min-w-0 text-sm">
-						You are invited to <span class="font-display font-bold">
+						<span class="text-muted block">You are invited to</span>
+						<span class="line-clamp-2 font-semibold break-words">
 							{invite.name}
 						</span>
-						<span class="text-muted block text-xs">Sign in to join.</span>
 					</p>
-				</div>
-			{/if}
-			{#if shell}
-				<div class="hidden text-left lg:block">
-					<p class="eyebrow">the desktop app</p>
-					<h2 class="font-display mt-1 text-2xl font-bold">Sign in</h2>
 				</div>
 			{/if}
 
@@ -253,16 +259,13 @@
 				<Skeleton class="mt-8 h-11" rows={2} />
 			{:else if backToApp}
 				<!-- The browser half is done (#1188): the link opens the app. -->
-				<p class="mt-8 text-sm">You are signed in. Back to the WattRoom app.</p>
+				<p class="mt-6">You are signed in. Back to the WattRoom app.</p>
 				<a href={backToApp} class="btn btn-primary btn-lg mt-4 w-full">
 					Open WattRoom
 				</a>
-				<p class="text-muted mt-3 text-xs">
-					If nothing happened, the app is not installed on this computer — get
-					it at
-					<a href="/download" class="hover:text-ink underline">
-						wattroom.ch/download
-					</a>.
+				<p class="text-muted mt-3 text-sm">
+					Nothing happened? The app is not on this computer.
+					<a href="/download" class="btn-link">Get it here</a>.
 				</p>
 			{:else if shell}
 				<!-- Inside the desktop shell: one button, the browser does the rest. -->
@@ -276,15 +279,15 @@
 						<button onclick={openBrowser} class="btn btn-primary btn-lg w-full">
 							Sign in with your browser
 						</button>
-						<p class="text-muted mt-2 text-xs leading-relaxed">
-							{signInWays(account.providers, account.mailAvailable)} — in the browser
-							you already use. Come back here once it says you are signed in.
+						<p class="text-muted mt-3 text-sm leading-relaxed">
+							{signInWays(account.providers, account.mailAvailable)}. Then come
+							back here.
 						</p>
 						{#if browserOpened}
-							<p class="text-muted mt-5 text-xs" aria-live="polite">
+							<p class="text-muted mt-5 text-sm" aria-live="polite">
 								Waiting for your browser…
 								<button onclick={openBrowser} class="btn-link">
-									open it again
+									Open it again
 								</button>
 							</p>
 						{/if}
@@ -295,9 +298,8 @@
 					<div class="mt-6 text-left"><Banner>{handoffError}</Banner></div>
 				{/if}
 				{#if nonce}
-					<p class="text-muted mt-6 text-xs">
-						Signing in for the WattRoom desktop app — you will be sent back to
-						it.
+					<p class="text-muted mt-3 text-sm">
+						For the WattRoom desktop app. You go back to it after.
 					</p>
 				{/if}
 				{#if account.mailAvailable}
@@ -306,29 +308,23 @@
 					<div class="mt-8"><EmailSignIn onsignedin={emailSignedIn} /></div>
 					{#if canPasskey || account.providers.length > 0}
 						<div
-							class="text-muted mt-6 flex items-center gap-3 text-[11px]"
+							class="text-muted mt-6 flex items-center gap-4 text-sm"
 							aria-hidden="true"
 						>
-							<span class="bg-muted/20 h-px flex-1"></span>
+							<span class="bg-ink/10 h-px flex-1"></span>
 							or
-							<span class="bg-muted/20 h-px flex-1"></span>
+							<span class="bg-ink/10 h-px flex-1"></span>
 						</div>
 					{/if}
 				{/if}
 				{#if canPasskey}
-					<div class={account.mailAvailable ? 'mt-4' : 'mt-8'}>
-						<button
-							onclick={withPasskey}
-							disabled={passkeyBusy}
-							class="border-neon/40 bg-surface/60 hover:border-neon flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-3 text-sm font-medium"
-						>
+					<div class={account.mailAvailable ? 'mt-6' : 'mt-8'}>
+						<button onclick={withPasskey} disabled={passkeyBusy} class={way}>
+							<KeyRound size={20} class="shrink-0" />
 							{passkeyBusy
 								? 'Waiting for your passkey…'
 								: 'Sign in with a passkey'}
 						</button>
-						<p class="text-muted mt-1.5 text-[11px]">
-							Your phone, your password manager, or a security key.
-						</p>
 						{#if passkeyError}
 							<div class="mt-3 text-left"><Banner>{passkeyError}</Banner></div>
 						{/if}
@@ -337,28 +333,28 @@
 			{/if}
 
 			{#if row === 'providers'}
-				<div class="mt-4 grid gap-2.5">
+				<div class="{canPasskey ? 'mt-2.5' : 'mt-6'} grid gap-2.5">
 					{#each account.providers as id (id)}
 						{#if id === 'strava'}
 							<!-- Strava's brand guidelines: their asset, unaltered, at its own size. -->
-							<button onclick={() => start(id)} class="justify-self-center">
+							<button
+								onclick={() => start(id)}
+								class="mt-1.5 justify-self-center"
+							>
 								<img
 									src="/strava-connect.svg"
 									alt={providerLabels[id]?.label ?? id}
 									width="237"
 									height="48"
 								/>
-								<span class="text-muted mt-1 block text-[11px]">
+								<span class="text-muted mt-1 block text-xs">
 									{previous === id
-										? 'you used this last time'
+										? 'You used this last time'
 										: providerLabels[id]?.note}
 								</span>
 							</button>
 						{:else}
-							<button
-								onclick={() => start(id)}
-								class="border-muted/25 bg-surface/60 hover:border-neon/60 flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left text-sm font-medium"
-							>
+							<button onclick={() => start(id)} class={way}>
 								{#if id === 'google'}
 									<svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0">
 										{#each GOOGLE_G as seg (seg.fill)}
@@ -374,7 +370,7 @@
 									</svg>
 								{:else}
 									<span
-										class="font-display text-muted w-5 shrink-0 text-center text-xs font-bold"
+										class="text-muted w-5 shrink-0 text-center font-mono text-xs"
 									>
 										&gt;_
 									</span>
@@ -382,11 +378,11 @@
 								<span class="min-w-0">
 									{providerLabels[id]?.label ?? id}
 									{#if previous === id}
-										<span class="text-muted block text-[11px] font-normal">
-											you used this last time
+										<span class="text-muted block text-xs font-normal">
+											You used this last time
 										</span>
 									{:else if providerLabels[id]?.note}
-										<span class="text-muted block text-[11px] font-normal">
+										<span class="text-muted block text-xs font-normal">
 											{providerLabels[id].note}
 										</span>
 									{/if}
@@ -395,16 +391,11 @@
 						{/if}
 					{/each}
 				</div>
-				<p class="text-muted mt-6 text-[11px]">
-					No passwords. {account.mailAvailable
-						? 'A code by email, a passkey, or an account you already have.'
-						: 'A passkey, or an account you already have.'}
-				</p>
 			{:else if row === 'unreachable'}
 				<!-- Not "unconfigured": the question never reached the server. -->
 				<div class="mx-auto mt-8 max-w-sm text-left">
 					<Banner tone="error">
-						The server could not be reached — check your connection and try
+						The server could not be reached. Check your connection and try
 						again.
 						{#snippet action()}
 							<button
@@ -420,32 +411,25 @@
 				<!-- Capability gating: no providers, no dead buttons — say why. A
 				     passkey is only ever added from an account that already exists,
 				     so without a provider nobody can make a first one. -->
-				<p class="text-muted mx-auto mt-8 max-w-sm text-xs leading-relaxed">
-					No sign-in providers are configured on this server, so no new account
-					can be made here{canPasskey
-						? ' — only an existing passkey works'
-						: ''}. The operator needs to set the WATTROOM_OAUTH_* environment
-					variables (or WATTROOM_DEV_LOGIN=1 in development).
+				<p class="text-muted mt-8 text-sm leading-relaxed">
+					This server has no sign-in providers, so no new account can be made
+					here{canPasskey ? '; an existing passkey works' : ''}. Its operator
+					needs to set the WATTROOM_OAUTH_* environment variables (or
+					WATTROOM_DEV_LOGIN=1 in development).
 				</p>
 			{/if}
 		</div>
 
-		<p class="text-muted mt-5 text-center text-[11px]">
-			free &amp; open source ·
-			<a
-				href="https://github.com/natrontech/wattroom"
-				class="hover:text-ink underline"
-			>
-				star on GitHub
-			</a>
-			· by
-			<a href="https://natron.io" class="hover:text-ink underline">Natron</a>
-			·
-			<a href="/legal" class="hover:text-ink underline">legal</a>
-			·
-			<a href="/terms" class="hover:text-ink underline">terms</a>
-			·
-			<a href="/privacy" class="hover:text-ink underline">privacy</a>
+		<p
+			class="text-muted mt-12 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs {shell
+				? 'lg:col-span-2'
+				: ''}"
+		>
+			{#each links as link (link.href)}
+				<a href={link.href} class="hover:text-ink link-standalone">
+					{link.label}
+				</a>
+			{/each}
 		</p>
 	</div>
 </main>

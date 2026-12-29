@@ -1,32 +1,18 @@
 <script lang="ts">
+	import Stat from '#lib/components/Stat.svelte';
 	import type { RecapTile } from '#lib/ride/recap-frame.ts';
 
-	// A finished ride's numbers (#3686), three by two: the closing card's and
-	// the ride page's, in the same order (`recapTiles`); and the importer's
-	// times over a road (#3684), two at most, stacked in its 300 px column.
+	// A few numbers side by side, on the page itself: the importer's times over
+	// a road (#3684). The closing card and the ride page set theirs larger
+	// (`rideFigures`).
 	let {
 		tiles,
 		label = 'the ride in numbers',
 	}: { tiles: RecapTile[]; label?: string } = $props();
 </script>
 
-<section
-	aria-label={label}
-	class="grid gap-2 {tiles.length > 2
-		? 'grid-cols-2 sm:grid-cols-3'
-		: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-1'}"
->
+<dl aria-label={label} class="flex flex-wrap gap-x-10 gap-y-4">
 	{#each tiles as tile (tile.label)}
-		<div class="panel py-2" data-testid="recap-tile">
-			<div class="eyebrow leading-none">{tile.label}</div>
-			<div class="mt-1 flex items-baseline gap-1">
-				<span class="font-display text-2xl leading-none font-bold tabular-nums">
-					{tile.value}
-				</span>
-				{#if tile.unit}
-					<span class="text-muted text-xs">{tile.unit}</span>
-				{/if}
-			</div>
-		</div>
+		<Stat {...tile} />
 	{/each}
-</section>
+</dl>

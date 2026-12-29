@@ -41,6 +41,12 @@
 		line?: boolean;
 	} = $props();
 
+	// The line reads from the bike like the numbers under it: sized here in vh,
+	// since the desk's scale (app.css) shrinks every text-* and spacing utility.
+	const WORDS = 'text-[min(clamp(1.25rem,3vh,2.5rem),5.5vw)] leading-tight';
+	const BUTTON =
+		'btn btn-ride shrink-0 !min-h-[max(44px,6vh)] !px-[max(16px,2vh)] !text-[clamp(1.125rem,2.6vh,2rem)]';
+
 	const pair = createPairAgain((next) => session.repair(next));
 	const trainer = $derived(
 		signalLost
@@ -57,15 +63,17 @@
 					alert: true,
 					recover: trainer.action,
 					recoverName: trainer.name,
+					// The driver is already on it: the way back by hand waits its turn.
+					healing: session.trainerStatus !== 'connected',
 				}
 			: session.held
 				? { text: 'Paused', resume: true }
 				: session.state === 'autopaused'
-					? { text: 'Paused — you stopped pedalling' }
+					? { text: 'Paused, you stopped pedalling' }
 					: session.state === 'resuming'
-						? { text: `Picking back up in ${session.resumeIn} — ease in` }
+						? { text: `Picking back up in ${session.resumeIn}, ease in` }
 						: session.hrHoldLost
-							? { text: 'Heart-rate hold waiting — no heart rate' }
+							? { text: 'No heart rate, so the hold waits' }
 							: session.spiralActive
 								? { text: statusLine('guard-released').text }
 								: noCrashSafety
@@ -86,12 +94,9 @@
 					? 'bg-danger'
 					: 'bg-z5'}"
 			></span>
-			<p class="min-w-0 truncate text-2xl leading-7">{held.text}</p>
+			<p class="min-w-0 {WORDS}">{held.text}</p>
 			{#if 'resume' in held}
-				<button
-					onclick={() => session.resume()}
-					class="btn btn-primary btn-ride shrink-0"
-				>
+				<button onclick={() => session.resume()} class="{BUTTON} btn-primary">
 					Resume
 				</button>
 			{/if}
@@ -101,7 +106,7 @@
 					disabled={pair.busy}
 					aria-label={held.recoverName}
 					title={held.recoverName}
-					class="btn btn-primary btn-ride shrink-0"
+					class="{BUTTON} {held.healing ? 'btn-secondary' : 'btn-primary'}"
 				>
 					{pair.busy ? 'Pairing…' : held.recover}
 				</button>
@@ -111,50 +116,45 @@
 {:else}
 	{#if session.held}
 		<div
-			class="border-z5/40 bg-z5/10 mt-4 flex items-center gap-4 rounded-lg border px-5 py-3"
+			class="bg-z5/10 mt-4 flex items-center gap-4 rounded-lg px-5 py-3"
 			role="status"
 		>
-			<p class="min-w-0 flex-1 text-sm font-medium">Paused</p>
+			<p class="min-w-0 flex-1 text-base font-medium">Paused</p>
 			<button class="btn btn-primary btn-ride" onclick={() => session.resume()}>
 				Resume
 			</button>
 		</div>
 	{:else if session.state === 'autopaused'}
-		<div class="border-z5/40 bg-z5/10 mt-4 rounded-lg border px-5 py-3">
-			<p class="text-sm font-medium">Paused — you stopped pedalling</p>
-			<p class="text-muted text-xs">
-				Your targets are released and this time is excluded from your score.
-				Start pedalling to pick up where you left off.
+		<div class="bg-z5/10 mt-4 rounded-lg px-5 py-3">
+			<p class="text-base font-medium">Paused, you stopped pedalling</p>
+			<p class="text-muted text-sm">
+				Pedal to pick up where you left off. This time does not count.
 			</p>
 		</div>
 	{:else if session.state === 'resuming'}
 		<div
-			class="border-neon/40 bg-surface-raised mt-4 flex items-center gap-4 rounded-lg border px-5 py-3"
+			class="bg-surface-raised mt-4 flex items-center gap-4 rounded-lg px-5 py-3"
 		>
 			<span
 				class="text-watt glow-text-strong font-display text-3xl font-bold tabular-nums"
 			>
 				{session.resumeIn}
 			</span>
-			<p class="text-sm">Picking back up — ease in.</p>
+			<p class="text-base">Picking back up. Ease in.</p>
 		</div>
 	{:else if session.hrHoldLost}
-		<div class="border-z5/40 bg-z5/10 mt-4 rounded-lg border px-5 py-3">
-			<p class="text-sm font-medium">Heart-rate hold waiting — no heart rate</p>
-			<p class="text-muted text-xs">
-				Your watts stay where they are until your strap reads again. The hold
-				never raises them without it.
+		<div class="bg-z5/10 mt-4 rounded-lg px-5 py-3">
+			<p class="text-base font-medium">No heart rate, so the hold waits</p>
+			<p class="text-muted text-sm">
+				Your watts stay as they are until your strap reads again.
 			</p>
 		</div>
 	{:else if session.spiralActive}
-		<div
-			class="border-neon/40 bg-surface-raised mt-4 rounded-lg border px-5 py-3"
-		>
-			<p class="text-sm font-medium">Spiral guard</p>
-			<p class="text-muted text-xs">
-				Your cadence collapsed under the target, so it is released until you
-				spin back up. This is deliberate, not a dropout.
+		<div class="bg-surface-raised mt-4 rounded-lg px-5 py-3">
+			<p class="text-base font-medium">
+				Cadence too low, so the target is off for a moment
 			</p>
+			<p class="text-muted text-sm">Spin up and it returns by itself.</p>
 		</div>
 	{/if}
 
@@ -171,10 +171,10 @@
 				}}
 				onRecover={() => void pair.run()}
 				busy={pair.busy}
-				note={[session.trainerName, note].filter(Boolean).join(' — ')}
+				note={[session.trainerName, note].filter(Boolean).join('. ')}
 			/>
 			{#if pair.error}
-				<p class="text-danger mt-2 text-xs">{pair.error}</p>
+				<p class="text-danger mt-2 text-sm">{pair.error}</p>
 			{/if}
 		</div>
 	{/if}
@@ -191,9 +191,8 @@
 						This browser is not keeping its own copy of this ride.
 					</span>
 					<span class="text-muted">
-						Storage would not open — a private window, or site data switched
-						off. The ride records and saves when it finishes, but if the browser
-						closes before then there will be nothing to recover.
+						It still saves when you finish. But if the browser closes before the
+						end, it is lost. A private window or blocked site data causes this.
 					</span>
 				</p>
 			</Banner>

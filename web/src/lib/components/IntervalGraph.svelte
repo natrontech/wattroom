@@ -39,6 +39,7 @@
 		words,
 		ceiling = CEILING,
 		lthr,
+		past = false,
 		selectedPath = null,
 		onSelect,
 		editable = false,
@@ -79,6 +80,13 @@
 		 * Absent, a fixed 170 bpm places the line (trace.ts).
 		 */
 		lthr?: number;
+		/**
+		 * The ride is over: its heart rate is no live data, so the line leaves
+		 * the live hue for a thin muted one under the power, and the page's legend
+		 * names it. The page's one picture: tall, its blocks solid ground that
+		 * sinks into the page under the lines.
+		 */
+		past?: boolean;
 		/** Editor hooks: present ⇒ blocks are clickable and select their step.
 		    A path, not an index, so a repeat's child selects itself (#1004). */
 		selectedPath?: number[] | null;
@@ -93,8 +101,10 @@
 	} = $props();
 
 	const W = VIEW.width;
-	// A riding surface's plot fills its panel: no 8-unit margin under the baseline.
-	const H = $derived(ride ? VIEW.base + 1 : VIEW.height);
+	const uid = $props.id();
+	// A riding surface's plot fills its panel, and a past ride's its page: no
+	// 8-unit margin under the baseline.
+	const H = $derived(ride || past ? VIEW.base + 1 : VIEW.height);
 	const BASE = VIEW.base;
 
 	interface Drag {
@@ -115,13 +125,14 @@
 	// the pointer and make the edge run away from the hand. The whole graph is
 	// drawn against the span the drag started with, and snaps to the new one on
 	// release.
-	const span = $derived(drag?.span ?? total);
+	// A race or a game has no planned end (total 0): the seconds ridden so far.
+	const span = $derived(drag?.span ?? (total || Math.max(elapsed, 1)));
 	const x = (seconds: number) => (seconds / span) * W;
 	const scale = $derived(ceiling === CEILING ? SCALE : (BASE - 8) / ceiling);
 	const y = (fraction: number) => BASE - Math.min(fraction, ceiling) * scale;
 
 	function targetText(seg: Segment, from: number, to: number): string {
-		if (seg.watts !== undefined) return `${seg.watts} W`;
+		if (seg.watts !== undefined) return `${Math.round(seg.watts)} W`;
 		const a = Math.round(from * 100);
 		const b = Math.round(to * 100);
 		return a === b ? `${a}% FTP` : `${a} → ${b}% FTP`;
@@ -320,12 +331,47 @@
 	const heartHead = $derived(heart.at(-1)?.at(-1));
 </script>
 
+{#snippet heartLine()}
+	{#each heartLines as points, i (i)}
+		<!-- The heart line (#4426): live data in the live hue (unless `past`), and never
+		     glowing — the glow stays your power's and your marker's. A
+		     surface halo under it keeps it apart from a Z6 or Z7 fill. -->
+		<polyline
+			{points}
+			class="text-surface"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="4"
+			stroke-linejoin="round"
+			opacity={past ? 0.8 : 0.6}
+			vector-effect="non-scaling-stroke"
+		/>
+		<polyline
+			{points}
+			class={past ? 'text-muted' : 'text-watt'}
+			fill="none"
+			stroke="currentColor"
+			stroke-width={past ? 1.5 : 2}
+			stroke-linejoin="round"
+			vector-effect="non-scaling-stroke"
+		/>
+	{/each}
+{/snippet}
+
 <!-- On the TV the graph takes what height its panel is given (#3677). -->
 <div class="relative {tv || ride ? 'h-full' : ''}">
 	<svg
 		bind:this={svg}
 		viewBox="0 0 {W} {H}"
-		class="w-full {tv || ride ? 'h-full' : compact ? 'h-14' : 'h-28'}"
+		class="w-full {tv || ride
+			? 'h-full'
+			: past
+				? 'h-52 sm:h-72'
+				: compact
+					? 'h-14'
+					: editable
+						? 'h-40 sm:h-56'
+						: 'h-28'}"
 		preserveAspectRatio="none"
 	>
 		{#each blocks as block, i (i)}
@@ -339,11 +385,15 @@
 			<polygon
 				points={block.points}
 				style:color={ZONE_VAR[block.zone] || 'var(--color-muted)'}
-				class="{picked
-					? 'opacity-80'
-					: block.sprint
-						? 'opacity-30'
-						: 'opacity-45'} {onSelect
+				class="{editable
+					? picked
+						? 'opacity-100'
+						: 'opacity-55'
+					: picked || past
+						? 'opacity-80'
+						: block.sprint
+							? 'opacity-30'
+							: 'opacity-45'} {onSelect
 					? 'cursor-pointer outline-none hover:opacity-70 focus-visible:outline-2 focus-visible:outline-current'
 					: ''}"
 				fill="currentColor"
@@ -364,8 +414,39 @@
 				<title>{block.label}</title>
 			</polygon>
 		{/each}
+		{#if past && blocks.length === 0}
+			<!-- No workout under it: the ride's own power is the ground. -->
+			{#each runs as points, i (i)}
+				<polygon
+					points="{points.slice(
+						0,
+						points.indexOf(','),
+					)},{BASE} {points} {points.slice(
+						points.lastIndexOf(' ') + 1,
+						points.lastIndexOf(','),
+					)},{BASE}"
+					class="text-neon"
+					fill="currentColor"
+					opacity="0.45"
+				/>
+			{/each}
+		{/if}
+		{#if past}
+			<!-- The blocks sink into the page, so the lines read over any zone. -->
+			<linearGradient id="{uid}-haze" x1="0" y1="0" x2="0" y2="1">
+				<stop
+					offset="0"
+					style="stop-color:var(--color-surface);stop-opacity:0.1"
+				/>
+				<stop
+					offset="1"
+					style="stop-color:var(--color-surface);stop-opacity:0.75"
+				/>
+			</linearGradient>
+			<rect width={W} height={BASE} fill="url(#{uid}-haze)" />
+		{/if}
 		<!-- Crisp top edge per block: the profile's shape, not just its tint. -->
-		{#each blocks as block, i (i)}
+		{#each past ? [] : blocks as block, i (i)}
 			<polyline
 				points={block.edge}
 				style:color={ZONE_VAR[block.zone] || 'var(--color-muted)'}
@@ -390,6 +471,7 @@
 			vector-effect="non-scaling-stroke"
 		/>
 
+		{#if past}{@render heartLine()}{/if}
 		{#each runs as points, i (i)}
 			<!-- ink, not white (ADR-0005): the trace has to survive daylight surfaces. -->
 			<polyline
@@ -398,35 +480,12 @@
 				fill="none"
 				stroke="currentColor"
 				stroke-width="2"
-				opacity="0.7"
+				opacity={past ? 0.95 : 0.7}
 				vector-effect="non-scaling-stroke"
 			/>
 		{/each}
 
-		{#each heartLines as points, i (i)}
-			<!-- The heart line (#4426): live data in the live hue, and never
-			     glowing — the glow stays your power's and your marker's. A
-			     surface halo under it keeps it apart from a Z6 or Z7 fill. -->
-			<polyline
-				{points}
-				class="text-surface"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="4"
-				stroke-linejoin="round"
-				opacity="0.6"
-				vector-effect="non-scaling-stroke"
-			/>
-			<polyline
-				{points}
-				class="text-watt"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				stroke-linejoin="round"
-				vector-effect="non-scaling-stroke"
-			/>
-		{/each}
+		{#if !past}{@render heartLine()}{/if}
 
 		{#if elapsed > 0 && !words}
 			<!-- watt marks live data only — previews pass elapsed 0 and get no cursor. -->
@@ -447,7 +506,7 @@
 		<!-- The number where the hand is. HTML for the same reason as the FTP
 		     label below: the stretched viewBox would distort <text>. -->
 		<span
-			class="bg-surface-raised text-ink border-muted/30 num pointer-events-none absolute top-1 rounded border px-1.5 py-0.5 text-[10px]"
+			class="bg-surface-raised text-ink border-muted/30 num pointer-events-none absolute top-1 rounded-sm border px-1.5 py-0.5 text-xs"
 			style="left: {Math.min(78, (drag.at / W) * 100)}%"
 		>
 			{drag.readout}
@@ -456,24 +515,27 @@
 	{#if !compact}
 		<!-- HTML, not <text>: preserveAspectRatio="none" would stretch glyphs. -->
 		<span
-			class="text-muted pointer-events-none absolute right-1.5 -translate-y-full font-mono tracking-widest {tv
+			class="text-muted pointer-events-none absolute right-1.5 -translate-y-full {tv ||
+			ride
+				? 'font-mono tracking-widest'
+				: 'num'} {tv
 				? 'text-[3vh] leading-none'
 				: ride
 					? 'text-2xl leading-none'
-					: 'text-[9px]'}"
+					: 'text-xs'}"
 			style="top: {(y(1) / H) * 100}%"
 		>
-			FTP
+			FTP{past ? ` ${ftp} W` : ''}
 		</span>
 	{/if}
-	{#if heartHead}
+	{#if heartHead && !past}
 		<!-- What the second line is, at its head: the unit, in its colour. -->
 		<span
-			class="text-watt pointer-events-none absolute -translate-y-full pl-1 font-mono tracking-widest {tv
-				? 'text-[2.4vh] leading-none'
+			class="text-watt pointer-events-none absolute -translate-y-full pl-1 {tv
+				? 'font-mono text-[2.4vh] leading-none tracking-widest'
 				: ride
-					? 'text-base leading-none'
-					: 'text-[9px]'}"
+					? 'font-mono text-base leading-none tracking-widest'
+					: 'text-xs'}"
 			style="left: {Math.min(
 				94,
 				(heartHead.x / W) * 100,
@@ -484,9 +546,8 @@
 	{/if}
 	{#if words}
 		<!-- What each block is, inside it halfway up its lower end (#4159), off
-		     the rider's trace along its top: target and length
-		     in neon lifted toward ink to read over the fill, a target's colour
-		     (G2), the current block's bold. One line
+		     the rider's trace along its top: target and length in ink, which
+		     reads over every zone's fill, the current block's bold. One line
 		     the block's width: a part that does not fit wraps onto a clipped
 		     second line, the length first, so a narrow block says less or
 		     nothing rather than overrun its neighbour. The empty first span,
@@ -500,7 +561,7 @@
 			<p
 				data-testid="block-words"
 				data-now={now}
-				class="num text-label pointer-events-none absolute flex h-[1lh] -translate-y-1/2 flex-wrap justify-center overflow-hidden px-1 leading-tight tracking-wide whitespace-nowrap text-[color-mix(in_oklab,var(--color-neon)_65%,var(--color-ink))] data-[now=false]:font-medium data-[now=false]:opacity-80 data-[now=true]:font-bold"
+				class="num text-label text-ink pointer-events-none absolute flex h-[1lh] -translate-y-1/2 flex-wrap justify-center overflow-hidden px-1 leading-tight tracking-wide whitespace-nowrap data-[now=false]:font-medium data-[now=false]:opacity-80 data-[now=true]:font-bold"
 				style="left:{(block.x0 / W) * 100}%;width:{((block.x1 - block.x0) / W) *
 					100}%;top:{((Math.max(block.yFrom, block.yTo) + BASE) / 2 / H) *
 					100}%"

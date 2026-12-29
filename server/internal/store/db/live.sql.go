@@ -17,6 +17,7 @@ select distinct on (m.channel_id)
 from chat_messages m
 join users u on u.id = m.user_id
 where m.channel_id = any($1::uuid[])
+  and (m.expires_at is null or m.expires_at > now())
 order by m.channel_id, m.created_at desc
 `
 

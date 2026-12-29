@@ -14,6 +14,9 @@ describe('pelotonRows', () => {
 		).map((r) => r.id);
 		expect(ids).toEqual(['b', 'c', 'd', 'e']);
 	});
+	it('no road, so no distances: everyone', () => {
+		expect(pelotonRows(crew, {}, true)).toHaveLength(5);
+	});
 	it('unsettled: everyone', () => {
 		expect(pelotonRows(crew, {}, false)).toHaveLength(5);
 	});

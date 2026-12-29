@@ -17,7 +17,7 @@
 	<div class="mt-6">
 		<Banner tone="warn">
 			{waiting === 1 ? 'A ride' : `${waiting} rides`} never reached your account.
-			This browser kept {waiting === 1 ? 'it' : 'them'} — save or download from Rides.
+			This browser kept {waiting === 1 ? 'it' : 'them'}.
 			{#snippet action()}
 				<a href="/history" class="btn-link text-xs">Open Rides</a>
 			{/snippet}

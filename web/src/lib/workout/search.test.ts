@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { durationSeconds } from './engine';
 import { library } from './library';
-import { workoutFound } from './search';
+import { fitsIn, TIME_LIMITS, workoutFound } from './search';
 
 const names = (query: string) =>
 	library
@@ -35,5 +36,29 @@ describe('workoutFound', () => {
 
 	it('finds nothing that is not there', () => {
 		expect(workoutFound('zzz', 'Openers', undefined)).toBe(false);
+	});
+});
+
+describe('fitsIn', () => {
+	it('takes a workout to the minute, the limit included', () => {
+		expect(fitsIn(45 * 60, 45)).toBe(true);
+		expect(fitsIn(45 * 60 + 29, 45)).toBe(true);
+		expect(fitsIn(45 * 60 + 30, 45)).toBe(false);
+		expect(fitsIn(60 * 60, 45)).toBe(false);
+	});
+
+	it('takes everything at any time', () => {
+		expect(fitsIn(4 * 60 * 60, null)).toBe(true);
+	});
+
+	it('offers no time the curated library cannot fill better than a shorter one', () => {
+		const fits = TIME_LIMITS.map(
+			({ minutes }) =>
+				library.filter((e) => fitsIn(durationSeconds(e.workout), minutes))
+					.length,
+		);
+		expect(fits[0]).toBeGreaterThan(0);
+		expect(fits[1]).toBeGreaterThan(fits[0]);
+		expect(fits[2]).toBeGreaterThan(fits[1]);
 	});
 });

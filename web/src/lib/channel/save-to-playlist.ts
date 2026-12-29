@@ -1,7 +1,9 @@
 import type { JukeboxCommand, JukeboxEntry } from '#lib/protocol.ts';
 import {
 	commandFromEntry,
+	commandFromSavedTrack,
 	type PlaylistStore,
+	type SavedTrack,
 	type SaveTarget,
 } from '#lib/channel/playlists.svelte.ts';
 import { toasts } from '#lib/toast.svelte.ts';
@@ -45,6 +47,85 @@ export function saveEntryTo(
 	);
 }
 
+const songs = (n: number) => `${n} track${n === 1 ? '' : 's'}`;
+
+/**
+ * Add commands onto one shelf, in order. One the server refuses does not keep
+ * the rest out: `theirs` counts somebody else's library tracks, `failed` the
+ * others, with the last reason.
+ */
+async function saveAll(
+	store: PlaylistStore,
+	id: string,
+	commands: JukeboxCommand[],
+) {
+	const done = { saved: 0, theirs: 0, failed: 0, refusal: '' };
+	for (const command of commands) {
+		const res = await store.addTrack(id, command);
+		if (res.ok) done.saved++;
+		// The server's one answer for a library track that is not yours.
+		else if (command.trackId && res.error.error === 'validation_error')
+			done.theirs++;
+		else {
+			done.failed++;
+			done.refusal = res.error.message;
+		}
+	}
+	return done;
+}
+
+/** Several tracks onto a shelf, and one line about what became of them. */
+export async function saveAllToPlaylist(
+	store: PlaylistStore,
+	target: { id: string; name: string },
+	commands: JukeboxCommand[],
+): Promise<void> {
+	const { saved, theirs, failed, refusal } = await saveAll(
+		store,
+		target.id,
+		commands,
+	);
+	toasts.push(
+		`Saved ${songs(saved)} to “${target.name}”.` +
+			(theirs
+				? ` ${theirs} ${theirs === 1 ? 'was' : 'were'} somebody else's music and stayed out.`
+				: '') +
+			(failed ? ` ${failed} could not be saved: ${refusal}` : ''),
+		failed ? { tone: 'error' } : undefined,
+	);
+}
+
+/**
+ * Undo of a deleted playlist: made again under a new id with its tracks in
+ * order, and no longer any channel's active playlist — neither is a client's
+ * to restore. Says only what did not come back.
+ */
+export async function recreatePlaylist(
+	store: PlaylistStore,
+	name: string,
+	tracks: SavedTrack[],
+): Promise<void> {
+	const created = await store.create(name);
+	if (!created.ok) {
+		toasts.push(created.error.message, { tone: 'error' });
+		return;
+	}
+	const { theirs, failed, refusal } = await saveAll(
+		store,
+		created.data!.id,
+		tracks.map(commandFromSavedTrack),
+	);
+	if (!theirs && !failed) return;
+	toasts.push(
+		`“${name}” is back without ${songs(theirs + failed)}.` +
+			(theirs
+				? ` Only the rider who uploaded a track can save it again: ${theirs}.`
+				: '') +
+			(failed ? ` ${failed} could not be saved: ${refusal}` : ''),
+		{ tone: 'error' },
+	);
+}
+
 /** What everyone is hearing tonight, kept as a crew playlist named for today. */
 function todaysName(): string {
 	const day = new Date().toLocaleDateString(undefined, {
@@ -70,23 +151,9 @@ export async function saveQueueAsPlaylist(
 		toasts.push(created.error.message, { tone: 'error' });
 		return;
 	}
-	let saved = 0;
-	let theirs = 0;
-	let refusal = '';
-	for (const entry of entries) {
-		const res = await store.addTrack(created.data!.id, commandFromEntry(entry));
-		if (res.ok) saved++;
-		// The server's one answer for a library track that is not yours.
-		else if (entry.trackId && res.error.error === 'validation_error') theirs++;
-		else refusal = res.error.message;
-	}
-	const failed = entries.length - saved - theirs;
-	toasts.push(
-		`Saved ${saved} track${saved === 1 ? '' : 's'} to “${name}”.` +
-			(theirs
-				? ` ${theirs} ${theirs === 1 ? 'was' : 'were'} somebody else's music and stayed out.`
-				: '') +
-			(failed ? ` ${failed} could not be saved: ${refusal}` : ''),
-		failed ? { tone: 'error' } : undefined,
+	await saveAllToPlaylist(
+		store,
+		{ id: created.data!.id, name },
+		entries.map(commandFromEntry),
 	);
 }

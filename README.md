@@ -61,7 +61,7 @@ A sprint gets a banner across the road from 1 km out.
 <td width="50%" valign="top">
 
 **Or on the graph.** A workout without a road rides on its interval graph,
-every block labelled. The library, an editor and `.zwo` and `.erg` import fill
+every block labelled. The library, an editor and `.zwo`, `.erg` and `.mrc` import fill
 the shelf, and a [free ramp test](https://wattroom.ch/ftp-test) finds your FTP.
 
 <img src="web/static/screens/workout-flat.webp" alt="A workout ridden without a road: the interval graph with labelled blocks and the rider's trace" />

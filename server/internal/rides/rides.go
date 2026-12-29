@@ -138,6 +138,10 @@ type rideJSON struct {
 	// The rider's own road it rode (#3874), on their own list only: a ride
 	// saved under no name of its own is titled by it.
 	Road *rideRoadJSON `json:"road,omitempty"`
+	// The workout's blocks, so the list can draw each ride's shape; absent on
+	// a ride without a workout. The app's own list only: a coach reads one
+	// ride at a time.
+	Blocks []stats.Block `json:"blocks,omitempty"`
 }
 
 // rideRoadJSON is a route of the rider's own that a ride rode: the name they
@@ -200,6 +204,7 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request) {
 		for i, row := range rows {
 			out[i].Title = titleOf(row.Title)
 			out[i].WorkoutOwnName = titleOf(row.WorkoutOwnName)
+			out[i].Blocks = s.blocksOf(row.ID, row.Blocks)
 		}
 	}
 	body := map[string]any{"rides": out, "more": len(rows) == listPage}

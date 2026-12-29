@@ -468,7 +468,7 @@ from (
       and created_at > $3
       and (expires_at is null or expires_at > now())
     order by created_at desc, id desc
-    limit 200
+    limit $4::integer
 ) m
 order by m.created_at, m.id
 `
@@ -477,6 +477,7 @@ type ListDmsParams struct {
 	Column1   pgtype.UUID
 	Column2   pgtype.UUID
 	CreatedAt pgtype.Timestamptz
+	Page      int32
 }
 
 type ListDmsRow struct {
@@ -491,12 +492,17 @@ type ListDmsRow struct {
 	Poke      bool
 }
 
-// One pair's thread: the NEWEST 200 after `after`, oldest-first for
+// One pair's thread: the NEWEST `page` after `after`, oldest-first for
 // rendering, the shape ListRoomChat has (#1813). It used to take the oldest
 // 200 of a pair's 500, so a long thread opened weeks back and a rider's own
 // send fell past the page. The id breaks a same-millisecond tie.
 func (q *Queries) ListDms(ctx context.Context, arg ListDmsParams) ([]ListDmsRow, error) {
-	rows, err := q.db.Query(ctx, listDms, arg.Column1, arg.Column2, arg.CreatedAt)
+	rows, err := q.db.Query(ctx, listDms,
+		arg.Column1,
+		arg.Column2,
+		arg.CreatedAt,
+		arg.Page,
+	)
 	if err != nil {
 		return nil, err
 	}

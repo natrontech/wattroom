@@ -88,7 +88,7 @@ export const XP_SOURCES: {
 		key: 'rides',
 		source: 'Riding',
 		short: 'riding',
-		rule: '1 kJ = 1 XP, plus execution and streak bonuses',
+		rule: '1 XP per kJ, plus execution and streak bonuses',
 	},
 	{
 		key: 'lounge',
@@ -100,7 +100,7 @@ export const XP_SOURCES: {
 		key: 'sessions',
 		source: 'Riding together',
 		short: 'sessions',
-		rule: '5 XP per group session you were in voice for',
+		rule: '5 XP per session you were in voice for',
 	},
 	{
 		key: 'achievements',
@@ -133,12 +133,27 @@ export const RIDER_COUNTS: {
 }[] = [
 	{
 		key: 'voiceMinutes',
-		label: 'in voice',
+		label: 'In voice',
 		hours: true,
 		achievement: 'lounge-lizard',
 	},
-	{ key: 'voiceSessions', label: 'sessions in voice' },
-	{ key: 'coached', label: 'coached', achievement: 'crew-chief' },
-	{ key: 'sprintWins', label: 'sprint wins', achievement: 'sprint-snob' },
-	{ key: 'tracksPlayed', label: 'tracks played', achievement: 'dj' },
+	{ key: 'voiceSessions', label: 'Sessions in voice' },
+	{ key: 'coached', label: 'Coached', achievement: 'crew-chief' },
+	{ key: 'sprintWins', label: 'Sprint wins', achievement: 'sprint-snob' },
+	{ key: 'tracksPlayed', label: 'Tracks played', achievement: 'dj' },
 ];
+
+/** The order the achievement grid shows: the earned ones, then the ones
+ *  nearest to done. */
+export function badgesFirst<T extends { key: string }>(
+	catalogue: readonly T[],
+	achievements: readonly TrophyAchievement[],
+): T[] {
+	const byKey = new Map(achievements.map((a) => [a.key, a]));
+	const near = ({ key }: T) => {
+		const a = byKey.get(key);
+		if (a?.earnedAt) return 2;
+		return a?.progress ? a.progress.have / a.progress.need : 0;
+	};
+	return [...catalogue].sort((a, b) => near(b) - near(a));
+}

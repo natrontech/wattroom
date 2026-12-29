@@ -2,6 +2,7 @@ import { api } from '#lib/api.ts';
 import type { LiveCrew } from '#lib/crews-live.ts';
 import type { Arrival } from '#lib/messages/announce.ts';
 import { sessionPath } from '#lib/channel/address.ts';
+import { rideName } from '#lib/road/profile.ts';
 import { people } from '#lib/people.svelte.ts';
 import { titleWithStatus } from '#lib/status-line/title.ts';
 
@@ -9,8 +10,7 @@ import { titleWithStatus } from '#lib/status-line/title.ts';
 export function runningSessions(crews: LiveCrew[]): Set<string> {
 	const ids = new Set<string>();
 	for (const crew of crews)
-		for (const channel of crew.channels)
-			if (channel.session) ids.add(channel.session.id);
+		for (const session of crew.sessions ?? []) ids.add(session.id);
 	return ids;
 }
 
@@ -32,9 +32,8 @@ export interface Where {
  * room held is its crew's channels now, so the crew read says them — and a
  * click lands on the session or the channel.
  *
- * A voice channel the rider is standing in, or holding the connection to,
- * announces its own session (connection.svelte.ts) under the same tag, so
- * this one steps aside for it rather than saying it twice.
+ * On the page of a call the session's coach is in, the Lounge's own line says
+ * it, with its cue (SessionCallout), so this one steps aside for it.
  */
 export function crewArrivals(
 	crews: LiveCrew[],
@@ -43,30 +42,35 @@ export function crewArrivals(
 ): Arrival[] {
 	const out: Arrival[] = [];
 	for (const crew of crews) {
+		const call = crew.channels.find(
+			(c) =>
+				c.id === where.connected &&
+				where.here.startsWith(`/crew/${crew.id}/v/${c.id}`),
+		);
+		for (const session of crew.sessions ?? []) {
+			if (seen.has(session.id)) continue;
+			const href = sessionPath(crew.id, session.id);
+			// A session the reader started is not news to them (#2550): Start
+			// now on the Schedule opens it before their page gets there.
+			const inIt =
+				session.coach === where.me ||
+				where.here.startsWith(href) ||
+				call?.occupants?.some((o) => o.id === session.coach);
+			if (inIt) continue;
+			out.push({
+				kind: 'session',
+				tag: `session:${session.id}`,
+				// It starts once, so every tab claims the same moment.
+				at: 1,
+				title: crew.name,
+				body: session.workout
+					? `${rideName(session.workout)} is starting — saddle up`
+					: 'The session is starting — saddle up',
+				href,
+				reading: false,
+			});
+		}
 		for (const channel of crew.channels) {
-			const session = channel.session;
-			if (session && !seen.has(session.id)) {
-				const href = sessionPath(crew.id, session.id);
-				// A session the reader started is not news to them (#2550): Start
-				// now on the Schedule opens it before their page gets there.
-				const inIt =
-					session.coach === where.me ||
-					where.connected === channel.id ||
-					where.here.startsWith(`/crew/${crew.id}/v/${channel.id}`) ||
-					where.here.startsWith(href);
-				if (!inIt)
-					out.push({
-						kind: 'session',
-						tag: `session-v:${channel.id}`,
-						at: Date.now(),
-						title: `${channel.name} · ${crew.name}`,
-						body: session.workout
-							? `${session.workout} is starting — saddle up`
-							: 'The session is starting — saddle up',
-						href,
-						reading: false,
-					});
-			}
 			const last = channel.last;
 			if (channel.kind !== 'text' || !channel.unread || !last) continue;
 			if (last.fromId === where.me) continue;

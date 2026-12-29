@@ -52,8 +52,8 @@
 	<div
 		role="img"
 		aria-label={transmitting
-			? 'transmitting — the call hears you'
-			: 'below the gate — the call hears nothing'}
+			? 'the call hears you'
+			: 'below the gate, the call hears nothing'}
 		class="bg-muted/25 absolute top-1/2 h-1 -translate-y-1/2 overflow-hidden rounded-full"
 		style="left: {HALF_THUMB}px; right: {HALF_THUMB}px"
 	>
