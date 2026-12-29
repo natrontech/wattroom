@@ -72,23 +72,6 @@ func TestTheQueueDoorStillRefusesEveryoneItDidBefore(t *testing.T) {
 // rate_limited, naming the number and the way out. It used to be a 400
 // validation_error, which blamed the track being added for a state problem —
 // and SPEC:79-81 pins both the status and the wording.
-// fill puts maxSavedTracks videos into a playlist, titled "0", "1", "2"…, and
-// returns their ids.
-func (h *harness) fill(t *testing.T, playlist pgtype.UUID) []string {
-	t.Helper()
-	ids := make([]string, 0, maxSavedTracks)
-	for i := range int32(maxSavedTracks) {
-		row, err := h.store.Queries.InsertPlaylistTrack(t.Context(), db.InsertPlaylistTrackParams{
-			PlaylistID: playlist, Position: i, VideoID: "dQw4w9WgXcQ", Title: strconv.Itoa(int(i)), Tracks: []byte("[]"),
-		})
-		if err != nil {
-			t.Fatalf("seed track %d: %v", i, err)
-		}
-		ids = append(ids, store.UUIDString(row.ID))
-	}
-	return ids
-}
-
 func TestAFullPlaylistRefusesLikeACeiling(t *testing.T) {
 	h := setup(t)
 	base := "/api/crews/" + store.UUIDString(h.crew(t, "alice").id) + "/playlists"
@@ -114,6 +97,23 @@ func TestAFullPlaylistRefusesLikeACeiling(t *testing.T) {
 	if !strings.Contains(msg, "300") || !strings.Contains(msg, "Remove") {
 		t.Errorf("the refusal names neither the number nor the way out: %q", msg)
 	}
+}
+
+// fill puts maxSavedTracks videos into a playlist, titled "0", "1", "2"…, and
+// returns their ids.
+func (h *harness) fill(t *testing.T, playlist pgtype.UUID) []string {
+	t.Helper()
+	ids := make([]string, 0, maxSavedTracks)
+	for i := range int32(maxSavedTracks) {
+		row, err := h.store.Queries.InsertPlaylistTrack(t.Context(), db.InsertPlaylistTrackParams{
+			PlaylistID: playlist, Position: i, VideoID: "dQw4w9WgXcQ", Title: strconv.Itoa(int(i)), Tracks: []byte("[]"),
+		})
+		if err != nil {
+			t.Fatalf("seed track %d: %v", i, err)
+		}
+		ids = append(ids, store.UUIDString(row.ID))
+	}
+	return ids
 }
 
 // A track taken out of a full playlist leaves room for another, which is what
