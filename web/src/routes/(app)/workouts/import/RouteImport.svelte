@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Lock from '@lucide/svelte/icons/lock';
 	import { account } from '#lib/account.svelte.ts';
+	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { api } from '#lib/api.ts';
 	import Banner from '#lib/components/Banner.svelte';
@@ -43,6 +44,18 @@
 	// A phone watching from the sofa has no trainer to ride it on, and a
 	// screen that may not ride a road is not offered one (ux.md).
 	const spectator = $derived(isSpectator(device));
+
+	let question = $state<HTMLElement | null>(null);
+
+	/** Back to the file's tracks: what was chosen and named was for the one left. */
+	async function anotherTrack() {
+		choice = {};
+		rename = '';
+		saveError = null;
+		// The button that had the focus is gone.
+		await tick();
+		question?.focus();
+	}
 
 	async function save(): Promise<string | null> {
 		if (!imported || saving) return null;
@@ -96,9 +109,18 @@
 	}
 </script>
 
+{#if choice.track !== undefined && !saved}
+	<button
+		onclick={() => void anotherTrack()}
+		disabled={saving}
+		class="btn btn-secondary mt-3"
+	>
+		Choose another track
+	</button>
+{/if}
 {#if !outcome.ok && 'tracks' in outcome}
 	<div class="mt-4">
-		<p class="text-sm">
+		<p bind:this={question} tabindex="-1" class="text-sm outline-none">
 			This file has {outcome.tracks.length} tracks. Which one is the route?
 		</p>
 		<div class="mt-3 flex flex-wrap gap-2">
@@ -115,7 +137,8 @@
 {:else if !outcome.ok && 'noHeights' in outcome}
 	<div class="mt-3">
 		<Banner tone="warn">
-			This file has no heights, so its road is flat: no climbs, one grade.
+			This {choice.track === undefined ? 'file' : 'track'} has no heights, so its
+			road is flat: no climbs, one grade.
 			{#snippet action()}
 				<button
 					onclick={() => (choice = { ...choice, flat: true })}
