@@ -1,9 +1,12 @@
 package hub
 
 import (
+	"math"
 	"math/rand"
 	"testing"
 	"time"
+
+	"github.com/natrontech/wattroom/server/internal/protocol"
 )
 
 func fixedRng() *rand.Rand { return rand.New(rand.NewSource(42)) } //nolint:gosec // test determinism
@@ -61,6 +64,73 @@ func TestGolfScoresDeviation(t *testing.T) {
 	// The meter hides through the lead-in and window (SPEC).
 	if st := g.state(g.holeAt.Add(-5 * time.Second)); !st.MeterHidden {
 		t.Fatal("meter visible during lead-in")
+	}
+}
+
+// playGolf rides a whole game: a hits every target, others ride what watts says.
+func playGolf(t *testing.T, roster map[string]protocol.Rider, watts func(hole int, samples map[string]int, pct float64)) *golf {
+	t.Helper()
+	g := newGolf(gat(0), fixedRng())
+	for sec := 1; sec < 3600 && !g.done(); sec++ {
+		samples := map[string]int{"a": int(math.Round(g.holePct * float64(roster["a"].FtpWatts)))}
+		watts(g.hole, samples, g.holePct)
+		g.advance(gat(sec), samples, roster)
+	}
+	if !g.done() || g.hole != golfHoles {
+		t.Fatalf("the course ended on hole %d, done=%v", g.hole, g.done())
+	}
+	return g
+}
+
+// Lowest total wins, so a hole a rider was not there for has to cost
+// something, whichever end of the course they missed: a rider who turned up
+// for the last hole won the game over one who had played all nine.
+func TestGolfChargesTheHolesARiderMissed(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		plays func(hole int) bool
+	}{
+		{"joined for the last hole", func(hole int) bool { return hole == golfHoles }},
+		{"left after the first", func(hole int) bool { return hole == 1 }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			roster := backyardRoster()
+			// b plays as well as anyone can while there; a misses by 10 W.
+			var asked, missed float64
+			seen := 0
+			g := playGolf(t, roster, func(hole int, samples map[string]int, pct float64) {
+				samples["a"] += 10
+				if tc.plays(hole) {
+					samples["b"] = int(math.Round(pct * 300))
+				} else if hole != seen {
+					missed += pct * 300
+				}
+				if hole != seen {
+					seen, asked = hole, asked+pct*300
+				}
+			})
+			if missed <= 0 || missed >= asked {
+				t.Fatalf("b missed %v W of the course's %v, so this proves nothing", missed, asked)
+			}
+			if got := g.strokes["b"]; math.Abs(got-missed) > 1 {
+				t.Errorf("b has %v strokes for the holes missed, want %v", got, missed)
+			}
+			if len(g.podium) != 2 || g.podium[0].RiderID != "a" {
+				t.Errorf("the rider who played all nine did not win: %+v", g.podium)
+			}
+		})
+	}
+}
+
+// A rider who joins between two holes sees what they are behind at once, not
+// a score of zero that leads the board until the next hole is in.
+func TestGolfShowsALateRiderTheirStrokes(t *testing.T) {
+	g := newGolf(gat(0), fixedRng())
+	first := g.holePct
+	g.advance(gat(31), map[string]int{"a": 200}, backyardRoster())
+	g.advance(gat(32), map[string]int{"a": 200, "b": 300}, backyardRoster())
+	if got, want := g.state(gat(32)).Riders["b"].Score, math.Round(first*300); got != want {
+		t.Fatalf("a rider who missed hole 1 shows %v strokes, want %v", got, want)
 	}
 }
 
@@ -162,6 +232,48 @@ func TestPointsRaceAwardsFinalSprint(t *testing.T) {
 	if p.points["b"] != 8 {
 		t.Fatalf("final sprint paid twice: %v", p.points["b"])
 	}
+}
+
+// A rider who leaves must not move the front to somebody else (#1577), unless
+// the front is who left: then it is the next in line's.
+func TestRelayKeepsTheFrontWhenARiderLeaves(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		front       int
+		leaves, now string
+	}{
+		{"ahead of the front", 2, "a", "c"},
+		{"behind the front", 0, "b", "a"},
+		{"the front", 1, "b", "c"},
+		{"the front, last in line", 2, "c", "a"},
+		{"nobody in the line", 1, "stranger", "b"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRelay(gat(0), fixedRng())
+			for _, id := range []string{"a", "b", "c"} {
+				r.advance(gat(1), map[string]int{id: 100}, nil)
+			}
+			r.front = tc.front
+			r.withdraw(tc.leaves)
+			if got := r.leader(); got != tc.now {
+				t.Fatalf("%q is on front, want %q", got, tc.now)
+			}
+			before := r.distance
+			r.advance(gat(2), map[string]int{tc.now: 250}, nil)
+			if r.distance != before+250 {
+				t.Fatalf("the front's second added %v, want 250", r.distance-before)
+			}
+		})
+	}
+	t.Run("everyone", func(t *testing.T) {
+		r := newRelay(gat(0), fixedRng())
+		r.advance(gat(1), map[string]int{"a": 100}, nil)
+		r.withdraw("a")
+		r.advance(gat(200), nil, nil)
+		if got := r.leader(); got != "" {
+			t.Fatalf("%q leads an empty paceline", got)
+		}
+	})
 }
 
 func TestRelayRotatesAndAccumulates(t *testing.T) {

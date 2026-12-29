@@ -235,7 +235,8 @@ func TestWeightConfirmDueAsksOnlyARiderWhoRaces(t *testing.T) {
 			t.Fatalf("%s: %v", sql, err)
 		}
 	}
-	const stale = `update users set weight_confirmed_at = now() - interval '90 days' where id = $1`
+	// A minute past the 90 days: the database's clock may run ahead of this one's.
+	const stale = `update users set weight_confirmed_at = now() - interval '90 days 1 minute' where id = $1`
 
 	// Never raced: a weight nobody confirmed asks nothing (the opt-in).
 	if call(t, http.MethodGet, "").WeightConfirmDue {

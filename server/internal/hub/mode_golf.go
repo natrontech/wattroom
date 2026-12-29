@@ -31,12 +31,15 @@ type golf struct {
 	// holeAt = teeTime + golfLeadIn, so the hidden span IS the lead-in plus
 	// the hole, and teeing the instant the last one was scored left no gap
 	// at all — the meter was hidden for the whole game.
-	teeAt    time.Time
-	strokes  map[string]float64
-	window   map[string][]int
-	joined   map[string]bool
-	finished bool
-	podium   []protocol.SprintScore
+	teeAt   time.Time
+	strokes map[string]float64
+	// The %FTP every scored hole asked for, summed: what a rider who joins
+	// late pays for the holes they missed.
+	scoredPct float64
+	window    map[string][]int
+	joined    map[string]bool
+	finished  bool
+	podium    []protocol.SprintScore
 }
 
 func newGolf(now time.Time, rng *rand.Rand) *golf {
@@ -63,7 +66,12 @@ func (g *golf) advance(now time.Time, samples map[string]int, roster map[string]
 		return
 	}
 	for id := range samples {
-		g.joined[id] = true
+		if !g.joined[id] {
+			g.joined[id] = true
+			// Lowest total wins, so a hole played before they came costs what
+			// a whiffed one does; free, the last to join won.
+			g.strokes[id] = g.scoredPct * float64(roster[id].FtpWatts)
+		}
 	}
 	// Between holes: the hole just played is scored and the next is not
 	// announced yet, so state() reports a holeAt already past and the meter
@@ -107,6 +115,7 @@ func (g *golf) advance(now time.Time, samples map[string]int, roster map[string]
 			}
 			g.strokes[id] += dev / float64(len(hits))
 		}
+		g.scoredPct += g.holePct
 		if g.hole >= golfHoles {
 			g.finished = true
 			g.buildPodium(roster)
