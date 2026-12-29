@@ -260,6 +260,41 @@ export function createFreeRide(deps: {
 			: null,
 	);
 
+	/** The dot rides one second, `at` ms; where that second began, or null off a road. */
+	function roll(watts: number, at: number): RoadSecond | null {
+		const began = here;
+		if (!onRoad) return began;
+		const way = onRoad.laps.reverse;
+		here = onRoad.laps.second(watts, at);
+		// A repeat's turn at either end announces itself (ux.md).
+		if (repeating && onRoad.laps.reverse !== way) play('block');
+		return began;
+	}
+
+	/**
+	 * One ridden second, kept. The sample keeps where the second began, as the
+	 * server's replay steps it (ADR-0074): a ride from km 0 keeps from_m 0 (#3615).
+	 */
+	function keep(
+		second: { watts: number; cadence: number; hr: number },
+		began: RoadSecond | null,
+	) {
+		// The upload's own fields: its decoder refuses anything else.
+		const place = began && onRoad?.laps.fields(began);
+		samples.push({ ...second, ...place });
+		seconds = samples.length;
+		live.push({ watts: second.watts });
+		if (buffer) kept = buffer.crashSafe;
+		buffer?.append({
+			seq: samples.length,
+			watts: second.watts,
+			cadence: second.cadence,
+			heartRate: second.hr,
+			...place,
+			at: Date.now(),
+		});
+	}
+
 	/** The unsaved ride is on the account now; its card says so. */
 	function settled(saved: { id: string; xp?: number; batzen?: RideBatzen }) {
 		if (!unsaved) return;
@@ -469,28 +504,47 @@ export function createFreeRide(deps: {
 			/** ms epoch; the road's dot moves by the time between samples. */
 			at?: number;
 		}) {
-			// On a road the dot moves first: whether this second counts reads
-			// its speed, and the trainer's next grade is read where it lands.
-			// The sample keeps where the second began, as the server's replay
-			// steps it (ADR-0074): a ride from km 0 keeps from_m 0 (#3615).
-			const began = here;
 			const wallSecond = Math.floor((sample.at ?? Date.now()) / 1000);
 			const silent =
 				riddenAt >= 0 && heardAt === riddenAt ? wallSecond - riddenAt - 1 : 0;
 			heardAt = wallSecond;
-			if (armed && onRoad) {
-				const way = onRoad.laps.reverse;
-				here = onRoad.laps.second(sample.watts, sample.at ?? Date.now());
-				// A repeat's turn at either end announces itself (ux.md).
-				if (repeating && onRoad.laps.reverse !== way) play('block');
+			if (!armed) return;
+			const ridden = () =>
+				sample.watts > 0 ||
+				sample.cadence > 0 ||
+				(here?.virtualMps ?? sample.virtualMps ?? 0) > DEFAULTS.ridingMps;
+			// A reading that landed a second late leaves the one before it empty,
+			// and the ride is its count of seconds. A short silence is drawn as a
+			// line between the two readings (#4316), and on a road the dot rides
+			// each of its seconds (#4831). A longer silence is a gap.
+			const before = startedAt === null ? undefined : samples.at(-1);
+			let passed = 1;
+			if (before && ridden() && silent > 0 && silent <= MaxBridgedGap) {
+				passed += silent;
+				const line = (from: number, to: number, step: number) =>
+					Math.round(from + ((to - from) * step) / (silent + 1));
+				const both = (from: number, to: number, step: number) =>
+					from > 0 && to > 0 ? line(from, to, step) : 0;
+				for (let step = 1; step <= silent; step++) {
+					const watts = line(before.watts, sample.watts, step);
+					const from = roll(watts, (riddenAt + step) * 1000);
+					keep(
+						{
+							watts,
+							cadence: both(before.cadence, sample.cadence, step),
+							hr: both(before.hr, sample.hr, step),
+						},
+						from,
+					);
+				}
 			}
-			const virtualMps = here?.virtualMps ?? sample.virtualMps ?? 0;
-			const rolling = virtualMps > DEFAULTS.ridingMps;
-			if (!armed || (sample.watts <= 0 && sample.cadence <= 0 && !rolling))
-				return;
+			// On a road the dot moves first: whether this second counts reads
+			// its speed, and the trainer's next grade is read where it lands.
+			const began = roll(sample.watts, sample.at ?? Date.now());
+			if (!ridden()) return;
 			lastWatts = sample.watts;
-			if (done && --done.left <= 0) done = null;
-			if (ramp && ++ramp.t >= ramp.seconds) endRamp(false);
+			if (done && (done.left -= passed) <= 0) done = null;
+			if (ramp && (ramp.t += passed) >= ramp.seconds) endRamp(false);
 			if (startedAt === null) {
 				startedAt = Date.now();
 				outcome = null;
@@ -511,57 +565,11 @@ export function createFreeRide(deps: {
 					} else opened.release();
 				});
 			}
-			// The upload's own fields: its decoder refuses anything else.
-			const place = began && onRoad?.laps.fields(began);
-			// A reading that landed a second late leaves the one before it empty,
-			// and the ride is its count of seconds. A short silence is drawn as a
-			// line between the two readings; a road's dot has its own place for
-			// every second, so a road ride keeps its gap. A longer silence is a gap.
-			const before = samples.at(-1);
-			if (before && !onRoad && silent > 0 && silent <= MaxBridgedGap) {
-				const line = (from: number, to: number, step: number) =>
-					Math.round(from + ((to - from) * step) / (silent + 1));
-				for (let step = 1; step <= silent; step++) {
-					const bridged = {
-						watts: line(before.watts, sample.watts, step),
-						cadence:
-							before.cadence > 0 && sample.cadence > 0
-								? line(before.cadence, sample.cadence, step)
-								: 0,
-						hr:
-							before.hr > 0 && sample.hr > 0
-								? line(before.hr, sample.hr, step)
-								: 0,
-					};
-					samples.push(bridged);
-					live.push({ watts: bridged.watts });
-					buffer?.append({
-						seq: samples.length,
-						watts: bridged.watts,
-						cadence: bridged.cadence,
-						heartRate: bridged.hr,
-						at: Date.now(),
-					});
-				}
-			}
 			riddenAt = wallSecond;
-			samples.push({
-				watts: sample.watts,
-				cadence: sample.cadence,
-				hr: sample.hr,
-				...place,
-			});
-			seconds = samples.length;
-			live.push({ watts: sample.watts });
-			if (buffer) kept = buffer.crashSafe;
-			buffer?.append({
-				seq: samples.length,
-				watts: sample.watts,
-				cadence: sample.cadence,
-				heartRate: sample.hr,
-				...place,
-				at: Date.now(),
-			});
+			keep(
+				{ watts: sample.watts, cadence: sample.cadence, hr: sample.hr },
+				began,
+			);
 		},
 		/**
 		 * End ride: disarms, and saves what was ridden — or lets a misclick go,
