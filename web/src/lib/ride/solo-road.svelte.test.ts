@@ -87,6 +87,32 @@ describe('a free ride on a road, alone at /ride?road= (#3027)', () => {
 		dispose();
 	});
 
+	// On a steady grade nothing the ride wants has changed, so nothing else
+	// writes the trainer that came back without its road.
+	it('says the road again when the link comes back, on a trainer paired mid-ride too', async () => {
+		const { trainer, solo, dispose } = await riding('grade');
+		const comesBack = async (to: SimulatedTrainer) => {
+			await vi.advanceTimersByTimeAsync(90_000);
+			const before = to.writes.length;
+			to.simulateDropout(2000);
+			await vi.advanceTimersByTimeAsync(1900);
+			expect(to.writes).toHaveLength(before);
+			await vi.advanceTimersByTimeAsync(200);
+			return to.writes.slice(before);
+		};
+		const again = [
+			expect.objectContaining({ op: 'sim', gradePct: expect.closeTo(2, 6) }),
+		];
+		expect(await comesBack(trainer)).toEqual(again);
+
+		const next = new SimulatedTrainer({ baseWatts: 200, rng: () => 0.5 });
+		await next.connect();
+		solo.repair(next);
+		expect(await comesBack(next)).toEqual(again);
+		await solo.end();
+		dispose();
+	});
+
 	it('holds ERG by the road in watts mode', async () => {
 		const { trainer, solo, dispose } = await riding('watts');
 		await vi.advanceTimersByTimeAsync(10_000);

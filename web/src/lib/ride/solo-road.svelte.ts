@@ -1,6 +1,10 @@
 import { arbitrate } from '#lib/ble/arbitrate.ts';
 import type { SensorKind, SensorReading } from '#lib/ble/sensor.ts';
-import type { Trainer, TrainerSample } from '#lib/ble/trainer.ts';
+import type {
+	Trainer,
+	TrainerSample,
+	TrainerStatus,
+} from '#lib/ble/trainer.ts';
 import { publishHud } from '#lib/hud/feed.ts';
 import { createActuator } from '#lib/ride/actuation.svelte.ts';
 import { freeRideLabel, type FreeRide } from '#lib/ride/free-ride.svelte.ts';
@@ -28,7 +32,7 @@ export function createSoloRoadRide(deps: {
 }) {
 	let trainer = $state.raw<Trainer | null>(null);
 	let wakeLock: WakeLock | undefined;
-	let off: (() => void) | undefined;
+	let off: (() => void)[] = [];
 	let lastSecond = -1;
 	/** The ride's numbers this second, sensors ranked over the trainer. */
 	let metrics = $state.raw<ReturnType<typeof arbitrate> | null>(null);
@@ -91,6 +95,23 @@ export function createSoloRoadRide(deps: {
 			});
 	}
 
+	/** Take `next`'s samples, and say the road again when its link comes back (#1846). */
+	function listen(next: Trainer) {
+		let status: TrainerStatus = next.status;
+		off = [
+			next.onSample(onSample),
+			next.onStatus((s) => {
+				const back = s === 'connected' && status !== 'connected';
+				status = s;
+				if (back) actuator.reissue();
+			}),
+		];
+	}
+	function deafen() {
+		for (const stop of off) stop();
+		off = [];
+	}
+
 	// A gear on the road's grade; in watts mode the road sets the watts, so
 	// Easier and Harder have nothing to move there — as in a channel.
 	const shift = createRideShift({
@@ -126,22 +147,21 @@ export function createSoloRoadRide(deps: {
 			deps.free.arm();
 			deps.free.ride(deps.route, from);
 			trainer = next;
-			off = next.onSample(onSample);
+			listen(next);
 			wakeLock = acquireWakeLock();
 		},
 		/** Ride on with another trainer (#1847): the road and the recording carry on. */
 		repair(next: Trainer) {
 			if (!trainer) return;
-			off?.();
+			deafen();
 			void trainer.disconnect();
 			trainer = next;
-			off = next.onSample(onSample);
+			listen(next);
 		},
 		/** End ride: saved, or let go under the minute, and the trainer released. */
 		async end() {
 			const held = trainer;
-			off?.();
-			off = undefined;
+			deafen();
 			actuator.release();
 			trainer = null;
 			shift.stop();
