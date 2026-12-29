@@ -9,7 +9,8 @@
 	import { goto } from '$app/navigation';
 	import { account } from '#lib/account.svelte.ts';
 	import { page } from '$app/state';
-	import { untrack, type Snippet } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import Banner from '#lib/components/Banner.svelte';
 	import IntervalGraph from '#lib/components/IntervalGraph.svelte';
 	import { applyEdit, type GraphEdit } from '#lib/components/graph-edit.ts';
@@ -108,6 +109,54 @@
 	// Selection is a path into the step tree: [i] top-level, [i, j] inside a
 	// repeat — that's what makes repeat children editable in the same inspector.
 	let selected = $state<number[] | null>([0]);
+	// Beside the list there is room for the step's fields. Below `lg` they open
+	// under its row: under the whole list, a tapped step changed nothing in view.
+	const desk = new MediaQuery('min-width: 64rem');
+
+	/**
+	 * iOS keeps the focus in a field when a button is tapped, and the tap may move
+	 * the selection off the step: leaving the field first commits what was typed.
+	 */
+	function commitField(event?: MouseEvent) {
+		const field = document.activeElement;
+		if (field instanceof HTMLInputElement && field !== event?.target)
+			field.blur();
+	}
+
+	/** Selects a step, and below `lg` brings its fields into view. */
+	async function pick(path: number[] | null) {
+		selected = path;
+		if (desk.current) return;
+		await tick();
+		document.getElementById('step')?.scrollIntoView({ block: 'nearest' });
+	}
+
+	/** A verb of the open step, which below `lg` stays under the finger while its step moves. */
+	async function act(button: HTMLElement, verb: () => number[] | null) {
+		const { top } = button.getBoundingClientRect();
+		selected = verb();
+		if (desk.current) return;
+		await tick();
+		const again = document.querySelector<HTMLElement>(
+			`#step [aria-label="${button.ariaLabel}"]`,
+		);
+		if (!again) {
+			// The last step went, and its fields with it.
+			document
+				.querySelector<HTMLElement>('[aria-label="add a step"] button')
+				?.focus();
+			return;
+		}
+		again.focus({ preventScroll: true });
+		document.getElementById('page-body')!.scrollTop +=
+			again.getBoundingClientRect().top - top;
+	}
+
+	function removeStep(path: number[]): number[] | null {
+		const next = removeAndSelect(workout, path);
+		void offerUndo('Step deleted.');
+		return next;
+	}
 	let status = $state<string | null>(
 		!requestedId && fromId && !source
 			? 'That workout link didn’t match anything — this starts fresh.'
@@ -131,8 +180,25 @@
 		const sheet = $state.snapshot(workout) as Workout;
 		// untracked: moving the selection is not an edit, and record() writes
 		// state this effect must not then re-read.
-		untrack(() => history.record({ workout: sheet, selected, editingId }));
+		untrack(() => {
+			history.record({ workout: sheet, selected, editingId });
+			withdrawUndo();
+		});
 	});
+
+	// The toast undoes the newest entry, so it goes with the next edit: left
+	// standing, it would take back that one instead.
+	let undoToast: number | null = null;
+	function withdrawUndo() {
+		if (undoToast !== null) toasts.dismiss(undoToast);
+		undoToast = null;
+	}
+	async function offerUndo(text: string) {
+		// The edit it is about is recorded first.
+		await tick();
+		undoToast = toasts.push(text, { undo: () => apply(history.undo()) });
+	}
+	$effect(() => withdrawUndo);
 
 	function apply(entry: Snapshot | null) {
 		if (!entry) return;
@@ -205,9 +271,7 @@
 		selected = null;
 		// It undoes through the same stack ⌘Z does, so the two can never
 		// disagree about what "back" means.
-		toasts.push(`Loaded “${next.name}” in place of your steps.`, {
-			undo: () => apply(history.undo()),
-		});
+		void offerUndo(`Loaded “${next.name}” in place of your steps.`);
 	}
 
 	// A refused save is its own slot with its own tone: it shared `status`
@@ -257,7 +321,7 @@
 	<title>{workout.name || 'New workout'} · Workouts · WattRoom</title>
 </svelte:head>
 
-<svelte:window onkeydown={keys} />
+<svelte:window onkeydown={keys} onclickcapture={commitField} />
 
 <main class="page">
 	<header class="flex flex-wrap items-center gap-x-3 gap-y-3">
@@ -298,8 +362,7 @@
 						<!-- The field can be three blocks below on a phone: one tap
 						     selects the step, and the inspector says it again there. -->
 						<button
-							onclick={() =>
-								(selected = check.ok ? null : (check.path ?? null))}
+							onclick={() => pick(check.ok ? null : (check.path ?? null))}
 							class="btn-link text-xs"
 						>
 							Show the step
@@ -372,7 +435,11 @@
 			ftp={FTP}
 			trace={[]}
 			selectedPath={selected}
-			onSelect={(path) => (selected = path)}
+			onSelect={(path) => {
+				// A pointer going down, so before the click that would commit it.
+				commitField();
+				selected = path;
+			}}
 			editable
 			onEdit={(edit: GraphEdit) => applyEdit(workout, edit, FTP)}
 		/>
@@ -381,14 +448,22 @@
 		</div>
 	</div>
 
-	<!-- Source order is the phone's order (ux.md): the steps, then the step. -->
 	<div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
 		<section class="min-w-0">
-			<StepList {workout} bind:selected ftp={FTP} />
+			<StepList
+				{workout}
+				{selected}
+				ftp={FTP}
+				onpick={pick}
+				onremove={removeStep}
+				detail={desk.current ? undefined : inspector}
+			/>
 		</section>
-		<aside class="min-w-0 lg:sticky lg:top-6 lg:self-start" aria-label="step">
-			{@render inspector()}
-		</aside>
+		{#if desk.current}
+			<aside class="sticky top-6 min-w-0 self-start" aria-label="step">
+				{@render inspector()}
+			</aside>
+		{/if}
 	</div>
 </main>
 
@@ -454,9 +529,9 @@
 							: ZONE_BG[zoneOfStep(current, FTP)]}"
 				></span>
 				<h2 class="section-title mr-auto capitalize">{current.type}</h2>
-				{#each [{ label: 'Move up', icon: ChevronUp, run: () => move(workout, selected!, -1) ?? selected }, { label: 'Move down', icon: ChevronDown, run: () => move(workout, selected!, 1) ?? selected }, { label: 'Duplicate', icon: Copy, run: () => duplicate(workout, selected!) ?? selected }, { label: 'Delete', icon: Trash2, run: () => removeAndSelect(workout, selected!) }] as verb (verb.label)}
+				{#each [{ label: 'Move up', icon: ChevronUp, run: () => move(workout, selected!, -1) ?? selected }, { label: 'Move down', icon: ChevronDown, run: () => move(workout, selected!, 1) ?? selected }, { label: 'Duplicate', icon: Copy, run: () => duplicate(workout, selected!) ?? selected }, { label: 'Delete', icon: Trash2, run: () => removeStep(selected!) }] as verb (verb.label)}
 					<button
-						onclick={() => (selected = verb.run())}
+						onclick={(event) => act(event.currentTarget, verb.run)}
 						class="icon-btn text-muted hover:bg-ink/5 pointer-coarse:icon-btn-lg {verb.label ===
 						'Delete'
 							? 'hover:text-danger -mr-2'
@@ -651,8 +726,7 @@
 				{#if current.type !== 'repeat'}
 					<div class="py-1.5">
 						<button
-							onclick={() =>
-								(selected = wrapInRepeat(workout, selected!) ?? selected)}
+							onclick={() => pick(wrapInRepeat(workout, selected!) ?? selected)}
 							class="btn btn-ghost -ml-4"
 						>
 							<Repeat size={15} /> Wrap in a repeat
