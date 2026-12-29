@@ -12,8 +12,8 @@
 	import Target from '@lucide/svelte/icons/target';
 	import Trophy from '@lucide/svelte/icons/trophy';
 	import { untrack } from 'svelte';
+	import Banner from '#lib/components/Banner.svelte';
 	import Modal from '#lib/components/Modal.svelte';
-	import { api } from '#lib/api.ts';
 	import { play } from '#lib/sound/cues.ts';
 	import type { CueId } from '#lib/sound/cue-catalogue.ts';
 	import { GAMES, gameOf } from '#lib/lounge/games/index.ts';
@@ -33,7 +33,8 @@
 		wholeScale,
 		type Rising,
 	} from '#lib/lounge/games/cabinet.ts';
-	import type { ArcadeEntry, ArcadeView } from '#lib/lounge/memory.ts';
+	import { createArcadeScores } from '#lib/lounge/arcade-scores.svelte.ts';
+	import type { ArcadeEntry } from '#lib/lounge/memory.ts';
 	import { loadPref, savePref, type Tab } from '#lib/lounge/arcade-pick.ts';
 	import ToeggeliTable from '#lib/lounge/ToeggeliTable.svelte';
 	import type {
@@ -95,8 +96,11 @@
 	/** After a run ends, a press waits this long before it starts the next: a tap at the whistle is not a restart. */
 	const REST_MS = 900;
 
-	let view = $state<ArcadeView | undefined>();
-	let failed = $state(false);
+	// svelte-ignore state_referenced_locally
+	const scores = createArcadeScores(crew);
+	void scores.load();
+	const view = $derived(scores.view);
+	const failed = $derived(scores.failed);
 	// svelte-ignore state_referenced_locally
 	let picked = $state<Tab>(open ?? loadPref());
 	const solo = $derived(picked !== 'toeggeli');
@@ -105,8 +109,8 @@
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	let run = $state.raw<any>(untrack(() => gameOf(picked as GameId).start(0)));
 	let phase = $state<'ready' | 'playing' | 'done'>('ready');
-	/** The best you had before this run, and whether the run beat it. */
-	let bestBefore = 0;
+	/** The best you had before this run, if the boards said, and whether the run beat it. */
+	let bestBefore: number | undefined;
 	let beat = $state(false);
 	let held = false;
 	let endedAt = 0;
@@ -115,15 +119,10 @@
 	let shake = 0;
 	let board = $state<'today' | 'top' | 'cup'>('today');
 
-	async function load() {
-		const res = await api<ArcadeView>(`/api/crews/${crew}/arcade`);
-		if (res.ok) view = res.data;
-		else failed = true;
-	}
-	void load();
-
 	const seed = $derived(view?.seed ?? 0);
 	const mine = $derived(view?.games[picked]);
+	const best = $derived(scores.best(picked));
+	const unsaved = $derived(scores.unsaved(picked));
 	const courseDay = $derived(
 		view
 			? new Date(`${view.day}T12:00:00Z`).toLocaleDateString('en-GB', {
@@ -194,21 +193,20 @@
 		held = false;
 		endedAt = performance.now();
 		const score = game.score(run);
-		beat = score > bestBefore && score > 0;
+		beat = bestBefore !== undefined && score > bestBefore;
 		play(beat ? 'fanfare' : 'summit');
-		await api(`/api/crews/${crew}/arcade`, {
-			method: 'POST',
-			json: { game: picked, score },
-		});
-		await load();
-		onscore();
+		await save(score);
+	}
+
+	async function save(score: number) {
+		if (await scores.save(picked, score)) onscore();
 	}
 
 	function begin() {
 		if (performance.now() - endedAt < REST_MS) return;
 		pops = [];
 		shake = 0;
-		bestBefore = mine?.best ?? 0;
+		bestBefore = best;
 		beat = false;
 		run = game.start(seed);
 		phase = 'playing';
@@ -259,8 +257,8 @@
 				aria-selected={picked === tab.id}
 				disabled={phase === 'playing'}
 				onclick={() => pick(tab.id)}
-				class="btn btn-xs flex-col gap-1 px-1 {picked === tab.id
-					? 'btn-primary'
+				class="btn flex-col gap-1 px-1 text-xs {picked === tab.id
+					? 'btn-secondary'
 					: 'btn-ghost'}"
 			>
 				<Icon size={18} />
@@ -277,10 +275,10 @@
 			send={(cmd) => onToeggeli?.(cmd)}
 		/>
 	{:else}
-		<p class="eyebrow mt-3">
-			{courseDay ? `Today’s course · ${courseDay}` : 'Today’s course'}
+		<p class="text-muted mt-4 text-sm">{game.how}</p>
+		<p class="text-muted text-[13px]">
+			{courseDay ? `Today’s course, ${courseDay}` : 'Today’s course'}
 		</p>
-		<p class="text-muted mt-1 text-sm">{game.how}</p>
 		<button
 			type="button"
 			aria-label={game.button}
@@ -311,46 +309,61 @@
 				</button>
 			{/if}
 			{#if phase === 'done'}
-				<p class="font-display text-lg font-bold tabular-nums">
-					{game.score(run)} points
-				</p>
-				{#if beat}<p
-						class="font-display bg-neon/20 text-ink rounded px-2 py-0.5 text-sm font-bold"
-						role="status"
-					>
+				<p class="num text-lg font-bold">{game.score(run)} points</p>
+				{#if beat}<p class="text-sm font-semibold" role="status">
 						<Trophy size={14} class="inline" /> New best
 					</p>{/if}
-			{:else if phase === 'ready' && mine?.best}
+			{:else if phase === 'ready' && best}
 				<p class="text-muted text-sm">
-					Your best: <span class="font-display tabular-nums">{mine.best}</span>
+					Your best: <span class="font-display tabular-nums">{best}</span>
 				</p>
 			{/if}
 		</div>
+		{#if unsaved && phase !== 'playing'}
+			<div class="mt-3">
+				<Banner tone="error">
+					Your {unsaved.score} points are not saved. {unsaved.message}
+					{#snippet action()}
+						<button
+							type="button"
+							onclick={() => save(unsaved.score)}
+							disabled={scores.saving}
+							class="btn btn-secondary btn-xs"
+						>
+							Save again
+						</button>
+					{/snippet}
+				</Banner>
+			</div>
+		{/if}
 	{/if}
-	<div class="mt-4 flex gap-1" role="tablist" aria-label="Boards">
+	<div
+		class="border-frame mt-5 -ml-2 flex gap-1 border-t pt-4"
+		role="tablist"
+		aria-label="Boards"
+	>
 		{#each [['today', 'Today'], ['top', 'All time'], ['cup', 'This week’s cup']] as const as [id, label] (id)}
 			<button
 				type="button"
 				role="tab"
 				aria-selected={board === id}
 				onclick={() => (board = id)}
-				class="btn btn-xs {board === id ? 'btn-secondary' : 'btn-ghost'}"
+				class="btn btn-sm {board === id ? 'btn-secondary' : 'btn-ghost'}"
 			>
 				{label}
 			</button>
 		{/each}
 	</div>
-	{#if failed}
+	{#if failed && !view}
 		<p class="text-muted mt-2 text-sm">
-			The boards could not be loaded. Close the arcade and open it again.
+			The boards did not load. Close the arcade and open it again.
 		</p>
 	{:else if rows.length}
-		<ol class="mt-2 grid gap-1 text-sm">
+		<ol class="divide-frame mt-2 divide-y text-sm">
 			{#each rows as entry, i (entry.id)}
 				<li
-					class="flex items-center justify-between gap-3 rounded px-1 {entry.id ===
-					you
-						? 'bg-neon/10'
+					class="flex items-center justify-between gap-3 py-2 {entry.id === you
+						? 'font-semibold'
 						: ''}"
 				>
 					<span class="flex min-w-0 items-center gap-1.5 truncate">

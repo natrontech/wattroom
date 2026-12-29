@@ -24,7 +24,7 @@
 			you: false,
 		},
 		{
-			name: 'you',
+			name: 'You',
 			hue: 275,
 			base: 297,
 			pct: 92,
@@ -91,14 +91,12 @@
 		.join(' ');
 </script>
 
-<div class="shell-card bg-surface-raised/60 w-full p-2.5 backdrop-blur sm:p-3">
+<div class="w-full">
 	<div class="mb-2 flex items-center justify-between px-1">
-		<span class="eyebrow font-display">Tuesday crew · sweet spot</span>
-		<span
-			class="text-ink font-display flex items-center gap-1.5 text-[10px] font-bold tracking-widest uppercase"
-		>
+		<span class="eyebrow">Tuesday crew · sweet spot</span>
+		<span class="text-ink flex items-center gap-1.5 text-xs font-medium">
 			<span class="live-dot bg-watt glow-stroke h-1.5 w-1.5 rounded-full"
-			></span>live
+			></span>Live
 		</span>
 	</div>
 
@@ -131,7 +129,7 @@
 				{/if}
 
 				<div class="absolute top-1.5 left-2 flex items-center gap-1.5">
-					<span class="text-ink text-[9px] font-medium drop-shadow sm:text-xs">
+					<span class="text-ink text-[11px] font-medium drop-shadow sm:text-xs">
 						{r.name}
 					</span>
 					{#if r.speaking}
@@ -147,7 +145,7 @@
 							: 'text-ink'}"
 					>
 						{watts[i]}
-					</span><span class="text-ink/60 ml-0.5 text-[9px]">w</span>
+					</span><span class="text-ink/60 ml-0.5 text-[11px]">W</span>
 				</div>
 
 				<div class="absolute inset-x-0 bottom-0 h-1 bg-black/30">

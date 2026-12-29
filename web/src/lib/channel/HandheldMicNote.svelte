@@ -8,10 +8,10 @@
 	//
 	// One copy, two surfaces: the Sound panel and Settings → Voice &
 	// audio. They draw the gate itself differently — buttons at 160 bpm
-	// against a desk's radios — but there is only one thing to say here, and
+	// against a desk's segments — but there is only one thing to say here, and
 	// two copies of it would drift.
 </script>
 
-<p class="text-muted mt-1.5 text-xs">
+<p class="text-muted mt-1.5 text-[13px]">
 	Tap the mic to talk. Tap again for the loudspeaker.
 </p>

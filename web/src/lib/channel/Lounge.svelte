@@ -363,7 +363,7 @@
 	<HrShare />
 	{#if roomOffered}
 		<div
-			class="border-muted/20 ml-auto flex gap-0.5 rounded border p-0.5"
+			class="{inRoom ? '' : 'bg-ink/6'} ml-auto flex gap-0.5 rounded-lg p-0.5"
 			role="group"
 			aria-label="view"
 		>
@@ -373,7 +373,7 @@
 					aria-pressed={tilesPicked === option.tiles}
 					class="btn btn-ghost btn-xs ride-stage:min-h-11 ride-stage:ride-word max-sm:min-h-11 max-sm:min-w-11 {tilesPicked ===
 					option.tiles
-						? 'bg-surface-raised text-ink'
+						? 'bg-ink/15 text-ink'
 						: 'text-muted hover:text-ink'}"
 				>
 					<option.icon size={13} />
@@ -384,9 +384,9 @@
 	{/if}
 	{#if channel.stageSources.length > 0 && !inRoom}
 		<div
-			class="border-muted/20 {roomOffered
+			class="bg-ink/6 {roomOffered
 				? ''
-				: 'ml-auto'} flex gap-0.5 rounded border p-0.5"
+				: 'ml-auto'} flex gap-0.5 rounded-lg p-0.5"
 			role="group"
 			aria-label="layout"
 		>
@@ -397,11 +397,11 @@
 				<button
 					onclick={() => setLayout(option.id)}
 					aria-pressed={layout === option.id}
-					title="{option.label} — {option.hint}"
+					title="{option.label}: {option.hint}"
 					aria-label="{option.label} layout"
 					class="icon-btn icon-btn-sm ride-stage:icon-btn-lg max-sm:icon-btn-lg {layout ===
 					option.id
-						? 'bg-surface-raised text-ink'
+						? 'bg-ink/15 text-ink'
 						: 'text-muted hover:text-ink'}"
 				>
 					<option.icon size={13} />
@@ -443,17 +443,17 @@
 		<div
 			class="pointer-events-none {onStage
 				? 'bg-surface order-first'
-				: 'absolute inset-x-0 top-0 z-10'} flex items-start gap-2 p-3 sm:px-4"
+				: 'absolute inset-x-0 top-0 z-10'} flex items-start gap-2 p-3 max-sm:flex-col-reverse sm:px-4"
 		>
 			<div
-				class="pointer-events-auto flex max-w-md min-w-0 flex-1 flex-col [&>*]:mb-2 [&>*]:shadow-lg"
+				class="pointer-events-auto flex max-w-md min-w-0 flex-col max-sm:max-w-full sm:flex-1 [&>*]:mb-2 [&>*]:max-w-full [&>*]:shadow-lg"
 			>
 				{@render notices()}
 				{@render startLine()}
 				<PlanCard compact />
 			</div>
 			<div
-				class="bg-surface/95 border-muted/20 pointer-events-auto ml-auto flex shrink-0 flex-wrap items-center gap-2 rounded-xl border p-1 shadow-lg"
+				class="bg-surface/95 pointer-events-auto ml-auto flex shrink-0 flex-wrap items-center gap-1 rounded-xl p-1 shadow-lg"
 			>
 				{@render controls()}
 			</div>
@@ -542,8 +542,8 @@
 								{@render tile(focused)}
 							</button>
 							<p class="text-muted ride-stage:ride-word mt-2 text-xs">
-								<span class="text-ink font-medium">{focused.name}</span> is focused
-								— tap again to let go.
+								Tap to let go of
+								<span class="text-ink font-medium">{focused.name}</span>
 							</p>
 						</div>
 						<div class="grid grid-cols-3 gap-2 lg:grid-cols-1">

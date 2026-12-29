@@ -53,7 +53,7 @@
 		: undefined}
 >
 	{#if phase === 'klaxon'}
-		<p class="ride-label">Sprint · armed</p>
+		<p class="ride-label">Sprint armed</p>
 		<p class={WORDS}>
 			Starts in <span class="num text-4xl leading-none font-bold">
 				{Math.max(0, Math.ceil((sprint.startsAtMs - now) / 1000))}

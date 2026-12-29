@@ -10,7 +10,8 @@
 	 * pressed **Private** to make a ride public. ux.md: items say what happens.
 	 *
 	 * The icon carries the state, the word carries the act, and the title says
-	 * both. Undo over confirm is `setRideShared`'s (errors.md).
+	 * both. A list's rows draw the icon alone. Undo over confirm is
+	 * `setRideShared`'s (errors.md).
 	 */
 	import Lock from '@lucide/svelte/icons/lock';
 	import Users from '@lucide/svelte/icons/users';
@@ -18,9 +19,12 @@
 
 	let {
 		ride,
+		icon = false,
 		class: klass = 'btn btn-ghost btn-xs',
 	}: {
 		ride: { id: string; sharedWithFriends: boolean };
+		/** The icon alone, its word for the reader. */
+		icon?: boolean;
 		class?: string;
 	} = $props();
 
@@ -30,13 +34,14 @@
 <button
 	onclick={() => void setRideShared(ride, !ride.sharedWithFriends)}
 	aria-pressed={ride.sharedWithFriends}
+	aria-label={icon ? act.label : undefined}
 	title={act.title}
 	class={klass}
 >
 	{#if ride.sharedWithFriends}
-		<Users size={13} />
+		<Users size={icon ? 16 : 13} />
 	{:else}
-		<Lock size={13} />
+		<Lock size={icon ? 16 : 13} />
 	{/if}
-	{act.label}
+	{#if !icon}{act.label}{/if}
 </button>

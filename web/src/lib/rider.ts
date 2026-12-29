@@ -83,19 +83,10 @@ export function rideLine(
 	return `${head} · ${Math.round(ride.execution * 100)}% execution`;
 }
 
-/** "9 h 40 · 6,810 kJ" — the month tile's hint. */
-export function monthLine(month: { seconds: number; kj: number }): string {
-	return `${formatDuration(month.seconds)} · ${month.kj.toLocaleString()} kJ`;
-}
-
 /** Where the ride happened, for the line after its name. */
 export function ridePlace(
 	ride: Pick<SharedRide, 'withCrew' | 'channelName'>,
 ): string {
 	if (ride.channelName) return ride.channelName;
 	return ride.withCrew ? 'in a session' : 'solo';
-}
-
-export function medalTotal(medals: Record<string, number>): number {
-	return Object.values(medals).reduce((sum, n) => sum + n, 0);
 }

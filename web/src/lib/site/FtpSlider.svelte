@@ -54,9 +54,9 @@
 	}
 </script>
 
-<div class="shell-card bg-surface-raised/60 w-full p-4 backdrop-blur sm:p-6">
+<div class="panel panel-xl w-full max-sm:p-4">
 	<div class="flex flex-wrap items-baseline justify-between gap-2">
-		<p class="eyebrow">Tuesday threshold · one workout, four riders</p>
+		<p class="eyebrow">Tuesday threshold</p>
 		<p class="text-muted text-xs">
 			Block {at + 1} of {blocks.length} · {block.min} min at
 			<span class="text-ink num">{Math.round(block.pct * 100)} %</span> FTP ·
@@ -109,7 +109,7 @@
 			<li class="grid grid-cols-[4.5rem_1fr_4.5rem] items-center gap-3">
 				<span class="text-sm {r.you ? 'text-ink font-semibold' : 'text-muted'}">
 					{r.name}
-					<span class="text-muted num block text-[11px]">FTP {r.ftp} W</span>
+					<span class="text-muted num block text-xs">FTP {r.ftp} W</span>
 				</span>
 				<span class="bg-ink/5 h-3 overflow-hidden rounded-full">
 					<span

@@ -34,7 +34,7 @@ import { riderOf } from '#lib/channel/tabs.ts';
 // connection: this device's network or the server's, and nothing here can
 // tell which — so it blames neither (#2850).
 const VOICE_UNREACHABLE =
-	'The call server did not answer. Try again in a moment — if the rest of the channel is working, it is not your connection.';
+	'The call server did not answer. Try again in a moment.';
 /**
  * A join that neither connects nor fails (#1203): a browser that never
  * delivers the gesture the SDK is waiting for, a webview, a network that
@@ -48,7 +48,7 @@ export const JOIN_TIMEOUT_MS = 20_000;
 const VOICE_NO_HUB =
 	'Could not reach WattRoom to start the call. Check your connection, then press Reconnect.';
 const VOICE_STUCK =
-	'Voice did not connect in time — try again, and tap or click anywhere first if the browser is waiting for you.';
+	'Voice did not connect in time. Tap anywhere, then try again.';
 
 export interface SessionHost {
 	/** Where this place's voice token is asked for (#2449). */

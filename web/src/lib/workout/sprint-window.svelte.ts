@@ -30,11 +30,15 @@ export function createSprintWindow(read: () => SprintClock) {
 	let window = $state<SprintState | null>(null);
 	// The block and where it sits: +1 min before or in a sprint moves its
 	// window, and that re-anchors it (#4445).
-	let key: string | null = null;
+	let key: string | null | undefined = null;
 	return {
 		/** The sprint block on screen, or the one about to be — null otherwise. */
 		get current() {
 			return window;
+		},
+		/** The clock jumped (Skip, its Undo): the same block starts at another moment. */
+		jumped() {
+			key = undefined;
 		},
 		sync() {
 			const { segments, segment, index, clock, done, over } = read();

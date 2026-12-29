@@ -252,7 +252,7 @@
 		{#if face !== 'trim'}
 			<div
 				{@attach edgeDivider}
-				class="hover:bg-neon/40 active:bg-neon/60 absolute inset-y-0 right-0 z-10 w-1.5 cursor-col-resize touch-none rounded-r-lg transition-colors"
+				class="hover:bg-ink/20 active:bg-ink/30 absolute inset-y-0 right-0 z-10 w-1.5 cursor-col-resize touch-none rounded-r-lg transition-colors"
 				role="separator"
 				aria-orientation="vertical"
 				aria-label="resize the soundboard"
@@ -260,11 +260,11 @@
 		{/if}
 		<div
 			{@attach dragPane}
-			class="text-muted flex cursor-grab touch-none items-center gap-2 px-1 pb-1.5 text-[11px] active:cursor-grabbing"
+			class="text-muted flex cursor-grab touch-none items-center gap-2 px-1 pb-1.5 text-[13px] active:cursor-grabbing"
 		>
 			{#if face === 'board'}
 				<GripHorizontal size={14} class="shrink-0 opacity-60" />
-				<span class="truncate">soundboard</span>
+				<span class="text-ink truncate font-semibold">Soundboard</span>
 				<button
 					onclick={() => boardPanel.go('clips')}
 					class="icon-btn hover:text-ink hover:bg-ink/5 ml-auto"
@@ -287,14 +287,14 @@
 				>
 					<ArrowLeft size={16} />
 				</button>
-				<span class="truncate">
-					{face === 'clips' ? 'your clips' : `trim ${trimmed?.name ?? ''}`}
+				<span class="text-ink truncate font-semibold">
+					{face === 'clips' ? 'Your clips' : `Trim ${trimmed?.name ?? ''}`}
 				</span>
-				<span class="font-display ml-auto shrink-0 tabular-nums">
+				<span class="num ml-auto shrink-0 text-xs">
 					{#if face === 'clips'}
 						{megabytes(board.used)} of {megabytes(board.limit)}
 					{:else if trimmed}
-						source {seconds(trimmed.millis)}
+						{seconds(trimmed.millis)} long
 					{/if}
 				</span>
 			{/if}
@@ -324,26 +324,24 @@
 					class="min-w-0 flex-1"
 					aria-label="soundboard volume, yours only"
 				/>
-				<span
-					class="font-display w-9 shrink-0 text-right text-[11px] tabular-nums"
-				>
+				<span class="num w-10 shrink-0 text-right text-xs">
 					{Math.round(mixer.board * 100)}%
 				</span>
 			</label>
 
 			{#if last}
 				<p
-					class="border-ink/5 text-muted flex items-center gap-2 border-t px-1.5 py-1.5 text-[11px]"
+					class="border-frame text-muted flex items-center gap-1.5 border-t px-1.5 py-2 text-xs"
 				>
 					<span class="text-ink/85 truncate">{last.from}</span>
-					<span class="shrink-0">fired</span>
-					<span class="font-display text-ink/85 min-w-0 flex-1 truncate">
+					<span class="shrink-0">played</span>
+					<span class="text-ink/85 min-w-0 flex-1 truncate">
 						{nameOf(last.clipId) ?? 'a sound'}
 					</span>
 				</p>
 			{/if}
 		{:else if face === 'clips'}
-			<ClipsFace {me} />
+			<div class="px-1.5 pb-1"><ClipsFace {me} /></div>
 		{:else if trimmed}
 			<TrimFace clip={trimmed} {me} />
 		{/if}

@@ -55,6 +55,34 @@ describe('roadRecap', () => {
 		expect(recap.climbs[0]).not.toHaveProperty('seconds');
 	});
 
+	it('counts every lap of a loop ridden in a session, whose seconds name none', () => {
+		// Two laps and 500 m more: it ends further along than it began.
+		const samples = [
+			...ride(road, 5, 400),
+			...ride(road, 5, 400),
+			...ride(road, 5, 50),
+		];
+		const recap = roadRecap(samples, { ftp: 250, timed: false })!;
+		expect(recap.stretch).toBe('8.5 km · 200 m, laps and all');
+	});
+
+	it('is no stretch from a to b where a session rode the road reversed', () => {
+		// Down from km 1 to the start, then on from the road's far end.
+		const samples = [
+			...ride(road, 5, 100).reverse(),
+			...ride(road, 3000, 100).reverse(),
+		];
+		const recap = roadRecap(samples, { ftp: 250, timed: false })!;
+		expect(recap.stretch).toMatch(/^2\.0 km .*laps and all$/);
+	});
+
+	it('keeps the stretch of a ride that lost a few seconds on the way', () => {
+		const samples = ride(road, 5, 400);
+		samples.splice(100, 20);
+		const recap = roadRecap(samples, { ftp: 250, timed: false })!;
+		expect(recap.stretch).toMatch(/^km 0\.0–4\.0 /);
+	});
+
 	it('colours the stretch by the zone ridden there', () => {
 		const samples = ride(road, 5, 400).map((s, i) => ({
 			...s,

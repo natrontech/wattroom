@@ -5,8 +5,8 @@ import { compileRoad } from './compile';
 import type { Road } from './road';
 
 /**
- * The Routes view's filter chips (#3692, docs/spec/roads.md): each chip is an
- * "at most", and a group with none lit is no bound.
+ * The Routes view's filters (#3692, docs/spec/roads.md): each choice is an
+ * "at most", and one left on its name is no bound.
  */
 export const ROUTE_BOUNDS = {
 	km: [20, 50, 100],

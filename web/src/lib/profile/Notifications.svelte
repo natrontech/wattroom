@@ -1,9 +1,12 @@
 <script lang="ts">
-	// The Notifications section of Settings (#202, ADR-0042; #1330). Four
+	// The Notifications section of Settings (#202, ADR-0042; #1330). Five
 	// things a browser can say and the section says each of them: on, off,
 	// blocked — the rider once pressed Block and no prompt will ever show
-	// again — and not supported at all, as on iOS Safari in a tab.
+	// again — allowed but unable to show one, and not supported at all, as on
+	// iOS Safari in a tab.
 	import { account } from '#lib/account.svelte.ts';
+	import SettingRow from '#lib/components/SettingRow.svelte';
+	import SettingsSection from '#lib/components/SettingsSection.svelte';
 	import { shellVersion } from '#lib/desktop.ts';
 	import { notify } from '#lib/notify.svelte.ts';
 	import { push, type PushKind } from '#lib/push.svelte.ts';
@@ -49,8 +52,8 @@
 	// screen, where the line above already says so), never the desktop app.
 	const pushKey = $derived(account.me?.pushKey);
 	const pushKinds: { kind: PushKind; label: string }[] = [
-		{ kind: 'dm', label: 'A direct message or a poke' },
-		{ kind: 'session', label: "A session you're going to, 10 minutes before" },
+		{ kind: 'dm', label: 'Direct messages and pokes' },
+		{ kind: 'session', label: "Sessions you're going to, 10 minutes before" },
 		{ kind: 'call', label: 'Someone in your crew starts a call' },
 	];
 	async function setPush(box: HTMLInputElement, kind: PushKind) {
@@ -59,112 +62,126 @@
 		box.checked = push.kinds.includes(kind);
 	}
 
-	// One you can see (#1440): the switch only promises; this shows.
+	// One you can see (#1440): the switch only promises; this shows, and says
+	// "Sent" only when it did.
 	let tested = $state(false);
-	function sendTest() {
-		notify.test();
-		tested = true;
+	let testing = $state(false);
+	async function sendTest() {
+		testing = true;
+		tested = await notify.test();
+		testing = false;
+		blocked = notify.permission === 'denied';
 	}
 </script>
 
-<section class="panel panel-xl mt-8">
-	<h2 class="font-display font-bold">Notifications</h2>
-	<div class="mt-3 flex flex-wrap items-center gap-3">
-		<p class="text-muted min-w-56 flex-1 text-sm leading-relaxed">
-			{#if !notify.supported}
-				This browser cannot show notifications. Add WattRoom to your home
-				screen, or use the desktop app, and they work.
-			{:else if notify.enabled}
-				On. A message, someone arriving, a session starting or a poke reaches
-				you while this window is hidden or behind another app.
-			{:else if blocked}
-				Blocked by this browser: it will not ask again. Allow notifications for
-				this site in the browser's site settings, then turn them on here.
-			{:else if shellVersion()}
-				Off. Nothing reaches you while the app is behind another window.
-			{:else}
-				Off. Turn it on and this browser asks once for permission.
+<SettingsSection title="Notifications">
+	<div class="setting-row max-sm:flex-col max-sm:items-stretch max-sm:gap-2.5">
+		<div class="min-w-0">
+			<p class="text-sm font-medium">On this device</p>
+			<p class="text-muted mt-0.5 text-[13px] leading-snug" role="status">
+				{#if !notify.supported}
+					This browser cannot show them. Add WattRoom to your home screen, or
+					use the desktop app.
+				{:else if blocked}
+					Blocked by this browser. Allow notifications for this site in its site
+					settings, then turn them on here.
+				{:else if notify.failed}
+					This browser could not set them up, so none reach you. Check your
+					connection, then try again. A private window never can.
+				{:else if notify.enabled}
+					On, while this window is hidden or behind another app.
+				{:else if shellVersion()}
+					Off. Nothing reaches you while the app is behind another window.
+				{:else}
+					Off. This browser asks once for permission.
+				{/if}
+			</p>
+			{#if tested && notify.enabled && !notify.failed && !blocked}
+				<p class="mt-1.5 text-[13px] leading-snug" role="status">
+					{#if shellVersion()}
+						Sent. Nothing appeared? Allow WattRoom in your system's notification
+						settings.
+					{:else}
+						Sent. Nothing appeared? Your browser or system is blocking
+						notifications for this site.
+					{/if}
+				</p>
 			{/if}
-		</p>
-		{#if notify.supported && notify.enabled}
-			<button class="btn btn-primary" onclick={sendTest}>
-				Send a test notification
-			</button>
-			<button class="btn btn-secondary" onclick={() => notify.disable()}>
-				Turn off
-			</button>
+		</div>
+		{#if notify.supported && notify.enabled && !blocked}
+			<div class="flex shrink-0 flex-wrap gap-2">
+				<button
+					class="btn btn-secondary btn-xs"
+					disabled={testing}
+					onclick={sendTest}
+				>
+					Send a test notification
+				</button>
+				<button class="btn btn-ghost btn-xs" onclick={() => notify.disable()}>
+					Turn off
+				</button>
+			</div>
 		{:else if notify.supported && !blocked}
-			<button class="btn btn-primary" onclick={() => void turnOn()}>
+			<button
+				class="btn btn-primary btn-xs shrink-0"
+				onclick={() => void turnOn()}
+			>
 				Turn on notifications
 			</button>
 		{/if}
 	</div>
-	{#if tested && notify.enabled}
-		<p class="text-muted mt-3 text-sm leading-relaxed">
-			{#if shellVersion()}
-				Sent. If nothing appeared, your system is asking whether to allow
-				WattRoom's notifications, or has them switched off in its notification
-				settings.
-			{:else}
-				Sent. If nothing appeared, this browser or your system is blocking
-				notifications for this site.
-			{/if}
-		</p>
-	{/if}
 	{#if pushKey && push.supported}
-		<div class="border-ink/5 mt-5 border-t pt-4">
-			<span class="eyebrow">while WattRoom is closed</span>
+		<div class="py-3.5">
+			<h3 class="eyebrow">While WattRoom is closed</h3>
 			{#each pushKinds as { kind, label } (kind)}
-				<label class="text-muted flex min-h-11 items-center gap-2 text-sm">
+				<label
+					class="flex min-h-10 cursor-pointer items-center justify-between gap-4 text-sm pointer-coarse:min-h-11"
+				>
+					<span class="min-w-0">{label}</span>
 					<input
 						type="checkbox"
+						class="switch"
 						checked={push.kinds.includes(kind)}
 						disabled={push.busy || blocked || push.blocked}
 						onchange={(e) => void setPush(e.currentTarget, kind)}
 					/>
-					<span>{label}</span>
 				</label>
 			{/each}
 			{#if push.error}
-				<p class="text-danger mt-2 text-xs">{push.error}</p>
+				<p class="text-danger mt-1 text-[13px]" role="alert">{push.error}</p>
 			{/if}
 		</div>
 	{/if}
 	{#if account.me?.mailAvailable}
-		<div class="border-ink/5 mt-5 border-t pt-4">
-			<span class="eyebrow">email</span>
-			<label class="text-muted mt-2 flex items-start gap-2 text-sm">
-				<input
-					type="checkbox"
-					checked={account.me.notifyPlanned ?? false}
-					disabled={!verified}
-					onchange={(e) => void setPlanned(e.currentTarget)}
-					class="mt-1"
-				/>
-				<span>
-					<!-- One switch, four mails (ADR-0030): say so, or a rider
-					     signs up for one and gets four. -->
-					Email me about sessions in my crews — planned, moved, cancelled, and an
-					hour before
-					{#if pending}
-						<span class="text-muted block text-xs">
-							Confirm your address first — the link is in your inbox.
-						</span>
-					{:else if !verified}
-						<span class="text-muted block text-xs">
-							Needs a confirmed email address first — add one on <a
-								href="/settings/profile"
-								class="btn-link"
-							>
-								Profile
-							</a>.
-						</span>
-					{/if}
-				</span>
-			</label>
-			{#if mailError}
-				<p class="text-danger mt-2 text-xs">{mailError}</p>
-			{/if}
-		</div>
+		<!-- One switch, four mails (ADR-0030): say so, or a rider signs up for
+		     one and gets four. -->
+		<SettingRow
+			label="Email me about sessions in my crews"
+			for="mail-sessions"
+			error={mailError}
+		>
+			{#snippet hint()}
+				{#if pending}
+					Confirm your address first: the link is in your inbox.
+				{:else if !verified}
+					Needs a confirmed address: add one in <a
+						href="/settings/profile"
+						class="btn-link"
+					>
+						You
+					</a>.
+				{:else}
+					Planned, moved, cancelled, and an hour before.
+				{/if}
+			{/snippet}
+			<input
+				id="mail-sessions"
+				type="checkbox"
+				class="switch"
+				checked={account.me.notifyPlanned ?? false}
+				disabled={!verified}
+				onchange={(e) => void setPlanned(e.currentTarget)}
+			/>
+		</SettingRow>
 	{/if}
-</section>
+</SettingsSection>

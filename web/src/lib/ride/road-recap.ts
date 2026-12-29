@@ -70,9 +70,16 @@ export function roadRecap(
 	const placed = samples.flatMap((s, i) => ((s.m ?? 0) > 0 ? [i] : []));
 	const first = placed[0];
 	const last = placed.at(-1)!;
+	// A saved session ride names no lap: there a longer step back than one
+	// sample rides is a loop starting over, and a rider going down the road's
+	// metres rides it reversed.
+	const steps = placed
+		.slice(1)
+		.map((at, i) => samples[at].m! - samples[placed[i]].m!);
 	const oneLap =
 		samples.every((s) => !s.lap && !s.reverse) &&
-		samples[last].m! > samples[first].m!;
+		steps.every((step) => step >= -MaxRoadStepM) &&
+		steps.reduce((m, step) => m + (step <= MaxRoadStepM ? step : 0), 0) > 0;
 	const gain = Math.round(gainOf(profile.heights));
 	const stretch = oneLap
 		? `km ${formatKm(samples[first].m!)}–${formatKm(samples[last].m!)} · ${gain} m`

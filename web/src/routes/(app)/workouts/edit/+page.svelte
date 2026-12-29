@@ -1,16 +1,24 @@
 <script lang="ts">
 	import ChevronUp from '@lucide/svelte/icons/chevron-up';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import Copy from '@lucide/svelte/icons/copy';
+	import Redo2 from '@lucide/svelte/icons/redo-2';
+	import Repeat from '@lucide/svelte/icons/repeat';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import Undo2 from '@lucide/svelte/icons/undo-2';
 	import { goto } from '$app/navigation';
 	import { account } from '#lib/account.svelte.ts';
 	import { page } from '$app/state';
-	import { untrack } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import Banner from '#lib/components/Banner.svelte';
 	import IntervalGraph from '#lib/components/IntervalGraph.svelte';
 	import { applyEdit, type GraphEdit } from '#lib/components/graph-edit.ts';
+	import StartFrom from './StartFrom.svelte';
 	import StepList from './StepList.svelte';
 	import {
 		plannedZoneSeconds,
+		ZONE_BG,
 		ZONE_NAMES,
 		zoneOfStep,
 	} from '#lib/components/zones.ts';
@@ -30,9 +38,14 @@
 		stepAt,
 		wrapInRepeat,
 	} from '#lib/workout/tree.ts';
-	import { byId, library } from '#lib/workout/library.ts';
+	import { byId } from '#lib/workout/library.ts';
 	import { backFrom, withPick } from '#lib/session/doors.ts';
-	import type { RampStep, SteadyStep, Workout } from '#lib/workout/types.ts';
+	import type {
+		RampStep,
+		RepeatStep,
+		SteadyStep,
+		Workout,
+	} from '#lib/workout/types.ts';
 	import { validateWorkout } from '#lib/workout/validate.ts';
 
 	// The rider steers by this preview — it is the workout they are about to
@@ -96,6 +109,54 @@
 	// Selection is a path into the step tree: [i] top-level, [i, j] inside a
 	// repeat — that's what makes repeat children editable in the same inspector.
 	let selected = $state<number[] | null>([0]);
+	// Beside the list there is room for the step's fields. Below `lg` they open
+	// under its row: under the whole list, a tapped step changed nothing in view.
+	const desk = new MediaQuery('min-width: 64rem');
+
+	/**
+	 * iOS keeps the focus in a field when a button is tapped, and the tap may move
+	 * the selection off the step: leaving the field first commits what was typed.
+	 */
+	function commitField(event?: MouseEvent) {
+		const field = document.activeElement;
+		if (field instanceof HTMLInputElement && field !== event?.target)
+			field.blur();
+	}
+
+	/** Selects a step, and below `lg` brings its fields into view. */
+	async function pick(path: number[] | null) {
+		selected = path;
+		if (desk.current) return;
+		await tick();
+		document.getElementById('step')?.scrollIntoView({ block: 'nearest' });
+	}
+
+	/** A verb of the open step, which below `lg` stays under the finger while its step moves. */
+	async function act(button: HTMLElement, verb: () => number[] | null) {
+		const { top } = button.getBoundingClientRect();
+		selected = verb();
+		if (desk.current) return;
+		await tick();
+		const again = document.querySelector<HTMLElement>(
+			`#step [aria-label="${button.ariaLabel}"]`,
+		);
+		if (!again) {
+			// The last step went, and its fields with it.
+			document
+				.querySelector<HTMLElement>('[aria-label="add a step"] button')
+				?.focus();
+			return;
+		}
+		again.focus({ preventScroll: true });
+		document.getElementById('page-body')!.scrollTop +=
+			again.getBoundingClientRect().top - top;
+	}
+
+	function removeStep(path: number[]): number[] | null {
+		const next = removeAndSelect(workout, path);
+		void offerUndo('Step deleted.');
+		return next;
+	}
 	let status = $state<string | null>(
 		!requestedId && fromId && !source
 			? 'That workout link didn’t match anything — this starts fresh.'
@@ -119,8 +180,25 @@
 		const sheet = $state.snapshot(workout) as Workout;
 		// untracked: moving the selection is not an edit, and record() writes
 		// state this effect must not then re-read.
-		untrack(() => history.record({ workout: sheet, selected, editingId }));
+		untrack(() => {
+			history.record({ workout: sheet, selected, editingId });
+			withdrawUndo();
+		});
 	});
+
+	// The toast undoes the newest entry, so it goes with the next edit: left
+	// standing, it would take back that one instead.
+	let undoToast: number | null = null;
+	function withdrawUndo() {
+		if (undoToast !== null) toasts.dismiss(undoToast);
+		undoToast = null;
+	}
+	async function offerUndo(text: string) {
+		// The edit it is about is recorded first.
+		await tick();
+		undoToast = toasts.push(text, { undo: () => apply(history.undo()) });
+	}
+	$effect(() => withdrawUndo);
 
 	function apply(entry: Snapshot | null) {
 		if (!entry) return;
@@ -191,12 +269,9 @@
 			editingId = null;
 		}
 		selected = null;
-		// The toast keeps its place — a load's effect is off-screen, in the
-		// library column — but it undoes through the same stack ⌘Z does, so the
-		// two can never disagree about what "back" means.
-		toasts.push(`Loaded “${workout.name}” — this replaced your sheet.`, {
-			undo: () => apply(history.undo()),
-		});
+		// It undoes through the same stack ⌘Z does, so the two can never
+		// disagree about what "back" means.
+		void offerUndo(`Loaded “${next.name}” in place of your steps.`);
 	}
 
 	// A refused save is its own slot with its own tone: it shared `status`
@@ -235,6 +310,9 @@
 		void goto('/workouts');
 	}
 
+	// The library, folded behind one button: the steps are the page.
+	let starting = $state(false);
+
 	const samePath = (a: number[] | null, b: number[] | undefined) =>
 		!!a && !!b && a.length === b.length && a.every((n, i) => n === b[i]);
 </script>
@@ -243,39 +321,17 @@
 	<title>{workout.name || 'New workout'} · Workouts · WattRoom</title>
 </svelte:head>
 
-<svelte:window onkeydown={keys} />
+<svelte:window onkeydown={keys} onclickcapture={commitField} />
 
 <main class="page">
-	<header class="flex flex-wrap items-center gap-4">
-		<!-- A visible border: an input that looks like a title never gets renamed. -->
+	<header class="flex flex-wrap items-center gap-x-3 gap-y-3">
+		<!-- A visible field: an input that looks like a title never gets renamed. -->
 		<input
 			bind:value={workout.name}
 			aria-label="Workout name"
-			class="font-display border-muted/25 focus:border-muted/60 rounded border bg-transparent px-2 py-0.5 text-2xl font-bold tracking-tight outline-none"
+			class="input min-w-0 flex-1 basis-64 text-xl font-semibold sm:max-w-xl"
 		/>
-		<span class="text-muted num text-xs">
-			{formatClock(total)} · {segments.length === 1
-				? '1 block'
-				: `${segments.length} blocks`}
-		</span>
-		<div class="ml-auto flex items-center gap-3">
-			<!-- ⌘Z has a face (#1392): the two verbs the whole sheet answers to. -->
-			<button
-				onclick={() => apply(history.undo())}
-				disabled={!history.canUndo}
-				class="btn btn-secondary btn-xs"
-				title="Undo (⌘Z)"
-			>
-				Undo
-			</button>
-			<button
-				onclick={() => apply(history.redo())}
-				disabled={!history.canRedo}
-				class="btn btn-secondary btn-xs"
-				title="Redo (⇧⌘Z)"
-			>
-				Redo
-			</button>
+		<div class="ml-auto flex items-center gap-2">
 			<a href={back ?? '/workouts'} class="btn btn-ghost">Discard</a>
 			<button
 				onclick={save}
@@ -306,8 +362,7 @@
 						<!-- The field can be three blocks below on a phone: one tap
 						     selects the step, and the inspector says it again there. -->
 						<button
-							onclick={() =>
-								(selected = check.ok ? null : (check.path ?? null))}
+							onclick={() => pick(check.ok ? null : (check.path ?? null))}
 							class="btn-link text-xs"
 						>
 							Show the step
@@ -319,8 +374,7 @@
 	{:else if shelfFull}
 		<div class="mt-3">
 			<Banner tone="warn">
-				Your shelf holds {custom.max} workouts, the most an account can keep. Delete
-				one to save this.
+				Your shelf is full at {custom.max} workouts. Delete one to save this.
 				{#snippet action()}
 					<a href="/workouts" class="btn-link text-xs">Open the shelf</a>
 				{/snippet}
@@ -344,6 +398,36 @@
 	{/if}
 
 	<div class="panel panel-flush mt-4 overflow-hidden">
+		<div class="flex items-center gap-1 py-1.5 pr-2 pl-4">
+			<p class="num mr-auto text-sm whitespace-nowrap">
+				<span class="font-semibold">{formatClock(total)}</span>
+				<span class="text-muted max-sm:hidden">
+					· {segments.length === 1 ? '1 block' : `${segments.length} blocks`}
+				</span>
+			</p>
+			<!-- ⌘Z has a face (#1392): the two verbs the whole sheet answers to. -->
+			<button
+				onclick={() => apply(history.undo())}
+				disabled={!history.canUndo}
+				class="icon-btn text-muted hover:text-ink hover:bg-ink/5 pointer-coarse:icon-btn-lg"
+				aria-label="Undo"
+				title="Undo (⌘Z)"
+			>
+				<Undo2 size={17} />
+			</button>
+			<button
+				onclick={() => apply(history.redo())}
+				disabled={!history.canRedo}
+				class="icon-btn text-muted hover:text-ink hover:bg-ink/5 pointer-coarse:icon-btn-lg"
+				aria-label="Redo"
+				title="Redo (⇧⌘Z)"
+			>
+				<Redo2 size={17} />
+			</button>
+			<button onclick={() => (starting = true)} class="btn btn-secondary">
+				Start from…
+			</button>
+		</div>
 		<IntervalGraph
 			{segments}
 			{total}
@@ -351,358 +435,309 @@
 			ftp={FTP}
 			trace={[]}
 			selectedPath={selected}
-			onSelect={(path) => (selected = path)}
+			onSelect={(path) => {
+				// A pointer going down, so before the click that would commit it.
+				commitField();
+				selected = path;
+			}}
 			editable
 			onEdit={(edit: GraphEdit) => applyEdit(workout, edit, FTP)}
 		/>
-		<div class="border-ink/5 border-t px-4 py-3">
+		<div class="px-4 pt-3 pb-4">
 			<ZoneBar seconds={zones} legend />
 		</div>
 	</div>
 
-	<!-- Source order is the phone's order (ux.md): the steps, then the step,
-	     then the library — a rider used to scroll past thirty rows to reach
-	     their own steps. On a desk the columns take their places by hand. -->
-	<div class="mt-4 grid gap-4 lg:grid-cols-[200px_1fr_280px]">
-		<section class="lg:col-start-2 lg:row-start-1">
-			<StepList {workout} bind:selected ftp={FTP} />
+	<div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+		<section class="min-w-0">
+			<StepList
+				{workout}
+				{selected}
+				ftp={FTP}
+				onpick={pick}
+				onremove={removeStep}
+				detail={desk.current ? undefined : inspector}
+			/>
 		</section>
-
-		<aside class="lg:col-start-3 lg:row-start-1">
-			<h2 class="eyebrow">step</h2>
-			{@render inspector()}
-		</aside>
-
-		<aside class="lg:col-start-1 lg:row-start-1">
-			<h2 class="eyebrow">library</h2>
-			<ul class="mt-3 space-y-1">
-				{#each custom.all as entry (entry.id)}
-					<li>
-						<button
-							onclick={() => load(entry.workout, entry.id !== editingId)}
-							class="w-full rounded px-2.5 py-2 text-left text-sm {workout.name ===
-							entry.workout.name
-								? 'bg-surface-raised text-ink'
-								: 'text-muted hover:text-ink'}"
-						>
-							{entry.workout.name}
-							<span class="text-muted-dim num block text-[10px]">
-								{formatClock(durationSeconds(entry.workout))} · yours
-							</span>
-						</button>
-					</li>
-				{/each}
-				{#each library as entry (entry.id)}
-					<li>
-						<button
-							onclick={() => load(entry.workout, true)}
-							class="w-full rounded px-2.5 py-2 text-left text-sm {workout.name ===
-							entry.workout.name
-								? 'bg-surface-raised text-ink'
-								: 'text-muted hover:text-ink'}"
-						>
-							{entry.workout.name}
-							<span class="text-muted-dim num block text-[10px]">
-								{formatClock(durationSeconds(entry.workout))}
-							</span>
-						</button>
-					</li>
-				{/each}
-			</ul>
-		</aside>
+		{#if desk.current}
+			<aside class="sticky top-6 min-w-0 self-start" aria-label="step">
+				{@render inspector()}
+			</aside>
+		{/if}
 	</div>
 </main>
 
+{#if starting}
+	<StartFrom
+		own={custom.all}
+		ftp={FTP}
+		onpick={(next, id) => load(next, id !== editingId)}
+		onclose={() => (starting = false)}
+	/>
+{/if}
+
+<!-- One setting: its name and at most a short line, its control at the right. -->
+{#snippet field(label: string, line: string, control: Snippet)}
+	<div class="setting-row">
+		<div class="min-w-0">
+			<p class="text-sm font-medium">{label}</p>
+			{#if line}<p class="text-muted num text-[13px]">{line}</p>{/if}
+		</div>
+		<div class="flex shrink-0 items-center gap-2">{@render control()}</div>
+	</div>
+{/snippet}
+
+<!-- A from–to pair; empty is no bound on that side. -->
+{#snippet band(
+	unit: 'rpm' | 'bpm',
+	low: 'cadenceLow' | 'hrLow',
+	high: 'cadenceHigh' | 'hrHigh',
+	least: number,
+	most: number,
+)}
+	{#each [low, high] as key (key)}
+		{#if key === high}<span class="text-muted">–</span>{/if}
+		<input
+			type="number"
+			aria-label="{unit} {key === low ? 'from' : 'to'}"
+			min={least}
+			max={most}
+			placeholder="–"
+			value={(current as SteadyStep)[key] ?? ''}
+			oninput={(event) =>
+				((current as SteadyStep)[key] =
+					event.currentTarget.value === ''
+						? undefined
+						: Number(event.currentTarget.value))}
+			class="input num w-18 text-right"
+		/>
+	{/each}
+{/snippet}
+
 {#snippet inspector()}
 	{#if current}
-		<div class="panel mt-3 space-y-4">
-			{#if current.type !== 'repeat'}
-				<label class="block">
-					<span class="eyebrow">duration</span>
-					<input
-						value={formatClock(current.seconds)}
-						onchange={(event) => {
-							const parsed = parseDuration(event.currentTarget.value);
-							if (parsed !== null) current.seconds = parsed;
-							event.currentTarget.value = formatClock(current.seconds);
-						}}
-						class="input num mt-1 w-full"
-					/>
-					<span class="text-muted mt-1 block text-[10px]">
-						m:ss — a bare number is minutes
-					</span>
-				</label>
-			{/if}
+		<div class="panel py-1">
+			<!-- Every verb the step's right-click menu holds, visible: a menu is a
+			     shortcut, never the only way (ux.md). Delete stands last (G8). -->
+			<div class="flex items-center py-2">
+				<span
+					class="mr-2.5 h-5 w-1.5 shrink-0 rounded-full {current.type ===
+					'sprint'
+						? 'bg-z7'
+						: current.type === 'repeat' || current.type === 'road'
+							? 'bg-muted/40'
+							: ZONE_BG[zoneOfStep(current, FTP)]}"
+				></span>
+				<h2 class="section-title mr-auto capitalize">{current.type}</h2>
+				{#each [{ label: 'Move up', icon: ChevronUp, run: () => move(workout, selected!, -1) ?? selected }, { label: 'Move down', icon: ChevronDown, run: () => move(workout, selected!, 1) ?? selected }, { label: 'Duplicate', icon: Copy, run: () => duplicate(workout, selected!) ?? selected }, { label: 'Delete', icon: Trash2, run: () => removeStep(selected!) }] as verb (verb.label)}
+					<button
+						onclick={(event) => act(event.currentTarget, verb.run)}
+						class="icon-btn text-muted hover:bg-ink/5 pointer-coarse:icon-btn-lg {verb.label ===
+						'Delete'
+							? 'hover:text-danger -mr-2'
+							: 'hover:text-ink'}"
+						aria-label={verb.label}
+						title={verb.label}
+					>
+						<verb.icon size={17} />
+					</button>
+				{/each}
+			</div>
 
-			{#if current.type === 'steady' && current.watts !== undefined}
-				<!-- A step written in watts (#1712): the inspector used to show it as
-				     0 % and write a target the engine ignores, while the graph drew
-				     the true height. -->
-				<label class="block">
-					<span class="eyebrow">target (watts)</span>
-					<input
-						type="number"
-						min="1"
-						max={LIMITS.maxWatts}
-						value={current.watts}
-						oninput={(event) =>
-							((current as SteadyStep).watts = Number(
-								event.currentTarget.value,
-							))}
-						class="input num mt-1 w-full"
-					/>
-					<span class="text-muted mt-1 block text-[11px]">
-						{Math.round(((current.watts ?? 0) / FTP) * 100)}% of {FTP} FTP ·
-						{ZONE_NAMES[zoneOfStep(current, FTP)]} ·
-						<button
-							type="button"
-							class="btn-link"
-							onclick={() => useFraction(current as SteadyStep)}
+			<div class="divide-frame border-frame divide-y border-t">
+				{#if current.type !== 'repeat'}
+					{#snippet duration()}
+						<input
+							aria-label="Duration"
+							value={formatClock((current as SteadyStep).seconds)}
+							onchange={(event) => {
+								const step = current as SteadyStep;
+								const parsed = parseDuration(event.currentTarget.value);
+								if (parsed !== null) step.seconds = parsed;
+								event.currentTarget.value = formatClock(step.seconds);
+							}}
+							class="input num w-24 text-right"
+						/>
+					{/snippet}
+					{@render field('Duration', 'm:ss, or minutes', duration)}
+				{/if}
+
+				{#if current.type === 'steady'}
+					<!-- A step written in watts (#1712): the inspector used to show it
+					     as 0 % and write a target the engine ignores, while the graph
+					     drew the true height. -->
+					{@const inWatts = current.watts !== undefined}
+					{#snippet target()}
+						{@const step = current as SteadyStep}
+						{#if inWatts}
+							<input
+								type="number"
+								aria-label="Target (watts)"
+								min="1"
+								max={LIMITS.maxWatts}
+								value={step.watts}
+								oninput={(event) =>
+									(step.watts = Number(event.currentTarget.value))}
+								class="input num w-20 text-right"
+							/>
+						{:else}
+							<input
+								type="number"
+								aria-label="Target (% FTP)"
+								min="20"
+								max={LIMITS.maxFraction * 100}
+								value={Math.round((step.target ?? 0) * 100)}
+								oninput={(event) =>
+									(step.target = Number(event.currentTarget.value) / 100)}
+								class="input num w-20 text-right"
+							/>
+						{/if}
+						<div class="bg-ink/5 flex rounded" role="group" aria-label="unit">
+							{#each [{ word: '%', name: 'use % FTP', on: !inWatts, use: useFraction }, { word: 'W', name: 'use watts', on: inWatts, use: useWatts }] as unit (unit.word)}
+								<button
+									type="button"
+									onclick={() => !unit.on && unit.use(step)}
+									aria-pressed={unit.on}
+									aria-label={unit.name}
+									class="min-w-9 rounded px-2 py-2 text-sm pointer-coarse:min-h-11 pointer-coarse:min-w-11 {unit.on
+										? 'bg-ink/10 text-ink font-medium'
+										: 'text-muted hover:text-ink'}"
+								>
+									{unit.word}
+								</button>
+							{/each}
+						</div>
+					{/snippet}
+					{@render field(
+						'Target',
+						`${
+							inWatts
+								? `${Math.round(((current.watts ?? 0) / FTP) * 100)}% FTP`
+								: `${Math.round((current.target ?? 0) * FTP)} W`
+						} · ${ZONE_NAMES[zoneOfStep(current, FTP)]}`,
+						target,
+					)}
+
+					<!-- Cadence and HR bands (#66, #67): display-only, optional, and
+					     filled on three of the library's 27 workouts, so folded unless
+					     the step carries one (ux.md's 95 % rule; #1392). -->
+					<details
+						class="py-3.5"
+						open={current.cadenceLow !== undefined ||
+							current.cadenceHigh !== undefined ||
+							current.hrLow !== undefined ||
+							current.hrHigh !== undefined}
+					>
+						<!-- A 24 px target (G5, #3906) whose padding sits in the gaps
+						     around it, so the panel keeps its rhythm. -->
+						<summary
+							class="-my-2 cursor-pointer py-2 text-sm font-medium pointer-coarse:-my-3 pointer-coarse:py-3"
 						>
-							use % FTP
-						</button>
-					</span>
-				</label>
-			{:else if current.type === 'steady'}
-				<label class="block">
-					<span class="eyebrow">target (% FTP)</span>
-					<input
-						type="number"
-						min="20"
-						max={LIMITS.maxFraction * 100}
-						value={Math.round((current.target ?? 0) * 100)}
-						oninput={(event) =>
-							((current as SteadyStep).target =
-								Number(event.currentTarget.value) / 100)}
-						class="input num mt-1 w-full"
-					/>
-					<span class="text-muted mt-1 block text-[11px]">
-						{Math.round((current.target ?? 0) * FTP)} W at {FTP} FTP ·
-						{ZONE_NAMES[zoneOfStep(current, FTP)]} ·
-						<button
-							type="button"
-							class="btn-link"
-							onclick={() => useWatts(current as SteadyStep)}
-						>
-							use watts
-						</button>
-					</span>
-				</label>
-				<!-- Cadence and HR bands (#66, #67): display-only, optional,
-						     and filled on three of the library's 27 workouts — folded
-						     unless the step carries one (ux.md's 95 % rule; #1392).
-						     Empty input = no bound on that side. -->
-				<details
-					open={current.cadenceLow !== undefined ||
-						current.cadenceHigh !== undefined ||
-						current.hrLow !== undefined ||
-						current.hrHigh !== undefined}
-				>
-					<!-- A 24 px target (G5, #3906) whose padding sits in the gaps
-					     around it, so the panel keeps its rhythm. -->
-					<summary class="eyebrow -my-2 cursor-pointer py-2">
-						cadence and heart-rate bands
-					</summary>
-					<p class="text-muted mt-1 mb-2 text-[11px]">
-						Shown on the dashboard, never scored. The rpm floor stays above 50:
-						that is where the spiral guard trips.
-					</p>
-					<div class="grid grid-cols-2 gap-3">
-						<label class="block">
-							<span class="eyebrow">rpm from</span>
-							<input
-								type="number"
-								min="51"
-								max="150"
-								placeholder="–"
-								value={current.cadenceLow ?? ''}
-								oninput={(event) =>
-									((current as SteadyStep).cadenceLow =
-										event.currentTarget.value === ''
-											? undefined
-											: Number(event.currentTarget.value))}
-								class="input num mt-1 w-full"
-							/>
-						</label>
-						<label class="block">
-							<span class="eyebrow">rpm to</span>
-							<input
-								type="number"
-								min="30"
-								max="150"
-								placeholder="–"
-								value={current.cadenceHigh ?? ''}
-								oninput={(event) =>
-									((current as SteadyStep).cadenceHigh =
-										event.currentTarget.value === ''
-											? undefined
-											: Number(event.currentTarget.value))}
-								class="input num mt-1 w-full"
-							/>
-						</label>
-					</div>
-					<div class="grid grid-cols-2 gap-3">
-						<label class="block">
-							<span class="eyebrow">bpm from</span>
-							<input
-								type="number"
-								min="60"
-								max="220"
-								placeholder="–"
-								value={current.hrLow ?? ''}
-								oninput={(event) =>
-									((current as SteadyStep).hrLow =
-										event.currentTarget.value === ''
-											? undefined
-											: Number(event.currentTarget.value))}
-								class="input num mt-1 w-full"
-							/>
-						</label>
-						<label class="block">
-							<span class="eyebrow">bpm to</span>
-							<input
-								type="number"
-								min="60"
-								max="220"
-								placeholder="–"
-								value={current.hrHigh ?? ''}
-								oninput={(event) =>
-									((current as SteadyStep).hrHigh =
-										event.currentTarget.value === ''
-											? undefined
-											: Number(event.currentTarget.value))}
-								class="input num mt-1 w-full"
-							/>
-						</label>
-					</div>
-					<!-- HR hold (#67): only once there is a band to hold. -->
-					<!-- Shown while it is set, too, so a band cleared under a hold
-					     leaves the rider a way to take the hold off. -->
-					{#if current.hrLow !== undefined || current.hrHigh !== undefined || current.hrHold}
-						<label class="mt-3 flex items-start gap-2 text-sm">
-							<input
-								type="checkbox"
-								checked={current.hrHold ?? false}
-								onchange={(event) =>
-									((current as SteadyStep).hrHold =
-										event.currentTarget.checked || undefined)}
-								class="mt-1"
-							/>
-							<span>
-								Hold my heart rate in this band
-								<span class="text-muted block text-[11px]">
-									The trainer moves your watts, at most 10 % of FTP either way.
-									A ceiling alone only ever lowers them. Rides alone, never
-									scored.
+							Cadence and heart rate
+						</summary>
+						<p class="text-muted mt-1 text-[13px]">
+							Shown while riding, never scored. Cadence from 51 rpm.
+						</p>
+						{#snippet rpm()}
+							{@render band('rpm', 'cadenceLow', 'cadenceHigh', 51, 150)}
+						{/snippet}
+						{#snippet bpm()}
+							{@render band('bpm', 'hrLow', 'hrHigh', 60, 220)}
+						{/snippet}
+						<div class="-mb-3.5">
+							{@render field('Cadence', 'rpm', rpm)}
+							<div class="-mt-3.5">
+								{@render field('Heart rate', 'bpm', bpm)}
+							</div>
+						</div>
+						<!-- HR hold (#67): only once there is a band to hold, and shown
+						     while it is set, so a band cleared under a hold leaves the
+						     rider a way to take the hold off. -->
+						{#if current.hrLow !== undefined || current.hrHigh !== undefined || current.hrHold}
+							<label class="mt-3.5 flex items-start justify-between gap-4">
+								<span class="min-w-0">
+									<span class="block text-sm font-medium">
+										Hold my heart rate in this band
+									</span>
+									<span class="text-muted block text-[13px]">
+										Moves your watts by at most 10 % of FTP; with only an upper
+										limit, only down. Rides alone, never scored.
+									</span>
 								</span>
-							</span>
-						</label>
-					{/if}
-				</details>
-			{:else if current.type === 'repeat'}
-				<label class="block">
-					<span class="eyebrow">repeats</span>
-					<input
-						type="number"
-						min="1"
-						max="50"
-						bind:value={current.times}
-						class="input num mt-1 w-full"
-					/>
-				</label>
-				<p class="text-muted text-[11px]">
-					Its steps sit indented under it in the list — click one to edit it.
-				</p>
-			{:else if current.type === 'road'}
-				<p class="text-muted text-xs">
-					Ride the road in SIM at its felt grade.
-				</p>
-			{:else if current.type !== 'sprint'}
-				<div class="grid grid-cols-2 gap-3">
-					{#each [{ key: 'from', label: 'from' }, { key: 'to', label: 'to' }] as field (field.key)}
-						<label class="block">
-							<span class="eyebrow">{field.label} (%)</span>
+								<input
+									type="checkbox"
+									checked={current.hrHold ?? false}
+									onchange={(event) =>
+										((current as SteadyStep).hrHold =
+											event.currentTarget.checked || undefined)}
+									class="switch mt-0.5 shrink-0"
+								/>
+							</label>
+						{/if}
+					</details>
+				{:else if current.type === 'repeat'}
+					{#snippet times()}
+						<input
+							type="number"
+							aria-label="Repeats"
+							min="1"
+							max="50"
+							bind:value={(current as RepeatStep).times}
+							class="input num w-20 text-right"
+						/>
+					{/snippet}
+					{@render field('Repeats', '', times)}
+				{:else if current.type === 'road'}
+					<p class="text-muted py-3.5 text-[13px]">
+						Ride the road in SIM at its felt grade.
+					</p>
+				{:else if current.type === 'sprint'}
+					<p class="text-muted py-3.5 text-[13px]">
+						No target: the trainer switches to slope and the watts are yours.
+					</p>
+				{:else}
+					{#each ['from', 'to'] as const as end (end)}
+						{#snippet share()}
 							<input
 								type="number"
+								aria-label="{end} (%)"
 								min="20"
 								max="200"
-								value={Math.round(
-									(current as RampStep)[field.key as 'from' | 'to'] * 100,
-								)}
+								value={Math.round((current as RampStep)[end] * 100)}
 								oninput={(event) =>
-									((current as RampStep)[field.key as 'from' | 'to'] =
+									((current as RampStep)[end] =
 										Number(event.currentTarget.value) / 100)}
-								class="input num mt-1 w-full"
+								class="input num w-20 text-right"
 							/>
-						</label>
+							<span class="text-muted text-sm">%</span>
+						{/snippet}
+						{@render field(
+							end === 'from' ? 'From' : 'To',
+							`${Math.round((current as RampStep)[end] * FTP)} W`,
+							share,
+						)}
 					{/each}
-				</div>
-			{:else}
-				<p class="text-muted text-xs">
-					A sprint has no ERG target — the trainer switches to slope mode for
-					the window and the watts are yours.
-				</p>
-			{/if}
-
-			{#if !check.ok && samePath(selected, check.path)}
-				<p class="text-danger text-[11px]">{check.error}</p>
-			{/if}
-
-			<!-- Every verb the step's right-click menu holds, visible: a menu
-					     is a shortcut, never the only way (ux.md). -->
-			<div class="border-ink/5 flex flex-wrap gap-2 border-t pt-3">
-				<!-- The menu's words and the menu's icons (#2178): these were the
-				     last unicode glyphs in web/src, and ↑ beside "Duplicate"
-				     read as decoration rather than a verb. -->
-				<button
-					onclick={() => (selected = move(workout, selected!, -1) ?? selected)}
-					class="btn btn-secondary btn-xs"
-				>
-					<ChevronUp size={13} /> Move up
-				</button>
-				<button
-					onclick={() => (selected = move(workout, selected!, 1) ?? selected)}
-					class="btn btn-secondary btn-xs"
-				>
-					<ChevronDown size={13} /> Move down
-				</button>
-				<button
-					onclick={() => (selected = duplicate(workout, selected!) ?? selected)}
-					class="btn btn-secondary btn-xs"
-				>
-					Duplicate
-				</button>
-				{#if current.type !== 'repeat'}
-					<button
-						onclick={() =>
-							(selected = wrapInRepeat(workout, selected!) ?? selected)}
-						class="btn btn-secondary btn-xs"
-					>
-						Wrap in a repeat
-					</button>
 				{/if}
-				<!-- Last, after a separator, the two wrapping together (G8). -->
-				<span class="ml-auto flex items-center gap-2">
-					<span
-						role="separator"
-						aria-orientation="vertical"
-						class="bg-muted/40 h-4 w-px shrink-0"
-					></span>
-					<button
-						onclick={() => (selected = removeAndSelect(workout, selected!))}
-						class="btn btn-danger btn-xs"
-					>
-						Delete
-					</button>
-				</span>
+
+				{#if !check.ok && samePath(selected, check.path)}
+					<p class="text-danger py-3 text-[13px]">{check.error}</p>
+				{/if}
+
+				{#if current.type !== 'repeat'}
+					<div class="py-1.5">
+						<button
+							onclick={() => pick(wrapInRepeat(workout, selected!) ?? selected)}
+							class="btn btn-ghost -ml-4"
+						>
+							<Repeat size={15} /> Wrap in a repeat
+						</button>
+					</div>
+				{/if}
 			</div>
 		</div>
 	{:else}
-		<p
-			class="text-muted border-muted/10 mt-3 rounded-lg border border-dashed p-4 text-xs"
-		>
-			Pick a step to edit it. The graph above redraws as you type — it runs the
-			same engine the ride does.
+		<p class="text-muted text-sm">
+			Pick a step, here or in the graph, to change it.
 		</p>
 	{/if}
 {/snippet}

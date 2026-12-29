@@ -1,21 +1,24 @@
 <script lang="ts">
 	import Copy from '@lucide/svelte/icons/copy';
+	import FileUp from '@lucide/svelte/icons/file-up';
 	import Banner from '#lib/components/Banner.svelte';
+	import TimeSelect from '#lib/components/TimeSelect.svelte';
 	import Gauge from '@lucide/svelte/icons/gauge';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Play from '@lucide/svelte/icons/play';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
-	import { goto } from '$app/navigation';
+	import { goto, snapshot } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api } from '#lib/api.ts';
 	import { homeRoad } from '#lib/ride/home-roads.ts';
 	import { account } from '#lib/account.svelte.ts';
-	import { type MenuEntry } from '#lib/context-menu.svelte.ts';
+	import type { MenuEntry, MenuItem } from '#lib/context-menu.svelte.ts';
 	import RideOnRoute from './RideOnRoute.svelte';
 	import RouteIcon from '@lucide/svelte/icons/route';
 	import { device, isSpectator } from '#lib/device.svelte.ts';
 	import WorkoutCard from './WorkoutCard.svelte';
 	import { askRide, rideClick } from '#lib/nav/ask-ride.ts';
+	import WorkoutDetail from './WorkoutDetail.svelte';
 	import YourWeek from './YourWeek.svelte';
 	import PlanOnDay from './PlanOnDay.svelte';
 	import CalendarPlus from '@lucide/svelte/icons/calendar-plus';
@@ -25,12 +28,18 @@
 		focuses,
 		library,
 		type Focus,
+		type LibraryWorkout,
 	} from '#lib/workout/library.ts';
 	import {
 		customWorkouts,
 		type CustomWorkout,
 	} from '#lib/workout/custom.svelte.ts';
-	import { workoutFound } from '#lib/workout/search.ts';
+	import {
+		fitsIn,
+		fitsWords,
+		workoutFound,
+		type TimeLimit,
+	} from '#lib/workout/search.ts';
 	import type { Workout } from '#lib/workout/types.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { RAMP_TAKES } from '#lib/workout/ramp.ts';
@@ -58,8 +67,7 @@
 	});
 	const suggested = $derived(suggestedFocuses(suggestion));
 
-	// Undo over confirm (errors.md): delete now, offer the way back. Shared by
-	// the card's Delete and its menu.
+	// Undo over confirm (errors.md): delete now, offer the way back.
 	function removeCustom(entry: CustomWorkout) {
 		const workout = $state.snapshot(entry.workout) as Workout;
 		void custom.remove(entry.id).then((err) => {
@@ -76,7 +84,16 @@
 		});
 	}
 
-	// A card's verbs, as a menu (#486) — the same buttons the card carries.
+	// The workout opened from its card: what it is for and every verb.
+	let opened = $state<{
+		id: string;
+		workout: Workout;
+		focus?: string;
+		summary?: string;
+		menu: () => MenuEntry[];
+	} | null>(null);
+
+	// A card's verbs, as a menu (#486).
 	const rideItem = (id: string, workout: Workout) => ({
 		label: 'Ride',
 		icon: Play,
@@ -156,39 +173,95 @@
 	// Find it by name or by what it trains — the picker had this and the
 	// page did not (#1713): your own shelf is the one list with no ceiling.
 	let query = $state('');
-	const inLibrary = (focus: Focus | 'All') =>
-		(focus === 'All'
-			? [...library].sort(
-					(a, b) => durationSeconds(a.workout) - durationSeconds(b.workout),
+	// The time you have, over both shelves as the search is.
+	let limit = $state<TimeLimit>(null);
+	// Back returns to the same place on this page, so it needs the same list.
+	snapshot({
+		id: 'workouts-found',
+		capture: () => ({ active, query, limit }),
+		restore: (found) => ({ active, query, limit } = found),
+	});
+	const inLibrary = (focus: Focus | 'All', within: TimeLimit) => {
+		const found = (focus === 'All' ? library : byFocus(focus)).filter(
+			(e) =>
+				workoutFound(query, e.workout.name, e.focus, e.summary) &&
+				fitsIn(durationSeconds(e.workout), within),
+		);
+		// With a time set, the one that fills it leads.
+		return focus === 'All' || within !== null
+			? found.sort(
+					(a, b) =>
+						(durationSeconds(a.workout) - durationSeconds(b.workout)) *
+						(within === null ? 1 : -1),
 				)
-			: byFocus(focus)
-		).filter((e) => workoutFound(query, e.workout.name, e.focus, e.summary));
-	const shown = $derived(inLibrary(active));
+			: found;
+	};
+	const shown = $derived(inLibrary(active, limit));
+	// What suits today leads the library, one row of it; the rest stay in place.
+	const lead = $derived(
+		active === 'All' && !query.trim()
+			? shown.filter((e) => suggested.includes(e.focus)).slice(0, 4)
+			: [],
+	);
+	const rest = $derived(shown.filter((e) => !lead.includes(e)));
 	const shownCustom = $derived(
-		custom.all.filter((e) => workoutFound(query, e.workout.name)),
+		custom.all.filter(
+			(e) =>
+				workoutFound(query, e.workout.name) &&
+				fitsIn(durationSeconds(e.workout), limit),
+		),
+	);
+	// What emptied a shelf, for the line that says so.
+	const asked = $derived(
+		[
+			query.trim() && `matches “${query.trim()}”`,
+			limit !== null && fitsWords(limit),
+		]
+			.filter(Boolean)
+			.join(' and '),
 	);
 	// A search is for a workout: what is not one steps aside, or on a phone it
 	// stands between the field and the answers.
 	const searching = $derived(!!query.trim());
+
+	// Rows on a phone, a wall of shapes from `sm` up.
+	const shelfGrid =
+		'max-sm:divide-frame mt-3 grid max-sm:divide-y sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-3';
 </script>
 
 <svelte:head><title>Workouts · WattRoom</title></svelte:head>
 
 <main class="page">
-	<h1 class="page-title">Workouts</h1>
-	<p class="page-sub">
-		{library.length} curated workouts · every target scales to your FTP
-	</p>
+	<div class="page-header">
+		<div>
+			<h1 class="page-title">Workouts</h1>
+			<p class="page-sub">Every target scales to your FTP.</p>
+		</div>
+		{#if !custom.full}
+			<!-- Both doors sit behind the same ceiling: an import lands on the
+			     shelf exactly as a built workout does (#2327). -->
+			<div class="flex gap-2 sm:flex-row-reverse">
+				<a href="/workouts/edit" class="btn btn-secondary">New workout</a>
+				<a
+					href="/workouts/import"
+					class="btn btn-ghost"
+					aria-label="Import a file"
+				>
+					<FileUp size={16} /> Import
+				</a>
+			</div>
+		{/if}
+	</div>
 
 	{#if on}
 		<div
-			class="border-frame mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border px-4 py-3 text-sm"
+			class="bg-ink/5 mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-4 py-2 text-sm"
 			role="status"
 		>
-			<p class="min-w-0">
+			<p class="min-w-0 flex-1 break-words">
 				Pick a workout for <span class="font-semibold">
 					{onName ?? 'your road'}
-				</span> · Terrain Match picks the start
+				</span>
 			</p>
 			<a
 				href="/workouts/routes/{encodeURIComponent(on)}"
@@ -199,51 +272,55 @@
 		</div>
 	{/if}
 
-	<!-- Its own row, above every shelf it filters (#3685), with the two doors
-	     onto your shelf: here whether or not it holds anything yet, so a new
-	     rider's page opens on the library and not on an empty shelf. -->
-	<div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+	<!-- Its own row, above every shelf it filters (#3685). -->
+	<div class="mt-6 flex gap-2">
 		<input
 			bind:value={query}
 			type="search"
 			placeholder="Find a workout"
 			aria-label="Find a workout"
-			class="input w-full max-w-sm"
+			class="input min-w-0 flex-1 sm:max-w-sm"
 		/>
-		{#if !custom.full}
-			<!-- Both doors sit behind the same ceiling: an import lands on the
-			     shelf exactly as a built workout does (#2327). -mr-4: the last
-			     door's text, not its padding, meets the cards' right edge. -->
-			<span class="-ml-4 flex flex-wrap gap-1 sm:-mr-4 sm:ml-auto">
-				<a href="/workouts/edit" class="btn btn-ghost">Build a workout</a>
-				<a href="/workouts/import" class="btn btn-ghost">Import a file</a>
-			</span>
-		{/if}
+		<TimeSelect bind:value={limit} />
 	</div>
 
 	<!-- The rider's own week (#4615) above the shelf it is planned from;
-	     absent until the shelf holds something to plan. -->
-	{#if custom.loaded && custom.all.length > 0 && !searching}
+	     absent until the shelf holds something to plan, and while picking a
+	     workout for one road, which its Ride would lose. -->
+	{#if custom.loaded && custom.all.length > 0 && !searching && !on}
 		<YourWeek />
 	{/if}
 
-	<!-- Yours first: they are the ones you had to make on purpose. Only once
-	     there are any (or the read failed): an empty shelf is the doors above. -->
+	{#if suggestion && lead.length > 0}
+		<section class="mt-10" data-testid="suggested-workouts">
+			<div class="flex flex-wrap items-baseline gap-x-3">
+				<h2 class="section-title">Suggested today</h2>
+				<p class="text-muted text-sm first-letter:uppercase">
+					{suggestion.why}
+				</p>
+			</div>
+			{@render shelf(lead)}
+		</section>
+	{/if}
+
+	<!-- Yours before the library: they are the ones you had to make on purpose.
+	     Only once there are any (or the read failed): an empty shelf is the
+	     doors above. -->
 	{#if custom.error || custom.all.length > 0 || custom.dropped > 0}
-		<section class="mt-8">
-			<div class="flex min-h-7 flex-wrap items-center justify-between gap-3">
-				<h2 class="eyebrow">your workouts</h2>
+		<section class="mt-10">
+			<div class="flex flex-wrap items-baseline gap-x-3">
+				<h2 class="section-title">Your workouts</h2>
 				{#if custom.full}
 					<!-- The ceiling is said where the shelf is, not discovered on the
 					     editor's Save (#1414, errors.md). -->
-					<span class="text-muted text-xs">
-						{custom.max} workouts — the shelf is full. Delete one to build another.
+					<span class="text-muted text-sm">
+						Full at {custom.max}. Delete one to build another.
 					</span>
 				{/if}
 			</div>
 			{#if custom.error}
 				<!-- A shelf that could not be read is not an empty shelf (errors.md). -->
-				<div class="mt-2">
+				<div class="mt-3">
 					<Banner tone="error">
 						{custom.error}
 						{#snippet action()}
@@ -260,38 +337,29 @@
 				<!-- Each shelf says when the search emptied it (#3685). -->
 				{#if shownCustom.length === 0 && custom.all.length > 0}
 					<p class="text-muted mt-2 text-sm">
-						No workout of yours matches “{query.trim()}”.
+						No workout of yours {asked}.
+						{#if custom.all.some((e) => workoutFound(query, e.workout.name))}
+							{@render anyTime()}
+						{/if}
 					</p>
 				{/if}
-				<ul class="mt-2 grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+				<ul class={shelfGrid}>
 					{#each shownCustom as entry (entry.id)}
 						<WorkoutCard
 							workout={entry.workout}
-							href="/ride?w={entry.id}"
-							onopen={(e) => rideClick(e, { pick: entry.id })}
 							ftp={previewFtp}
-							summary={entry.coach && `From ${entry.coach}`}
+							focus={entry.coach && `From ${entry.coach}`}
 							menu={() => customMenu(entry)}
+							onopen={() =>
+								(opened = {
+									id: entry.id,
+									workout: entry.workout,
+									focus: entry.coach && `From ${entry.coach}`,
+									menu: () => customMenu(entry),
+								})}
 						>
-							{#snippet actions()}
-								<a
-									href="/workouts/edit?w={entry.id}"
-									class="btn btn-ghost btn-xs"
-								>
-									Edit
-								</a>
-								{@render ride(entry.id, entry.workout)}
-								<span
-									role="separator"
-									aria-orientation="vertical"
-									class="bg-muted/40 h-4 w-px shrink-0"
-								></span>
-								<button
-									onclick={() => removeCustom(entry)}
-									class="btn btn-ghost btn-xs text-danger"
-								>
-									Delete
-								</button>
+							{#snippet ride()}
+								{@render rides(entry.id, entry.workout, 'btn-secondary')}
 							{/snippet}
 						</WorkoutCard>
 					{/each}
@@ -308,92 +376,71 @@
 		</section>
 	{/if}
 
-	<!-- /ramp retires here (ADR-0020): a ramp test is a workout you start, not
-	     a destination. It keeps its own ride screen — it writes your FTP — but
-	     it is reached from the shelf. -->
-	{#if workoutFound(query, 'Ramp test', 'FTP test')}
-		<div class="mt-8 flex min-h-7 items-center">
-			<h2 class="eyebrow">measure</h2>
+	<section class="mt-10">
+		<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+			<h2 class="section-title">Library</h2>
+			<select bind:value={active} aria-label="Focus" class="input">
+				<option value="All">Any focus</option>
+				{#each focuses as focus (focus)}
+					<option value={focus}>{focus}</option>
+				{/each}
+			</select>
 		</div>
-		<ul class="mt-2">
-			<li class="panel panel-lg flex flex-wrap items-center gap-x-4 gap-y-2">
-				<Gauge size={16} class="text-muted shrink-0" />
+		{#if shown.length === 0}
+			<p class="text-muted mt-3 text-sm">
+				No library workout {active === 'All' ? '' : `in ${active} `}{asked}.
+				{#if limit !== null && inLibrary(active, null).length > 0}
+					{@render anyTime()}
+				{/if}
+				{#if active !== 'All' && inLibrary('All', limit).length > 0}
+					<button
+						onclick={() => (active = 'All')}
+						class="btn-link pointer-coarse:min-h-11"
+					>
+						Look in all of them
+					</button>
+				{/if}
+			</p>
+		{/if}
+		{@render shelf(rest)}
+
+		<!-- /ramp retires here (ADR-0020): a ramp test is a workout you start, not
+		     a destination. It keeps its own ride screen, because it writes your
+		     FTP, but it is reached from the shelf. -->
+		{#if workoutFound(query, 'Ramp test', 'FTP test')}
+			<div
+				class="border-frame mt-4 flex items-center gap-3 border-t pt-4 sm:gap-4"
+			>
+				<Gauge size={20} class="text-muted shrink-0" />
 				<div class="min-w-0 flex-1">
-					<p class="font-display truncate text-base font-bold">Ramp test</p>
-					<p class="text-muted mt-0.5 text-xs">
-						Takes {RAMP_TAKES}. Sets your FTP, and suggests an LTHR from how it
-						ended.
-					</p>
+					<p class="text-[15px] font-semibold">Ramp test</p>
+					<p class="text-muted text-[13px]">Finds your FTP in {RAMP_TAKES}.</p>
 				</div>
-				<a href="/ramp" class="btn btn-accent btn-xs shrink-0">Start</a>
-			</li>
-		</ul>
-	{/if}
+				<a href="/ramp" class="btn btn-secondary btn-xs shrink-0">Start</a>
+			</div>
+		{/if}
+	</section>
 
-	<div class="mt-8 flex min-h-7 items-center">
-		<h2 class="eyebrow">curated</h2>
-	</div>
-	{#if suggestion && suggested.length > 0}
-		<p class="text-muted mt-2 text-xs">
-			Suggested for today:
-			<span class="text-ink font-semibold">{suggested.join(' / ')}</span>
-			— {suggestion.why}. Your call, always.
-		</p>
+	{#if opened}
+		{@const { id, workout, menu, focus, summary } = opened}
+		<WorkoutDetail
+			{workout}
+			{focus}
+			{summary}
+			ftp={previewFtp}
+			items={menu().filter(
+				(item): item is MenuItem =>
+					item !== 'separator' &&
+					item.kind !== 'slider' &&
+					item.label !== 'Ride',
+			)}
+			onclose={() => (opened = null)}
+		>
+			{#snippet ride()}
+				{@render rides(id, workout, 'btn-primary btn-lg')}
+			{/snippet}
+		</WorkoutDetail>
 	{/if}
-	<div class="mt-2 flex flex-wrap gap-1">
-		{#each ['All', ...focuses] as option (option)}
-			<button
-				onclick={() => (active = option as Focus | 'All')}
-				aria-pressed={active === option}
-				class="rounded px-3 py-1.5 text-xs pointer-coarse:min-h-11 {active ===
-				option
-					? 'bg-surface-raised text-ink'
-					: 'text-muted hover:text-ink'}"
-			>
-				{option}
-			</button>
-		{/each}
-	</div>
-
-	{#if shown.length === 0}
-		<p class="text-muted mt-4 text-sm">
-			No curated workout matches “{query.trim()}”{active === 'All'
-				? '.'
-				: ` in ${active}.`}
-			{#if active !== 'All' && inLibrary('All').length > 0}
-				<button
-					onclick={() => (active = 'All')}
-					class="btn-link pointer-coarse:min-h-11"
-				>
-					Look in all of them
-				</button>
-			{/if}
-		</p>
-	{/if}
-	<ul class="mt-4 grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
-		{#each shown as entry (entry.id)}
-			<WorkoutCard
-				workout={entry.workout}
-				href="/ride?w={entry.id}"
-				onopen={(e) => rideClick(e, { pick: entry.id })}
-				ftp={previewFtp}
-				focus={entry.focus}
-				summary={entry.summary}
-				menu={() => libraryMenu(entry.id, entry.workout)}
-			>
-				{#snippet badge()}
-					{#if suggestion && suggested.includes(entry.focus)}
-						<span class="eyebrow text-ok" title={suggestion.why}>
-							suggested today
-						</span>
-					{/if}
-				{/snippet}
-				{#snippet actions()}
-					{@render ride(entry.id, entry.workout)}
-				{/snippet}
-			</WorkoutCard>
-		{/each}
-	</ul>
 	{#if routeFor}
 		<RideOnRoute
 			{...routeFor}
@@ -410,13 +457,48 @@
 	{/if}
 </main>
 
-<!-- A card's one visible action. Picking for a road, Ride is that road's
-     (#3681); On a route and Save a copy are in the card's menu. -->
-{#snippet ride(id: string, workout: Workout)}
+<!-- The way back where a time emptied a shelf. -->
+{#snippet anyTime()}
+	<button
+		onclick={() => (limit = null)}
+		class="btn-link pointer-coarse:min-h-11"
+	>
+		Any time
+	</button>
+{/snippet}
+
+{#snippet shelf(entries: LibraryWorkout[])}
+	<ul class={shelfGrid}>
+		{#each entries as entry (entry.id)}
+			<WorkoutCard
+				workout={entry.workout}
+				ftp={previewFtp}
+				focus={entry.focus}
+				menu={() => libraryMenu(entry.id, entry.workout)}
+				onopen={() =>
+					(opened = {
+						...entry,
+						menu: () => libraryMenu(entry.id, entry.workout),
+					})}
+			>
+				{#snippet ride()}
+					{@render rides(entry.id, entry.workout, 'btn-secondary')}
+				{/snippet}
+			</WorkoutCard>
+		{/each}
+	</ul>
+{/snippet}
+
+<!-- The one visible action, on a card and in what it opens. Picking for a
+     road, Ride is that road's (#3681). -->
+{#snippet rides(id: string, workout: Workout, look: string)}
 	{#if on}
 		<button
-			onclick={() => (routeFor = { id, workout })}
-			class="btn btn-primary btn-xs"
+			onclick={() => {
+				opened = null;
+				routeFor = { id, workout };
+			}}
+			class="btn {look}"
 		>
 			Ride
 		</button>
@@ -424,8 +506,11 @@
 		<!-- In a call, Ride asks with whom first (#4616); out of one it rides. -->
 		<a
 			href="/ride?w={id}"
-			onclick={(e) => rideClick(e, { pick: id })}
-			class="btn btn-primary btn-xs"
+			onclick={(e) => {
+				rideClick(e, { pick: id });
+				if (e.defaultPrevented) opened = null;
+			}}
+			class="btn {look}"
 		>
 			Ride
 		</a>

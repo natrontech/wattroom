@@ -11,37 +11,29 @@
 	import Avatar from '#lib/components/Avatar.svelte';
 	import Banner from '#lib/components/Banner.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
-	import ProgressBar from '#lib/components/ProgressBar.svelte';
 	import RidingBars from '#lib/components/RidingBars.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
+	import Stat from '#lib/components/Stat.svelte';
 	import { dm } from '#lib/dm/dm.svelte.ts';
 	import {
 		acceptRequest,
 		dismissRequest,
 		withdrawRequest,
 	} from '#lib/friends/actions.ts';
-	import { formatDay } from '#lib/format.ts';
-	import { levelFromXp, levelProgress, xpForLevel } from '#lib/level.ts';
+	import { formatDay, formatDuration } from '#lib/format.ts';
+	import { levelFromXp, xpForLevel } from '#lib/level.ts';
 	import { medalName } from '#lib/medals.ts';
 	import { presence } from '#lib/presence.svelte.ts';
 	import StatusMark from '#lib/status-line/StatusMark.svelte';
 	import { statusEditor } from '#lib/status-line/editor.svelte.ts';
-	import {
-		fetchRider,
-		medalTotal,
-		monthLine,
-		ridePlace,
-		rideLine,
-		type Rider,
-	} from '#lib/rider.ts';
+	import { fetchRider, ridePlace, rideLine, type Rider } from '#lib/rider.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import BadgeGrid from '#lib/trophies/BadgeGrid.svelte';
+	import MedalGrid from '#lib/trophies/MedalGrid.svelte';
 	import TrophyCase from '#lib/trophies/TrophyCase.svelte';
 	import { fetchTrophies, type Trophies } from '#lib/trophies/trophies.ts';
 	import Award from '@lucide/svelte/icons/award';
 	import Check from '@lucide/svelte/icons/check';
-	import Eye from '@lucide/svelte/icons/eye';
-	import Lock from '@lucide/svelte/icons/lock';
 	import MessageSquare from '@lucide/svelte/icons/message-square';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Smile from '@lucide/svelte/icons/smile';
@@ -192,9 +184,7 @@
 
 	const level = $derived(rider ? levelFromXp(rider.totalXp) : 0);
 	const toNext = $derived(rider ? xpForLevel(level + 1) - rider.totalXp : 0);
-	const medalKinds = $derived(
-		rider ? Object.entries(rider.medals).sort(([, a], [, b]) => b - a) : [],
-	);
+	const medalKinds = $derived(rider ? Object.entries(rider.medals) : []);
 	const since = $derived(
 		rider
 			? new Date(rider.since).toLocaleDateString(undefined, {
@@ -203,50 +193,37 @@
 				})
 			: '',
 	);
-	const stats = $derived.by(() => {
+	// The figures, all time and, for a friend or yourself, this month. A month
+	// with no ride in it is left out.
+	const figures = $derived.by(() => {
 		if (!rider) return [];
 		const out = [
 			{
-				label: 'rides',
-				value: rider.rides.toLocaleString(),
-				hint: `since ${since}`,
-			},
-			{
-				label: 'energy',
-				value: rider.totalKj.toLocaleString(),
-				unit: 'kJ',
-				hint: 'generated, all rides',
+				label: 'All time',
+				stats: [
+					{ label: 'Rides', value: rider.rides.toLocaleString() },
+					{
+						label: 'Energy',
+						value: rider.totalKj.toLocaleString(),
+						unit: 'kJ',
+					},
+					{ label: 'XP', value: rider.totalXp.toLocaleString() },
+				],
 			},
 		];
-		// Medals "in crews you share" is a sentence about someone else; yours
-		// are the shelf below, by name, and the fourth tile is the badges.
-		if (rider.friend === 'self') {
-			if (trophies) {
-				out.push({
-					label: 'achievements',
-					value: String(trophies.achievements.filter((a) => a.earnedAt).length),
-					unit: `of ${trophies.achievements.length}`,
-					// Own page only, so the breakdown is there (#2236).
-					hint: `${(trophies.xp.achievements ?? 0).toLocaleString()} XP from them`,
-				});
-			}
-		} else {
+		if (rider.month && rider.month.rides > 0)
 			out.push({
-				label: 'medals',
-				value: String(medalTotal(rider.medals)),
-				hint:
-					rider.crewsInCommon.length > 0
-						? 'in crews you share'
-						: 'in crews you share — none yet',
+				label: 'This month',
+				stats: [
+					{ label: 'Rides', value: rider.month.rides.toLocaleString() },
+					{ label: 'Time', value: formatDuration(rider.month.seconds) },
+					{
+						label: 'Energy',
+						value: rider.month.kj.toLocaleString(),
+						unit: 'kJ',
+					},
+				],
 			});
-		}
-		if (rider.month) {
-			out.splice(1, 0, {
-				label: 'this month',
-				value: rider.month.rides.toLocaleString(),
-				hint: rider.month.rides > 0 ? monthLine(rider.month) : 'no ride yet',
-			});
-		}
 		return out;
 	});
 </script>
@@ -257,18 +234,13 @@
 	>
 </svelte:head>
 
-{#snippet openRides()}
-	<a href="/history" class="btn btn-secondary btn-xs">Open Rides</a>
-{/snippet}
-
 <main class="page">
 	<BackLink {back} class="mb-3" />
 	{#if missing}
 		<EmptyState variant="page">
-			<p class="text-ink text-sm">This rider isn't here.</p>
-			<p class="mx-auto mt-2 max-w-sm text-xs leading-relaxed">
-				The link is old, or it is a rider you don't share a channel or a
-				friendship with yet.
+			<p class="text-ink font-medium">This rider isn't here.</p>
+			<p class="mt-1 text-sm">
+				The link is old, or you share no crew or friendship with them.
 			</p>
 			{#snippet cta()}
 				<a href="/friends" class="btn btn-secondary">Open Friends</a>
@@ -284,65 +256,59 @@
 			{/snippet}
 		</Banner>
 	{:else if !rider}
-		<div class="panel panel-xl flex items-center gap-5">
-			<Skeleton class="h-[72px] w-[72px] rounded-full" />
+		<div class="flex items-center gap-4 sm:gap-6">
+			<Skeleton class="h-20 w-20 shrink-0 rounded-full" />
 			<div class="flex-1">
-				<Skeleton class="h-6 w-56" />
-				<Skeleton class="mt-2 h-3 w-40" />
-				<Skeleton class="mt-4 h-4 w-72" />
+				<Skeleton class="h-7 w-48 max-w-full" />
+				<Skeleton class="mt-3 h-4 w-32" />
 			</div>
 		</div>
-		<div class="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-			<Skeleton class="h-20" rows={4} />
-		</div>
+		<Skeleton class="mt-10 h-14 w-80 max-w-full" />
 	{:else}
-		<header class="panel panel-xl flex flex-wrap items-center gap-5">
+		<header class="flex flex-wrap items-center gap-x-4 gap-y-5 sm:gap-x-6">
 			<Avatar
 				name={rider.displayName}
 				avatarUrl={rider.avatarUrl}
 				xp={rider.totalXp}
-				size={72}
+				size={80}
 			/>
 			<div class="min-w-0 flex-1">
-				<h1 class="page-title-sm">{rider.displayName}</h1>
+				<h1
+					class="page-title line-clamp-2 break-words"
+					title={rider.displayName}
+				>
+					{rider.displayName}
+				</h1>
 				{#if line}
 					<p class="mt-1 flex min-w-0 text-sm">
 						<StatusMark {line} size={16} text />
 					</p>
 				{/if}
-				<!-- Two lines on a phone or a tablet, where one rarely fits both and
-				     the dot was left hanging at the end of the first. -->
+				<p class="mt-1 text-sm">
+					Level {level}
+					<span class="text-muted">
+						· {toNext.toLocaleString()} XP to level {level + 1}
+					</span>
+				</p>
 				<p
-					class="text-muted mt-0.5 flex flex-wrap items-center gap-x-2 text-sm max-lg:flex-col max-lg:items-start"
+					class="text-muted mt-1 flex flex-wrap items-center gap-x-1.5 text-sm max-lg:flex-col max-lg:items-start"
 				>
 					{#if place}
-						<span class="flex items-center gap-2">
+						<span class="flex min-w-0 items-center gap-1.5">
 							{#if rider.presence.riding}<RidingBars size={11} />{/if}
-							{place}
+							<span class="inline-block first-letter:uppercase">{place}</span>
 						</span>
-						<span class="text-muted-dim max-lg:hidden">·</span>
+						<span class="max-lg:hidden">·</span>
 					{/if}
-					<span>riding here since {since}</span>
+					<span>Here since {since}</span>
 				</p>
-				<div class="mt-3 flex flex-wrap items-center gap-3">
-					<span class="font-display text-lg font-bold tabular-nums">
-						level {level}
-					</span>
-					<div class="w-40">
-						<ProgressBar pct={levelProgress(rider.totalXp) * 100} />
-					</div>
-					<span class="text-muted text-[11px] tabular-nums">
-						{toNext.toLocaleString()} XP to {level + 1} · {rider.totalXp.toLocaleString()}
-						lifetime
-					</span>
-				</div>
 			</div>
 			<!-- A row of their own below lg (#2183, the crew header's lesson in
 			     #2175): wrapping is not enough, because a flex item shrinks
 			     before it wraps — side by side the name column was ~90 px, so
 			     "Ben Okri" broke in two and the presence line ran to four. -->
 			<div
-				class="flex shrink-0 basis-full flex-wrap items-center gap-2 max-lg:*:flex-auto lg:basis-auto lg:flex-col lg:items-stretch"
+				class="flex shrink-0 basis-full flex-wrap items-center gap-2 max-sm:*:flex-auto lg:basis-auto"
 			>
 				{#if rider.friend === 'self'}
 					<!-- Your own page is where you look for your trophies (#575);
@@ -358,7 +324,7 @@
 					<a
 						href="/messages/dm/{rider.id}"
 						onclick={() => dm.show(rider!.id, rider!.displayName)}
-						class="btn btn-secondary"
+						class="btn btn-primary"
 					>
 						<MessageSquare size={15} /> Message
 					</a>
@@ -384,9 +350,7 @@
 					{@const them = { id: rider.id, name: rider.displayName }}
 					<!-- Was a disabled button saying the state and nothing else;
 					     the panel gained Withdraw in #2008 and this did not. -->
-					<span class="text-muted text-center text-xs">
-						Asked — waiting on them
-					</span>
+					<span class="text-muted text-sm">Waiting for their answer</span>
 					<button
 						onclick={() => void answer(withdrawRequest(them))}
 						disabled={busy}
@@ -421,83 +385,64 @@
 			</div>
 		</header>
 
-		<div class="mt-6 grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
-			<div class="min-w-0 space-y-8">
-				<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-					{#each stats as s (s.label)}
-						<div class="panel">
-							<p class="eyebrow">{s.label}</p>
-							<p class="font-display text-2xl font-bold tabular-nums">
-								{s.value}{#if s.unit}<span class="text-muted ml-1 text-sm">
-										{s.unit}
-									</span>{/if}
-							</p>
-							<p class="text-muted text-[11px]">{s.hint}</p>
-						</div>
-					{/each}
+		<div class="mt-9 flex flex-wrap gap-x-14 gap-y-7">
+			{#each figures as group (group.label)}
+				<section>
+					<h2 class="eyebrow">{group.label}</h2>
+					<dl class="mt-3 flex flex-wrap gap-x-9 gap-y-4">
+						{#each group.stats as stat (stat.label)}
+							<Stat {...stat} />
+						{/each}
+					</dl>
 				</section>
+			{/each}
+		</div>
 
+		<div class="mt-12 grid gap-12 xl:grid-cols-[minmax(0,1fr)_16rem]">
+			<!-- Nothing shared with you: the column goes, and the crews take its place. -->
+			<div class="min-w-0 space-y-12 not-has-[*]:hidden">
 				{#if rider.sharedRides}
 					<section>
-						<div class="flex items-baseline gap-3">
-							<h2 class="eyebrow">Activity</h2>
-							<span class="text-muted-dim flex items-center gap-1 text-[11px]">
-								<Eye size={11} />
-								{rider.friend === 'self'
-									? 'rides you chose to share'
-									: `rides ${rider.displayName} chose to share`}
-							</span>
-						</div>
+						<h2 class="section-title">Shared rides</h2>
 						{#if rider.sharedRides.length === 0}
-							<div class="mt-3">
-								<!-- The cta snippet is EmptyState's PROP, so it has to be a direct
-								     child of the component — declared inside the {#if} it was just a
-								     local in the children scope and the button never rendered. -->
-								<EmptyState
-									cta={rider.friend === 'self' ? openRides : undefined}
-								>
-									{#if rider.friend === 'self'}
-										<p class="text-ink text-sm">Nothing shared yet.</p>
-										<p class="mx-auto mt-2 max-w-sm text-xs leading-relaxed">
-											Rides are private by default. Flip one to "shared" in
-											Rides and your friends see it here.
-										</p>
-									{:else}
-										<p class="text-ink text-sm">
-											{rider.displayName} hasn't shared a ride yet.
-										</p>
-										<p class="mx-auto mt-2 max-w-sm text-xs leading-relaxed">
-											Rides are private by default; a rider shares them one at a
-											time.
-										</p>
-									{/if}
-								</EmptyState>
-							</div>
+							<p class="text-muted mt-2 text-sm">
+								{#if rider.friend === 'self'}
+									Your rides are private until you share one.
+									<a href="/history" class="btn-link">Open Rides</a>
+								{:else}
+									{rider.displayName} hasn't shared a ride yet.
+								{/if}
+							</p>
 						{:else}
-							<ul class="mt-3 space-y-2">
+							<ul class="divide-frame mt-2 divide-y">
 								{#each rider.sharedRides as ride (ride.id)}
-									<li class="panel panel-lg">
-										<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-											<span class="font-display font-bold">
+									<li
+										class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3.5"
+									>
+										<div class="min-w-0 max-sm:basis-full sm:flex-1">
+											<p class="line-clamp-2 font-medium break-words">
 												{ride.title || ride.workoutName}
-											</span>
-											<span class="text-muted text-xs">
-												{ridePlace(ride)} · {formatDay(
+											</p>
+											<p class="text-muted text-[13px]">
+												<span class="inline-block first-letter:uppercase">
+													{ridePlace(ride)}
+												</span>
+												· {formatDay(
 													Date.parse(ride.startedAt),
 													undefined,
 													'short',
 												)}
-											</span>
+											</p>
+										</div>
+										<div class="text-sm sm:text-right">
+											<p class="text-muted tabular-nums">{rideLine(ride)}</p>
 											{#if ride.medals?.length}
-												<span
-													class="text-muted ml-auto flex items-center gap-1 text-[11px]"
-												>
-													<Award size={12} />
+												<p class="flex items-center gap-1.5 sm:justify-end">
+													<Award size={14} class="text-neon shrink-0" />
 													{ride.medals.map(medalName).join(', ')}
-												</span>
+												</p>
 											{/if}
 										</div>
-										<p class="text-muted mt-1 text-xs">{rideLine(ride)}</p>
 									</li>
 								{/each}
 							</ul>
@@ -509,9 +454,7 @@
 				     (#1330): the counts, the shelf and where the XP came from. For
 				     the four social badges the counts ARE the progress ADR-0027
 				     keeps private — the same integers — so the server sends zeroes
-				     for anyone else's case and none of this renders there (#1025).
-				     Where the level came from (#993) is the case's table; the
-				     header no longer repeats it. -->
+				     for anyone else's case and none of this renders there (#1025). -->
 				{#if rider.friend === 'self'}
 					{#if trophies}
 						<TrophyCase {trophies} />
@@ -525,88 +468,66 @@
 							{/snippet}
 						</Banner>
 					{/if}
-				{/if}
-
-				{#if trophies && rider.friend !== 'self'}
-					<!-- Yours is inside the trophy case above, with its progress
-					     (ADR-0027); a second copy here drew the catalogue twice. -->
-					<BadgeGrid achievements={trophies.achievements} mine={false} />
+				{:else}
+					<!-- Theirs from the crews you share (ADR-0024); your own are in
+					     the trophy case above, with its progress (ADR-0027). -->
+					{#if medalKinds.length > 0}<MedalGrid medals={medalKinds} />{/if}
+					{#if trophies}
+						<BadgeGrid achievements={trophies.achievements} mine={false} />
+					{/if}
 				{/if}
 			</div>
 
 			<aside class="min-w-0 space-y-8">
-				<!-- Theirs from the crews you share (ADR-0024); yours are on the
-				     shelf, by name, so the same list twice is one too many. -->
-				{#if medalKinds.length > 0 && rider.friend !== 'self'}
+				{#if rider.crewsInCommon.length > 0}
 					<section>
-						<h2 class="eyebrow">Medals</h2>
-						<ul class="mt-3 grid grid-cols-2 gap-2">
-							{#each medalKinds as [kind, count] (kind)}
-								<li class="panel flex items-center gap-2.5 px-3 py-2.5">
-									<Award size={18} class="text-neon shrink-0" />
-									<span class="min-w-0">
-										<span class="block truncate text-xs font-medium">
-											{medalName(kind)}
+						<h2 class="section-title">
+							{rider.friend === 'self' ? 'Your crews' : 'Crews in common'}
+						</h2>
+						<ul class="divide-frame mt-2 divide-y">
+							{#each rider.crewsInCommon as crew (crew.id)}
+								<li>
+									<a
+										href="/crew/{crew.id}"
+										class="hover:text-ink text-ink/85 flex min-h-11 items-center gap-3 py-2 text-sm font-medium"
+									>
+										<Users size={16} class="text-muted shrink-0" />
+										<span class="line-clamp-2 min-w-0 break-words">
+											{crew.name}
 										</span>
-										<span class="text-muted block text-[10px] tabular-nums">
-											× {count}
-										</span>
-									</span>
+									</a>
 								</li>
 							{/each}
 						</ul>
 					</section>
 				{/if}
 
-				<section>
-					<h2 class="eyebrow">
-						{rider.friend === 'self' ? 'Your crews' : 'Crews in common'}
-					</h2>
-					{#if rider.crewsInCommon.length === 0}
-						<p class="text-muted mt-3 text-xs">
-							{rider.friend === 'self'
-								? 'You are not in a crew yet.'
-								: 'None — you know each other as friends.'}
-						</p>
-					{:else}
-						<ul class="mt-3 space-y-1.5">
-							{#each rider.crewsInCommon as crew (crew.id)}
-								<li>
-									<a
-										href="/crew/{crew.id}"
-										class="panel hover:border-muted/40 flex min-h-11 items-center gap-2 px-3 py-2 text-sm transition-colors"
-									>
-										<Users size={14} class="text-muted" />
-										{crew.name}
-									</a>
-								</li>
-							{/each}
-						</ul>
-					{/if}
-				</section>
-
 				<!-- The rules, on the page they govern (ADR-0024). -->
-				<section class="border-frame rounded-lg border p-4">
-					<h2 class="flex items-center gap-1.5 text-xs font-semibold">
-						<Lock size={12} /> What a rider page shows
-					</h2>
-					<ul class="text-muted mt-2 space-y-1 text-[11px] leading-relaxed">
-						<li>
-							<strong class="text-ink">Crew-mates and friends:</strong> name, level,
-							energy, medals from crews you share, whether they are online or when
-							they last were, which voice channel they are in — when you may enter
-							it.
-						</li>
-						<li>
-							<strong class="text-ink">Friends:</strong> the rides they chose to share,
-							the month's totals, that they are in a voice channel you cannot enter.
-						</li>
-						<li>
-							<strong class="text-ink">Never:</strong> live watts, heart rate, weight,
-							FTP — live numbers reach only the voice channel a rider rides in.
-						</li>
-					</ul>
-				</section>
+				<details class="border-frame border-t">
+					<summary class="cursor-pointer py-3.5">
+						<h2 class="inline text-sm font-medium">What a rider page shows</h2>
+					</summary>
+					<dl class="text-muted space-y-3 text-[13px] leading-relaxed">
+						<div>
+							<dt class="text-ink font-medium">Crew-mates and friends</dt>
+							<dd>
+								Name, level, energy, medals from crews you share, when they were
+								last online, and a voice channel you may enter.
+							</dd>
+						</div>
+						<div>
+							<dt class="text-ink font-medium">Friends</dt>
+							<dd>
+								Shared rides, the month's totals, and that they are in a voice
+								channel you cannot enter.
+							</dd>
+						</div>
+						<div>
+							<dt class="text-ink font-medium">Never</dt>
+							<dd>Live watts, heart rate, weight or FTP.</dd>
+						</div>
+					</dl>
+				</details>
 			</aside>
 		</div>
 	{/if}

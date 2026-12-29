@@ -138,6 +138,8 @@ export interface TargetInfo {
 	secondsIntoSegment: number;
 	secondsRemainingInSegment: number;
 	secondsRemainingTotal: number;
+	/** The block ends at a metre of its road (#3499): its seconds left are an estimate. */
+	byMetre?: boolean;
 	/** true when t is past the end of the workout */
 	done: boolean;
 	/**

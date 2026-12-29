@@ -10,8 +10,8 @@
 <main class="page">
 	<h1 class="page-title">Friends</h1>
 	<p class="page-sub">
-		Trade codes to see when each other are around — online, in a voice channel,
-		riding. Friends see that, never what you're pushing.
+		Friends see when you are online, in a voice channel or riding. Never your
+		numbers.
 	</p>
 	<FriendsPanel />
 </main>

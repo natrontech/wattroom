@@ -166,7 +166,7 @@
 						? 'flex-1 basis-60'
 						: 'w-88 shrink'}"
 				>
-					{#if strip}<div class={wide ? 'h-14' : 'h-10'}>
+					{#if strip}<div class="h-14">
 							{@render strip()}
 						</div>{/if}
 					<!-- Flat without a strip (#4159) NEXT takes the strip's place
@@ -177,7 +177,7 @@
 		</div>
 		{#if wide && strip}{@render nextLine(block)}{/if}
 	{:else}
-		<h2 class="font-display truncate text-3xl leading-none font-bold">
+		<h2 class="truncate text-3xl leading-none font-bold">
 			{title}
 		</h2>
 	{/if}

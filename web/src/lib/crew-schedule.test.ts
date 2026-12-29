@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { confirm } from '#lib/confirm.svelte.ts';
 import {
 	crewCalendarLink,
+	crewTime,
 	mayRearrange,
 	planCrewSession,
 	planPlace,
@@ -12,7 +13,7 @@ vi.mock('#lib/confirm.svelte.ts', () => ({ confirm: vi.fn() }));
 describe('crew schedule (#2452)', () => {
 	it('says where a plan runs, or that it names no channel yet', () => {
 		expect(planPlace({ channelName: 'Pain Cave' })).toBe('in Pain Cave');
-		expect(planPlace({})).toBe('no voice channel yet');
+		expect(planPlace({})).toBe('');
 	});
 
 	// The matrix's "move / cancel": a member their own, the owner and admins
@@ -22,6 +23,14 @@ describe('crew schedule (#2452)', () => {
 		expect(mayRearrange({}, 'member')).toBe(false);
 		expect(mayRearrange({}, 'admin')).toBe(true);
 		expect(mayRearrange({}, 'owner')).toBe(true);
+	});
+
+	it('reads the time the crew last planned for, in the rider’s zone', () => {
+		const at = (day: number, hour: number) => ({
+			startsAt: new Date(2026, 8, day, hour, 30).toISOString(),
+		});
+		expect(crewTime([at(3, 6), at(9, 18)])).toBe('18:30');
+		expect(crewTime([])).toBeUndefined();
 	});
 
 	it('builds the feed URL a calendar app subscribes to', () => {

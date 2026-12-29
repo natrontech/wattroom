@@ -77,7 +77,7 @@
 			<Skeleton class="mt-8 h-11" rows={3} />
 		{:else}
 			{@const app = consent.app}
-			<h1 class="font-display mt-8 text-2xl leading-tight font-bold">
+			<h1 class="page-title-sm mt-8 break-words">
 				Connect {app.name}?
 			</h1>
 			<p class="text-muted mt-2 text-sm">
@@ -87,8 +87,8 @@
 			{#if app.local}
 				<div class="mt-4">
 					<Banner tone="warn">
-						It hands the connection to a program on this computer. Allow it only
-						if you just started this from Claude Code or another app you run.
+						It connects a program on this computer. Allow it only if you just
+						started this from Claude Code or another app you run.
 					</Banner>
 				</div>
 			{/if}
@@ -102,17 +102,16 @@
 					<input type="checkbox" bind:checked={write} class="mt-1 size-5" />
 					<span>
 						<span class="font-semibold">Let it plan</span>
-						<span class="text-muted mt-1 block text-xs">
-							It saves workouts to your shelf and puts them on your plan when
-							you ask. A crew session it schedules is mailed to your crew, in
-							your name.
+						<span class="text-muted mt-0.5 block text-[13px] leading-snug">
+							Workouts on your shelf and your plan. A crew session it schedules
+							is mailed to your crew, in your name.
 						</span>
 					</span>
 				</label>
 			{/if}
-			<p class="text-muted mt-6 text-xs">
+			<p class="text-muted mt-6 text-[13px] leading-snug">
 				What it reads goes to {app.name} under its own terms. Disconnect it any time
-				on Settings › Data.
+				in Settings › Data.
 			</p>
 			<div class="mt-8 grid grid-cols-2 gap-3">
 				<button

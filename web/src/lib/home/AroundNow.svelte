@@ -64,24 +64,23 @@
 	<!-- A failed read is not an empty one (errors.md). Home's banner says so,
 	     with the Retry: a line here was the same error twice. -->
 {:else if around.length > 0}
-	<div class="mt-3 grid gap-3">
+	<div class="mt-3 grid grid-cols-1 gap-3">
 		{#each around as { crew, channel, others } (channel.id)}
 			<div class="panel panel-lg hover:border-muted/40 transition-colors">
 				<a
 					href={voiceChannelPath(crew.id, channel.id)}
 					class="flex items-center gap-4"
 				>
-					<!-- The bars are the one mark that says a session is running
-				     (ADR-0020); standing in a channel is a plain dot, because
-				     presence never implies watts (ADR-0012). -->
-					{#if channel.session}
+					<!-- The bars say somebody there rides; standing in a channel is a
+				     plain dot, because presence never implies watts (ADR-0012). -->
+					{#if others.some((o) => o.riding)}
 						<RidingBars size={12} />
 					{:else}
 						<span class="bg-z4 h-2.5 w-2.5 shrink-0 rounded-full"></span>
 					{/if}
 					<div class="min-w-0">
 						<!-- Crew first: every crew opens with a Lounge ($lib/whereabouts). -->
-						<p class="font-display truncate font-bold">
+						<p class="truncate font-bold">
 							{crew.name} · {channel.name}
 						</p>
 						<!-- Who is in there now, each with their status (ADR-0060). -->
@@ -92,7 +91,7 @@
 									line={o.statusLine}
 									size={11}
 								/>{/each}
-							{#if channel.session}· riding now{/if}
+							{#if others.some((o) => o.riding)}· riding now{/if}
 						</p>
 					</div>
 					<span

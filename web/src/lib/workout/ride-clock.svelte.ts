@@ -32,14 +32,17 @@ export function createRideClock(
 	let elapsed = $state(0);
 	/** The seconds Skip jumped over. */
 	let shift = $state(0);
+	/** What the last Skip jumped, while it can be taken back; 0 when none. */
+	let jump = $state(0);
 	const seconds = $derived(
 		ride.road
 			? Math.min(total, Math.max(0, ride.road(segments)))
 			: Math.min(total, Math.max(0, elapsed + shift)),
 	);
-	const info = $derived(
-		targetAt(segments, ftp, seconds, { bias: ride.bias() }),
-	);
+	const info = $derived({
+		...targetAt(segments, ftp, seconds, { bias: ride.bias() }),
+		byMetre: !!ride.road,
+	});
 	/**
 	 * No ERG target because this is a sprint — not because a guard is up. The
 	 * ride's `targetWatts ?? 0` folds both into zero, and zero in ERG is a
@@ -98,7 +101,24 @@ export function createRideClock(
 			const next = segments[info.segmentIndex + 1];
 			if (ride.road) return false;
 			if (!next) return false;
-			shift += next.startSeconds - seconds;
+			jump = next.startSeconds - seconds;
+			shift += jump;
+			sprintWindow.jumped();
+			return true;
+		},
+		/** The last Skip can be taken back. */
+		get skipped() {
+			return jump > 0;
+		},
+		/**
+		 * Take the last Skip back: on from the second it left, plus the
+		 * seconds ridden since. False when there is none.
+		 */
+		undoSkip(): boolean {
+			if (jump <= 0) return false;
+			shift -= jump;
+			jump = 0;
+			sprintWindow.jumped();
 			return true;
 		},
 		/**

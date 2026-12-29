@@ -122,6 +122,19 @@ describe('.zwo', () => {
 		expect(notes).toEqual([expect.stringContaining('one exact cadence')]);
 	});
 
+	it('says so for every block that asks for one, not only the steady ones', () => {
+		const { notes } = ok(
+			'cadence-all.zwo',
+			zwo(`
+        <Warmup Duration="600" PowerLow="0.4" PowerHigh="0.7" Cadence="85"/>
+        <SteadyState Duration="600" Power="0.7"/>
+        <Ramp Duration="600" PowerLow="0.7" PowerHigh="0.9" CadenceLow="80" CadenceHigh="90"/>
+        <MaxEffort Duration="15" Cadence="110"/>
+        <Cooldown Duration="600" PowerLow="0.6" PowerHigh="0.4"/>`),
+		);
+		expect(notes).toContainEqual(expect.stringMatching(/^3 .*cadence/));
+	});
+
 	it('drops a cadence floor that would fight the spiral guard, and says why', () => {
 		const { workout, notes } = ok(
 			'grind.zwo',
@@ -383,6 +396,62 @@ describe('.erg', () => {
 		expect(notes).toEqual([expect.stringContaining('2 lap markers')]);
 	});
 
+	it('reads a block written as many rows as one block', () => {
+		// 20 minutes at 200 W, a row a minute, with a rest between two of them.
+		const minutes = (from: number, to: number, watts: number) =>
+			Array.from(
+				{ length: to - from + 1 },
+				(_, i) => `${from + i}.00\t${watts}`,
+			);
+		const { workout } = ok(
+			'rows.erg',
+			erg(
+				[
+					...minutes(0, 20, 200),
+					...minutes(20, 25, 100),
+					...minutes(25, 45, 200),
+				].join('\n'),
+			),
+		);
+		expect(workout.steps).toEqual([
+			{ type: 'steady', seconds: 1200, watts: 200 },
+			{ type: 'steady', seconds: 300, watts: 100 },
+			{ type: 'steady', seconds: 1200, watts: 200 },
+		]);
+	});
+
+	it('keeps one power held past the longest block as two blocks', () => {
+		const { workout } = ok('long.erg', erg('0\t150\n180\t150\n300\t150'));
+		expect(workout.steps.map((s) => 'seconds' in s && s.seconds)).toEqual([
+			180 * 60,
+			120 * 60,
+		]);
+	});
+
+	it('counts the messages it cannot show', () => {
+		const { notes } = ok(
+			'text.erg',
+			`${erg('0.00\t150\n10.00\t150')}
+[COURSE TEXT]
+0\tSettle in\t10
+300\tHalfway\t10
+[END COURSE TEXT]`,
+		);
+		expect(notes).toEqual([expect.stringContaining('2 ride instructions')]);
+	});
+
+	it.each([
+		['Sweet Spot.erg', 'Sweet Spot'],
+		['Sweet Spot 2.5 h', 'Sweet Spot 2.5 h'],
+		['.erg', 'a'],
+	])('names a workout whose header says %s: %s', (field, name) => {
+		const { workout } = ok(
+			'a.erg',
+			erg('0.00\t150\n10.00\t150', `FILE NAME = ${field}\nMINUTES WATTS`),
+		);
+		expect(workout.name).toBe(name);
+	});
+
 	it('says it assumed watts when the header names no unit', () => {
 		const { notes } = ok(
 			'nounit.erg',
@@ -412,9 +481,50 @@ describe('.erg', () => {
 	});
 });
 
+// The same course file in % of FTP; what its header says wins over its name.
+describe('.mrc', () => {
+	it('reads blocks and ramps as % of FTP, and needs no FTP to do it', () => {
+		const { workout, notes } = ok(
+			'openers.mrc',
+			erg('0.00\t50\n10.00\t75\n10.00\t90\n30.00\t90', 'MINUTES PERCENT'),
+			null,
+		);
+		expect(workout).toEqual({
+			name: 'openers',
+			steps: [
+				{ type: 'ramp', seconds: 600, from: 0.5, to: 0.75 },
+				{ type: 'steady', seconds: 1200, target: 0.9 },
+			],
+		});
+		expect(notes).toEqual([]);
+	});
+
+	it.each([
+		['names no unit', 'VERSION = 2', '90%', { target: 0.9 }, '% of FTP'],
+		['says watts', 'MINUTES WATTS', '180', { watts: 180 }, null],
+	])('whose header %s', (_, header, value, power, said) => {
+		const { workout, notes } = ok(
+			'a.mrc',
+			erg(`0.00\t${value}\n20.00\t${value}`, header),
+		);
+		expect(workout.steps).toEqual([
+			{ type: 'steady', seconds: 1200, ...power },
+		]);
+		expect(notes).toEqual(said ? [expect.stringContaining(said)] : []);
+	});
+
+	it('calls itself an .mrc when it cannot be read', () => {
+		expect(refusal('one.mrc', erg('0.00\t90', 'MINUTES PERCENT'))).toContain(
+			'That .mrc has a single',
+		);
+	});
+});
+
 describe('picking a file', () => {
 	it('refuses an extension it does not read, by name', () => {
-		expect(refusal('plan.fit', 'anything')).toContain('.zwo and .erg');
+		expect(refusal('plan.fit', 'anything')).toContain(
+			'.zwo, .erg, and .mrc workouts',
+		);
 	});
 
 	it('refuses an empty file', () => {

@@ -40,7 +40,7 @@
 		oninput={(e) => onvalue(Number(e.currentTarget.value))}
 		onchange={onrelease}
 		aria-label={aria}
-		class="min-w-0 flex-1"
+		class="min-w-0 flex-1 pointer-coarse:h-11!"
 	/>
 	<span class="font-display w-11 shrink-0 text-right text-sm tabular-nums">
 		{shown}

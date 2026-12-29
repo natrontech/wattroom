@@ -17,12 +17,13 @@ export type Part = {
 // One pass, first alternative wins: code is literal, and a URL is claimed
 // before `_` inside it can read as emphasis. Only http(s) links, so a
 // `javascript:` paste stays inert text. A URL can't end on sentence
-// punctuation: "see https://a.b/c." ends at the c. Marked runs can't start
+// punctuation: "see https://a.b/c." ends at the c. A bracket is the URL's
+// only as a pair inside it, Wikipedia's "Cadence_(cycling)". Marked runs can't start
 // or end on a space, so arithmetic ("5 * 3 * 2") stays arithmetic.
 const TOKEN = new RegExp(
 	[
 		/`(?<code>[^`\n]+)`/,
-		/(?<url>https?:\/\/[^\s<>"]*[^\s<>"'.,:;!?)\]}])/,
+		/(?<url>https?:\/\/(?:[^\s<>"()]|\([^\s<>"()]*\))*(?:\([^\s<>"()]*\)|[^\s<>"'.,:;!?()\]}]))/,
 		new RegExp(`:(?<emoji>${EMOJI_NAME}):`),
 		/\*\*(?<bold>\S(?:[^*\n]*\S)?)\*\*/,
 		/(?<![\w*_])(?<fence>[*_])(?<italic>\S(?:[^*_\n]*\S)?)\k<fence>(?![\w*_])/,

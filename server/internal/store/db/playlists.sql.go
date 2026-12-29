@@ -306,15 +306,34 @@ func (q *Queries) ListUserPlaylists(ctx context.Context, userID pgtype.UUID) ([]
 	return items, nil
 }
 
-const nextTrackPosition = `-- name: NextTrackPosition :one
-select coalesce(max(position), -1) + 1 from playlist_tracks where playlist_id = $1
+const lockPlaylist = `-- name: LockPlaylist :exec
+select id from playlists where id = $1 for update
 `
 
-func (q *Queries) NextTrackPosition(ctx context.Context, playlistID pgtype.UUID) (int32, error) {
+// Taken first by whatever hands out positions in a playlist: two at once would
+// otherwise wait on each other's rows, or take the same one.
+func (q *Queries) LockPlaylist(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, lockPlaylist, id)
+	return err
+}
+
+const nextTrackPosition = `-- name: NextTrackPosition :one
+select (coalesce(max(position), -1) + 1)::int as position, count(*) as track_count
+from playlist_tracks where playlist_id = $1
+`
+
+type NextTrackPositionRow struct {
+	Position   int32
+	TrackCount int64
+}
+
+// Two answers, because positions have gaps: a removed track leaves one, and so
+// does an MP3 deleted from the library, through the cascade.
+func (q *Queries) NextTrackPosition(ctx context.Context, playlistID pgtype.UUID) (NextTrackPositionRow, error) {
 	row := q.db.QueryRow(ctx, nextTrackPosition, playlistID)
-	var column_1 int32
-	err := row.Scan(&column_1)
-	return column_1, err
+	var i NextTrackPositionRow
+	err := row.Scan(&i.Position, &i.TrackCount)
+	return i, err
 }
 
 const renamePlaylist = `-- name: RenamePlaylist :one

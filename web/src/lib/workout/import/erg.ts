@@ -1,9 +1,11 @@
-import type { WorkoutStep } from '../types';
+import type { SteadyStep, WorkoutStep } from '../types';
 import { LIMITS } from '../validate';
 import type { ImportOutcome } from './types';
+import { instructionsNote } from './zwo';
 
 /**
- * The `.erg` course file into the docs/SPEC.md workout JSON (#2327).
+ * The `.erg` course file into the docs/SPEC.md workout JSON (#2327), and the
+ * `.mrc`, which is the same file in % of FTP.
  *
  * An .erg is a header and a list of `<minutes> <value>` rows: each pair of
  * consecutive rows is one block, and a pair sharing a timestamp is how the
@@ -23,6 +25,9 @@ interface Row {
 	at: number;
 	value: number;
 }
+
+/** The two spellings of a course file; the header's unit wins over either. */
+export type CourseFile = '.erg' | '.mrc';
 
 interface Header {
 	fields: Map<string, string>;
@@ -51,6 +56,7 @@ function parseHeader(lines: string[]): Header {
 function parseRows(
 	lines: string[],
 	unit: Header['unit'],
+	kind: CourseFile,
 ): { rows: Row[]; laps: number } | string {
 	const rows: Row[] = [];
 	let laps = 0;
@@ -61,27 +67,33 @@ function parseRows(
 		}
 		const parts = line.split(/\s+/);
 		if (parts.length < 2)
-			return `That .erg has a course-data line this reader cannot make sense of: “${line.slice(0, 40)}”. Every line holds a time and a value.`;
+			return `That ${kind} has a course-data line this reader cannot make sense of: “${line.slice(0, 40)}”. Every line holds a time and a value.`;
 		const minutes = Number(parts[0]);
 		// A percent file may sign each value too; in a watts one it is no number.
 		const value = Number(
 			unit === 'percent' ? parts[1].replace(/%$/, '') : parts[1],
 		);
 		if (!Number.isFinite(minutes) || !Number.isFinite(value) || minutes < 0)
-			return `That .erg has a course-data line this reader cannot make sense of: “${line.slice(0, 40)}”. Every line holds a time and a value.`;
+			return `That ${kind} has a course-data line this reader cannot make sense of: “${line.slice(0, 40)}”. Every line holds a time and a value.`;
 		rows.push({ at: Math.round(minutes * 60), value });
 	}
 	return { rows, laps };
 }
 
 /**
- * Sections are delimited by `[COURSE HEADER]` / `[COURSE DATA]` and their
- * `[END …]` partners. Anything outside a section is ignored, which is what
- * the format's own readers do with trailing junk.
+ * Sections are delimited by `[COURSE HEADER]` / `[COURSE DATA]` / `[COURSE
+ * TEXT]` (messages shown mid-ride) and their `[END …]` partners. Anything
+ * outside a section is ignored, which is what the format's own readers do with
+ * trailing junk.
  */
-function sections(source: string): { header: string[]; data: string[] } {
+function sections(source: string): {
+	header: string[];
+	data: string[];
+	text: string[];
+} {
 	const header: string[] = [];
 	const data: string[] = [];
+	const text: string[] = [];
 	let into: string[] | null = null;
 	for (const raw of source.split(/\r?\n/)) {
 		const line = raw.trim();
@@ -93,13 +105,17 @@ function sections(source: string): { header: string[]; data: string[] } {
 			into = data;
 			continue;
 		}
+		if (/^\[COURSE TEXT\]$/i.test(line)) {
+			into = text;
+			continue;
+		}
 		if (/^\[END /i.test(line)) {
 			into = null;
 			continue;
 		}
 		if (into && line !== '') into.push(line);
 	}
-	return { header, data };
+	return { header, data, text };
 }
 
 /** Three decimals is finer than any trainer resolves, and keeps the JSON readable. */
@@ -117,31 +133,30 @@ export function parseErg(
 	source: string,
 	fallbackName: string,
 	riderFtp: number | null,
+	kind: CourseFile = '.erg',
 ): ImportOutcome {
-	const { header: headerLines, data: dataLines } = sections(source);
+	const { header: headerLines, data: dataLines, text } = sections(source);
 	if (dataLines.length === 0)
 		return {
 			ok: false,
-			error:
-				'That .erg has no [COURSE DATA] section, so there is nothing to ride.',
+			error: `That ${kind} has no [COURSE DATA] section, so there is nothing to ride.`,
 		};
 
 	const header = parseHeader(headerLines);
-	const course = parseRows(dataLines, header.unit);
+	const unit = header.unit ?? (kind === '.mrc' ? 'percent' : 'watts');
+	const course = parseRows(dataLines, unit, kind);
 	if (typeof course === 'string') return { ok: false, error: course };
 	const { rows, laps } = course;
 	if (rows.length < 2)
 		return {
 			ok: false,
-			error:
-				'That .erg has a single course-data point. A block needs a start and an end.',
+			error: `That ${kind} has a single course-data point. A block needs a start and an end.`,
 		};
 
 	const notes: string[] = [];
-	const unit = header.unit ?? 'watts';
 	if (!header.unit)
 		notes.push(
-			'The header does not name its units. An .erg holds watts, and the blocks were read that way.',
+			`The header does not name its units. An ${kind} holds ${unit === 'percent' ? '% of FTP' : 'watts'}, and the blocks were read that way.`,
 		);
 
 	const headerFtp = Number(header.fields.get('FTP'));
@@ -157,11 +172,20 @@ export function parseErg(
 		const from = rows[i].value;
 		const to = rows[i + 1].value;
 		if (from === to) {
-			steps.push(
+			const block: SteadyStep =
 				unit === 'percent'
 					? { type: 'steady', seconds, target: from / 100 }
-					: { type: 'steady', seconds, watts: from },
-			);
+					: { type: 'steady', seconds, watts: from };
+			// Some writers put a row every minute or second through one block.
+			const last = steps.at(-1);
+			if (
+				last?.type === 'steady' &&
+				last.watts === block.watts &&
+				last.target === block.target &&
+				last.seconds + seconds <= LIMITS.maxSeconds
+			)
+				last.seconds += seconds;
+			else steps.push(block);
 			continue;
 		}
 		ramps++;
@@ -173,7 +197,7 @@ export function parseErg(
 			return {
 				ok: false,
 				error:
-					'That .erg ramps between two wattages, and WattRoom ramps in % of FTP. The file states no FTP and neither does your profile — set your FTP in Settings, or add an `FTP = <watts>` line to the file’s header.',
+					'That file ramps between two wattages, and WattRoom ramps in % of FTP. The file states no FTP and neither does your profile — set your FTP in Settings, or add an `FTP = <watts>` line to the file’s header.',
 			};
 		steps.push({
 			type: 'ramp',
@@ -186,7 +210,7 @@ export function parseErg(
 	if (steps.length === 0)
 		return {
 			ok: false,
-			error: 'Every block in that .erg is zero seconds long.',
+			error: `Every block in that ${kind} is zero seconds long.`,
 		};
 
 	if (ramps > 0 && unit === 'watts' && rampFtp) {
@@ -200,12 +224,15 @@ export function parseErg(
 		notes.push(
 			`${laps === 1 ? 'One lap marker was' : `${laps} lap markers were`} left out — a WattRoom workout has no laps to mark.`,
 		);
+	if (text.length > 0) notes.push(instructionsNote(text.length));
 	if (header.fields.get('DESCRIPTION'))
 		notes.push(
 			'The file’s description was left out — a WattRoom workout has a name and its steps, nothing else.',
 		);
 
-	const named = (header.fields.get('FILE NAME') || fallbackName).trim();
+	// FILE NAME holds the name of a file, extension and all.
+	const stated = header.fields.get('FILE NAME')?.replace(/\.(erg|mrc)$/i, '');
+	const named = (stated || fallbackName).trim();
 	if (named.length > LIMITS.nameLength)
 		notes.push(
 			`The name was longer than ${LIMITS.nameLength} characters and was cut to fit.`,

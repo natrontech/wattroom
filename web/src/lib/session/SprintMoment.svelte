@@ -58,29 +58,27 @@
 	<!-- Worded apart from the visible line: the spec finds "all out" by
 	     text, and two matches are a strict-mode failure (main went red). -->
 	<p class="sr-only" role="status">
-		Sprint moment starting: fifteen seconds at everything you have — your
-		trainer lets go of the target
+		Sprint moment starting: fifteen seconds at everything you have. Your trainer
+		lets go of the target
 	</p>
 	<div class="grid h-full place-items-center">
 		<div class="text-center">
-			<p class="eyebrow">get ready</p>
+			<p class="eyebrow">Get ready</p>
 			<p
 				aria-hidden="true"
 				class="font-display text-watt glow-text-strong text-[9rem] leading-none font-bold tabular-nums"
 			>
 				{Math.max(0, countdown)}
 			</p>
-			<p class="font-display mt-2 text-3xl font-bold">SPRINT</p>
-			<p class="text-muted mt-1 text-sm">
-				15 seconds, all out — your trainer lets go of the target
-			</p>
+			<p class="mt-2 text-3xl font-bold">Sprint</p>
+			<p class="text-muted mt-1 text-base">15 seconds, all out</p>
 		</div>
 	</div>
 {:else if phase === 'live'}
 	<div class="grid h-full min-h-0 grid-rows-[auto_1fr] gap-4">
 		<div class="flex items-end gap-6">
 			<div>
-				<p class="eyebrow">all out</p>
+				<p class="eyebrow">All out</p>
 				<p
 					class="font-display text-watt glow-text-strong text-8xl leading-none font-bold tabular-nums"
 				>
@@ -88,7 +86,7 @@
 				</p>
 			</div>
 			<div class="ml-auto pb-2 text-right">
-				<p class="eyebrow">left</p>
+				<p class="eyebrow">Left</p>
 				<p class="font-display text-5xl leading-none font-bold tabular-nums">
 					{remaining.toFixed(1)}
 				</p>
@@ -109,7 +107,7 @@
 						data-testid="sprint-standing"
 					>
 						<span
-							class="font-display text-muted w-8 shrink-0 text-xl font-bold tabular-nums"
+							class="font-display text-muted w-6 shrink-0 text-xl font-bold tabular-nums"
 						>
 							{i + 1}
 						</span>
@@ -122,7 +120,7 @@
 							</span>
 						</span>
 						<span
-							class="bg-surface hidden h-3 w-48 shrink-0 overflow-hidden rounded-full sm:block"
+							class="bg-ink/10 hidden h-3 w-1/4 shrink-0 overflow-hidden rounded-full sm:block"
 						>
 							<span
 								class="bg-watt block h-full transition-[width] duration-(--dur-live)"
@@ -132,7 +130,7 @@
 							></span>
 						</span>
 						<span
-							class="font-display w-24 shrink-0 text-right text-3xl font-bold tabular-nums {i ===
+							class="font-display w-16 shrink-0 text-right text-3xl font-bold tabular-nums {i ===
 							0
 								? 'text-watt glow-text'
 								: ''}"
@@ -153,14 +151,14 @@
 {:else if sprint.results}
 	<div class="grid h-full place-items-center" role="status">
 		<div class="w-full max-w-lg text-center">
-			<p class="eyebrow">sprint podium</p>
+			<p class="eyebrow">Sprint podium</p>
 			<ol class="mt-4 space-y-2">
 				{#each sprint.results.slice(0, 3) as score, i (score.riderId)}
 					{@const place = PLACES[i]}
 					<li
 						class="flex items-center gap-3 rounded-lg px-4 py-3 {i === 0
-							? 'border-watt/40 border-2'
-							: 'bg-surface-raised'}"
+							? 'bg-ink/12'
+							: 'bg-ink/5'}"
 					>
 						<place.icon
 							size={28}
@@ -181,9 +179,7 @@
 					</li>
 				{/each}
 			</ol>
-			<p class="text-muted mt-4 text-xs">
-				Back to the workout — targets return in a moment.
-			</p>
+			<p class="text-muted mt-4 text-sm">Your targets return in a moment.</p>
 		</div>
 	</div>
 {/if}

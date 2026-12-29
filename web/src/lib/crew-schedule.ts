@@ -1,6 +1,7 @@
 import { api, loadApi, type ApiResult } from '#lib/api.ts';
 import { joinSessionPath } from '#lib/channel/address.ts';
 import { voiceChannelPath } from '#lib/channels.ts';
+import { toLocalInput } from '#lib/components/when.ts';
 import { serverNow } from '#lib/server-clock.ts';
 import type { CrewRole } from '#lib/crew.ts';
 import type { PlanAnswers, RsvpAnswer } from '#lib/session/rsvp.ts';
@@ -151,6 +152,15 @@ export function rotateCrewCalendar(
 	return api(`/api/crews/${crewId}/calendar/rotate`, { method: 'POST' });
 }
 
+/** The time of day (HH:MM, the rider's own zone) the crew last planned for:
+ *  what the next plan starts on. Undefined while nothing is planned. */
+export const crewTime = (
+	plans: Pick<CrewPlan, 'startsAt'>[],
+): string | undefined => {
+	const last = plans.at(-1);
+	return last && toLocalInput(new Date(last.startsAt)).slice(11);
+};
+
 /** Due enough to offer Start now: fifteen minutes out, on the server's clock
  *  (#1909) — the Schedule's row and the voice channel's card ask the same. */
 export const planDue = (startsAt: string, now = serverNow()): boolean =>
@@ -162,9 +172,10 @@ export const planDue = (startsAt: string, now = serverNow()): boolean =>
 export const planPath = (crewId: string, planId: string) =>
 	`/crew/${crewId}/schedule#plan-${planId}`;
 
-/** Where a plan runs, as its row says it. */
+/** Where a plan runs, as its row says it. Nothing for most: a session is the
+ *  crew's own, in no voice channel (docs/SESSIONS.md). */
 export const planPlace = (plan: Pick<CrewPlan, 'channelName'>) =>
-	plan.channelName ? `in ${plan.channelName}` : 'no voice channel yet';
+	plan.channelName ? `in ${plan.channelName}` : '';
 
 /** The matrix's "move / cancel": the owner and admins any plan, a member
  *  their own. */

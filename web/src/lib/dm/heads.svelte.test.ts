@@ -193,4 +193,14 @@ describe('dm heads', () => {
 		await vi.advanceTimersByTimeAsync(FALLBACK_MS);
 		expect(dmHeads.heads[0].at).toBe(4);
 	});
+
+	it('lets an answer still out at sign-out land for nobody', async () => {
+		// It used to land in the next rider's list, names and badges and all.
+		conversations = [line(1)];
+		dmHeads.start();
+		dmHeads.stop();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(dmHeads.heads).toEqual([]);
+		expect(dmHeads.loaded).toBe(false);
+	});
 });

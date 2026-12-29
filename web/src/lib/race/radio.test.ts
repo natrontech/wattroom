@@ -3,7 +3,8 @@ import type { RaceReadout } from './race-view';
 import { createRadio, PHRASES, RADIO_SPACING_S } from './radio';
 
 const race = (over: Partial<RaceReadout> = {}): RaceReadout => ({
-	at: 0,
+	at: 100_000,
+	klaxonAt: 0,
 	phase: 'racing',
 	par: 0,
 	category: 'C',
@@ -70,6 +71,29 @@ describe('the team-car radio (#3174)', () => {
 		radio.hear(race({ toLine: 4700 }), 50);
 		expect(radio.hear(race({ toLine: 4600 }), 60)?.text).toBe(
 			PHRASES.resumed(),
+		);
+	});
+
+	it('never starts a race it finds under way: a page reloaded mid-race', () => {
+		const radio = createRadio();
+		expect(radio.hear(race({ toLine: 5200 }), 100)).toBeNull();
+		// It hears the race from there on.
+		expect(radio.hear(race({ toLine: 4990 }), 101)?.text).toBe(
+			PHRASES.distance(5000),
+		);
+	});
+
+	it('still starts a race a page opened on just after km 0', () => {
+		expect(createRadio().hear(race({ at: 2000 }), 2)?.text).toBe(
+			PHRASES.klaxon(),
+		);
+	});
+
+	it('names the last mark passed after a dropped connection, not the first', () => {
+		const radio = createRadio();
+		radio.hear(race({ toLine: 5100 }), 100);
+		expect(radio.hear(race({ toLine: 1900 }), 300)?.text).toBe(
+			PHRASES.distance(2000),
 		);
 	});
 

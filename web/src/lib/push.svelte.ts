@@ -2,7 +2,8 @@
  * Web Push on this device (server/internal/push): notifications while
  * WattRoom is closed, one opt-in switch per kind in Settings. The first
  * switch turned on registers the service worker (static/sw.js); turning the
- * last one off unregisters it.
+ * last one off unregisters it, unless in-app notifications are on: on a phone
+ * they are shown through the same worker (notify.svelte.ts).
  *
  * The server holds the subscription and the kinds; this device remembers
  * which kinds it asked for, so a subscription the server dropped (its push
@@ -11,6 +12,7 @@
  */
 import { api } from '#lib/api.ts';
 import { shellVersion } from '#lib/desktop.ts';
+import { notify } from '#lib/notify.svelte.ts';
 
 export type PushKind = 'dm' | 'session' | 'call';
 
@@ -112,7 +114,7 @@ async function off() {
 		});
 		await sub.unsubscribe();
 	}
-	await registration?.unregister();
+	if (!notify.enabled) await registration?.unregister();
 }
 
 export const push = {

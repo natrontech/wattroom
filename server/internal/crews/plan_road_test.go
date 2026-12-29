@@ -172,11 +172,8 @@ func TestStartingARoadPlanSendsTheCrewCut(t *testing.T) {
 		t.Fatalf("alice plans her road: %d %v", status, body)
 	}
 	plan, _ := body["id"].(string)
-	// Alice says she is in, bob says he is out: the start line awaits
-	// alice alone (#3228).
-	if status, _ := h.call(t, "alice", http.MethodPut, schedulePath(crew, "/", plan, "/rsvp"), ""); status != http.StatusNoContent {
-		t.Fatalf("alice answers: %d", status)
-	}
+	// Alice is in, having planned it, and bob says he is out: the start
+	// line awaits alice alone (#3228).
 	if status, _ := h.call(t, "bob", http.MethodPut, schedulePath(crew, "/", plan, "/rsvp"), `{"going":false}`); status != http.StatusNoContent {
 		t.Fatalf("bob answers: %d", status)
 	}

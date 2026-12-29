@@ -318,3 +318,34 @@ func TestCallPushReachesWhoMayEnterOnce(t *testing.T) {
 		}
 	}
 }
+
+// The window counts riders, not browsers: a call rings on a rider's phone and
+// on their desk. A call they were looking at rang nowhere, so it does not keep
+// the next one quiet.
+func TestCallPushRingsEveryBrowserOfARider(t *testing.T) {
+	r := newRig(t, "alice", "bob")
+	crew := testx.Crew(t, r.st, "Thursday Crew", r.id("alice"), r.id("bob"))
+	channel := testx.Voice(t, r.st, crew, "Pain Cave", false)
+	phone, desk := r.push.browser("phone"), r.push.browser("desk")
+	r.subscribe("bob", phone, KindCall)
+	r.subscribe("bob", desk, KindCall)
+	alice, bob := store.UUIDString(r.id("alice")), store.UUIDString(r.id("bob"))
+
+	for _, step := range []struct {
+		what    string
+		looking bool
+		want    int
+	}{
+		{"a call while bob has WattRoom in view", true, 0},
+		{"a call once WattRoom is closed", false, 1},
+		{"the same call filling again", false, 1},
+	} {
+		r.looking[bob] = step.looking
+		r.svc.callStarted(t.Context(), channel, alice, "alice")
+		for name, b := range map[string]browser{"phone": phone, "desk": desk} {
+			if got := len(r.push.heard(b)); got != step.want {
+				t.Errorf("%s: the %s heard %d, want %d", step.what, name, got, step.want)
+			}
+		}
+	}
+}

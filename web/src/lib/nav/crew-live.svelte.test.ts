@@ -73,24 +73,38 @@ const text = (line?: LiveChannel['last']): LiveChannel => ({
 	unread: line ? 1 : 0,
 	last: line,
 });
-const voice = (running: boolean): LiveChannel => ({
-	id: 'cave',
-	kind: 'voice',
-	name: 'Pain Cave',
-	session: running
-		? {
-				id: 's1',
-				channel: 'cave',
-				workout: 'Openers',
-				phase: 'running',
-				elapsed: 3,
-				coach: 'ruben',
-				coachName: 'Ruben',
-				riders: ['Ruben'],
-				riderIds: ['ruben'],
-			}
-		: undefined,
-});
+// The crew with its one voice channel, Ruben in the call, and his session
+// once it is on: the crew's own, in no channel (docs/SESSIONS.md).
+const withSession = (running: boolean): LiveCrew[] => [
+	{
+		id: 'thu',
+		name: 'Thursday Crew',
+		role: 'member',
+		channels: [
+			{
+				id: 'cave',
+				kind: 'voice',
+				name: 'Pain Cave',
+				occupants: [{ id: 'ruben', name: 'Ruben' }],
+			},
+		],
+		sessions: running
+			? [
+					{
+						id: 's1',
+						channel: '',
+						workout: 'Openers',
+						phase: 'running',
+						elapsed: 3,
+						coach: 'ruben',
+						coachName: 'Ruben',
+						riders: ['Ruben'],
+						riderIds: ['ruben'],
+					},
+				]
+			: [],
+	},
+];
 const crew = (...channels: LiveChannel[]): LiveCrew[] => [
 	{ id: 'thu', name: 'Thursday Crew', role: 'member', channels },
 ];
@@ -168,14 +182,14 @@ describe('what the crew read announces', () => {
 
 	// A session starting is the one event nobody wants to miss (ADR-0042,
 	// #1910): announced on the read it first appears in, once, and a click
-	// opens the session (#2457). Standing in its voice channel, or holding
-	// the connection to it, the in-channel path announces it instead.
-	it('announces a session starting, once, unless you are in its channel', async () => {
+	// opens the session (#2457). On the page of the call its coach is in, the
+	// Lounge says it instead.
+	it('announces a session starting, once, unless it is in front of you', async () => {
 		await read();
 		history.pushState({}, '', '/home');
-		world = crew(voice(false));
+		world = withSession(false);
 		await read();
-		world = crew(voice(true));
+		world = withSession(true);
 		await read();
 		expect(toasted).toHaveLength(1);
 		expect(toasted[0].href).toBe('/crew/thu/s/s1');
@@ -184,21 +198,20 @@ describe('what the crew read announces', () => {
 		expect(toasted).toHaveLength(1);
 
 		for (const standing of [
-			() => history.pushState({}, '', '/crew/thu/v/cave'),
-			() => history.pushState({}, '', '/crew/thu/s/s1'),
 			() => {
-				history.pushState({}, '', '/home');
+				history.pushState({}, '', '/crew/thu/v/cave');
 				connected = 'cave';
 			},
+			() => history.pushState({}, '', '/crew/thu/s/s1'),
 		]) {
 			toasted.length = 0;
 			sounds.length = 0;
 			connected = undefined;
 			localStorage.clear();
-			world = crew(voice(false));
+			world = withSession(false);
 			await read();
 			standing();
-			world = crew(voice(true));
+			world = withSession(true);
 			await read();
 			expect(toasted).toHaveLength(0);
 			expect(sounds).toHaveLength(0);

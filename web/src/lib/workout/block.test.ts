@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { blockWords, describeBlock, ridesTheRoad } from './block';
+import { blockWords, describeBlock, leadIn, ridesTheRoad } from './block';
 import { flatten, targetAt } from './engine';
-import type { Segment, Workout } from './types';
+import type { Segment, Workout, WorkoutStep } from './types';
 
 // A trimmed rider is told the watts the trainer will hold (#2835): the
 // target is the prescribed fraction × their bias (docs/SPEC.md), and the
@@ -32,6 +32,15 @@ describe('describeBlock under a trim', () => {
 	it('trims a block given in absolute watts too, as targetAt does', () => {
 		const now = targetAt(segments, ftp, 70, { bias: 0.9 });
 		expect(describeBlock(now, segments, workout, ftp).next?.watts).toBe(270);
+	});
+
+	// A ramp test's 220 W step read "Active recovery" at any FTP.
+	it('names a block in absolute watts by the zone those watts are in', () => {
+		const at = (ftp: number) =>
+			describeBlock(targetAt(segments, ftp, 70), segments, workout, ftp).next
+				?.label;
+		expect(at(300)).toBe('Threshold');
+		expect(at(600)).toBe('Active recovery');
 	});
 });
 
@@ -171,5 +180,70 @@ describe('ridesTheRoad', () => {
 	it('is not in ERG, on a road or off one', () => {
 		expect(ridesTheRoad({ trainer: { kind: 'erg' } })).toBe(false);
 		expect(ridesTheRoad({ trainer: { kind: 'scenery' } })).toBe(false);
+	});
+});
+
+// The 3-2-1 before a harder block (docs/spec/workouts.md).
+describe('leadIn', () => {
+	const steady = (seconds: number, target: number): WorkoutStep => ({
+		type: 'steady',
+		seconds,
+		target,
+	});
+	/** What `left` seconds before the end of the first block says. */
+	const before = (
+		steps: WorkoutStep[],
+		left = 3,
+		{ byMetre = false, unscored = false, ftp = 200 } = {},
+	) => {
+		const workout: Workout = { name: 'Lead-in', steps, unscored };
+		const segments = flatten(workout);
+		const info = targetAt(segments, ftp, segments[0].seconds - left);
+		return leadIn({ ...info, byMetre }, segments, workout, ftp);
+	};
+
+	it('counts the last three seconds, and nothing before them', () => {
+		const steps = [steady(60, 0.5), steady(60, 1)];
+		expect([60, 4, 3, 2, 1].map((left) => before(steps, left))).toEqual([
+			0, 0, 3, 2, 1,
+		]);
+	});
+
+	it('counts in a rise of 15 % of FTP or more, and no smaller one', () => {
+		expect(before([steady(60, 0.7), steady(60, 0.85)])).toBe(3);
+		expect(before([steady(60, 0.7), steady(60, 0.84)])).toBe(0);
+		expect(before([steady(60, 1), steady(60, 0.5)])).toBe(0);
+	});
+
+	it('reads a ramp where it meets the next block, and absolute watts by FTP', () => {
+		const warmup: WorkoutStep = {
+			type: 'warmup',
+			seconds: 60,
+			from: 0.4,
+			to: 0.8,
+		};
+		expect(before([warmup, steady(60, 0.9)])).toBe(0);
+		expect(before([warmup, steady(60, 0.95)])).toBe(3);
+		const watts: WorkoutStep = { type: 'steady', seconds: 60, watts: 200 };
+		expect(before([steady(60, 0.8), watts])).toBe(3);
+		expect(before([steady(60, 0.8), watts], 3, { ftp: 250 })).toBe(0);
+	});
+
+	it('stays quiet out of a block shorter than 20 s, as 15/15s are', () => {
+		expect(before([steady(19, 0.5), steady(60, 1)])).toBe(0);
+		expect(before([steady(20, 0.5), steady(60, 1)])).toBe(3);
+	});
+
+	it('leaves sprints, road blocks, the ramp test and a road that ends blocks alone', () => {
+		const sprint: WorkoutStep = { type: 'sprint', seconds: 30 };
+		const road: WorkoutStep = { type: 'road', seconds: 60 };
+		expect(before([steady(60, 0.5), sprint])).toBe(0);
+		expect(before([sprint, steady(60, 1)])).toBe(0);
+		expect(before([steady(60, 0.5), road])).toBe(0);
+		expect(before([road, steady(60, 1)])).toBe(0);
+		const harder = [steady(60, 0.5), steady(60, 1)];
+		expect(before(harder, 3, { unscored: true })).toBe(0);
+		expect(before(harder, 3, { byMetre: true })).toBe(0);
+		expect(before([steady(60, 0.5)])).toBe(0);
 	});
 });

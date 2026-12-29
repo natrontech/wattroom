@@ -44,6 +44,11 @@
 		};
 	});
 
+	const shape = $derived.by(() => {
+		if (!placed) return undefined;
+		const b = placed.map.data.bounds;
+		return (b.east - b.west) / (b.north - b.south);
+	});
 	let zoomed = $state(true);
 	let w = $state(0);
 	let h = $state(0);
@@ -75,8 +80,10 @@
 {:else if placed === null}
 	{@render children()}
 {:else}
+	<!-- The land's own shape, so it fills the frame without bands beside it. -->
 	<figure
-		class="panel panel-flush relative h-[300px] overflow-hidden sm:h-[400px]"
+		class="panel panel-flush relative max-h-[70vh] w-full overflow-hidden"
+		style:aspect-ratio={shape}
 		bind:clientWidth={w}
 		bind:clientHeight={h}
 	>
@@ -93,7 +100,7 @@
 			<button
 				type="button"
 				data-testid="map-zoom"
-				class="btn btn-secondary btn-xs absolute right-3 bottom-3"
+				class="btn btn-secondary btn-xs bg-surface-raised absolute right-3 bottom-3"
 				onclick={zoom}
 			>
 				{#if zoomed}<ZoomOut aria-hidden="true" class="size-3.5" />

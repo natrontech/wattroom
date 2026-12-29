@@ -10,7 +10,7 @@
 
 	let { d30, d90, all }: { d30: Curve; d90: Curve; all: Curve } = $props();
 	const RANGES = [
-		{ curve: () => all, label: 'all time', opacity: 0.25 },
+		{ curve: () => all, label: 'All time', opacity: 0.25 },
 		{ curve: () => d90, label: '90 days', opacity: 0.55 },
 		{ curve: () => d30, label: '30 days', opacity: 1 },
 	];
@@ -42,7 +42,11 @@
 	let hovered = $state<{ wi: number; ri: number } | null>(null);
 </script>
 
-<div class="flex items-center gap-4 text-xs" role="list" aria-label="legend">
+<div
+	class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]"
+	role="list"
+	aria-label="legend"
+>
 	{#each RANGES as range (range.label)}
 		<span class="text-muted flex items-center gap-1.5" role="listitem">
 			<span
@@ -140,7 +144,10 @@
 				x={geo.barX(hovered.wi, hovered.ri) + barW / 2}
 				y={H - PAD.bottom - barH(watts)}
 				maxX={W}
-				lines={[`best ${win.label} · ${range.label}`, `${watts} W`]}
+				lines={[
+					`Best ${win.label} · ${range.label.toLowerCase()}`,
+					`${watts} W`,
+				]}
 			/>
 		{/if}
 	</svg>

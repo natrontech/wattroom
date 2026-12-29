@@ -125,7 +125,7 @@
 			startsAt,
 		});
 		if (!res.ok) return res.error.message;
-		toasts.push('Planned — it is on the crew’s schedule.', {
+		toasts.push('Planned. It is on the crew’s schedule.', {
 			href: `/crew/${crewId}/schedule`,
 		});
 	}

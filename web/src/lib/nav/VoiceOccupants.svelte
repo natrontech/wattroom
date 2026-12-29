@@ -56,7 +56,7 @@
 				class:landed={mover.landed(channel, o)}
 				class:opacity-40={mover.dragging?.rider === o.id}
 				class:opacity-60={mover.inFlight(o.id)}
-				class="text-muted flex items-center gap-1.5 rounded px-2 py-0.5 pl-8 text-xs transition-opacity duration-(--dur-quick) motion-reduce:transition-none {grab.draggable
+				class="text-muted flex items-center gap-1.5 rounded px-2 py-0.5 pl-8 text-[13px] transition-opacity duration-(--dur-quick) motion-reduce:transition-none {grab.draggable
 					? 'cursor-grab active:cursor-grabbing'
 					: ''}"
 			>
@@ -81,7 +81,7 @@
 					/>{/if}
 				{#if o.since}
 					<span
-						class="font-display text-muted-dim w-6 shrink-0 text-right text-[10px] tabular-nums"
+						class="num text-muted-dim w-7 shrink-0 text-right text-xs"
 						title="Joined {agoLong(
 							o.since,
 							minuteClock.now,
@@ -99,21 +99,19 @@
 			{#each left as d (d.id)}
 				{@const ago = agoShort(d.left, minuteClock.now)}
 				<!-- Gone, so it must not read as present: a way-out glyph in the
-				     gutter (the name stays aligned), smaller, dimmer and slanted. -->
+				     gutter (the name stays aligned), smaller and dimmer. -->
 				<li
 					in:enter={{ axis: 'y' }}
-					class="text-muted-dim flex items-center gap-1.5 px-2 py-0.5 pl-8 text-[10px] italic opacity-70"
+					class="text-muted-dim flex items-center gap-1.5 px-2 py-0.5 pl-8 text-xs opacity-70"
 					title="{d.name} was here {stay(d.joined, d.left)}"
 				>
 					<LogOut size={10} class="-ml-4 shrink-0" aria-hidden="true" />
 					<span class="min-w-0 flex-1 truncate">{d.name}</span>
 					{#if ago === 'now'}
-						<span class="shrink-0 text-[10px]">just left</span>
+						<span class="shrink-0 text-xs">just left</span>
 					{:else}
-						<span class="shrink-0 text-[10px]">left</span>
-						<span
-							class="font-display w-6 shrink-0 text-right text-[10px] tabular-nums"
-						>
+						<span class="shrink-0 text-xs">left</span>
+						<span class="num w-7 shrink-0 text-right text-xs">
 							{ago}
 						</span>
 					{/if}
@@ -127,7 +125,7 @@
 	     the line's the whole list. Drawn even while empty, so the last name
 	     out can still glide away. -->
 	<p
-		class="text-muted-dim flex items-center gap-1 truncate px-2 pl-8 text-[10px] {list.length
+		class="text-muted-dim flex items-center gap-1 truncate px-2 pl-8 text-xs {list.length
 			? 'pb-1'
 			: ''}"
 	>

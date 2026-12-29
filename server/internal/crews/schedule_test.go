@@ -40,29 +40,66 @@ func TestSessionRsvp(t *testing.T) {
 		t.Fatalf("malformed plan rsvp: %d", status)
 	}
 
-	// Bob is in, twice — and the schedule says so once.
+	// Bob is in, twice — and the schedule says so once, after alice who
+	// planned it.
 	for range 2 {
 		if status, _ := h.call(t, "bob", http.MethodPut, rsvp, ""); status != http.StatusNoContent {
 			t.Fatalf("rsvp: %d", status)
 		}
 	}
 	going, _ := h.planSeenBy(t, "alice", crew, plan)["going"].([]any)
-	if len(going) != 1 {
+	if len(going) != 2 {
 		t.Fatalf("going after rsvp: %v", going)
 	}
-	who, _ := going[0].(map[string]any)
+	who, _ := going[1].(map[string]any)
 	if who["id"] != h.userID(t, "bob") || who["displayName"] == "" {
 		t.Fatalf("going names the wrong rider: %v", who)
 	}
 
-	// Taking it back empties the list; taking it back twice is not an error.
+	// Taking it back takes him off the list; taking it back twice is not an error.
 	for range 2 {
 		if status, _ := h.call(t, "bob", http.MethodDelete, rsvp, ""); status != http.StatusNoContent {
 			t.Fatalf("un-rsvp: %d", status)
 		}
 	}
-	if going, _ := h.planSeenBy(t, "alice", crew, plan)["going"].([]any); len(going) != 0 {
+	if going := names(h.planSeenBy(t, "alice", crew, plan), "going"); !slices.Equal(going, []string{"alice"}) {
 		t.Fatalf("going after cancel: %v", going)
+	}
+}
+
+// Whoever plans a session is in it from the start, whatever their role, and
+// it is an answer like any other: they can say they are out, or take it back.
+func TestThePlannerIsIn(t *testing.T) {
+	h := setup(t)
+	crew, _ := h.crewWithChannel(t)
+	status, body := h.call(t, "bob", http.MethodPost, schedulePath(crew), crewPlanBody(time.Now().Add(2*time.Hour), ""))
+	if status != http.StatusCreated {
+		t.Fatalf("plan: %d %v", status, body)
+	}
+	if body["yourAnswer"] != "in" || !slices.Equal(names(body, "going"), []string{"bob"}) {
+		t.Errorf("the plan's own answer to bob: %v, want him in", body)
+	}
+	plan, _ := body["id"].(string)
+	entry := h.planSeenBy(t, "alice", crew, plan)
+	if going := names(entry, "going"); !slices.Equal(going, []string{"bob"}) || count(t, entry, "unanswered") != 1 {
+		t.Errorf("alice reads %v in and %v unanswered, want bob in and herself unanswered", going, entry["unanswered"])
+	}
+	if entry["yourAnswer"] != nil {
+		t.Errorf("bob's plan answered for alice: %v", entry["yourAnswer"])
+	}
+
+	rsvp := schedulePath(crew, "/", plan, "/rsvp")
+	if status, _ := h.call(t, "bob", http.MethodPut, rsvp, `{"going":false}`); status != http.StatusNoContent {
+		t.Fatalf("the planner says out: %d", status)
+	}
+	if entry := h.planSeenBy(t, "bob", crew, plan); entry["yourAnswer"] != "out" || len(names(entry, "going")) != 0 {
+		t.Errorf("a planner who is out reads %v", entry)
+	}
+	if status, _ := h.call(t, "bob", http.MethodDelete, rsvp, ""); status != http.StatusNoContent {
+		t.Fatalf("the planner takes it back: %d", status)
+	}
+	if entry := h.planSeenBy(t, "bob", crew, plan); entry["yourAnswer"] != nil || count(t, entry, "unanswered") != 2 {
+		t.Errorf("a planner who took it back reads %v", entry)
 	}
 }
 
@@ -75,13 +112,13 @@ func TestAMemberWhoLeftIsNotComing(t *testing.T) {
 	if status, _ := h.call(t, "bob", http.MethodPut, schedulePath(crew, "/", plan, "/rsvp"), ""); status != http.StatusNoContent {
 		t.Fatalf("rsvp: %d", status)
 	}
-	if going, _ := h.planSeenBy(t, "alice", crew, plan)["going"].([]any); len(going) != 1 {
+	if going, _ := h.planSeenBy(t, "alice", crew, plan)["going"].([]any); len(going) != 2 {
 		t.Fatalf("going after rsvp: %v — test proves nothing", going)
 	}
 	if status, _ := h.call(t, "bob", http.MethodPost, crewPath(crew, "/leave"), ""); status != http.StatusNoContent {
 		t.Fatalf("leave: %d", status)
 	}
-	if going, _ := h.planSeenBy(t, "alice", crew, plan)["going"].([]any); len(going) != 0 {
+	if going := names(h.planSeenBy(t, "alice", crew, plan), "going"); !slices.Equal(going, []string{"alice"}) {
 		t.Errorf("a member who left is still coming: %v", going)
 	}
 }
@@ -119,24 +156,24 @@ func TestSessionDecline(t *testing.T) {
 	plan := h.planSession(t, "alice", crew, "Openers", time.Now().Add(2*time.Hour), "")
 	rsvp := schedulePath(crew, "/", plan, "/rsvp")
 
-	// Three in the crew, nobody has answered — which is three unanswered and
-	// no "out" field at all.
+	// Alice planned it, so she is in; the other two have not answered, and
+	// there is no "out" field at all.
 	entry := h.planSeenBy(t, "alice", crew, plan)
-	if got := count(t, entry, "unanswered"); got != 3 {
-		t.Fatalf("unanswered before anyone answers: %d, want 3 — %v", got, entry)
+	if got := count(t, entry, "unanswered"); got != 2 {
+		t.Fatalf("unanswered before anyone answers: %d, want 2 — %v", got, entry)
 	}
 
 	// Bob says no. He is not in the list, he is one of the "out", and the
-	// crew is down to two who have not answered.
+	// crew is down to one who has not answered.
 	if status, body := h.call(t, "bob", http.MethodPut, rsvp, `{"going":false}`); status != http.StatusNoContent {
 		t.Fatalf("decline: %d %v", status, body)
 	}
 	entry = h.planSeenBy(t, "alice", crew, plan)
-	if going, _ := entry["going"].([]any); len(going) != 0 {
+	if going := names(entry, "going"); !slices.Equal(going, []string{"alice"}) {
 		t.Fatalf("a decline joined the who-is-in line: %v", going)
 	}
-	if out, un := count(t, entry, "out"), count(t, entry, "unanswered"); out != 1 || un != 2 {
-		t.Fatalf("after one decline: %d out, %d unanswered, want 1 and 2 — %v", out, un, entry)
+	if out, un := count(t, entry, "out"), count(t, entry, "unanswered"); out != 1 || un != 1 {
+		t.Fatalf("after one decline: %d out, %d unanswered, want 1 and 1 — %v", out, un, entry)
 	}
 	// The decision this implements, asserted rather than described: the crew's
 	// copy carries the number and NOT the name. Marshalled whole, because a
@@ -168,11 +205,11 @@ func TestSessionDecline(t *testing.T) {
 		t.Fatalf("change of mind: %d", status)
 	}
 	entry = h.planSeenBy(t, "bob", crew, plan)
-	if going, _ := entry["going"].([]any); len(going) != 1 || entry["yourAnswer"] != "in" {
+	if going, _ := entry["going"].([]any); len(going) != 2 || entry["yourAnswer"] != "in" {
 		t.Fatalf("a rider who changed their mind is not in: %v", entry)
 	}
-	if out, un := count(t, entry, "out"), count(t, entry, "unanswered"); out != 0 || un != 2 {
-		t.Fatalf("after the change of mind: %d out, %d unanswered, want 0 and 2 — %v", out, un, entry)
+	if out, un := count(t, entry, "out"), count(t, entry, "unanswered"); out != 0 || un != 1 {
+		t.Fatalf("after the change of mind: %d out, %d unanswered, want 0 and 1 — %v", out, un, entry)
 	}
 
 	// A PUT with no body is the spelling the app used before declines
@@ -189,7 +226,7 @@ func TestSessionDecline(t *testing.T) {
 		t.Fatalf("take it back: %d", status)
 	}
 	entry = h.planSeenBy(t, "bob", crew, plan)
-	if entry["yourAnswer"] != nil || count(t, entry, "unanswered") != 2 {
+	if entry["yourAnswer"] != nil || count(t, entry, "unanswered") != 1 {
 		t.Fatalf("taking an answer back did not leave it unanswered: %v", entry)
 	}
 
@@ -239,7 +276,7 @@ func TestAMoveAsksTheDeclinersAgain(t *testing.T) {
 		t.Errorf("a session nobody turned down still counts a decline: %v", answer)
 	}
 	entry := h.planSeenBy(t, "carol", crew, plan)
-	if entry["yourAnswer"] != "in" || count(t, entry, "out") != 0 || count(t, entry, "unanswered") != 2 {
-		t.Errorf("after the move: %v, want carol in, nobody out, two unanswered", entry)
+	if entry["yourAnswer"] != "in" || count(t, entry, "out") != 0 || count(t, entry, "unanswered") != 1 {
+		t.Errorf("after the move: %v, want carol in, nobody out, bob unanswered", entry)
 	}
 }

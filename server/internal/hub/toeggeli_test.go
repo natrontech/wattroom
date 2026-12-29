@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -155,4 +156,68 @@ func TestToeggeliWalkAwayKeepsNoWin(t *testing.T) {
 	if got := kept.all(); len(got) != 0 {
 		t.Fatalf("a walk-away was kept as a win: %v", got)
 	}
+}
+
+// A challenge leaves every screen that shows it: when the challenger asks
+// someone else, and when nobody answers. A screen that reconnects while one
+// stands gets it again.
+func TestToeggeliChallengeEnds(t *testing.T) {
+	h, url, _ := tableHub(t)
+	var ahead atomic.Int64
+	h.now = func() time.Time { return time.Now().Add(time.Duration(ahead.Load())) }
+	jan := dial(t, url, "jan:member")
+	sven := dial(t, url, "sven:member")
+	kai := dial(t, url, "kai:member")
+	eventually(t, "three riders joined", func() bool { return h.Presence("velvet").Connected == 3 })
+	hears := func(conn *websocket.Conn, what, to string, gone bool) {
+		t.Helper()
+		readTable(t, conn, what, func(m protocol.ServerMessage) bool {
+			return m.Invite != nil && m.Invite.From == "jan" && m.Invite.To == to && m.Invite.Gone == gone
+		})
+	}
+
+	say(t, jan, protocol.ToeggeliCommand{Op: protocol.ToeggeliChallenge, To: "sven"})
+	hears(sven, "the challenge", "sven", false)
+	ahead.Store(int64(toeggeliInviteGap))
+	say(t, jan, protocol.ToeggeliCommand{Op: protocol.ToeggeliChallenge, To: "kai"})
+	hears(sven, "the challenge moving on", "sven", true)
+	hears(jan, "their own challenge moving on", "sven", true)
+	hears(kai, "the new challenge", "kai", false)
+	hears(dial(t, url, "kai:member"), "the challenge on a second screen", "kai", false)
+
+	ahead.Store(int64(toeggeliInviteGap + toeggeliInviteFor))
+	hears(kai, "the challenge lapsing", "kai", true)
+	hears(jan, "their own challenge lapsing", "kai", true)
+}
+
+// Across a hidden pair (#3202) a challenge ends for its sender as any other
+// does, and the hidden rider hears nothing of it.
+func TestToeggeliChallengeAcrossAHiddenPair(t *testing.T) {
+	h, url := hiddenHub(t, hidPair{"jan", "sven"})
+	jan := dial(t, url, "jan:member")
+	sven := dial(t, url, "sven:member")
+	eventually(t, "both riders joined", func() bool { return h.Presence("velvet").Connected == 2 })
+
+	say(t, jan, protocol.ToeggeliCommand{Op: protocol.ToeggeliChallenge, To: "sven"})
+	readTable(t, jan, "their own challenge", func(m protocol.ServerMessage) bool { return m.Invite != nil && !m.Invite.Gone })
+	say(t, sven, protocol.ToeggeliCommand{Op: protocol.ToeggeliAccept, To: "jan"})
+	readTable(t, sven, "a refusal and no challenge", func(m protocol.ServerMessage) bool {
+		if m.Invite != nil {
+			t.Fatalf("a hidden challenge arrived: %+v", m.Invite)
+		}
+		return m.Error != nil
+	})
+	say(t, jan, protocol.ToeggeliCommand{Op: protocol.ToeggeliDecline, To: "sven"})
+	readTable(t, jan, "it taken back", func(m protocol.ServerMessage) bool { return m.Invite != nil && m.Invite.Gone })
+	// Two ticks on, still nothing.
+	ticks := 0
+	readTable(t, sven, "two ticks", func(m protocol.ServerMessage) bool {
+		if m.Invite != nil {
+			t.Fatalf("a hidden challenge was heard ending: %+v", m.Invite)
+		}
+		if m.Tick != nil {
+			ticks++
+		}
+		return ticks == 2
+	})
 }

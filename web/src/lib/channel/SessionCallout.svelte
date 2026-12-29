@@ -45,11 +45,13 @@
 {#if call}
 	{#each sessions as session (session.id)}
 		<div
-			class="panel flex items-center gap-3 px-3 py-2 text-sm"
+			class="panel flex items-center gap-3 py-2 pr-2 pl-3 text-sm"
 			data-testid="session-callout"
 		>
-			<Radio size={16} class="text-neon shrink-0" />
-			<span class="min-w-0 flex-1 truncate">{calloutLine(session)}</span>
+			<Radio size={16} class="text-muted shrink-0" />
+			<span class="line-clamp-2 min-w-0 flex-1 break-words">
+				{calloutLine(session)}
+			</span>
 			<a
 				href={joinSessionPath(call.address.crew, session.id)}
 				class="btn btn-accent btn-sm"

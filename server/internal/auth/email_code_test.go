@@ -1,13 +1,19 @@
 package auth
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
+
+	"github.com/natrontech/wattroom/server/internal/budget"
 )
 
 // fresh is an address no earlier run of the suite has signed in with: the
@@ -26,9 +32,15 @@ func codeService(t *testing.T) (*Service, *fakeMailer) {
 
 func codeCall(t *testing.T, s *Service, path, body string) *httptest.ResponseRecorder {
 	t.Helper()
+	return codeCallFrom(t, s, "192.0.2.1", path, body)
+}
+
+func codeCallFrom(t *testing.T, s *Service, client, path, body string) *httptest.ResponseRecorder {
+	t.Helper()
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost,
 		"http://localhost:8080"+path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
+	req.RemoteAddr = net.JoinHostPort(client, "4242")
 	w := httptest.NewRecorder()
 	if strings.HasSuffix(path, "/start") {
 		s.handleEmailCodeStart(w, req)
@@ -46,8 +58,8 @@ func mailedCode(t *testing.T, s *Service, m *fakeMailer, address string) string 
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	code := m.codes[address]
-	if len(code) != 6 {
-		t.Fatalf("no six-digit code mailed to %s: %q", address, code)
+	if len(typedCode(code)) != codeLength {
+		t.Fatalf("no ten-letter code mailed to %s: %q", address, code)
 	}
 	return code
 }
@@ -107,38 +119,187 @@ func TestEmailCodeMakesANewAccount(t *testing.T) {
 	}
 }
 
-// Five wrong guesses burn the code, so the right one no longer works.
-func TestEmailCodeBurnsAfterWrongGuesses(t *testing.T) {
+func start(t *testing.T, s *Service, client, address string) *httptest.ResponseRecorder {
+	t.Helper()
+	return codeCallFrom(t, s, client, "/api/auth/email/start", `{"email":"`+address+`"}`)
+}
+
+func finish(t *testing.T, s *Service, client, address, code string) *httptest.ResponseRecorder {
+	t.Helper()
+	return codeCallFrom(t, s, client, "/api/auth/email/finish", finishBody(address, code, "X"))
+}
+
+// The rule the ceiling stands on: whoever used up an inbox's mails, the codes
+// in it work, from any browser, and using one makes room for another.
+func TestEmailCodeRefusedInboxStillHoldsWorkingCodes(t *testing.T) {
 	s, m := codeService(t)
-	address := fresh("guess")
-	code := mailedCode(t, s, m, address)
-	wrong := "000000"
-	if code == wrong {
-		wrong = "111111"
+	address := fresh("full")
+	var codes []string
+	for range codesPerInbox {
+		codes = append(codes, mailedCode(t, s, m, address))
 	}
-	for range codeTries {
-		if w := codeCall(t, s, "/api/auth/email/finish", finishBody(address, wrong, "X")); w.Code != http.StatusBadRequest {
-			t.Fatalf("wrong code accepted: %d", w.Code)
-		}
+	w := start(t, s, "198.51.100.7", address)
+	if w.Code != http.StatusTooManyRequests || errField(t, w) != "code" {
+		t.Fatalf("past the inbox's ceiling: %d %s", w.Code, w.Body.String())
 	}
-	if w := codeCall(t, s, "/api/auth/email/finish", finishBody(address, code, "X")); w.Code != http.StatusBadRequest {
-		t.Fatalf("burned code still works: %d %s", w.Code, w.Body.String())
+	if w := finish(t, s, "198.51.100.7", address, codes[0]); w.Code != http.StatusOK {
+		t.Fatalf("oldest code: %d %s", w.Code, w.Body.String())
+	}
+	if w := finish(t, s, "198.51.100.7", address, codes[0]); w.Code != http.StatusBadRequest {
+		t.Fatalf("a spent code worked again: %d", w.Code)
+	}
+	if w := start(t, s, "198.51.100.7", address); w.Code != http.StatusNoContent {
+		t.Fatalf("a used code left no room: %d %s", w.Code, w.Body.String())
+	}
+	typed := strings.ToLower(strings.ReplaceAll(codes[codesPerInbox-1], "-", " "))
+	if w := finish(t, s, "192.0.2.1", address, typed); w.Code != http.StatusOK {
+		t.Fatalf("newest code, typed by hand: %d %s", w.Code, w.Body.String())
 	}
 }
 
-// A new code replaces the old one.
-func TestEmailCodeNewestWins(t *testing.T) {
+// However the mails are spaced, an inbox that gets no more for now holds a
+// live code, and it is asked again once it has none.
+func TestEmailCodeCeilingNeverOutlivesTheCodes(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		c, b := newCodeStore(), budget.NewKeeping[string](codesPerInbox, codeTTL)
+		newest, refusals := "", 0
+		for range 500 {
+			if ok, _ := b.Take("a"); ok {
+				newest, _ = c.put("a")
+			} else if refusals++; !c.check("a", newest) {
+				t.Fatal("no mail, and no live code either")
+			}
+			time.Sleep(4 * time.Minute)
+		}
+		if refusals == 0 {
+			t.Fatal("the ceiling was never reached")
+		}
+		time.Sleep(codeTTL + time.Second)
+		if c.check("a", newest) {
+			t.Fatal("alive after its time")
+		}
+	})
+}
+
+// A network's wrong codes are bounded over all inboxes, right ones cost
+// nothing, and another network is not held to it.
+func TestEmailCodeWrongGuessesPerNetwork(t *testing.T) {
 	s, m := codeService(t)
-	address := fresh("twice")
-	first := mailedCode(t, s, m, address)
-	second := mailedCode(t, s, m, address)
-	if first != second {
-		if w := codeCall(t, s, "/api/auth/email/finish", finishBody(address, first, "X")); w.Code != http.StatusBadRequest {
-			t.Fatalf("old code still works: %d", w.Code)
+	address := fresh("guess")
+	code := mailedCode(t, s, m, address)
+	for i := range codeGuessesPerNetwork {
+		// One /48, a new /64 each time.
+		client := fmt.Sprintf("2001:db8:1:%x::1", i)
+		if w := finish(t, s, client, fresh("any"), "AAAAAAAAAA"); w.Code != http.StatusBadRequest {
+			t.Fatalf("wrong code %d: %d %s", i, w.Code, w.Body.String())
 		}
 	}
-	if w := codeCall(t, s, "/api/auth/email/finish", finishBody(address, second, "X")); w.Code != http.StatusOK {
-		t.Fatalf("newest code refused: %d %s", w.Code, w.Body.String())
+	if w := finish(t, s, "2001:db8:1:ffff::1", address, code); w.Code != http.StatusTooManyRequests {
+		t.Fatalf("past the ceiling: %d %s", w.Code, w.Body.String())
+	}
+	if w := finish(t, s, "2001:db8:2::1", address, code); w.Code != http.StatusOK {
+		t.Fatalf("another network: %d %s", w.Code, w.Body.String())
+	}
+}
+
+func TestEmailCodeBurnsAfterItsTries(t *testing.T) {
+	c := newCodeStore()
+	code, _ := c.put("a")
+	for range codeTries - 1 {
+		c.check("a", "AAAAAAAAAA")
+	}
+	if !c.check("a", code) {
+		t.Fatal("burned early")
+	}
+	c.check("a", "AAAAAAAAAA")
+	if c.check("a", code) {
+		t.Fatal("a burned code still works")
+	}
+}
+
+// Codes are bounded per network over all inboxes, used or not.
+func TestEmailCodeAsksPerNetwork(t *testing.T) {
+	s, m := codeService(t)
+	address := fresh("same")
+	for i := range codeAsksPerNetwork {
+		if i%2 == 0 {
+			mailedCode(t, s, m, fresh("other"))
+		} else if w := finish(t, s, fmt.Sprintf("198.51.100.%d", i), address, mailedCode(t, s, m, address)); w.Code != http.StatusOK {
+			t.Fatalf("finish: %d %s", w.Code, w.Body.String())
+		}
+	}
+	if w := start(t, s, "192.0.2.1", fresh("over")); w.Code != http.StatusTooManyRequests {
+		t.Fatalf("past the network's ceiling: %d", w.Code)
+	}
+}
+
+// A code opens the account of the address it was mailed to and no other, so
+// an address that only lower-cases into another one is refused.
+func TestEmailCodeRefusesLookalikeAddresses(t *testing.T) {
+	s, m := codeService(t)
+	for _, address := range []string{"rider@w\u0130ki.test", "ri\u212aer@wiki.test"} {
+		if w := start(t, s, "192.0.2.1", address); w.Code != http.StatusBadRequest || errField(t, w) != "email" {
+			t.Fatalf("%q: %d %s", address, w.Code, w.Body.String())
+		}
+	}
+	if w := start(t, s, "192.0.2.1", "Rider@B\u00dcCHER.test"); w.Code != http.StatusNoContent {
+		t.Fatalf("an umlaut address: %d %s", w.Code, w.Body.String())
+	}
+	if m.codes["rider@b\u00fccher.test"] == "" {
+		t.Fatalf("mailed to another address than the code is kept under: %v", m.codes)
+	}
+}
+
+// A phone that switches to the mail app drops the request; the mail still
+// goes out, and its code works.
+func TestEmailCodeOutlivesTheRequest(t *testing.T) {
+	s, m := codeService(t)
+	address := fresh("gone")
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	req := httptest.NewRequestWithContext(ctx, http.MethodPost, "http://localhost:8080/api/auth/email/start",
+		strings.NewReader(`{"email":"`+address+`"}`))
+	req.Header.Set("Content-Type", "application/json")
+	s.handleEmailCodeStart(httptest.NewRecorder(), req)
+	if w := finish(t, s, "192.0.2.1", address, m.codes[address]); w.Code != http.StatusOK {
+		t.Fatalf("%d %s", w.Code, w.Body.String())
+	}
+}
+
+// A mail that never left costs the inbox nothing.
+func TestEmailCodeFailedSendIsRefunded(t *testing.T) {
+	s, m := codeService(t)
+	address := fresh("refund")
+	m.codeErr = errors.New("transport down")
+	for range codesPerInbox + 1 {
+		if w := start(t, s, "192.0.2.1", address); w.Code != http.StatusBadGateway {
+			t.Fatalf("failed send: %d %s", w.Code, w.Body.String())
+		}
+	}
+	if n := len(s.codes.m[address]); n != 0 {
+		t.Fatalf("%d codes live that no mail carries", n)
+	}
+	m.codeErr = nil
+	for range codesPerInbox {
+		mailedCode(t, s, m, address)
+	}
+}
+
+// A mail that timed out may still arrive: its code works, and it is counted.
+func TestEmailCodeTimedOutSendKeepsItsCode(t *testing.T) {
+	s, m := codeService(t)
+	address := fresh("slow")
+	m.codeErr = fmt.Errorf("post: %w", context.DeadlineExceeded)
+	for range codesPerInbox {
+		if w := start(t, s, "192.0.2.1", address); w.Code != http.StatusBadGateway || errField(t, w) != "" {
+			t.Fatalf("timed out: %d %s", w.Code, w.Body.String())
+		}
+	}
+	if w := start(t, s, "192.0.2.1", address); w.Code != http.StatusTooManyRequests {
+		t.Fatalf("timed-out mails were not counted: %d", w.Code)
+	}
+	if w := finish(t, s, "192.0.2.1", address, s.codes.m[address][0].code); w.Code != http.StatusOK {
+		t.Fatalf("%d %s", w.Code, w.Body.String())
 	}
 }
 

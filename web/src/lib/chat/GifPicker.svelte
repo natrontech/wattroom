@@ -11,6 +11,7 @@
 	import Banner from '#lib/components/Banner.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import { focusTrap } from '#lib/components/focus-trap.ts';
+	import { keyboardDown } from '#lib/chat/textarea.ts';
 	import { searchGifs, type Gif } from './gifs';
 
 	let { onPick, onClose }: { onPick: (gif: Gif) => void; onClose: () => void } =
@@ -69,16 +70,10 @@
 
 	void run('');
 
-	// Anywhere but here closes it — the composer stays one click away. The
-	// button that opened it is the exception: it toggles, and closing on its
-	// pointerdown would let its own click reopen what it just shut.
+	// Anywhere but here closes it — the composer stays one click away.
 	function outside(node: HTMLElement) {
 		const onDown = (event: PointerEvent) => {
-			const target = event.target as Element | null;
-			if (node.contains(target) || target?.closest?.('[data-gif-toggle]')) {
-				return;
-			}
-			onClose();
+			if (!node.contains(event.target as Node | null)) onClose();
 		};
 		document.addEventListener('pointerdown', onDown, true);
 		return () => document.removeEventListener('pointerdown', onDown, true);
@@ -97,24 +92,28 @@
 <div
 	{@attach outside}
 	use:focusTrap
+	{@attach keyboardDown}
 	role="dialog"
 	aria-label="Pick a GIF"
 	tabindex="-1"
-	class="panel panel-flush absolute right-0 bottom-full left-0 z-20 mb-2 flex max-h-80 flex-col"
+	class="panel panel-flush absolute right-4 bottom-full left-4 z-20 mb-1 flex max-h-80 flex-col overflow-hidden shadow-xl shadow-black/25 sm:right-5 sm:left-5"
 >
-	<div class="border-ink/5 flex items-center gap-2 border-b px-3 py-2">
-		<Search size={14} class="text-muted shrink-0" />
+	<!-- The ring is the field's; the box inside draws none of its own. -->
+	<label
+		class="bg-ink/6 ring-ink/10 has-[input:focus]:ring-ink/55 m-2 flex items-center gap-2 rounded px-3 ring-1 has-[input:focus]:ring-2"
+	>
+		<Search size={16} class="text-muted shrink-0" />
 		<input
 			value={query}
 			oninput={(event) => typed(event.currentTarget.value)}
 			maxlength="50"
 			placeholder="Search GIFs"
 			aria-label="Search GIFs"
-			class="min-w-0 flex-1 border-0 bg-transparent py-1 text-sm outline-none"
+			class="placeholder:text-muted min-w-0 flex-1 border-0 bg-transparent py-2 text-sm outline-none! pointer-coarse:py-2.5"
 		/>
-	</div>
+	</label>
 
-	<div class="min-h-0 flex-1 overflow-y-auto p-2">
+	<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
 		{#if loading}
 			<div class="columns-[8rem] gap-2">
 				{#each SKELETON_HEIGHTS as height, i (i)}
@@ -140,8 +139,8 @@
 		{:else if results.length === 0}
 			<EmptyState>
 				{query.trim()
-					? `Nothing for “${query.trim()}”. A shorter word usually finds more.`
-					: 'Nothing is trending right now — try searching.'}
+					? `Nothing for “${query.trim()}”.`
+					: 'Nothing is trending right now. Try a search.'}
 			</EmptyState>
 		{:else}
 			<div class="columns-[8rem] gap-2">
@@ -158,6 +157,7 @@
 							width={gif.width || undefined}
 							height={gif.height || undefined}
 							loading="lazy"
+							onerror={() => (results = results.filter((g) => g !== gif))}
 							class="block h-auto w-full"
 						/>
 					</button>
@@ -178,7 +178,7 @@
 	<!-- Giphy's terms require the credit, and it says where a bad GIF came
 	     from without a settings page to explain it. ponytail: their guidelines
 	     want the official mark; the wordmark asset is a follow-up (#909). -->
-	<p class="text-muted-dim border-ink/5 border-t px-3 py-1.5 text-[10px]">
+	<p class="text-muted border-frame border-t px-3 py-1.5 text-xs">
 		Powered by GIPHY
 	</p>
 </div>

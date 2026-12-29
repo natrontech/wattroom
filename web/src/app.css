@@ -1,8 +1,10 @@
 @import 'tailwindcss';
 
 /*
- * Pain cave theme, synthwave. Deep violet-black surfaces, one hue reserved for
- * live data, a second neon for horizons and mark accents.
+ * The look: a near-neutral dark ground with a breath of violet, so the colour
+ * on a page is the ride's own (zones, live data) and the mark. Barlow speaks,
+ * Chakra Petch counts. Cards are fills, not outlines; labels are words, not
+ * spaced-out capitals.
  * Defaults below are the generated Outrun theme. The app shell replaces all
  * colour tokens together when the rider chooses another theme.
  */
@@ -173,10 +175,20 @@
 		}
 	}
 
-	/* Chakra Petch carries display and every number; Barlow does the reading.
-	 * Its figures come from WattRoom Figures, below. */
+	/* Barlow carries every word, headings too. `font-display` is for numbers:
+	 * Chakra Petch's figures (WattRoom Figures, above) with Barlow's units
+	 * beside them. `font-brand` is the wordmark's alone. */
 	--font-sans: 'Barlow', ui-sans-serif, system-ui, sans-serif;
-	--font-display: 'WattRoom Figures', 'Chakra Petch', var(--font-sans);
+	--font-display: 'WattRoom Figures', var(--font-sans);
+	--font-brand: 'Chakra Petch', var(--font-sans);
+
+	/* Corners. Tailwind's names, softer: `rounded` a control, `-lg` a card,
+	 * `-xl` the one lead card or a dialog. */
+	--radius: 0.5rem;
+	--radius-sm: 0.375rem;
+	--radius-md: 0.5rem;
+	--radius-lg: 0.875rem;
+	--radius-xl: 1.25rem;
 
 	/* Motion (ADR-0079; the values are docs/SPEC.md's "Motion"). Mirrored for
 	 * script in $lib/motion/tokens.ts, and motion-tokens.test.ts holds the two
@@ -227,14 +239,14 @@
 	/* Every color is a light-dark() pair resolved by the effective
 	 * color-scheme: the OS by default, the rider's toggle when set, and
 	 * always dark inside .cave. One definition, no duplicate blocks. */
-	--color-surface: light-dark(#f6f2fa, #0a0118);
-	--color-surface-raised: light-dark(#ffffff, #1a0736);
-	--color-muted: light-dark(#60548a, #9182b8);
+	--color-surface: light-dark(#f4f3f7, #0b0a11);
+	--color-surface-raised: light-dark(#ffffff, #17141f);
+	--color-muted: light-dark(#5f5a70, #a09bb0);
 	/* The second step of the text ramp (#1522): the quietest text a theme is
 	 * allowed to draw, and still 4.5:1 on both surfaces. Derived in palette.ts
 	 * and gated in palette.test.ts — reaching for `text-muted/70` instead
 	 * composites to 3.3:1, which is what this token exists to end. */
-	--color-muted-dim: light-dark(#71659d, #8576ab);
+	--color-muted-dim: light-dark(#706b82, #888397);
 	/* live data only, never chrome */
 	--color-watt: light-dark(#e6247d, #ff3d8b);
 	/* horizons, grids, mark accents — structural, doesn't glow */
@@ -245,7 +257,7 @@
 	--color-on-neon: light-dark(#ffffff, #ffffff);
 	/* Foreground pair: ink is the text color, paper its inverse (button faces,
 	 * scrims). Components never say white/black — these flip with the scheme. */
-	--color-ink: light-dark(#180a2e, #ffffff);
+	--color-ink: light-dark(#17141e, #ffffff);
 	--color-paper: light-dark(#ffffff, #000000);
 	/* Semantic, not data (#397): destructive controls and errors. The hue is
 	 * fixed red-orange in every theme; only lightness follows the family. */
@@ -608,20 +620,14 @@
 		drop-shadow(0 -1px 0 var(--color-paper));
 }
 
-/* Perspective-free horizon grid, faded out at the top. Backdrop only — never behind text. */
-@utility bg-gridlines {
-	background-image:
-		repeating-linear-gradient(
-			to right,
-			color-mix(in oklab, var(--color-neon) 30%, transparent) 0 1px,
-			transparent 1px 44px
-		),
-		repeating-linear-gradient(
-			to bottom,
-			color-mix(in oklab, var(--color-neon) 30%, transparent) 0 1px,
-			transparent 1px 44px
-		);
-	mask-image: linear-gradient(to bottom, transparent, black 85%);
+/* Light behind a public page's head: one low glow in the theme's violet, where
+ * the horizon was a grid. Backdrop only, never behind a paragraph. */
+@utility bg-dusk {
+	background: radial-gradient(
+		60% 100% at 50% 0%,
+		color-mix(in oklab, var(--color-neon) 22%, transparent),
+		transparent 75%
+	);
 }
 
 /*
@@ -700,7 +706,14 @@ body {
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
 	outline: 2px solid var(--color-ink);
 	outline-offset: 2px;
-	border-radius: 2px;
+}
+/* A field has a border already: its ring stands on it, not round it. */
+:where(
+	input:not([type='checkbox'], [type='radio'], [type='range']),
+	select,
+	textarea
+):focus-visible {
+	outline-offset: -1px;
 }
 
 /*
@@ -718,19 +731,20 @@ body {
 /* Under a finger a button is 44 px tall (Apple's HIG floor, WCAG 2.5.5):
  * its 30–36 px suits a mouse, and on a phone it was the target a thumb missed. */
 @utility btn {
-	@apply inline-flex items-center justify-center gap-2 rounded px-4 py-2 text-sm transition-[color,background-color,border-color,scale] duration-(--dur-quick) disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:min-h-11;
+	@apply inline-flex items-center justify-center gap-2 rounded px-4 py-2 text-sm font-medium transition-[color,background-color,border-color,scale] duration-(--dur-quick) disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:min-h-11;
 }
 @utility btn-primary {
-	@apply bg-ink text-paper hover:bg-ink/90 active:bg-ink/80 font-medium;
+	@apply bg-ink text-paper hover:bg-ink/90 active:bg-ink/80 font-semibold;
 }
 @utility btn-secondary {
-	@apply border-muted/30 hover:border-muted/60 active:bg-ink/10 border;
+	/* A fill, not an outline: a row of them reads as buttons, not as boxes. */
+	@apply bg-ink/8 hover:bg-ink/14 active:bg-ink/20;
 }
 @utility btn-ghost {
-	@apply text-muted hover:text-ink active:bg-ink/10;
+	@apply text-muted hover:text-ink hover:bg-ink/5 active:bg-ink/10;
 }
 @utility btn-danger {
-	@apply border-danger/40 text-danger hover:bg-danger/10 active:bg-danger/20 border;
+	@apply bg-danger/10 text-danger hover:bg-danger/16 active:bg-danger/24;
 }
 /* Paper, not ink: the fill sits mid-lightness in both families, so only the
  * inverse of the text colour clears 4.5:1 on it (gated in palette.test.ts). */
@@ -773,7 +787,7 @@ body {
 /* The quiet secondary action — "Measure it with a ramp test", "See all".
  * Sizing and margin stay at the call site, like input. */
 @utility btn-link {
-	@apply text-muted hover:text-ink underline;
+	@apply text-muted hover:text-ink decoration-ink/25 underline underline-offset-4 hover:decoration-current;
 }
 
 /* A text link that stands on its own line, not inside a sentence: 24 px tall
@@ -789,10 +803,26 @@ body {
  * whole border chain to add one red line, which is how three of them ended up
  * with three different fields. */
 @utility input {
-	@apply border-muted-dim placeholder:text-muted-dim focus:border-muted aria-invalid:border-danger rounded border bg-transparent px-3 py-2 text-sm outline-none pointer-coarse:min-h-11;
+	@apply border-muted-dim/70 bg-ink/4 placeholder:text-muted-dim focus:border-muted aria-invalid:border-danger rounded border px-3 py-2 text-sm outline-none pointer-coarse:min-h-11;
 }
 @utility input-xs {
 	@apply px-3 py-1.5 text-xs;
+}
+/* One setting on one line: what it is (and at most a short line under it) on
+ * the left, its control on the right. Rows stand in one `panel` parted by
+ * `divide-frame divide-y`, never each in a box of its own. */
+@utility setting-row {
+	@apply flex items-center justify-between gap-4 py-3.5;
+}
+/* The browser draws its own arrow on the field's right border, so a select
+ * draws the kit's chevron inside the padding instead: one grey that reads on
+ * either scheme, since a data URI cannot take the text's colour. */
+select.input {
+	appearance: none;
+	padding-right: 2.25rem;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238b8798' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+	background-position: right 0.75rem center;
+	background-repeat: no-repeat;
 }
 
 /*
@@ -866,9 +896,10 @@ body {
 	border-radius: 12px;
 }
 
-/* Section label. One tracking, one size — ends the tracking-wider/tracking-[0.2em] split. */
+/* A small label over a group or a field: a word at reading size. It was 10 px
+ * capitals spaced at 0.2em, which is hard to read and dates a page. */
 @utility eyebrow {
-	@apply text-muted text-[10px] tracking-[0.2em] uppercase;
+	@apply text-muted text-[13px] leading-5 font-medium;
 }
 /* A riding surface's label (TARGETS G4): SPEC's label row (`--text-label`);
  * the kit's 10 px eyebrow is for desk pages only. */
@@ -915,14 +946,27 @@ body {
 /* The page's own title (#1697): one spelling, so the nineteen h1s that
    retyped it cannot drift apart. Extras (a margin, truncate) ride beside it. */
 @utility page-title {
-	@apply font-display text-3xl font-bold tracking-tight;
+	@apply text-3xl font-semibold tracking-tight;
 }
 /* An OBJECT's title — a rider, a ride, an invite — one step down from a
  * page's (#1697, #2178). Five surfaces had typed it five ways. A crew's own
  * pages are pages: Home and Members wore this while Schedule beside them wore
  * page-title, so the title jumped a size between two rows of one crew. */
 @utility page-title-sm {
-	@apply font-display text-2xl font-bold tracking-tight;
+	@apply text-2xl font-semibold tracking-tight;
+}
+/* A section's name on a page whose numbers and lists stand without boxes: the
+ * eyebrow names a box's content, this one names the space under it. */
+@utility section-title {
+	@apply text-lg font-semibold tracking-tight;
+}
+/* The one raised thing on a page, the ride it leads with. Edge to edge on a
+ * phone, a card from `sm` up. */
+@utility lead-card {
+	@apply border-frame bg-surface-raised -mx-4 overflow-hidden border-y sm:mx-0 sm:rounded-xl sm:border;
+}
+@utility lead-title {
+	@apply mt-1 text-4xl leading-tight font-semibold tracking-tight break-words sm:text-5xl;
 }
 /* The line under a page's title: one size wherever a page says what it is.
  * It came at 12, 14 and 16 px, beside the title on some pages and under it
@@ -1250,6 +1294,58 @@ input[type='radio']:disabled {
 	cursor: not-allowed;
 }
 
+/* A checkbox that turns something on at once is drawn as a switch
+ * (`class="switch"`); one that is part of a form stays a box. The element, its
+ * role and its keyboard are the checkbox's own. */
+input[type='checkbox'].switch {
+	width: 2.25rem;
+	height: 1.375rem;
+	justify-content: start;
+	border-radius: 999px;
+	background: color-mix(in oklab, var(--color-ink) 10%, transparent);
+}
+input[type='checkbox'].switch::after {
+	content: '';
+	width: 0.875rem;
+	height: 0.875rem;
+	margin-left: 0.1875rem;
+	border: 0;
+	border-radius: 999px;
+	background: var(--color-muted);
+	transform: none;
+	transition: transform var(--dur-quick) var(--ease-move);
+}
+input[type='checkbox'].switch:checked {
+	background: var(--color-neon);
+}
+input[type='checkbox'].switch:checked::after {
+	background: var(--color-on-neon);
+	transform: translateX(0.8125rem);
+}
+
+/* A fold-out's arrow: the kit's chevron, where the browser draws a black
+ * triangle. A summary that draws its own mark says `list-none`. */
+summary {
+	list-style: none;
+}
+summary::-webkit-details-marker {
+	display: none;
+}
+summary:not(.list-none)::before {
+	content: '';
+	display: inline-block;
+	width: 0.4em;
+	height: 0.4em;
+	margin: 0 0.65em 0.1em 0.15em;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: rotate(-45deg);
+	transition: transform var(--dur-quick) var(--ease-move);
+}
+details[open] > summary:not(.list-none)::before {
+	transform: rotate(45deg);
+}
+
 /* 1.5rem is the hit box's 24 px floor (WCAG 2.2 SC 2.5.8, ux.md): the thumb
  * and track keep their size, centred in it (#3714). */
 input[type='range'] {
@@ -1286,8 +1382,8 @@ input[type='range']::-moz-range-thumb {
 }
 
 /* Inside a dialog a rider opens mid-ride, the hit box is ux.md's 44 px: the
- * thumb and track stay as drawn, centred in it (#3748). The same faders on
- * /settings/voice are a desk's and keep the 24 px floor above. */
+ * thumb and track stay as drawn, centred in it (#3748). A mix fader has the
+ * same box on any touch screen (FaderRow); a desk's keep the floor above. */
 .riding input[type='range'] {
 	height: 2.75rem;
 }

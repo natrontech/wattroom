@@ -8,6 +8,7 @@
  * neither the index nor that spelling. Both were inline in the ride screen with
  * nothing checking them.
  */
+import { createPlausible } from '#lib/ble/plausible.ts';
 import { confirm } from '#lib/confirm.svelte.ts';
 import { toLocalInput } from '#lib/components/when.ts';
 import { MaxRoadStepM, MaxRouteMeters } from '#lib/protocol.ts';
@@ -37,6 +38,7 @@ export interface FitSecond {
  * lap, as the ride's recap reads it (road-recap.ts), and adds nothing.
  */
 export function fitRows(samples: readonly FitSecond[]) {
+	const plausible = createPlausible();
 	const road = samples.some((s) => (s.m ?? 0) > 0);
 	let ridden = 0;
 	let alt = samples.find((s) => s.alt !== undefined)?.alt ?? 0;
@@ -46,11 +48,17 @@ export function fitRows(samples: readonly FitSecond[]) {
 			if (step <= MaxRoadStepM) ridden += step;
 		}
 		alt = sample.alt ?? alt;
-		return {
-			second: sample.second ?? index,
+		// The encoder refuses the whole ride over one bad packet, too.
+		const { watts, cadence, heartRate } = plausible({
 			watts: sample.watts,
 			cadence: sample.cadence,
-			heartRate: sample.heartRate,
+			heartRate: sample.heartRate as number | undefined,
+		});
+		return {
+			second: sample.second ?? index,
+			watts,
+			cadence,
+			heartRate: heartRate ?? 0,
 			...(road && { m: Math.min(ridden, MaxRouteMeters), alt }),
 		};
 	});
@@ -139,7 +147,7 @@ export function discardBody(ride: RecoveredRide): string {
 	const keep = canSave(ride)
 		? 'Save it to your account or download the .fit first'
 		: 'Download the .fit first';
-	return `“${ride.workoutName}”, ${recordedMinutes(ride)} min recorded — these samples are on this device and nowhere else, so discarding deletes the only copy. ${keep} if you want to keep it.`;
+	return `“${ride.workoutName}”, ${recordedMinutes(ride)} min recorded. This is the only copy, on this device and nowhere else. ${keep} if you want to keep it.`;
 }
 
 /**

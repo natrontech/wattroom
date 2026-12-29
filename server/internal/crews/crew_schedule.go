@@ -211,6 +211,12 @@ func (s *Service) handleCrewPlan(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, s.log, "plan failed", err, "The session could not be planned. Try again.", "crew", crewID)
 		return
 	}
+	// Whoever plans a session is in it until they say otherwise: a crew asked
+	// to come reads one name already there, not a plan nobody is riding.
+	if err := q.SetRsvp(r.Context(), db.SetRsvpParams{SessionID: row.ID, UserID: user.ID, Going: true}); err != nil {
+		httpx.Fail(w, s.log, "planner rsvp failed", err, "The session could not be planned. Try again.", "crew", crewID)
+		return
+	}
 	// Nothing below is undoable — a mail goes out, a line lands on the
 	// timeline — so the row is committed before any of it runs.
 	if err := tx.Commit(r.Context()); err != nil {
@@ -224,6 +230,7 @@ func (s *Service) handleCrewPlan(w http.ResponseWriter, r *http.Request) {
 	out := scheduledJSON{
 		ID: store.UUIDString(row.ID), WorkoutName: row.WorkoutName, WorkoutJSON: s.readable(r.Context(), row.WorkoutJson, user.ID),
 		StartsAt: row.StartsAt.Time.Format(time.RFC3339), CreatedBy: user.DisplayName, Mine: true,
+		Going: []riderJSON{{ID: store.UUIDString(user.ID), DisplayName: user.DisplayName}}, YourAnswer: rsvpWord(true),
 	}
 	if channel.Valid {
 		out.ChannelID = store.UUIDString(channel)

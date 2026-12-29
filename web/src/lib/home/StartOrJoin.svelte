@@ -7,7 +7,7 @@
 	import { goto } from '$app/navigation';
 	import { account } from '#lib/account.svelte.ts';
 	import Banner from '#lib/components/Banner.svelte';
-	import { crewDoor, crewDoorPath, foundCrew } from '#lib/crew.ts';
+	import { crewDoor, crewDoorPath, foundCrew, typedCode } from '#lib/crew.ts';
 	import { foundedCount, leadsWithJoining } from '#lib/nav/crews.ts';
 	import { presence } from '#lib/presence.svelte.ts';
 	// The code lengths and the caps are the server's, generated (#2180): the
@@ -82,122 +82,113 @@
 	}
 </script>
 
-<section>
-	<div class="grid grid-cols-1 gap-3">
-		<!-- Two panels, and which comes first is a decision (ux.md): the
-		     DOM order, not a CSS order, so the tab order and a reader agree
-		     with the eye. -->
-		{#snippet startPanel()}
-			<div class={joinFirst ? 'border-ink/5 border-t pt-4' : ''}>
-				<h3 class="font-display font-bold">
-					{joinFirst ? 'Or start a crew of your own' : 'Start a crew'}
-				</h3>
-				<p class="text-muted mt-1 text-xs">
-					Yours to run. It opens with a chat channel and a voice channel, and
-					anyone joins with its code or link.
-				</p>
-				{#if startError}
-					<div class="mt-3"><Banner tone="error">{startError}</Banner></div>
-				{/if}
-				<form
-					onsubmit={(e) => {
-						e.preventDefault();
-						void startCrew();
-					}}
-				>
-					<!-- svelte-ignore a11y_autofocus -->
-					<input
-						id="start-crew-name-sheet"
-						bind:value={crewName}
-						maxlength={MaxCrewNameChars}
-						class="input mt-3 w-full"
-						placeholder="Crew name"
-						aria-label="crew name"
-						autofocus={!joinFirst}
-					/>
-					<button
-						disabled={busy || !crewName.trim() || foundedOut}
-						class="btn btn-primary mt-3 w-full"
-					>
-						Start a crew
-					</button>
-					{#if foundedOut}
-						<p class="text-muted mt-2 text-xs">
-							You own the {founded} crews you founded — the most a rider starts. Hand
-							one on to start another, or delete the channels of one nobody else is
-							in: it goes with the last.
-						</p>
-					{/if}
-				</form>
-			</div>
-		{/snippet}
-		{#snippet joinPanel()}
-			<div class={joinFirst ? '' : 'border-ink/5 border-t pt-4'}>
-				<h3 class="font-display font-bold">
-					{joinFirst ? 'Join a crew with a code' : 'Or join a crew with a code'}
-				</h3>
-				<p class="text-muted mt-1 text-xs">
-					Six characters, from whoever invited you to their crew.
-				</p>
-				{#if joinError}
-					<div class="mt-3"><Banner tone="error">{joinError}</Banner></div>
-				{/if}
-				<form
-					onsubmit={(e) => {
-						e.preventDefault();
-						void openDoor();
-					}}
-				>
-					<!-- svelte-ignore a11y_autofocus -->
-					<input
-						id="join-code-sheet"
-						bind:value={joinCode}
-						maxlength={FriendCodeLen}
-						class="input mt-3 w-full font-mono tracking-[0.3em] uppercase placeholder:tracking-normal placeholder:normal-case"
-						aria-invalid={invalidCode || looksLikeFriendCode
-							? 'true'
-							: undefined}
-						placeholder="Crew code"
-						aria-label="crew code"
-						autofocus={joinFirst}
-					/>
-					{#if invalidCode}
-						<!-- Field-level validation lands under the field (errors.md). -->
-						<p class="text-danger mt-1.5 text-xs">
-							Codes are letters and numbers only.
-						</p>
-					{:else if looksLikeFriendCode}
-						<p class="text-danger mt-1.5 text-xs">
-							That looks like a friend code — friends are added on <a
-								href="/friends"
-								class="underline"
-							>
-								Friends
-							</a>. A crew's code is six characters.
-						</p>
-					{/if}
-					<button
-						disabled={busy || joinCode.length !== CrewCodeLen || invalidCode}
-						class="btn btn-secondary mt-3 w-full"
-					>
-						Join crew
-					</button>
-				</form>
-				<!-- The directory is the other half of "join a crew" (#1118), not a
-			     place of its own — nav/pages.ts retires anything that is the
-			     second half of a page here, and this is exactly that. -->
-				<p class="text-muted mt-3 text-xs">
-					No code? <a href="/crews/directory" class="underline">Find a crew</a> —
-					it lists the crews that chose to be found.
-				</p>
-			</div>
-		{/snippet}
-		{#if joinFirst}
-			{@render joinPanel()}
-			{@render startPanel()}
-		{:else}
-			{@render startPanel()}
-			{@render joinPanel()}
+<!-- Two forms, and which comes first is a decision (ux.md): the DOM order,
+     not a CSS order, so the tab order and a reader agree with the eye. -->
+{#snippet startForm()}
+	<form
+		onsubmit={(e) => {
+			e.preventDefault();
+			void startCrew();
+		}}
+	>
+		<h2 class="section-title">
+			{joinFirst ? 'Or start your own' : 'Start a crew'}
+		</h2>
+		{#if startError}
+			<div class="mt-3"><Banner tone="error">{startError}</Banner></div>
 		{/if}
-	</div>
-</section>
+		<!-- svelte-ignore a11y_autofocus -->
+		<input
+			id="start-crew-name-sheet"
+			bind:value={crewName}
+			maxlength={MaxCrewNameChars}
+			class="input mt-3 w-full"
+			placeholder="Crew name"
+			aria-label="crew name"
+			autofocus={!joinFirst}
+		/>
+		<button
+			disabled={busy || !crewName.trim() || foundedOut}
+			class="btn mt-3 w-full {joinFirst ? 'btn-secondary' : 'btn-primary'}"
+		>
+			Start a crew
+		</button>
+		{#if foundedOut}
+			<p class="text-muted mt-2 text-[13px]">
+				You own {founded} crews, the most a rider starts. Hand one on to start another.
+				An empty one goes when you delete its channels.
+			</p>
+		{/if}
+	</form>
+{/snippet}
+{#snippet joinForm()}
+	<form
+		onsubmit={(e) => {
+			e.preventDefault();
+			void openDoor();
+		}}
+	>
+		<h2 class="section-title">
+			{joinFirst ? 'Join a crew' : 'Or join one'}
+		</h2>
+		{#if joinError}
+			<div class="mt-3"><Banner tone="error">{joinError}</Banner></div>
+		{/if}
+		<!-- svelte-ignore a11y_autofocus -->
+		<input
+			id="join-code-sheet"
+			bind:value={
+				// No maxlength: it would cut a pasted invite link before its code.
+				() => joinCode,
+				(text) => (joinCode = typedCode(text).slice(0, FriendCodeLen))
+			}
+			class="input mt-3 w-full font-mono tracking-[0.3em] uppercase placeholder:font-sans placeholder:tracking-normal placeholder:normal-case"
+			aria-invalid={invalidCode || looksLikeFriendCode ? 'true' : undefined}
+			placeholder="Crew code or invite link"
+			aria-label="crew code"
+			autofocus={joinFirst}
+		/>
+		{#if invalidCode}
+			<!-- Field-level validation lands under the field (errors.md). -->
+			<p class="text-danger mt-1.5 text-[13px]">
+				Codes are letters and numbers only.
+			</p>
+		{:else if looksLikeFriendCode}
+			<p class="text-danger mt-1.5 text-[13px]">
+				That is a friend's code. Add them on
+				<a href="/friends" class="underline">Friends</a>. A crew's code has six
+				characters.
+			</p>
+		{/if}
+		<button
+			disabled={busy || joinCode.length !== CrewCodeLen || invalidCode}
+			class="btn mt-3 w-full {joinFirst ? 'btn-primary' : 'btn-secondary'}"
+		>
+			Join crew
+		</button>
+		<!-- The directory is the other half of "join a crew" (#1118), not a
+		     place of its own — nav/pages.ts retires anything that is the
+		     second half of a page here, and this is exactly that. -->
+		<p class="text-muted mt-3 text-center text-[13px]">
+			No code?
+			<a
+				href="/crews/directory"
+				class="btn-link link-standalone pointer-coarse:min-h-11"
+			>
+				Find a crew
+			</a>
+		</p>
+	</form>
+{/snippet}
+
+<div
+	class="divide-frame grid grid-cols-1 divide-y *:py-5 *:first:pt-0 *:last:pb-0"
+>
+	{#if joinFirst}
+		{@render joinForm()}
+		{@render startForm()}
+	{:else}
+		{@render startForm()}
+		{@render joinForm()}
+	{/if}
+</div>

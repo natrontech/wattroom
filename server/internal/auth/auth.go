@@ -99,10 +99,11 @@ type Service struct {
 	verifyMail *mailBudget
 	// Per-address ceilings on the unauthenticated sign-in doors (#1606).
 	loginBudget, syntheticBudget *budget.Budget[string]
-	// Sign-in by emailed code: the codes in flight, one ceiling per client
-	// address and one per inbox. email_code.go.
-	codes              *codeStore
-	codeDoor, codeMail *budget.Budget[string]
+	// Sign-in by emailed code: the codes in flight, and the ceilings on
+	// mails per inbox, asks per network and wrong codes per network.
+	// email_code.go.
+	codes                            *codeStore
+	codeInbox, codeDoor, codeGuesses *budget.Budget[string]
 	// Copies a sign-in provider's picture onto this origin (#2078). Required
 	// rather than settable: without it a provider's own URL would be what
 	// every roster renders, which is the leak the package exists to close.
@@ -130,8 +131,9 @@ func New(st *store.Store, log *slog.Logger, baseURL string, secure bool, keys *s
 		loginBudget:     budget.New[string](loginAttemptsPerWindow, loginWindow),
 		syntheticBudget: budget.New[string](syntheticPerWindow, loginWindow),
 		codes:           newCodeStore(),
-		codeDoor:        budget.New[string](codeAsksPerWindow, loginWindow),
-		codeMail:        budget.NewKeeping[string](codeMailsPerHour, time.Hour),
+		codeInbox:       budget.NewKeeping[string](codesPerInbox, codeTTL),
+		codeDoor:        budget.New[string](codeAsksPerNetwork, codeTTL),
+		codeGuesses:     budget.New[string](codeGuessesPerNetwork, codeTTL),
 	}
 	if !keys.Enabled() {
 		for id, p := range svc.providers {

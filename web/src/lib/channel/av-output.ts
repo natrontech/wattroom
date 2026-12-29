@@ -84,6 +84,9 @@ export function createRiderOutput(
 	// ducking exists to get music out from under them (ADR-0011), and a
 	// second voice is not music.
 	let duckFactor = 1;
+	// Whether a speaker was ever picked: from then on "System default", the
+	// empty id, has to be asked for as well, or the call stays on the last pick.
+	let picked = false;
 
 	/**
 	 * A rider's voice as it should sound right now: their fader, or nothing
@@ -127,7 +130,8 @@ export function createRiderOutput(
 
 	function applySink() {
 		const id = sinkId();
-		if (!ctx || !id || !canPickOutput) return;
+		if (!ctx || !canPickOutput || (!id && !picked)) return;
+		picked = true;
 		// Unplugged sink: audio falls back to the OS default, not silence.
 		for (const out of [ctx, ...elements.values()])
 			void (out as unknown as { setSinkId(id: string): Promise<void> })
@@ -265,7 +269,9 @@ export function createRiderOutput(
 		 */
 		/** Returns whether the graph is running now (or there is none yet). */
 		resume() {
-			if (ctx?.state === 'suspended') void ctx.resume();
+			// Not only `suspended`: an iPhone that took a call or left the page
+			// stops the graph as `interrupted`.
+			if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => {});
 			return !ctx || ctx.state === 'running';
 		},
 		close() {

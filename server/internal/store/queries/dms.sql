@@ -88,7 +88,7 @@ where least(dm.sender_id, dm.recipient_id) = least($1::uuid, $2::uuid)
 );
 
 -- name: ListDms :many
--- One pair's thread: the NEWEST 200 after `after`, oldest-first for
+-- One pair's thread: the NEWEST `page` after `after`, oldest-first for
 -- rendering, the shape ListRoomChat has (#1813). It used to take the oldest
 -- 200 of a pair's 500, so a long thread opened weeks back and a rider's own
 -- send fell past the page. The id breaks a same-millisecond tie.
@@ -100,7 +100,7 @@ from (
       and created_at > $3
       and (expires_at is null or expires_at > now())
     order by created_at desc, id desc
-    limit 200
+    limit sqlc.arg(page)::integer
 ) m
 order by m.created_at, m.id;
 

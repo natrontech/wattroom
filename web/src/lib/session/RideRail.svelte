@@ -87,6 +87,12 @@
 	const hasGrade = $derived(!!road || grade !== undefined);
 	// The last three seconds of a block light its clock (v2-erg's 3-2-1).
 	const counting = $derived(!!block && block.secondsLeft <= 3);
+	// A harder block's 3-2-1 is heard as well: the clock beats with each tick.
+	const leadIn = $derived(block?.leadIn ?? 0);
+	let leftNode = $state<HTMLElement>();
+	$effect(() => {
+		if (leadIn > 0) pulse(leftNode);
+	});
 	const left = $derived(
 		road && road.toTopM !== undefined
 			? { label: 'To top', m: road.toTopM }
@@ -115,20 +121,32 @@
 
 	// SPEC's TV column, never under the desk's floors, and on a phone never
 	// past its width: the watts, the one beside them, every other number.
-	const HERO = 'text-[min(max(4.75rem,12vh),22vw)]';
-	const TWO = 'text-[min(max(3.25rem,9vh),15vw)]';
+	// The watts, the target, the clock and the chevron share one line, so each
+	// is capped by the width as well: a phone, or a tablet held upright. A
+	// sprint's four digits give a little more.
+	const hero = $derived(
+		!stale && watts >= 1000
+			? 'text-[min(max(4.75rem,12vh),13vw)] md:text-[min(max(4.75rem,12vh),11vw)]'
+			: 'text-[min(max(4.75rem,12vh),17.5vw)] md:text-[min(max(4.75rem,12vh),14vw)]',
+	);
+	// Under 360 px the pair, a minus and a decimal need a little more room.
+	const TWO =
+		'text-[min(max(3.25rem,9vh),12vw)] max-[22.4rem]:text-[10vw] md:text-[min(max(3.25rem,9vh),10vw)]';
 	const SEC = 'text-[min(max(1.5rem,5vh),7.5vw)]';
 	const WORDS = 'text-[min(max(0.875rem,2.6vh),5vw)] leading-tight';
 	const LABEL =
-		'text-muted text-[max(11px,1.7vh)] leading-none font-semibold tracking-[0.1em] whitespace-nowrap uppercase';
-	const UNIT = 'text-muted ml-[0.15em] text-[0.42em] font-semibold';
+		'text-ink/75 text-[max(11px,1.7vh)] leading-none font-semibold tracking-[0.1em] whitespace-nowrap uppercase';
+	// Ink, not muted: over the world a muted grey is the sky's own colour.
+	const UNIT = 'text-ink/75 ml-[0.15em] text-[0.42em] font-semibold';
 	const NUM = 'font-display block leading-[0.9] font-bold tabular-nums';
 	// One cell: its label over its number, the same on every cell.
 	const CELL = 'flex min-w-0 flex-col gap-[0.8vh]';
 	// The rest, one grid on a phone, one row on a desk: short of room beside
 	// the pair it moves under it whole, and wraps only where that is too narrow.
+	// A phone's grid runs on under the chevron (`--rail-edge`, the surface's),
+	// so three numbers with their units keep to their own columns.
 	const ROW =
-		'grid grid-cols-3 items-end gap-x-4 gap-y-[1.5vh] md:flex md:flex-wrap md:gap-x-[max(1.5rem,2.6vw)]';
+		'max-md:-mr-(--rail-edge,0px) grid grid-cols-3 items-end gap-x-4 gap-y-[1.5vh] md:flex md:flex-wrap md:gap-x-[max(1.5rem,2.6vw)]';
 </script>
 
 {#snippet cell(label: string, value: string, unit = '', testid?: string)}
@@ -158,15 +176,15 @@
 	>
 		<!-- The pair: the watts and the one number a rider reads beside them. -->
 		<div class="flex items-end justify-between gap-x-[max(1.5rem,2.6vw)]">
-			<div class={CELL} data-cell="Watts">
+			<div class="{CELL} shrink-0" data-cell="Watts">
 				<span class={LABEL}>
-					Watts{#if target > 0}{' '}·
-						<span class="text-neon">{target}</span>{:else if zone}{' '}· Z{zone}
-						{ZONE_NAMES[zone]}{/if}
+					Watts{#if target <= 0 && zone}{' '}· Z{zone}
+						<!-- A phone's grade stands beside it: the bar below names it. -->
+						<span class="max-md:sr-only">{ZONE_NAMES[zone]}</span>{/if}
 				</span>
 				<span
 					data-testid="rail-watts"
-					class="{NUM} {HERO} min-w-[2.6ch] {stale
+					class="{NUM} {hero} min-w-[2.6ch] {stale
 						? 'text-muted'
 						: 'text-watt glow-text'}"
 				>
@@ -200,14 +218,23 @@
 					</div>
 				{/if}
 			</div>
+			<!-- What the block asks, beside what you give. A phone has no room for
+			     it here and draws it first in the row below. -->
+			{#if target > 0}
+				<div class="hidden md:block">
+					{@render cell('Target', `${target}`, 'W')}
+				</div>
+			{/if}
 			{#if block}
 				<div class={CELL} data-cell="Time left">
 					<span class={LABEL}>
-						{block.label || 'Block'} · {block.index}/{block.count}
+						{block.place ??
+							`${block.label || 'Block'} · ${block.index}/${block.count}`}
 					</span>
 					<span
+						bind:this={leftNode}
 						data-testid="rail-left"
-						class="{NUM} {TWO} min-w-[4.4ch] {counting
+						class="{NUM} {TWO} min-w-[4.4ch] origin-left {counting
 							? 'text-neon'
 							: 'text-ink'}"
 					>
@@ -219,11 +246,23 @@
 			{/if}
 		</div>
 		<div class={ROW}>
+			{#if target > 0}
+				<div class="md:hidden">{@render cell('Target', `${target}`, 'W')}</div>
+			{/if}
 			{#if block?.next}
-				<div class="{CELL} col-span-3 md:max-w-[24ch]" data-cell="Next">
+				<div
+					class="{CELL} {target > 0
+						? 'col-span-2'
+						: 'col-span-3'} md:max-w-[24ch]"
+					data-cell="Next"
+				>
 					<span class={LABEL}>Next</span>
-					<span data-testid="rail-next" class="{WORDS} text-ink font-semibold">
-						{nextText(block.next)}
+					<span
+						data-testid="rail-next"
+						class="{WORDS} text-ink font-semibold text-balance"
+					>
+						<!-- A dot stays with the word before it, so no line opens on one. -->
+						{nextText(block.next).replaceAll(' ·', '\u00a0·')}
 					</span>
 				</div>
 			{:else if ahead && !block}

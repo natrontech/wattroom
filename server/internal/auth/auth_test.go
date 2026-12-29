@@ -179,6 +179,17 @@ func TestUpdateMeRejectsJunk(t *testing.T) {
 			t.Errorf("%s: expected 400, got %d", name, w.Code)
 		}
 	}
+	// A number past the column's size is out of range, and says so.
+	for _, typed := range []string{"70000", "1e300", "-70000"} {
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPatch, "/api/me",
+			strings.NewReader(`{"displayName":"x","ftpWatts":250,"weightKg":`+typed+`}`))
+		req.AddCookie(cookie)
+		w := httptest.NewRecorder()
+		s.handleUpdateMe(w, req)
+		if !strings.Contains(w.Body.String(), `"field":"weightKg"`) {
+			t.Errorf("weight %s: %s", typed, w.Body.String())
+		}
+	}
 }
 
 func TestUpdateMeEmailNotify(t *testing.T) {
@@ -1087,6 +1098,10 @@ func TestUpdateMeCarriesLthr(t *testing.T) {
 	}
 	if got := patch(`{"displayName":"x","ftpWatts":255,"weightKg":80,"lthr":0}`); got.Lthr != nil {
 		t.Fatalf("zero should clear: %d", *got.Lthr)
+	}
+	// The account keeps whole numbers, a rider's scales do not.
+	if got := patch(`{"displayName":"x","ftpWatts":254.6,"weightKg":72.4,"lthr":165.5}`); got.FtpWatts != 255 || got.WeightKg != 72 || got.Lthr == nil || *got.Lthr != 166 {
+		t.Fatalf("decimals should round: %+v", got)
 	}
 }
 

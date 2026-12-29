@@ -14,18 +14,18 @@
 {/if}
 
 {#if flags.unsent.length > 0}
-	<div class="border-frame mt-4 grid gap-2 border-t pt-3">
-		<span class="eyebrow">your flags</span>
+	<div class="border-frame mt-5 grid gap-2 border-t pt-4">
+		<h3 class="text-sm font-semibold">Your flags</h3>
 		{#each flags.unsent as flag (flag.clientMs)}
 			<div class="flex items-center gap-2">
-				<span class="text-muted font-mono text-xs">
+				<span class="text-muted num text-[13px]">
 					{new Date(flag.clientMs).toLocaleTimeString()}
 				</span>
 				<input
 					bind:value={flag.note}
-					placeholder="what went wrong?"
+					placeholder="What went wrong?"
 					aria-label="what went wrong"
-					class="input input-xs min-w-0 flex-1"
+					class="input min-w-0 flex-1"
 				/>
 			</div>
 		{/each}
@@ -36,12 +36,12 @@
 		>
 			{flags.sending ? 'Sending…' : 'Send to the developers'}
 		</button>
-		<p class="text-muted text-xs">
-			They go when you leave this page anyway, with any note written here.
+		<p class="text-muted text-[13px]">
+			They are sent when you leave this page.
 		</p>
 	</div>
 {:else if flags.sent > 0}
-	<p class="text-ok mt-3 text-xs">
-		Thanks — {flags.sent} flag{flags.sent > 1 ? 's' : ''} sent.
+	<p class="text-ok mt-3 text-[13px]" role="status">
+		Thanks, {flags.sent} flag{flags.sent > 1 ? 's' : ''} sent.
 	</p>
 {/if}

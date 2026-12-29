@@ -33,6 +33,11 @@
 				'Notifications on. A session starting, a message or someone walking in reaches you while WattRoom is behind another window.',
 				{ href: '/settings/data' },
 			);
+		else if (verdict === 'unavailable')
+			toasts.push(
+				'This browser could not set up notifications. Check your connection, then turn them on in Settings. A private window never can.',
+				{ tone: 'error', href: '/settings/data', seconds: 10 },
+			);
 		else if (verdict === 'denied')
 			toasts.push(
 				"This browser blocked notifications and will not ask again. Allow them for this site in the browser's site settings, then turn them on in Settings.",
@@ -47,18 +52,23 @@
 </script>
 
 {#if notify.offered}
+	<!-- A line under the plan it rides along with, not a box beside it. -->
 	<div
-		class="border-neon/30 bg-surface-raised mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3"
+		class="text-muted mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
 		role="status"
 	>
-		<BellRing size={16} class="text-muted shrink-0" />
-		<p class="text-muted min-w-56 flex-1 text-sm leading-relaxed">
-			Get told when your crew starts riding — a session starting, a message or
-			someone walking in reaches you while WattRoom is behind another window.
+		<p class="flex min-w-0 items-center gap-2">
+			<BellRing size={15} class="shrink-0" />
+			Get told when your crew rides or writes to you.
 		</p>
-		<button class="btn btn-primary" onclick={() => void turnOn()}>
-			Turn on notifications
-		</button>
-		<button class="btn-link text-xs" onclick={no}>No thanks</button>
+		<span class="flex flex-wrap gap-1">
+			<button
+				class="btn btn-secondary btn-xs text-ink"
+				onclick={() => void turnOn()}
+			>
+				Turn on notifications
+			</button>
+			<button class="btn btn-ghost btn-xs" onclick={no}>No thanks</button>
+		</span>
 	</div>
 {/if}

@@ -6,11 +6,12 @@
 	// roster is. The invite is not here: it is every member's to share, so its
 	// one home is the crew page. Every control saves on change — no form, no
 	// save button.
-	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Banner from '#lib/components/Banner.svelte';
 	import CrewMark from '#lib/components/CrewMark.svelte';
 	import IconPicker from '#lib/components/IconPicker.svelte';
+	import SettingRow from '#lib/components/SettingRow.svelte';
+	import SettingsSection from '#lib/components/SettingsSection.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import {
 		clearCrewImage,
@@ -33,7 +34,10 @@
 	let crew = $state<Crew | null>(untrack(() => data.crew));
 	let error = $state<string | null>(untrack(() => data.error));
 	let errorCode = $state<string | null>(untrack(() => data.errorCode));
-	let busy = $state(false);
+	let saving = $state(false);
+	/** The icon picked and not saved yet. */
+	let wantedIcon = $state<string | null>(null);
+	const busy = $derived(saving || wantedIcon !== null);
 	let name = $state(untrack(() => data.crew?.name ?? ''));
 	let nameError = $state<string | null>(null);
 	// The browser caches the picture's URL; a bump after each change makes
@@ -45,29 +49,6 @@
 	const administers = $derived(
 		crew?.role === 'owner' || crew?.role === 'admin',
 	);
-
-	// Calendars subscribed to a room's link went quiet when rooms became
-	// channels (#2441): nothing tells a subscriber, so the people who share
-	// the crew's link are told once, here (#2457). Per viewer, and an empty
-	// or refused storage just shows it again — the worst case is one more read.
-	const CALENDAR_MOVED = 'wattroom.calendarMoved.v1';
-	let calendarNoticeSeen = $state(
-		(() => {
-			try {
-				return localStorage.getItem(CALENDAR_MOVED) === '1';
-			} catch {
-				return false;
-			}
-		})(),
-	);
-	function dismissCalendarNotice() {
-		calendarNoticeSeen = true;
-		try {
-			localStorage.setItem(CALENDAR_MOVED, '1');
-		} catch {
-			// Private window or blocked storage: it is only a notice.
-		}
-	}
 
 	async function reload() {
 		if (!crew) return;
@@ -104,9 +85,9 @@
 			return;
 		}
 		if (next === crew.name) return;
-		busy = true;
+		saving = true;
 		const res = await updateCrew(crew.id, { name: next });
-		busy = false;
+		saving = false;
 		if (!res.ok) {
 			toasts.push(res.error.message, { tone: 'error' });
 			name = crew.name;
@@ -122,27 +103,32 @@
 		listed?: boolean;
 	}) {
 		if (!crew) return;
-		busy = true;
+		saving = true;
 		const res = await updateCrew(crew.id, { name: crew.name, ...patch });
-		busy = false;
+		saving = false;
 		if (!res.ok) toasts.push(res.error.message, { tone: 'error' });
 		await reload();
 	}
 
+	// The arrow keys walk the icons faster than a save answers, so the row stays
+	// live: one save at a time, and the last icon picked is the one that stays.
 	async function pickIcon(key: string) {
 		if (!crew) return;
-		busy = true;
-		// The name as typed, or an icon click would save the old one over it.
-		const res = await updateCrew(crew.id, {
-			name: name.trim() || crew.name,
-			icon: key,
-		});
-		busy = false;
-		if (!res.ok) {
-			toasts.push(res.error.message, { tone: 'error' });
-			return;
-		}
-		await reload();
+		const walking = wantedIcon !== null;
+		wantedIcon = key;
+		if (walking) return;
+		let sent: string;
+		do {
+			sent = wantedIcon;
+			// The name as typed, or an icon click would save the old one over it.
+			const res = await updateCrew(crew.id, {
+				name: name.trim() || crew.name,
+				icon: sent,
+			});
+			if (res.ok) await reload();
+			else toasts.push(res.error.message, { tone: 'error' });
+		} while (wantedIcon !== sent);
+		wantedIcon = null;
 	}
 
 	async function pickImage(event: Event) {
@@ -150,9 +136,9 @@
 		const file = input.files?.[0];
 		input.value = '';
 		if (!crew || !file) return;
-		busy = true;
+		saving = true;
 		const res = await setCrewImage(crew.id, file);
-		busy = false;
+		saving = false;
 		if (!res.ok) {
 			toasts.push(res.error.message, { tone: 'error' });
 			return;
@@ -169,9 +155,9 @@
 			action: 'Make a new link',
 		});
 		if (!ok) return;
-		busy = true;
+		saving = true;
 		const res = await rotateCrewCode(crew.id);
-		busy = false;
+		saving = false;
 		if (!res.ok) {
 			toasts.push(res.error.message, { tone: 'error' });
 			return;
@@ -192,9 +178,9 @@
 			action: 'Remove the picture',
 		});
 		if (!ok) return;
-		busy = true;
+		saving = true;
 		const res = await clearCrewImage(crew.id);
-		busy = false;
+		saving = false;
 		if (!res.ok) {
 			toasts.push(res.error.message, { tone: 'error' });
 			return;
@@ -244,35 +230,30 @@
 		     emoji, so the list lives where each of them can reach it. -->
 		<CrewEmoji crewId={crew.id} administers={false} />
 	{:else}
-		<header class="flex items-baseline gap-3">
-			<h1 class="page-title">Crew settings</h1>
-			<a
-				href="/crew/{crew.id}"
-				class="text-muted hover:text-ink text-xs underline"
-			>
-				{crew.name}
-			</a>
-		</header>
+		<h1 class="page-title">Crew settings</h1>
+		<a
+			href="/crew/{crew.id}"
+			class="page-sub hover:text-ink inline-block max-w-full truncate py-1"
+			title={crew.name}
+		>
+			{crew.name}
+		</a>
 
-		<section class="panel panel-xl mt-5">
-			<label class="block">
-				<span class="eyebrow">crew name</span>
+		<SettingsSection title="Name and mark">
+			<SettingRow label="Crew name" for="crew-name" error={nameError} stack>
 				<input
+					id="crew-name"
 					bind:value={name}
 					onchange={saveName}
 					disabled={busy}
 					maxlength="60"
 					aria-invalid={nameError ? 'true' : undefined}
-					class="input mt-1 w-full"
+					class="input w-full sm:w-80"
 				/>
-				{#if nameError}<span class="text-danger mt-1 block text-xs">
-						{nameError}
-					</span>{/if}
-			</label>
+			</SettingRow>
 
-			<div class="mt-5">
-				<span class="eyebrow" id="crew-picture-label">picture</span>
-				<div class="mt-2 flex flex-wrap items-center gap-4">
+			<div class="setting-row max-sm:flex-wrap">
+				<div class="flex min-w-0 items-center gap-4">
 					{#key bump}
 						<CrewMark
 							name={crew.name}
@@ -280,178 +261,130 @@
 							imageUrl={crew.imageUrl
 								? `${crew.imageUrl}?v=${bump}`
 								: undefined}
-							size={64}
-							class="rounded-xl"
+							size={56}
+							class="shrink-0 rounded-xl"
 						/>
 					{/key}
-					<div class="flex flex-wrap items-center gap-2">
-						<label class="btn btn-secondary btn-xs cursor-pointer">
-							{crew.imageUrl ? 'Replace picture' : 'Upload a picture'}
-							<input
-								type="file"
-								accept="image/png,image/jpeg,image/gif,image/webp"
-								onchange={pickImage}
-								disabled={busy}
-								class="sr-only"
-								aria-labelledby="crew-picture-label"
-							/>
-						</label>
-						{#if crew.imageUrl}
-							<button
-								onclick={removeImage}
-								disabled={busy}
-								class="btn btn-ghost btn-xs"
-							>
-								Remove
-							</button>
-						{/if}
+					<div class="min-w-0">
+						<p class="text-sm font-medium" id="crew-picture-label">Picture</p>
+						<p class="text-muted mt-0.5 text-[13px]">Up to 2 MB.</p>
 					</div>
 				</div>
-				<span class="text-muted mt-1.5 block text-xs">
-					Up to 2 MB. Shown in the sidebar, on the crew's page and at its door.
-					Without one, the icon below stands in.
-				</span>
+				<div class="ml-auto flex shrink-0 items-center gap-2">
+					{#if crew.imageUrl}
+						<button
+							onclick={removeImage}
+							disabled={busy}
+							class="btn btn-ghost btn-xs"
+						>
+							Remove
+						</button>
+					{/if}
+					<label
+						class="btn btn-secondary btn-xs has-focus-visible:outline-ink cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2"
+					>
+						{crew.imageUrl ? 'Replace picture' : 'Upload a picture'}
+						<input
+							type="file"
+							accept="image/png,image/jpeg,image/gif,image/webp"
+							onchange={pickImage}
+							disabled={busy}
+							class="sr-only"
+							aria-labelledby="crew-picture-label"
+						/>
+					</label>
+				</div>
 			</div>
 
-			<div class="mt-5">
-				<span class="eyebrow" id="crew-icon-label">icon</span>
-				<div class="mt-1.5">
+			<div class="py-3.5">
+				<p class="text-sm font-medium" id="crew-icon-label">Icon</p>
+				<p class="text-muted mt-0.5 text-[13px]">Where there is no picture.</p>
+				<div class="mt-2 -ml-2">
 					<IconPicker
-						value={crew.icon ?? ''}
+						value={wantedIcon ?? crew.icon ?? ''}
 						onpick={pickIcon}
-						disabled={busy}
 						labelledby="crew-icon-label"
 					/>
 				</div>
 			</div>
-		</section>
+		</SettingsSection>
 
 		<CrewChannels {crew} />
+
+		<CrewEmoji crewId={crew.id} administers />
 
 		<!-- Off is the default and turning it on is a deliberate act (ADR-0036,
 		     amended by ADR-0058): being in a crew must not put a rider on a
 		     board. The copy says what appears and to whom before it appears. -->
-		<section class="panel panel-xl mt-5">
-			<h2 class="font-display font-bold">Weekly board</h2>
-			<p class="text-muted mt-1.5 text-xs">
-				Off by default. Turned on, the crew's Members page ranks everyone's kJ
-				and time for the current week, each beside riders of their own category.
-				It starts fresh every Monday, never leaves the crew, and nothing is kept
-				from week to week. The crew's invite link says so before anyone joins,
-				and any rider can take themselves off it.
-			</p>
-			<label
-				class="mt-3 flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 {crew.boardEnabled
-					? 'border-ink/40'
-					: 'border-frame'}"
+		<SettingsSection title="Weekly board">
+			<SettingRow
+				label="Run the weekly board"
+				hint="Ranks this week's kJ and time on Members, by category. Only the crew sees it, and any rider can take themselves off."
+				for="crew-board"
 			>
 				<input
+					id="crew-board"
 					type="checkbox"
+					class="switch"
 					checked={!!crew.boardEnabled}
-					aria-label="run the weekly board"
-					onchange={() =>
-						void saveSettings({ boardEnabled: !crew?.boardEnabled })}
+					onchange={async ({ currentTarget: box }) => {
+						await saveSettings({ boardEnabled: !crew?.boardEnabled });
+						// Refused, nothing changed that would put the switch back.
+						box.checked = !!crew?.boardEnabled;
+					}}
 					disabled={busy}
 				/>
-				<span class="text-sm font-medium">
-					{crew.boardEnabled ? 'Running' : 'Off'}
-				</span>
-			</label>
-		</section>
+			</SettingRow>
+		</SettingsSection>
 
 		<!-- Finding is not joining and it is not reading (#1204): the listing
 		     says what it publishes, including the half riders assume it does
 		     not — the entry is a door. -->
-		<section class="panel panel-xl mt-5">
-			<h2 class="font-display font-bold">In the directory</h2>
-			<p class="text-muted mt-1.5 text-xs">
-				Off by default: the crew is invite-only. Listed, its name, picture and
-				invite link are in the public crew directory, and anyone who finds it
-				can walk in. What is said and ridden inside stays for the people in the
-				crew.
-			</p>
-			<label
-				class="mt-3 flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 {crew.listed
-					? 'border-ink/40'
-					: 'border-frame'}"
+		<SettingsSection title="Joining">
+			<SettingRow
+				label="List the crew in the directory"
+				hint="Its name, picture and invite link are public: anyone can walk in. What is said and ridden stays in the crew."
+				for="crew-listed"
 			>
 				<input
+					id="crew-listed"
 					type="checkbox"
+					class="switch"
 					checked={!!crew.listed}
-					aria-label="list the crew in the directory"
-					onchange={() => void saveSettings({ listed: !crew?.listed })}
+					onchange={async ({ currentTarget: box }) => {
+						await saveSettings({ listed: !crew?.listed });
+						box.checked = !!crew?.listed;
+					}}
 					disabled={busy}
 				/>
-				<span class="text-sm font-medium">
-					{crew.listed ? 'Listed' : 'Invite-only'}
-				</span>
-			</label>
-		</section>
-
-		<CrewEmoji crewId={crew.id} administers />
-
-		{#if !calendarNoticeSeen}
-			<div class="mt-5">
-				<Banner tone="warn">
-					Calendars subscribed to a room's link stopped updating when rooms
-					became channels. The crew's own calendar link is on its <a
-						href="/crew/{crew.id}/schedule"
-						class="underline"
-					>
-						Schedule
-					</a>
-					— share that one instead.
-					{#snippet action()}
-						<button onclick={dismissCalendarNotice} class="btn-link text-xs">
-							Got it
-						</button>
-					{/snippet}
-				</Banner>
-			</div>
-		{/if}
-
-		<!-- The invite's one home is the crew's page (ADR-0020); re-keying it
-		     is a setting, and the one destructive one here — a confirm, since
-		     there is no undo for a link already shared (errors.md). -->
-		<section class="panel panel-xl mt-5">
-			<span class="eyebrow">invite</span>
-			<p class="text-muted mt-1 text-sm">
-				The crew's code is its only door, and anyone in the crew may share it.
-				If it got somewhere it should not have, make a new one: the old link
-				stops working the moment you do.
-			</p>
-			<button
-				onclick={() => void rotateCode()}
-				disabled={busy}
-				class="btn btn-secondary btn-xs mt-3"
+			</SettingRow>
+			<!-- The invite's one home is the crew's page (ADR-0020); re-keying it
+			     is a setting, and the one destructive one here — a confirm, since
+			     there is no undo for a link already shared (errors.md). -->
+			<SettingRow
+				label="Invite link"
+				hint="A new one stops the old one at once."
+				stack
 			>
-				Make a new invite link
-			</button>
-		</section>
+				<button
+					onclick={() => void rotateCode()}
+					disabled={busy}
+					class="btn btn-secondary btn-xs shrink-0"
+				>
+					Make a new invite link
+				</button>
+			</SettingRow>
+		</SettingsSection>
 
-		<p class="text-muted mt-6 text-xs">
-			The invite itself, admins, bans and handing the crew on live on <a
-				href="/crew/{crew.id}"
-				class="underline"
-			>
-				the crew's page
-			</a>.
+		<p class="text-muted mt-8 max-w-prose text-[13px] leading-relaxed">
+			Admins, bans and handing the crew on are in
+			<a href="/crew/{crew.id}/members" class="btn-link">Members</a>.
+			{#if crew.role === 'owner'}
+				<!-- A crew with people in it passes to one of them rather than going
+				     with your account (#1935); an empty one goes (#2837). -->
+				With others in it, a crew is handed on, never deleted. With nobody else, it
+				goes with its last channel.
+			{/if}
 		</p>
-		{#if crew.role === 'owner'}
-			<!-- Both halves of this line used to be wrong (#1935): a crew with
-			     people in it passes to one of them rather than going with your
-			     account, and one with nothing left in it goes (#2837). -->
-			<p class="text-muted mt-1 text-xs">
-				A crew has no delete button. With people still in it, it passes to one
-				of them — hand it on yourself, or your account's deletion does. With
-				nobody else in it, it goes with its last channel.
-			</p>
-		{/if}
-		<button
-			onclick={() => goto(`/crew/${crew?.id}`)}
-			class="btn btn-secondary btn-xs mt-4"
-		>
-			Back to the crew
-		</button>
 	{/if}
 </main>

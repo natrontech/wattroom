@@ -26,8 +26,8 @@ describe('a route row (#3683)', () => {
 	});
 
 	it('says where you left off before how often you rode it', () => {
-		expect(riddenLine({})).toBe('Not ridden yet');
-		expect(riddenLine({ rides: 0 })).toBe('Not ridden yet');
+		expect(riddenLine({})).toBe('');
+		expect(riddenLine({ rides: 0 })).toBe('');
 		expect(
 			riddenLine({ rides: 3, lastRiddenAt: '2026-09-29T18:00:00Z' }),
 		).toMatch(/^Ridden 3× · last /);

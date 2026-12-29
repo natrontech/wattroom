@@ -59,8 +59,8 @@ const mailHTML = `<!doctype html>
 <meta name="supported-color-schemes" content="dark">
 <title>{{.Subject}}</title>
 </head>
-<body style="margin:0;padding:0;background-color:#0a0118;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#0a0118;">
+<body style="margin:0;padding:0;background-color:#0b0a11;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#0b0a11;">
 <tr><td align="center" style="padding:32px 16px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
 
@@ -75,7 +75,7 @@ const mailHTML = `<!doctype html>
   </tr></table>
 </td></tr>
 
-<tr><td bgcolor="#1a0736" style="background-color:#1a0736;border-radius:14px;padding:30px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<tr><td bgcolor="#17141f" style="background-color:#17141f;border-radius:14px;padding:30px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <h1 style="margin:0;font-size:21px;line-height:1.3;font-weight:700;color:#ffffff;">{{.Heading}}</h1>
   {{- if .Lead}}
   <p style="margin:14px 0 0;font-size:17px;line-height:1.45;font-weight:700;color:#ff3d8b;">{{.Lead}}</p>
@@ -92,11 +92,11 @@ const mailHTML = `<!doctype html>
   {{- end}}
 </td></tr>
 
-<tr><td style="padding:22px 2px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#9182b8;">
+<tr><td style="padding:22px 2px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#a09bb0;">
   {{- if .Unsub}}
-  <p style="margin:0 0 8px;">You get this because session emails are switched on in your WattRoom settings. <a href="{{.Unsub}}" style="color:#9182b8;">Turn them off</a>.</p>
+  <p style="margin:0 0 8px;">You get this because session emails are switched on in your WattRoom settings. <a href="{{.Unsub}}" style="color:#a09bb0;">Turn them off</a>.</p>
   {{- end}}
-  <p style="margin:0;"><a href="{{.BaseURL}}" style="color:#9182b8;text-decoration:none;">wattroom.ch</a></p>
+  <p style="margin:0;"><a href="{{.BaseURL}}" style="color:#a09bb0;text-decoration:none;">wattroom.ch</a></p>
 </td></tr>
 
 </table>

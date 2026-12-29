@@ -1,4 +1,7 @@
 <script lang="ts">
+	import Plus from '@lucide/svelte/icons/plus';
+	import SectionHead from './SectionHead.svelte';
+
 	// Questions riders actually ask, answered in the page's own text (#2995).
 	// No FAQPage markup: Google dropped the rich result in 2026, and what AI
 	// answers quote is the visible words. A disclosure needs no script.
@@ -8,21 +11,23 @@
 	}: { items: { q: string; a: string }[]; heading?: string } = $props();
 </script>
 
-<section class="mx-auto w-full max-w-3xl px-4 sm:px-6">
-	<h2 class="font-display text-3xl font-bold tracking-tight">{heading}</h2>
-	<div class="mt-6 flex flex-col gap-2">
+<section
+	class="mx-auto grid w-full max-w-6xl gap-x-10 gap-y-6 px-4 sm:px-6 lg:grid-cols-[1fr_2fr]"
+>
+	<SectionHead title={heading} aside />
+	<div class="divide-frame border-frame divide-y border-y">
 		{#each items as item (item.q)}
-			<details class="panel group">
+			<details class="group">
 				<summary
-					class="font-display cursor-pointer list-none py-1 font-bold [&::-webkit-details-marker]:hidden"
+					class="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-lg font-medium"
 				>
-					<span
-						class="text-neon mr-2 inline-block transition-transform group-open:rotate-45"
-					>
-						+
-					</span>{item.q}
+					{item.q}
+					<Plus
+						size={18}
+						class="text-muted shrink-0 transition-transform duration-(--dur-quick) group-open:rotate-45"
+					/>
 				</summary>
-				<p class="text-muted mt-2 pb-1 text-sm leading-relaxed">{item.a}</p>
+				<p class="text-muted max-w-2xl pb-5 leading-relaxed">{item.a}</p>
 			</details>
 		{/each}
 	</div>

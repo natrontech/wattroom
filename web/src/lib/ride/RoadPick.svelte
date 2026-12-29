@@ -91,8 +91,10 @@
 
 {#if free?.road}
 	<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-		<span class="eyebrow">road</span>
-		<span class="min-w-0 truncate font-semibold">{free.road.name}</span>
+		<span class="text-muted">Road</span>
+		<span class="min-w-0 truncate font-semibold" title={free.road.name}>
+			{free.road.name}
+		</span>
 		<!-- How far along it is the bike computer's to say (#3628). -->
 		{#if !free.recording}
 			<button
@@ -135,7 +137,7 @@
 	{:else if routes === null}
 		<Skeleton class="h-16" rows={2} />
 	{:else}
-		<p class="eyebrow mb-2">WattRoom roads</p>
+		<p class="text-muted mb-1 text-[13px]">WattRoom roads</p>
 		<WattRoomRoads>
 			{#snippet ride(road)}
 				<button
@@ -147,12 +149,10 @@
 				</button>
 			{/snippet}
 		</WattRoomRoads>
-		<p class="eyebrow mt-4 mb-2">your routes</p>
+		<p class="text-muted mt-5 mb-1 text-[13px]">Your routes</p>
 		{#if routes.length === 0}
 			<p class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-				<span class="text-muted">
-					Your routes ride here — import a GPX, TCX or FIT.
-				</span>
+				<span class="text-muted">None yet. Import a GPX, TCX or FIT.</span>
 				<a
 					href={withBack(
 						'/workouts/import?as=route',
@@ -164,7 +164,7 @@
 				</a>
 			</p>
 		{:else}
-			<ul class="grid gap-2" aria-label="your routes">
+			<ul class="divide-frame divide-y" aria-label="your routes">
 				{#each routes as route (route.id)}
 					<li class="min-w-0">
 						<RouteRow {route} back={page.url.pathname}>

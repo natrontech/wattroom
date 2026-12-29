@@ -133,38 +133,35 @@
 		return { road: pct, you: feltGrade(pct) };
 	});
 
-	const KINDS: { id: RideKind; name: string }[] = [
-		{ id: 'free', name: 'Free ride' },
-		{ id: 'workout', name: 'Workout' },
-	];
+	const KINDS: { id: RideKind; name: string; hint: string }[] = $derived([
+		{ id: 'free', name: 'Free ride', hint: 'Hold a grade, or your watts.' },
+		{
+			id: 'workout',
+			name: 'Workout',
+			hint: lastWorkout ? `Last: ${lastWorkout}` : 'The plan sets your watts.',
+		},
+	]);
 	const pct = (v: number) => `${v.toFixed(1)} %`;
 	const tile =
-		'flex min-h-11 flex-col items-start rounded-lg border p-4 text-left';
+		'flex min-h-11 flex-col items-start rounded-lg p-3 sm:p-4 text-left transition-colors';
 </script>
 
 <section class="panel panel-lg" aria-label="the ride">
-	<div class="grid gap-3 sm:grid-cols-2" role="group" aria-label="how you ride">
+	<div class="grid grid-cols-2 gap-2" role="group" aria-label="how you ride">
 		{#each KINDS as k (k.id)}
+			{@const on = kind === k.id && !game}
 			<button
 				onclick={() => {
 					kind = k.id;
 					game = null;
 				}}
-				aria-pressed={kind === k.id && !game}
-				class="{tile} {kind === k.id && !game
-					? 'border-neon'
-					: 'border-frame hover:border-muted'}"
+				aria-pressed={on}
+				class="{tile} {on
+					? 'bg-ink/12 ring-ink/30 ring-1'
+					: 'bg-ink/4 hover:bg-ink/8'}"
 			>
-				<span class="font-display text-2xl font-bold">{k.name}</span>
-				<span class="text-muted mt-1 text-sm">
-					{#if k.id === 'free'}
-						You drive the trainer. Hold a grade, or hold your watts.
-					{:else}
-						The plan drives it in ERG, on a road or none.{lastWorkout
-							? ` Last: ${lastWorkout}.`
-							: ''}
-					{/if}
-				</span>
+				<span class="text-lg leading-tight font-semibold">{k.name}</span>
+				<span class="text-muted mt-1 text-[13px] leading-snug">{k.hint}</span>
 			</button>
 		{/each}
 	</div>
@@ -172,62 +169,85 @@
 	{#if gameShown}
 		<!-- The game picked (#4539): what it asks, and where it runs. No road:
 		     a game alone rides the free ride's drive, flat. -->
-		<div class="mt-4" data-testid="solo-game-pick">
-			<h2 class="page-title-sm">{gameShown.label}</h2>
+		<div class="mt-5" data-testid="solo-game-pick">
+			<h2 class="section-title">{gameShown.label}</h2>
 			<p class="text-muted mt-1 text-sm">{gameShown.blurb}</p>
-			<p class="text-muted mt-2 text-sm">
-				On your own ride, after a {COUNTDOWN_SECONDS} s count-in. Nobody else sees
-				it, and the ride is saved as yours.
+			<p class="text-muted mt-1 text-sm">
+				Starts after a {COUNTDOWN_SECONDS} s count-in. Only you see it.
 			</p>
 		</div>
 	{:else}
-		<div class="border-frame mt-4 rounded-lg border p-4">
-			<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-				<span class="eyebrow">road</span>
-				{#if pending}
-					<Skeleton class="h-5 w-48" />
-				{:else if road}
-					<span class="min-w-0 truncate font-semibold">{road.name}</span>
-					{#if road.id === remembered}
-						<span class="text-muted text-sm">your last road</span>
-					{/if}
-				{:else}
-					<span class="text-muted">No road</span>
-					{#if kind === 'workout'}
-						<!-- A workout rides any road (#3594): ERG holds the targets,
-						     the road only places you on it. Said, or nobody finds it. -->
-						<span class="text-muted text-sm">
-							Pick one and the workout rides along it.
-						</span>
-					{/if}
-				{/if}
+		{#if kind === 'workout'}
+			<div class="mt-5">
+				<div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+					<div class="min-w-0 flex-1 basis-48">
+						<h2 class="section-title break-words">{workout.name}</h2>
+						<p class="text-muted num mt-0.5 text-sm">
+							{formatClock(durationSeconds(workout))} · {summary}
+						</p>
+					</div>
+					<a href="/workouts" class="btn btn-secondary btn-lg shrink-0">
+						Change workout
+					</a>
+				</div>
+				<!-- What the session looks like — the one thing to see before Start. -->
+				<div class="mt-3 overflow-hidden rounded-lg">
+					<IntervalGraph
+						segments={flatten(workout)}
+						total={durationSeconds(workout)}
+						elapsed={0}
+						{ftp}
+						trace={[]}
+					/>
+				</div>
 			</div>
-			<div class="mt-3 flex flex-wrap gap-2">
-				<button
-					onclick={() => (picking = !picking)}
-					aria-expanded={picking}
-					class="btn btn-secondary btn-lg"
-				>
-					{picking ? 'Close' : 'Change'}
-				</button>
-				{#if road && kind === 'workout'}
-					<!-- A workout rides any road or none; a free ride always rides one. -->
+		{/if}
+		<div class="border-frame mt-5 border-t pt-4">
+			<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+				<div class="min-w-0 flex-1 basis-48">
+					<p class="text-muted text-[13px]">
+						Road{road && road.id === remembered ? ' · your last one' : ''}
+					</p>
+					{#if pending}
+						<Skeleton class="mt-1 h-5 w-48" />
+					{:else}
+						<!-- A workout rides any road (#3594): ERG holds the targets,
+						     the road only places you on it. -->
+						<p
+							class="line-clamp-2 font-semibold break-words"
+							title={road?.name}
+						>
+							{road?.name ?? 'No road'}
+						</p>
+					{/if}
+				</div>
+				<div class="flex shrink-0 gap-2">
+					{#if road && kind === 'workout'}
+						<!-- A workout rides any road or none; a free ride always rides one. -->
+						<button
+							onclick={() => {
+								road = null;
+								from = 0;
+							}}
+							class="btn btn-ghost btn-lg"
+						>
+							No road
+						</button>
+					{/if}
 					<button
-						onclick={() => {
-							road = null;
-							from = 0;
-						}}
+						onclick={() => (picking = !picking)}
+						aria-expanded={picking}
 						class="btn btn-secondary btn-lg"
 					>
-						No road
+						{picking ? 'Close' : road ? 'Change road' : 'Pick a road'}
 					</button>
-				{/if}
+				</div>
 			</div>
 			{#if roadError}
 				<p class="text-danger mt-2 text-sm">{roadError}</p>
 			{/if}
 			{#if picking}
-				<div class="mt-3"><RoadPick onpick={(next) => onto(next)} /></div>
+				<div class="mt-4"><RoadPick onpick={(next) => onto(next)} /></div>
 			{/if}
 			{#if road}
 				<!-- A road's own workout starts where its leg does (#3601). -->
@@ -241,9 +261,7 @@
 							<button
 								onclick={() => (from = m)}
 								aria-pressed={from === m}
-								class="btn btn-lg rounded-full border {from === m
-									? 'border-neon text-ink'
-									: 'border-muted/30 hover:border-muted/60'}"
+								class="btn btn-lg {from === m ? 'btn-secondary' : 'btn-ghost'}"
 							>
 								{name}
 							</button>
@@ -251,39 +269,16 @@
 					</div>
 				{/if}
 				{#if kind === 'free' && felt}
-					<p class="text-muted num mt-3 text-sm">
-						Feel: road {pct(felt.road)}, you feel {pct(felt.you)}
+					<p class="text-muted num mt-2 text-[13px]">
+						The start is {pct(felt.road)}, you feel {pct(felt.you)}
 					</p>
 				{/if}
 			{/if}
 		</div>
 	{/if}
 
-	{#if kind === 'workout' && !game}
-		<div class="mt-4">
-			<h2 class="page-title-sm">{workout.name}</h2>
-			<p class="text-muted num mt-1 text-sm">
-				{formatClock(durationSeconds(workout))} · targets scale to your FTP
-			</p>
-			<p class="text-muted mt-2 text-sm">{summary}</p>
-			<!-- What the session looks like — the one thing to see before Start. -->
-			<div class="panel panel-flush mt-3 overflow-hidden">
-				<IntervalGraph
-					segments={flatten(workout)}
-					total={durationSeconds(workout)}
-					elapsed={0}
-					{ftp}
-					trace={[]}
-				/>
-			</div>
-			<a href="/workouts" class="btn btn-secondary btn-lg mt-3">
-				Choose a different workout
-			</a>
-		</div>
-	{/if}
-
 	<!-- One line, whichever ride is chosen (ride-preride 9). -->
-	<div class="border-frame mt-4 border-t pt-3">
+	<div class="border-frame mt-5 border-t pt-4">
 		<SoloGames
 			picked={game}
 			onpick={(mode) => (game = game === mode ? null : mode)}

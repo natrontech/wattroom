@@ -17,6 +17,7 @@
 		ftp,
 		compact = false,
 		names = true,
+		legend = true,
 		legendClass = '',
 		actions,
 	}: {
@@ -24,6 +25,8 @@
 		ftp: number;
 		compact?: boolean;
 		names?: boolean;
+		/** Off down a list whose first preview already named the colours. */
+		legend?: boolean;
 		/** Padding for the text row: the graph itself is often bled to a card edge. */
 		legendClass?: string;
 		/** What can be done with it, on the zones' own line where there is room. */
@@ -33,8 +36,10 @@
 	const total = $derived(segmentsDuration(segments));
 </script>
 
-<div class={legendClass}>
-	<ZoneLegend seconds={plannedZoneSeconds(segments, ftp)} {names} />
-	{@render actions?.()}
-</div>
+{#if legend}
+	<div class={legendClass}>
+		<ZoneLegend seconds={plannedZoneSeconds(segments, ftp)} {names} />
+		{@render actions?.()}
+	</div>
+{/if}
 <IntervalGraph {segments} {total} elapsed={0} {ftp} trace={[]} {compact} />

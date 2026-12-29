@@ -38,14 +38,22 @@ from playlist_tracks pt
 left join tracks t on t.id = pt.track_id
 where pt.playlist_id = $1 order by pt.position;
 
+-- Two answers, because positions have gaps: a removed track leaves one, and so
+-- does an MP3 deleted from the library, through the cascade.
 -- name: NextTrackPosition :one
-select coalesce(max(position), -1) + 1 from playlist_tracks where playlist_id = $1;
+select (coalesce(max(position), -1) + 1)::int as position, count(*) as track_count
+from playlist_tracks where playlist_id = $1;
 
 -- name: InsertPlaylistTrack :one
 insert into playlist_tracks
     (playlist_id, position, video_id, title, start_sec, yt_playlist_id, yt_playlist_title, tracks, track_id)
 values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 returning *;
+
+-- Taken first by whatever hands out positions in a playlist: two at once would
+-- otherwise wait on each other's rows, or take the same one.
+-- name: LockPlaylist :exec
+select id from playlists where id = $1 for update;
 
 -- name: DeletePlaylistTrack :execrows
 delete from playlist_tracks where id = $1 and playlist_id = $2;

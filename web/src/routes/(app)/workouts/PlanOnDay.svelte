@@ -31,11 +31,8 @@
 </script>
 
 <Modal label="Plan it on a day" {onclose} class="max-w-sm">
-	<p class="eyebrow">plan it on a day</p>
-	<p class="mt-1 truncate text-sm font-semibold">{name}</p>
-	<p class="text-muted mt-1 text-xs">
-		Only you see your plan. Home offers it on the day.
-	</p>
+	<h2 class="section-title break-words">Plan {name}</h2>
+	<p class="text-muted mt-1 text-sm">Only you see your plan.</p>
 	<div class="mt-4 grid grid-cols-2 gap-2">
 		{#each weekFrom(now) as day (day)}
 			<button

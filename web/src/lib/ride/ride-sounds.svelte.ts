@@ -1,7 +1,7 @@
 import type { SprintState } from '#lib/protocol.ts';
 import { serverNow } from '#lib/server-clock.ts';
 import { changes } from '#lib/sound/changes.ts';
-import { play, playCountdownTick } from '#lib/sound/cues.ts';
+import { play, playCountdownTick, playLeadInTick } from '#lib/sound/cues.ts';
 import type { GuardPhase } from '#lib/workout/guards.ts';
 import type { RideState } from '#lib/workout/ride-state.ts';
 
@@ -31,6 +31,11 @@ export interface RideSoundDeps {
 	/** The block you are in while the session runs; undefined otherwise. */
 	block: () => number | undefined;
 	/**
+	 * The 3-2-1 before a harder block (`leadIn`, block.ts): the second to say,
+	 * `0` when none is near, `undefined` while the clock stands.
+	 */
+	leadIn?: () => number | undefined;
+	/**
 	 * The count-in into the start, in seconds left — `0` the moment it hands
 	 * over to the running clock, `undefined` when nothing is counting in
 	 * (including a count-in the coach cancelled, which must not say `go`).
@@ -59,6 +64,7 @@ export interface SoloSession {
 	state: RideState;
 	sprint?: SprintState | null;
 	spiralActive?: boolean;
+	leadIn?: number;
 	info: { segmentIndex: number };
 	countdownRemaining: number;
 }
@@ -66,10 +72,10 @@ export interface SoloSession {
 /**
  * The deps /ride and /ramp both built by hand (#3359): one ride, one way of
  * saying it (ADR-0046's parity rule). A fault is the trainer going quiet; the
- * block, guard, spiral and end are the session's own; and the count-in is its
- * 3-2-1 and the `go` (#1800) — seconds left while counting in, 0 once the
- * clock runs so `go` lands, undefined when a cancelled count-in must stay
- * silent.
+ * block, its lead-in, guard, spiral and end are the session's own; and the
+ * count-in is its 3-2-1 and the `go` (#1800) — seconds left while counting in,
+ * 0 once the clock runs so `go` lands, undefined when a cancelled count-in
+ * must stay silent.
  */
 export function soloRideSounds(
 	session: () => SoloSession | null | undefined,
@@ -89,6 +95,7 @@ export function soloRideSounds(
 				? s.info.segmentIndex
 				: undefined;
 		},
+		leadIn: () => session()?.leadIn,
 		countdown: () => {
 			const s = session();
 			return s?.state === 'countdown'
@@ -132,9 +139,23 @@ export function createRideSounds(deps: RideSoundDeps) {
 	// the end is the end, not a block.
 	const heardBlock = changes<number | null>((index, previous) => {
 		if (index !== null && previous !== null)
-			play('block', { say: 'Next block: the target changed' });
+			play('block', { say: 'New block: the target changed' });
 	});
 	$effect(() => heardBlock(deps.block() ?? null));
+
+	// The 3-2-1 before a harder block, for a rider whose eyes are elsewhere;
+	// the block cue above is its landing. A pause keeps the last second said,
+	// so resuming does not say it again. A sprint the coach armed over it has
+	// the ear: two counts to two zeros say neither.
+	let heardLeadIn = 0;
+	$effect(() => {
+		const left = deps.leadIn?.();
+		if (left === undefined || left === heardLeadIn) return;
+		const sprint = deps.sprint();
+		if (sprint && serverNow() < sprint.endsAtMs) return;
+		heardLeadIn = left;
+		if (left > 0) playLeadInTick(left);
+	});
 
 	// The spiral release (docs/SPEC.md): the target drops on purpose, and
 	// comes back — said the way auto-pause is, since it feels the same.

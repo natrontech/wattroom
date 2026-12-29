@@ -84,9 +84,7 @@
 </script>
 
 <div
-	class={flat
-		? 'py-4'
-		: 'border-neon/40 bg-surface-raised rounded-lg border-2 p-5'}
+	class={flat ? 'py-4' : 'bg-surface-raised rounded-lg p-5'}
 	role="status"
 	aria-label="{mode?.label ?? game.mode}, {game.phase === 'done'
 		? 'finished'
@@ -95,15 +93,15 @@
 	<!-- Wraps rather than squeezes: in a narrow dock End game takes its own
 	     line inside the card instead of running out of it. -->
 	<div class="flex flex-wrap items-center gap-x-3 gap-y-2 whitespace-nowrap">
-		<span class="font-display flex items-center gap-2 font-bold">
-			{#if mode}<mode.icon size={16} class="text-neon shrink-0" />{/if}
+		<span class="flex items-center gap-2 text-base font-semibold">
+			{#if mode}<mode.icon size={18} class="text-muted shrink-0" />{/if}
 			{mode?.label ?? game.mode}
 		</span>
 		{#if game.round && game.mode !== 'watt-golf'}
-			<span class="text-muted text-xs">round {game.round}</span>
+			<span class="text-muted text-[13px]">Round {game.round}</span>
 		{/if}
 		{#if game.roundEndsAtMs && game.phase === 'running' && game.mode !== 'sprint-roulette'}
-			<span class="text-muted num text-xs">
+			<span class="text-muted num text-[13px]">
 				{formatClock(Math.round(roundLeft))}
 			</span>
 		{/if}
@@ -120,24 +118,20 @@
 		     it leaves them (#3022): at the roadside, with the deck in reach —
 		     out of the game, not out of the ride. Persistent status, never a
 		     toast (errors.md). -->
-		<div class="border-z5/40 bg-z5/10 mt-4 rounded-lg border px-4 py-3">
+		<div class="bg-z5/10 mt-4 rounded-lg px-4 py-3">
 			<p role="status" class="text-sm">
-				<span class="font-medium">
-					You're out — you're at the roadside now.
-				</span>
-				<span class="text-muted">
-					Spin easy, you're still riding. Cheer the ones still in.
-				</span>
+				<span class="font-medium">You're out, at the roadside now.</span>
+				<span class="text-muted">Spin easy and cheer the others.</span>
 			</p>
 			{#if roadside}<div class="mt-3">{@render roadside()}</div>{/if}
 		</div>
 	{/if}
 
 	{#if game.phase === 'done' && game.podium}
-		<ol class="mt-4 grid gap-1.5">
+		<ol class="divide-frame mt-3 divide-y">
 			{#each game.podium.slice(0, 6) as score, i (score.riderId)}
 				{@const place = PLACES[i]}
-				<li class="flex items-center gap-2 text-sm">
+				<li class="flex items-center gap-2 py-1.5 text-sm">
 					<span class="text-muted w-6 shrink-0 tabular-nums">
 						{#if place}
 							<place.icon
@@ -151,26 +145,26 @@
 					</span>
 					<span class="font-medium">{score.name}</span>
 					{#if game.mode === 'sprint-roulette'}
-						<span class="font-display ml-auto font-bold tabular-nums">
+						<span class="num ml-auto font-semibold">
 							{score.wkg.toFixed(1)} w/kg
 						</span>
 					{:else if game.mode === 'watt-golf'}
-						<span class="font-display ml-auto font-bold tabular-nums">
+						<span class="num ml-auto font-semibold">
 							{Math.round(score.wkg)} strokes
 						</span>
 					{:else if game.mode === 'points-race'}
-						<span class="font-display ml-auto font-bold tabular-nums">
+						<span class="num ml-auto font-semibold">
 							{Math.round(score.wkg)} pts
 						</span>
 					{:else if game.mode === 'backyard-ramp' || game.mode === 'collective-ramp'}
 						<!-- The ramp's score is rounds survived (SPEC); the placing
 						     score in wkg said nothing a rider could read (#1593). -->
-						<span class="font-display ml-auto font-bold tabular-nums">
+						<span class="num ml-auto font-semibold">
 							{score.rounds ?? 0} round{(score.rounds ?? 0) === 1 ? '' : 's'}
 						</span>
 					{:else if game.mode === 'floor-is-lava'}
 						{@const lives = game.riders?.[score.riderId]?.lives ?? 0}
-						<span class="font-display ml-auto font-bold tabular-nums">
+						<span class="num ml-auto font-semibold">
 							{lives}
 							{lives === 1 ? 'life' : 'lives'}
 						</span>
@@ -189,44 +183,39 @@
 				</div>
 				<p class="eyebrow mt-1.5">
 					{game.mode === 'collective-ramp'
-						? 'session average line'
-						: 'this round'}
+						? 'Session average line'
+						: 'This round'}
 				</p>
 			</div>
 			<div>
 				<div class="font-display text-2xl leading-none font-bold tabular-nums">
 					{alive.length}
 				</div>
-				<p class="eyebrow mt-1.5">still in</p>
+				<p class="eyebrow mt-1.5">Still in</p>
 			</div>
 			{#if out.length > 0}
-				<p class="text-muted self-center text-xs">
-					out: {out.map(([id]) => name(id)).join(', ')} — spinning at 50 %
+				<p class="text-muted self-center text-[13px]">
+					Out, at 50 %: {out.map(([id]) => name(id)).join(', ')}
 				</p>
 			{/if}
 		</div>
 	{:else if game.mode === 'floor-is-lava'}
 		<div class="mt-4 flex flex-wrap items-baseline gap-4">
-			<span
-				class="font-display text-ink flex items-center gap-2 text-2xl font-bold"
-			>
+			<span class="text-ink flex items-center gap-2 text-2xl font-bold">
 				<ZoneDot zone={game.calledZone ?? 2} class="size-3" />Z{game.calledZone}
 				{ZONE_NAMES[game.calledZone ?? 2]}
 			</span>
-			<span class="text-muted text-xs">
+			<span class="text-muted num text-[13px]">
 				{zoneBounds[game.calledZone ?? 2]} FTP
 			</span>
-			<span class="text-muted ml-auto text-xs">
-				zone changes when the clock runs out
-			</span>
 		</div>
-		<div class="mt-3 flex flex-wrap gap-2">
+		<div class="mt-3 flex flex-wrap gap-x-4 gap-y-1">
 			{#each riderRows as [id, rider] (id)}
 				{@const lives = Math.max(0, rider.lives ?? 0)}
 				<span
-					class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs {rider.eliminated
-						? 'border-danger/40 text-danger line-through'
-						: 'border-muted/20'}"
+					class="inline-flex items-center gap-1.5 text-[13px] {rider.eliminated
+						? 'text-muted line-through'
+						: ''}"
 				>
 					{name(id)}
 					<span
@@ -244,7 +233,7 @@
 		<!-- The whole mode is the absence of a meter. -->
 		<div class="mt-4 text-center">
 			<p class="eyebrow">
-				hole {game.round} of 9
+				Hole {game.round} of 9
 			</p>
 			<div
 				class="font-display mt-2 text-5xl leading-none font-bold tabular-nums"
@@ -252,14 +241,12 @@
 				{myGolfTarget} W
 			</div>
 			{#if game.meterHidden}
-				<div
-					class="border-muted/25 text-muted mt-3 inline-block rounded border border-dashed px-3 py-1.5 text-xs"
-				>
-					your power is hidden until the hole ends
-				</div>
+				<p class="text-muted mt-3 text-[13px]">
+					Your power is hidden until the hole ends
+				</p>
 			{/if}
-			<p class="text-muted num mt-4 text-xs">
-				strokes so far: {Math.round(
+			<p class="text-muted num mt-2 text-[13px]">
+				Strokes so far: {Math.round(
 					game.riders?.[account.me?.id ?? '']?.score ?? 0,
 				)}
 			</p>
@@ -268,8 +255,8 @@
 		<div class="mt-4 text-center">
 			<p class="eyebrow">
 				{game.roundEndsAtMs && game.roundEndsAtMs > now
-					? 'sprint!'
-					: 'next sprint'}
+					? 'Sprint'
+					: 'Next sprint'}
 			</p>
 			<div class="font-display text-ink mt-2 text-6xl leading-none font-bold">
 				{#if game.roundEndsAtMs && game.roundEndsAtMs > now}
@@ -278,17 +265,15 @@
 					?
 				{/if}
 			</div>
-			<p class="text-muted mt-3 text-xs">
-				Somewhere in the next 3–8 minutes. The klaxon gives you 3 seconds.
+			<p class="text-muted mt-3 text-[13px]">
+				In the next 3–8 minutes, 3 seconds after the klaxon.
 			</p>
-			<div class="mt-6 grid grid-cols-3 gap-3">
+			<div class="border-frame mt-5 grid grid-cols-3 gap-3 border-t pt-4">
 				{#each standing.slice(0, 3) as [id, rider], i (id)}
-					<div class="bg-surface rounded p-3">
-						<p class="eyebrow">best {i + 1}</p>
-						<p class="font-display mt-1 flex items-center gap-1.5 font-bold">
-							<span class="truncate">{name(id)}</span>
-						</p>
-						<p class="num text-xs">
+					<div class="min-w-0">
+						<p class="text-muted text-[13px]">Best {i + 1}</p>
+						<p class="truncate font-semibold" title={name(id)}>{name(id)}</p>
+						<p class="num text-[13px]">
 							{(rider.score ?? 0).toFixed(1)} w/kg
 						</p>
 					</div>
@@ -299,7 +284,7 @@
 		<ul class="mt-4 space-y-2">
 			{#each standing as [id, rider], i (id)}
 				<li class="flex items-center gap-3">
-					<span class="text-muted num w-5 text-xs">{i + 1}</span>
+					<span class="text-muted num w-5 text-[13px]">{i + 1}</span>
 					<span class="flex w-20 items-center gap-1 text-sm">
 						<span class="truncate">{name(id)}</span>
 					</span>
@@ -318,25 +303,25 @@
 				</li>
 			{/each}
 		</ul>
-		<p class="text-muted mt-4 text-[11px]">
-			Sprint 5/3/2/1 · cleanest interval 3 · in-zone streak 1
+		<p class="text-muted mt-3 text-[13px]">
+			Sprint 5/3/2/1, cleanest interval 3, in-zone streak 1
 		</p>
 	{:else if game.mode === 'team-relay'}
 		<!-- Team Relay: one number the whole session owns. -->
 		<div class="mt-4 flex flex-wrap items-baseline gap-6">
 			<div>
-				<p class="eyebrow">on the front</p>
-				<p class="font-display text-ink mt-1 text-2xl font-bold">
-					{front ? name(front[0]) : '—'}
+				<p class="eyebrow">On the front</p>
+				<p class="text-ink mt-1 text-2xl font-bold break-words">
+					{front ? name(front[0]) : '–'}
 				</p>
-				<p class="text-muted mt-1 text-xs">
-					110 % FTP · rest sit at 55 % · rotates in {formatClock(
+				<p class="text-muted num mt-1 text-[13px]">
+					110 % FTP, the rest 55 %. Change in {formatClock(
 						Math.round(roundLeft),
 					)}
 				</p>
 			</div>
 			<div class="ml-auto text-right">
-				<p class="eyebrow">session distance</p>
+				<p class="eyebrow">Session distance</p>
 				<p class="font-display mt-1 text-2xl font-bold tabular-nums">
 					{Math.round((game.teamDistance ?? 0) / 1000)} kJ
 				</p>

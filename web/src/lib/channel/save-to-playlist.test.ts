@@ -6,7 +6,11 @@ import type { PlaylistStore } from './playlists.svelte';
 const push = vi.hoisted(() => vi.fn());
 vi.mock('#lib/toast.svelte.ts', () => ({ toasts: { push } }));
 
-import { saveEntryTo, saveQueueAsPlaylist } from './save-to-playlist';
+import {
+	recreatePlaylist,
+	saveEntryTo,
+	saveQueueAsPlaylist,
+} from './save-to-playlist';
 
 const video = (n: number): JukeboxEntry => ({
 	id: `e${n}`,
@@ -130,5 +134,34 @@ describe('saveEntryTo', () => {
 		const { store } = shelf([notYours]);
 		await saveEntryTo(store, target, upload(1));
 		expect(said()).toEqual({ text: notYours.message, tone: 'error' });
+	});
+});
+
+describe('recreatePlaylist', () => {
+	const saved = [
+		{ id: 'a', videoId: 'video1', title: 'Song 1' },
+		{ id: 'b', videoId: '', title: 'Song 2', trackId: 't2' },
+		{ id: 'c', videoId: 'video3', title: 'Song 3' },
+	];
+
+	it('brings back every track without a word', async () => {
+		const { store, addTrack } = shelf([null, null, null]);
+		await recreatePlaylist(store, 'Climbs', saved);
+		expect(addTrack).toHaveBeenCalledTimes(3);
+		expect(push).not.toHaveBeenCalled();
+	});
+
+	it("keeps going past somebody else's upload, and says what is missing", async () => {
+		const { store, addTrack } = shelf([null, notYours, null]);
+		await recreatePlaylist(store, 'Climbs', saved);
+		expect(addTrack.mock.calls.map(([, c]) => c.title)).toEqual([
+			'Song 1',
+			'Song 2',
+			'Song 3',
+		]);
+		expect(said()).toEqual({
+			text: '“Climbs” is back without 1 track. Only the rider who uploaded a track can save it again: 1.',
+			tone: 'error',
+		});
 	});
 });

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ListPlus from '@lucide/svelte/icons/list-plus';
-	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import MoreButton from '#lib/components/MoreButton.svelte';
 	import {
 		contextMenu,
 		MENU_HINT,
@@ -26,10 +26,8 @@
 		onPick,
 		onPicked,
 		onQueue,
-		onEdit,
 		onCancel,
 		onSave,
-		onDelete,
 	}: {
 		track: Track;
 		/** Whether this row is the one being edited. */
@@ -46,16 +44,14 @@
 		onPick: (tag: string) => void;
 		onPicked: (picked: boolean) => void;
 		onQueue: () => void;
-		onEdit: () => void;
 		onCancel: () => void;
 		/** The edit form, submitted — the page reads the fields and saves. */
 		onSave: (fields: HTMLFormElement) => void;
-		onDelete: () => void;
 	} = $props();
 </script>
 
 <li
-	class="panel"
+	class="@container py-1"
 	title={menu().length ? MENU_HINT : undefined}
 	{@attach contextMenu(menu)}
 >
@@ -67,10 +63,10 @@
 				event.preventDefault();
 				onSave(event.currentTarget);
 			}}
-			class="grid gap-2 sm:grid-cols-4"
+			class="grid gap-x-4 gap-y-3 py-3 @md:grid-cols-2 @3xl:grid-cols-4"
 		>
 			<label class="block">
-				<span class="eyebrow">title</span>
+				<span class="eyebrow">Title</span>
 				<input
 					name="title"
 					value={track.title}
@@ -79,7 +75,7 @@
 				/>
 			</label>
 			<label class="block">
-				<span class="eyebrow">artist</span>
+				<span class="eyebrow">Artist</span>
 				<input
 					name="artist"
 					value={track.artist ?? ''}
@@ -87,7 +83,7 @@
 				/>
 			</label>
 			<label class="block">
-				<span class="eyebrow">album</span>
+				<span class="eyebrow">Album</span>
 				<input
 					name="album"
 					value={track.album ?? ''}
@@ -95,7 +91,7 @@
 				/>
 			</label>
 			<label class="block">
-				<span class="eyebrow">bpm</span>
+				<span class="eyebrow">BPM</span>
 				<input
 					name="bpm"
 					type="number"
@@ -106,100 +102,93 @@
 					class="input num mt-1 w-full"
 				/>
 			</label>
-			<label class="block sm:col-span-4">
-				<span class="eyebrow">tags</span>
+			<label class="block @md:col-span-full">
+				<span class="eyebrow">Tags, with commas between</span>
 				<input
 					name="tags"
 					value={track.tags.join(', ')}
 					placeholder="synthwave, warmup, italo disco"
 					class="input mt-1 w-full"
 				/>
-				<span class="text-muted mt-1 block text-xs">
-					Comma-separated, and whatever you like — genre, mood, which part of a
-					ride it suits.
-				</span>
 			</label>
-			<div class="flex gap-2 sm:col-span-4">
-				<button type="submit" class="btn btn-primary btn-xs">Save</button>
-				<button
-					type="button"
-					onclick={onCancel}
-					class="btn btn-secondary btn-xs"
-				>
+			<div class="flex gap-2 @md:col-span-full">
+				<button type="submit" class="btn btn-primary">Save</button>
+				<button type="button" onclick={onCancel} class="btn btn-ghost">
 					Cancel
 				</button>
 			</div>
 		</form>
 	{:else}
-		<div class="flex items-center gap-4">
-			<input
-				type="checkbox"
-				checked={picked}
-				onchange={(event) => onPicked(event.currentTarget.checked)}
-				aria-label="Pick {track.title}"
-				class="h-5 w-5 shrink-0 accent-[var(--color-neon)]"
-			/>
-			<div class="min-w-0 flex-1">
-				<p class="truncate text-sm font-medium">{track.title}</p>
-				<p class="text-muted truncate text-xs">
-					{track.artist || 'Unknown artist'}{track.album
-						? ` · ${track.album}`
-						: ''}
-					{#if track.uploadedBy}· added by {track.uploadedBy}{/if}
+		<div class="flex items-center gap-2">
+			<label class="-ml-3 grid h-11 w-11 shrink-0 place-items-center">
+				<input
+					type="checkbox"
+					checked={picked}
+					onchange={(event) => onPicked(event.currentTarget.checked)}
+					aria-label="Pick {track.title}"
+					class="h-5 w-5 accent-[var(--color-neon)]"
+				/>
+			</label>
+			<div class="min-w-0 flex-1 py-1.5">
+				<p class="truncate text-sm font-medium" title={track.title}>
+					{track.title}
 				</p>
-				{#if track.tags.length}
-					<p class="mt-1 flex flex-wrap gap-1">
-						{#each track.tags as name (name)}
-							<button
-								onclick={() => onPick(name)}
-								class="border-muted/25 text-muted hover:border-neon/50 rounded-full border px-2 py-1.5 text-[11px]"
-							>
-								{name}
-							</button>
-						{/each}
-					</p>
-				{/if}
+				<p class="text-muted flex min-w-0 text-[13px]">
+					<span class="truncate">
+						{track.artist || 'Unknown artist'}{track.album
+							? ` · ${track.album}`
+							: ''}{#if track.uploadedBy && !owned}
+							· added by {track.uploadedBy}{/if}
+					</span>
+					<span class="shrink-0 tabular-nums @2xl:hidden">
+						&nbsp;· {trackClock(track.durationMs)}
+					</span>
+				</p>
 			</div>
-			{#if track.bpm}
-				<span
-					class="border-muted/30 text-muted shrink-0 rounded border px-1.5 text-[10px] tabular-nums"
-					title="beats per minute"
-				>
-					{track.bpm} bpm
-				</span>
+			<!-- The shelf's labels stand beside a wide row; a narrow one leaves them
+			     to the strip above the list. -->
+			{#if track.tags.length}
+				<p class="hidden max-w-[40%] shrink-0 flex-wrap gap-1.5 @3xl:flex">
+					{#each track.tags as name (name)}
+						<button
+							onclick={() => onPick(name)}
+							class="bg-ink/6 hover:bg-ink/10 text-muted hover:text-ink max-w-40 truncate rounded-full px-2.5 py-1 text-xs"
+						>
+							{name}
+						</button>
+					{/each}
+				</p>
 			{/if}
-			<span class="text-muted num shrink-0 text-xs">
-				{trackClock(track.durationMs)}
-			</span>
-			<span class="text-muted hidden shrink-0 text-xs sm:inline">
-				{trackSize(track.sizeBytes)}
-			</span>
-			<!-- Capability gating (ux.md): somebody else's track shows no
-					     controls rather than buttons that would 403. -->
-			<!-- Capability gating again (ux.md): with no voice channel open there
-					     is nowhere to queue, so the button is not drawn — the
-					     line under the list says why. -->
+			<dl
+				class="text-muted hidden shrink-0 text-right text-[13px] tabular-nums @2xl:flex"
+			>
+				<dt class="sr-only">Beats per minute</dt>
+				<dd class="w-20">{track.bpm ? `${track.bpm} BPM` : ''}</dd>
+				<dt class="sr-only">Length</dt>
+				<dd class="w-14">{trackClock(track.durationMs)}</dd>
+				<dt class="sr-only">Size</dt>
+				<dd class="w-18">{trackSize(track.sizeBytes)}</dd>
+			</dl>
+			<!-- Capability gating (ux.md): with no voice channel open there is
+			     nowhere to queue, so that button is not drawn — the line under the
+			     list says why. Save, Edit and Delete are in the menu, which offers
+			     the last two on your own tracks only. -->
 			{#if channelName}
 				<button
 					onclick={onQueue}
 					aria-label="Queue {track.title}"
 					title="Queue in {channelName}"
-					class="btn btn-secondary btn-xs shrink-0"
+					class="icon-btn text-muted hover:text-ink hover:bg-ink/6 pointer-coarse:h-11 pointer-coarse:w-11"
 				>
-					<ListPlus size={13} />
+					<ListPlus size={18} />
 				</button>
 			{/if}
-			{#if owned}
-				<button onclick={onEdit} class="btn btn-secondary btn-xs shrink-0">
-					Edit
-				</button>
-				<button
-					onclick={onDelete}
-					aria-label="Delete {track.title}"
-					class="btn btn-danger btn-xs shrink-0"
-				>
-					<Trash2 size={13} />
-				</button>
+			{#if menu().length}
+				<MoreButton
+					label="More for {track.title}"
+					items={menu}
+					class="hover:bg-ink/6 pointer-coarse:h-11 pointer-coarse:w-11"
+				/>
 			{/if}
 		</div>
 	{/if}

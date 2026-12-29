@@ -69,52 +69,54 @@
 	}
 </script>
 
-<!-- The rider's own settings (#1100). Between "the owner decides for
-		     everybody" and "a global app setting" there was nothing, and the
-		     weekly board is the case that shows why: a crew-level switch
-		     answers "joining must not put you on a board", and leaves the
-		     same trap standing for everyone already inside when the owner
-		     turns it on (ADR-0036, amended). -->
-<section class="border-frame mt-4 rounded-lg border p-6">
-	<h2 class="font-display font-bold">Your settings for this crew</h2>
-	<p class="text-muted mt-1.5 text-xs">
-		Yours alone — nobody else sees them, and the owner cannot change them.
-	</p>
-	<label
-		class="border-frame mt-3 flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3"
+<!-- Two switches that save at once. The weekly board is why they exist: a
+     crew-level switch answers "joining must not put you on a board", and
+     leaves the same trap standing for everyone already inside when the owner
+     turns it on (ADR-0036, amended). -->
+<section>
+	<h2 class="section-title">Your settings</h2>
+	<div class="panel divide-frame mt-3 divide-y py-0">
+		<div class="setting-row">
+			<label
+				for="crew-notify"
+				class="min-w-0 cursor-pointer text-sm font-medium"
+			>
+				Email me about planned sessions
+			</label>
+			<input
+				id="crew-notify"
+				type="checkbox"
+				class="switch"
+				bind:checked={notify}
+				onchange={() => savePrefs({ notify })}
+				disabled={saving}
+			/>
+		</div>
+		<!-- A choice about nothing while the crew keeps no board; a rider already
+		     on it keeps the way off. -->
+		{#if boardEnabled || me?.onBoard}
+			<div class="setting-row">
+				<label
+					for="crew-board"
+					class="min-w-0 cursor-pointer text-sm font-medium"
+				>
+					Show me on the weekly board
+				</label>
+				<input
+					id="crew-board"
+					type="checkbox"
+					class="switch"
+					bind:checked={onBoard}
+					onchange={() => savePrefs({ onBoard })}
+					disabled={saving}
+				/>
+			</div>
+		{/if}
+	</div>
+	<a
+		href="/settings/data"
+		class="btn-link link-standalone mt-2 text-[13px] pointer-coarse:min-h-11"
 	>
-		<input
-			type="checkbox"
-			bind:checked={notify}
-			onchange={() => savePrefs({ notify })}
-			disabled={saving}
-		/>
-		<span class="min-w-0">
-			<span class="block text-sm font-medium">Notify me about this crew</span>
-			<span class="text-muted block text-xs">
-				Planned sessions here reach you by email. Turning off all of it at once
-				is on <a href="/settings/data" class="btn-link">Notifications</a>.
-			</span>
-		</span>
-	</label>
-	<label
-		class="border-frame mt-2 flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3"
-	>
-		<input
-			type="checkbox"
-			bind:checked={onBoard}
-			onchange={() => savePrefs({ onBoard })}
-			disabled={saving}
-		/>
-		<span class="min-w-0">
-			<span class="block text-sm font-medium">
-				Include me on the weekly board
-			</span>
-			<span class="text-muted block text-xs">
-				{boardEnabled
-					? `Off keeps your kJ off the crew's board. It changes nothing else.`
-					: `This crew's board is off, so nothing is ranked here yet — this is what happens if it is turned on.`}
-			</span>
-		</span>
-	</label>
+		Notifications for every crew
+	</a>
 </section>

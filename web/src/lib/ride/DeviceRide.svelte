@@ -62,7 +62,7 @@
 </script>
 
 <Modal label={title} {onclose}>
-	<h2 class="font-display truncate text-lg font-bold" {title}>{title}</h2>
+	<h2 class="section-title line-clamp-2 break-words" {title}>{title}</h2>
 	<p class="text-muted num mt-1 text-sm">
 		{new Date(ride.startedAt).toLocaleString()} · {formatClock(ride.seconds)} ·
 		{ride.avgWatts} W · {ride.kj} kJ
@@ -74,9 +74,7 @@
 		{#if seconds === undefined}
 			<Skeleton class="h-9 w-48" />
 		{:else if payload}
-			<p class="text-sm">
-				Its seconds are still on this device, so it can go to your account.
-			</p>
+			<p class="text-sm">The whole ride is still on this device.</p>
 			<div class="mt-3 flex flex-wrap gap-2">
 				<button
 					onclick={() => void save()}

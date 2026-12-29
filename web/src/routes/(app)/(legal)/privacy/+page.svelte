@@ -7,11 +7,9 @@
 </svelte:head>
 
 <h1 class="page-title">Privacy policy</h1>
-<p class="text-muted mt-1 text-sm">
-	Datenschutzerklärung · last updated 29 September 2026
-</p>
+<p class="page-sub">Datenschutzerklärung · last updated 29 September 2026</p>
 
-<p class="text-muted mt-6 text-sm leading-relaxed">
+<p class="text-muted mt-6 text-[15px] leading-relaxed">
 	Privacy on WattRoom is architecture, not a settings page: live metrics stay
 	inside the voice channel you ride in, audio and video are never recorded, and
 	rides are private by default. This page spells out what that means in GDPR and
@@ -26,12 +24,8 @@
 </p>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
-		Who is responsible
-	</h2>
-	<p class="text-muted mt-2 text-sm leading-relaxed">
+	<h2 class="section-title mt-10">Who is responsible</h2>
+	<p class="text-muted mt-2 text-[15px] leading-relaxed">
 		Natron Tech AG, Weissenbühlweg 40a, 3007 Bern, Switzerland (<a
 			href="mailto:info@natron.io"
 			class="hover:text-ink underline"
@@ -43,12 +37,10 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
+	<h2 class="section-title mt-10">What we store about you</h2>
+	<ul
+		class="text-muted mt-2 list-disc space-y-2 pl-5 text-[15px] leading-relaxed"
 	>
-		What we store about you
-	</h2>
-	<ul class="text-muted mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed">
 		<li>
 			<strong class="text-ink font-medium">Account.</strong> You sign in with Google,
 			GitHub or Strava, or with a passkey. From a provider we receive and keep your
@@ -143,24 +135,18 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
-		What we deliberately don't do
-	</h2>
-	<p class="text-muted mt-2 text-sm leading-relaxed">
+	<h2 class="section-title mt-10">What we deliberately don't do</h2>
+	<p class="text-muted mt-2 text-[15px] leading-relaxed">
 		No analytics, no tracking pixels, no error-tracking services, no ads, no
 		selling or sharing of data, no public leaderboards. {liveNumbersLine}
 	</p>
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
+	<h2 class="section-title mt-10">What other people see</h2>
+	<ul
+		class="text-muted mt-2 list-disc space-y-2 pl-5 text-[15px] leading-relaxed"
 	>
-		What other people see
-	</h2>
-	<ul class="text-muted mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed">
 		<li>
 			<strong class="text-ink font-medium">Friends</strong> — people whose request
 			you accepted — see on their home page whether you are online, in voice or riding,
@@ -191,12 +177,8 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
-		Cookies
-	</h2>
-	<p class="text-muted mt-2 text-sm leading-relaxed">
+	<h2 class="section-title mt-10">Cookies</h2>
+	<p class="text-muted mt-2 text-[15px] leading-relaxed">
 		Four, all strictly necessary: <code class="text-ink">wattroom_session</code>
 		keeps you signed in (a server-side session we can revoke),
 		<code class="text-ink">wattroom_oauth_state</code> protects the sign-in flow
@@ -209,12 +191,10 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
+	<h2 class="section-title mt-10">Third parties</h2>
+	<ul
+		class="text-muted mt-2 list-disc space-y-2 pl-5 text-[15px] leading-relaxed"
 	>
-		Third parties
-	</h2>
-	<ul class="text-muted mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed">
 		<li>
 			<strong class="text-ink font-medium">Sign-in providers.</strong> Google, GitHub
 			or Strava process your sign-in under their own privacy policies; we receive
@@ -262,12 +242,8 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
-		Legal bases
-	</h2>
-	<p class="text-muted mt-2 text-sm leading-relaxed">
+	<h2 class="section-title mt-10">Legal bases</h2>
+	<p class="text-muted mt-2 text-[15px] leading-relaxed">
 		Running your account, crews and rides: performance of contract (Art. 6
 		(1)(b) GDPR). Heart rate: your explicit consent (Art. 9 (2)(a) GDPR), given
 		by pairing a monitor and withdrawable at any time with Stop sharing on your
@@ -278,12 +254,8 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
-		Your rights
-	</h2>
-	<p class="text-muted mt-2 text-sm leading-relaxed">
+	<h2 class="section-title mt-10">Your rights</h2>
+	<p class="text-muted mt-2 text-[15px] leading-relaxed">
 		The two big ones are built in: your profile has
 		<strong class="text-ink font-medium">export everything</strong> — a zip of
 		your profile, every ride with its per-second samples, the messages you
@@ -314,12 +286,8 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
-		Changes
-	</h2>
-	<p class="text-muted mt-2 text-sm leading-relaxed">
+	<h2 class="section-title mt-10">Changes</h2>
+	<p class="text-muted mt-2 text-[15px] leading-relaxed">
 		If something material changes, this page and the date at the top change with
 		it.
 	</p>

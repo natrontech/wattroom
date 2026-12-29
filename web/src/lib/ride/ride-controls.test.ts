@@ -113,7 +113,21 @@ describe('the ride’s controls, one list for the bar and the phone', () => {
 			view({ offers: [] }),
 			null,
 			['tv', 'flag'],
-			NOT_ON_SCREEN,
+			NOT_ON_SCREEN.both,
+		],
+		[
+			'a screen with a ⚑ and no TV names TV alone',
+			view({ offers: ['flag'] }),
+			null,
+			['tv'],
+			NOT_ON_SCREEN.tv,
+		],
+		[
+			'a screen with TV and no ⚑ names Flag alone',
+			view({ offers: ['tv'] }),
+			null,
+			['flag'],
+			NOT_ON_SCREEN.flag,
 		],
 		[
 			'before the screen answers',

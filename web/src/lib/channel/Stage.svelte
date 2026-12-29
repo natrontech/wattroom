@@ -240,15 +240,15 @@
 	{#if popped}
 		<div
 			{@attach dragPane}
-			class="text-muted flex cursor-grab touch-none items-center gap-2 px-1 pb-1.5 text-[11px] active:cursor-grabbing"
+			class="text-muted flex cursor-grab touch-none items-center gap-2 px-1 pb-1.5 text-xs active:cursor-grabbing"
 		>
 			<GripHorizontal size={14} class="shrink-0 opacity-60" />
-			<span class="truncate">{active?.label ?? 'stage'}</span>
+			<span class="truncate">{active?.label ?? 'Stage'}</span>
 			<button
 				onclick={() => (popped = false)}
 				class="btn-link ml-auto shrink-0"
 			>
-				dock
+				Dock
 			</button>
 		</div>
 	{/if}
@@ -278,7 +278,7 @@
 		{@attach aspect}
 		class="relative overflow-hidden bg-black {wall && !popped
 			? ''
-			: 'ring-neon/40 rounded-lg ring-1'} {popped
+			: 'ring-ink/15 rounded-lg ring-1'} {popped
 			? 'w-[720px] max-w-[90vw]'
 			: height
 				? 'mx-auto'
@@ -337,7 +337,7 @@
 				>
 					<ZoomOut size={14} />
 				</button>
-				<span class="font-display text-muted w-9 text-center text-[10px]">
+				<span class="num text-muted w-9 text-center text-xs">
 					{view.zoom.toFixed(1)}×
 				</span>
 				<button
@@ -387,25 +387,23 @@
 		{#each sources as source (source.key)}
 			<button
 				onclick={() => onPick(source.key)}
-				class="inline-flex min-h-11 items-center gap-1.5 rounded border px-3 text-xs {source.key ===
+				class="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-lg px-3 text-[13px] {source.key ===
 				activeKey
-					? 'border-neon/60 text-ink'
-					: 'border-muted/20 text-muted hover:text-ink'}"
+					? 'bg-ink/15 text-ink'
+					: 'text-muted hover:bg-ink/6 hover:text-ink'}"
 			>
 				{#if source.kind === 'screen'}<ScreenShare
 						size={12}
 					/>{:else if source.kind === 'jukebox'}<Music
 						size={12}
 					/>{:else}<VideoIcon size={12} />{/if}
-				{source.label}
+				<span class="truncate">{source.label}</span>
 			</button>
 		{/each}
-		<span class="text-muted-dim ml-auto text-[10px] {inRoom ? 'hidden' : ''}">
-			{seated
-				? 'everyone is watching together'
-				: 'scroll to zoom · drag to pan'}{popped
-				? ' · drag the bar to move'
-				: ''}
-		</span>
+		{#if !seated && !inRoom}
+			<span class="text-muted ml-auto text-xs pointer-coarse:hidden">
+				Scroll to zoom, drag to pan
+			</span>
+		{/if}
 	</div>
 </div>

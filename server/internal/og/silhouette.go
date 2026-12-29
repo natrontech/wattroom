@@ -48,11 +48,12 @@ func (c RideCard) Poster() bool {
 }
 
 // onRoad reports whether the card carries a road with somewhere to go on it:
-// a metre and a height for every second, and a distance covered.
+// a metre and a height for every second, and a distance covered. A lap may
+// end where it began, or before it (#3598).
 func onRoad(c RideCard) bool {
 	n := len(c.Watts)
 	return n >= 2 && len(c.Metres) == n && len(c.Heights) == n &&
-		c.Metres[n-1] > c.Metres[0] && c.Ftp > 0
+		slices.Max(c.Metres) > slices.Min(c.Metres) && c.Ftp > 0
 }
 
 // minRoadSpanM keeps a flat road looking flat: a few metres of rise are not

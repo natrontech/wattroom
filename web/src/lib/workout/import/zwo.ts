@@ -54,10 +54,17 @@ interface Lost {
 	textEvents: number;
 	exactCadence: number;
 	unusableCadence: number;
+	/** On a block that is not steady, which is the only kind to carry one. */
+	unsteadyCadence: number;
 	maxEfforts: number;
 	unknown: Map<string, number>;
 	description: boolean;
 	nameTrimmed: boolean;
+}
+
+/** Mid-ride messages, which neither format's import can keep. */
+export function instructionsNote(n: number): string {
+	return `${plural(n, 'One ride instruction', 'ride instructions')} (text the file shows mid-ride) ${n === 1 ? 'was' : 'were'} left out — WattRoom has nowhere to show ${n === 1 ? 'it' : 'them'}.`;
 }
 
 function plural(n: number, one: string, many: string): string {
@@ -86,11 +93,12 @@ function notesFrom(lost: Lost): string[] {
 			`${plural(lost.unusableCadence, 'One cadence range', 'cadence ranges')} could not be shown and ${lost.unusableCadence === 1 ? 'was' : 'were'} left off: a range runs ${LIMITS.minCadence}–${LIMITS.maxCadence} rpm the right way up, and its floor has to clear the spiral guard's ${LIMITS.guardTripCadence} rpm trip.`,
 		);
 	}
-	if (lost.textEvents > 0) {
+	if (lost.unsteadyCadence > 0) {
 		notes.push(
-			`${plural(lost.textEvents, 'One ride instruction', 'ride instructions')} (text the file shows mid-ride) ${lost.textEvents === 1 ? 'was' : 'were'} left out — WattRoom has nowhere to show them.`,
+			`${plural(lost.unsteadyCadence, 'One ramp or max effort asks', 'ramps or max efforts ask')} for a cadence. WattRoom shows one on steady blocks only, so ${lost.unsteadyCadence === 1 ? 'it was' : 'they were'} left off.`,
 		);
 	}
+	if (lost.textEvents > 0) notes.push(instructionsNote(lost.textEvents));
 	for (const [tag, count] of lost.unknown) {
 		notes.push(
 			`${plural(count, `One “${tag}” block`, `“${tag}” blocks`)} ${count === 1 ? 'is' : 'are'} not something WattRoom rides, so ${count === 1 ? 'it was' : 'they were'} left out.`,
@@ -137,6 +145,9 @@ function cadenceOf(
 	if (high !== undefined) band.cadenceHigh = Math.round(high);
 	return band;
 }
+
+const asksCadence = (map: Record<string, string>) =>
+	num(map, 'cadence', 'cadencelow', 'cadencehigh') !== undefined;
 
 /** `Duration` in whole seconds, or the sentence naming the block that lacks it. */
 function seconds(
@@ -205,6 +216,7 @@ function convert(
 			const low = power(map, where, 'powerlow', 'power');
 			if (isMessage(low)) return low;
 			const high = num(map, 'powerhigh') ?? low;
+			if (asksCadence(map)) lost.unsteadyCadence++;
 			const type = tag === 'warmup' || tag === 'cooldown' ? tag : 'ramp';
 			return { type, seconds: secs, from: low, to: high };
 		}
@@ -246,6 +258,7 @@ function convert(
 			const secs = seconds(map, where, 'duration');
 			if (isMessage(secs)) return secs;
 			lost.maxEfforts++;
+			if (asksCadence(map)) lost.unsteadyCadence++;
 			return { type: 'sprint', seconds: secs };
 		}
 
@@ -298,6 +311,7 @@ export function parseZwo(source: string, fallbackName: string): ImportOutcome {
 		textEvents: 0,
 		exactCadence: 0,
 		unusableCadence: 0,
+		unsteadyCadence: 0,
 		maxEfforts: 0,
 		unknown: new Map(),
 		description: text(root, 'description') !== '',

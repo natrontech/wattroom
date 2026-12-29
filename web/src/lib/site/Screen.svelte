@@ -23,9 +23,7 @@
 </script>
 
 <figure class={narrow ? 'mx-auto w-full max-w-72' : ''}>
-	<div
-		class="border-muted/20 bg-surface-raised overflow-hidden rounded-xl border"
-	>
+	<div class="bg-surface-raised ring-ink/10 overflow-hidden rounded-xl ring-1">
 		<img
 			src="/screens/{name}.webp"
 			{alt}

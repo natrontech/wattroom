@@ -16,37 +16,27 @@
 	import { account } from '#lib/account.svelte.ts';
 	import CrewMark from '#lib/components/CrewMark.svelte';
 	import RidingBars from '#lib/components/RidingBars.svelte';
-	import { contextMenu, type MenuEntry } from '#lib/context-menu.svelte.ts';
-	import {
-		leaveCrewFlow,
-		MAIN_CREW_LABEL,
-		makeMainCrewFlow,
-		shareInviteLink,
-	} from '#lib/crew-flows.ts';
+	import { contextMenu } from '#lib/context-menu.svelte.ts';
+	import { crewMenu } from '#lib/crew-menu.ts';
 	import { UNREAD_COUNT, unreadCount } from '#lib/messages/unread-marks.ts';
 	import type { CrewRef } from '#lib/crew-types.ts';
-	import { shareVerb } from '#lib/share.ts';
 	import { quiet } from './crews';
 	import { crewLive, livePulse } from './crew-live.svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import StatusMark from '#lib/status-line/StatusMark.svelte';
-	import { goto } from '$app/navigation';
 	import { presence } from '#lib/presence.svelte.ts';
 	import Check from '@lucide/svelte/icons/check';
 	import CloudOff from '@lucide/svelte/icons/cloud-off';
 	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
 	import Headphones from '@lucide/svelte/icons/headphones';
-	import Link from '@lucide/svelte/icons/link';
-	import LogOut from '@lucide/svelte/icons/log-out';
-	import Settings from '@lucide/svelte/icons/settings';
+	import Plus from '@lucide/svelte/icons/plus';
 	import Shield from '@lucide/svelte/icons/shield';
-	import Star from '@lucide/svelte/icons/star';
-	import Users from '@lucide/svelte/icons/users';
 
 	let {
 		crews,
 		crew,
 		onpick,
+		onadd,
 	}: {
 		/** Every crew the rider is in, once each. */
 		crews: CrewRef[];
@@ -54,6 +44,8 @@
 		crew: CrewRef | null;
 		/** The rider chose a crew, or 'you'. */
 		onpick: (id: string) => void;
+		/** Another crew: start one, or join with a code. */
+		onadd: () => void;
 	} = $props();
 
 	// Not lit itself (#2447): the crew's own rows under it — Home, Members,
@@ -72,51 +64,6 @@
 		const n = crewLive.crew(c.id)?.channels.length ?? 0;
 		const count = n === 1 ? '1 channel' : `${n} channels`;
 		return c.id === account.me?.homeCrewId ? `${count} · main` : count;
-	}
-	// The crew's menu (#1257, ux.md): everything about the crew that is a
-	// page or two away, from the row that names it. The click stays the
-	// primary action; nothing here lives only in the menu.
-	function crewEntries(c: CrewRef): MenuEntry[] {
-		const entries: MenuEntry[] = [
-			{
-				label: 'Members',
-				icon: Users,
-				onSelect: () => void goto(`/crew/${c.id}/members`),
-			},
-		];
-		if (c.role === 'owner' || c.role === 'admin')
-			entries.push({
-				label: 'Settings',
-				icon: Settings,
-				onSelect: () => void goto(`/crew/${c.id}/settings`),
-			});
-		if (c.code) {
-			const code = c.code;
-			entries.push({
-				label: `${shareVerb()} invite link`,
-				icon: Link,
-				onSelect: () => void shareInviteLink(code),
-			});
-		}
-		// The main crew (#2144): only a choice when there is one to make, and
-		// the crew page offers the same button — nothing lives only here.
-		if (crews.length > 1 && account.me?.homeCrewId !== c.id)
-			entries.push({
-				label: MAIN_CREW_LABEL,
-				icon: Star,
-				onSelect: () => void makeMainCrewFlow(c),
-			});
-		// Disabled with the reason rather than withheld (ux.md): the owner's
-		// route out is handing the crew on, and the menu says so.
-		entries.push('separator', {
-			label: 'Leave the crew',
-			icon: LogOut,
-			danger: true,
-			disabled: c.role === 'owner',
-			hint: c.role === 'owner' ? 'hand the crew on first' : undefined,
-			onSelect: () => void leaveCrewFlow(c),
-		});
-		return entries;
 	}
 	// The dropdown under the header: the sidebar's full width, like Discord's
 	// server menu, never a popup at the pointer. Closes on a click anywhere
@@ -154,9 +101,7 @@
 <div class="px-2 pt-2" bind:this={header}>
 	{#snippet crewRow(c: CrewRef)}
 		<CrewMark name={c.name} icon={c.icon} imageUrl={c.imageUrl} size={24} />
-		<span
-			class="font-display min-w-0 flex-1 truncate text-[15px] leading-5 font-bold"
-		>
+		<span class="min-w-0 flex-1 truncate text-[15px] leading-5 font-bold">
 			{c.name}
 		</span>
 		{#if c.role === 'owner'}
@@ -170,7 +115,7 @@
 			size={24}
 		/>
 		<span
-			class="font-display flex min-w-0 flex-1 items-center gap-1.5 text-[15px] leading-5 font-bold"
+			class="flex min-w-0 flex-1 items-center gap-1.5 text-[15px] leading-5 font-bold"
 		>
 			<span class="truncate">You</span>
 			<StatusMark line={account.me?.statusLine} size={14} />
@@ -180,7 +125,7 @@
 	     too (#2447), so a rider in one crew still has two places to be. -->
 	<button
 		onclick={() => (switching = !switching)}
-		{@attach contextMenu(() => (crew ? crewEntries(crew) : []))}
+		{@attach contextMenu(() => (crew ? crewMenu(crew) : []))}
 		class="hover:bg-ink/5 text-ink flex min-h-11 w-full items-center gap-2 rounded p-2 text-left md:min-h-0 {switching
 			? 'bg-ink/5'
 			: ''}"
@@ -252,7 +197,7 @@
 							onpick(c.id);
 							switching = false;
 						}}
-						{@attach contextMenu(() => crewEntries(c))}
+						{@attach contextMenu(() => crewMenu(c))}
 						class="flex min-h-11 w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm md:min-h-0 {now
 							? 'bg-ink/10 text-ink'
 							: 'text-muted hover:bg-ink/5 hover:text-ink'}"
@@ -270,6 +215,20 @@
 					</button>
 				</li>
 			{/each}
+			<li>
+				<button
+					onclick={() => {
+						switching = false;
+						onadd();
+					}}
+					class="text-muted hover:bg-ink/5 hover:text-ink ride:hidden flex min-h-11 w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm md:min-h-0"
+				>
+					<span class="grid size-5 shrink-0 place-items-center">
+						<Plus size={15} />
+					</span>
+					Start or join a crew
+				</button>
+			</li>
 		</ul>
 	{/if}
 </div>

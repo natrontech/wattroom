@@ -1,8 +1,9 @@
 <script lang="ts">
 	// Home's This week (#3689, ADR-0020): every planned session in every crew
-	// you are in, under its day, with what is riding now among today's. That
-	// cross-crew list is the whole reason /sessions folded in here, one row
-	// per session, never one per channel (#1693).
+	// you are in, what is riding now first, then in the order they are ridden.
+	// That cross-crew list is the whole reason /sessions folded in here, one
+	// row per session, never one per channel (#1693). Beside them, the rides
+	// of your own plan (#4615) from tomorrow on: today's leads the page.
 	//
 	// No RSVP here, on purpose (decided 2026-09-17). Saying you are in, and
 	// who is, belong with the planning on the crew's Schedule; a row carries
@@ -14,7 +15,8 @@
 	import { crewLive } from '#lib/nav/crew-live.svelte.ts';
 	import NotifyOffer from '#lib/components/NotifyOffer.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
-	import { byDay, weekList, type Planned, type WeekDay } from './week-list';
+	import { myPlan } from '#lib/workout/plan.svelte.ts';
+	import { weekList, type Planned, type WeekEntry } from './week-list';
 
 	let {
 		planCrew,
@@ -24,8 +26,14 @@
 		planCrew?: string;
 	} = $props();
 
+	const plan = myPlan();
 	let sessions = $state<Planned[] | null>(null);
-	let error = $state<string | null>(null);
+	let sessionsError = $state<string | null>(null);
+	// Two reads, one line: with one of them failed, the other's rows still show.
+	const error = $derived(sessionsError ?? plan.error);
+	const waiting = $derived(
+		(sessions === null && !sessionsError) || !plan.loaded,
+	);
 	// What lies past the week is one press away, the way the list used to
 	// hold the rest past its first eight.
 	let all = $state(false);
@@ -35,11 +43,16 @@
 		if (!res.ok) {
 			// A failed read is not an empty calendar (errors.md): whatever list
 			// this had stays on screen, and the line says what happened.
-			error = res.error.message;
+			sessionsError = res.error.message;
 			return;
 		}
-		error = null;
+		sessionsError = null;
 		sessions = res.data.sessions;
+	}
+
+	function retry() {
+		if (sessionsError) void load();
+		if (plan.error) void plan.retry();
 	}
 
 	const pinged = pingFollower();
@@ -55,98 +68,84 @@
 	const now = $derived.by(() => {
 		void sessions;
 		void crewLive.crews;
+		void plan.rides;
 		return Date.now();
 	});
-	const lists = $derived(weekList(sessions ?? [], crewLive.crews, now));
-	const days = $derived(
-		byDay(all ? [...lists.week, ...lists.later] : lists.week, now),
+	const lists = $derived(
+		weekList(sessions ?? [], crewLive.crews, now, plan.rides),
 	);
-	// Nothing this week: the first plan after it, under NEXT (TARGETS home 8).
-	const next = $derived<WeekDay[]>(
-		lists.week.length === 0 && lists.later.length > 0
-			? byDay(lists.later.slice(0, 1), now)
-			: [],
-	);
+	const entries = $derived(all ? [...lists.week, ...lists.later] : lists.week);
+	// Nothing this week: the first plan after it (TARGETS home 8).
+	const next = $derived(lists.week.length === 0 ? lists.later.slice(0, 1) : []);
+	// This week leaves today's own rides to the card above, so with one there
+	// "nothing" would contradict it.
+	const nothing = $derived(plan.rides.length > 0 ? 'Nothing else' : 'Nothing');
 </script>
 
-{#snippet rows(list: WeekDay[])}
-	{#each list as day (day.key)}
-		<h3 class="eyebrow mt-4 first:mt-3">{day.label}</h3>
-		<ul class="mt-2 space-y-2">
-			{#each day.entries as entry (entry.key)}
-				<li data-testid="week-row">
-					<!-- The whole row is the link (TARGETS home 7): a plan opens its
-					     own row on its crew's Schedule (#2608), a session riding now
-					     its own page. Past rows draw muted and flat; the rest stand raised. -->
-					<a
-						href={entry.href}
-						class="border-frame flex min-h-11 gap-3 rounded-lg border px-4 py-3 transition-colors {entry.past
-							? 'text-muted hover:border-muted/40'
-							: 'bg-surface-raised hover:border-muted/40'}"
-					>
-						<span class="w-14 shrink-0">
-							<span
-								class="font-display block text-[15px] leading-5 whitespace-nowrap tabular-nums"
-							>
-								{entry.time}
-							</span>
-							{#if entry.period}
-								<span class="eyebrow block">{entry.period}</span>
-							{/if}
+{#snippet rows(list: WeekEntry[])}
+	<ul class="divide-frame mt-1 divide-y">
+		{#each list as entry (entry.key)}
+			<li data-testid="week-row">
+				<!-- The whole row is the link (TARGETS home 7): a plan opens its
+				     own row on its crew's Schedule (#2608), a session riding now
+				     its own page. -->
+				<a
+					href={entry.href}
+					class="hover:bg-ink/5 flex min-h-16 items-center gap-4 py-2.5 transition-colors {entry.past
+						? 'text-muted'
+						: ''}"
+				>
+					<span class="w-16 shrink-0">
+						<span class="font-display block text-[15px] font-bold">
+							{entry.day}
 						</span>
-						<!-- The count sits right of the row; on a phone, under the
-						     title (TARGETS home 9). -->
-						<div class="min-w-0 flex-1 sm:flex sm:items-start sm:gap-3">
-							<div class="min-w-0 flex-1">
-								<p class="eyebrow flex items-center gap-2">
-									{#if entry.live}
-										<span class="bg-ok size-1.5 shrink-0 rounded-full"></span>
-									{/if}
-									{entry.kind}{entry.live ? ' · Riding now' : ''}
-								</p>
-								<p class="mt-1 truncate text-sm font-medium">
-									{entry.title}
-								</p>
-								<p class="text-muted text-xs">{entry.meta}</p>
-							</div>
-							{#if entry.count}
-								<span
-									class="text-muted mt-1 block text-xs tabular-nums sm:mt-0 sm:shrink-0"
-								>
-									{entry.count}
-								</span>
-							{/if}
-						</div>
-					</a>
-				</li>
-			{/each}
-		</ul>
-	{/each}
+						<span class="text-muted num block text-xs">
+							{entry.time ? `${entry.time} ${entry.period ?? ''}` : 'any time'}
+						</span>
+					</span>
+					<span class="min-w-0 flex-1">
+						<span class="block truncate text-[15px] font-bold">
+							{entry.title}
+						</span>
+						<span class="text-muted block truncate text-xs">
+							{entry.meta}
+						</span>
+					</span>
+					{#if entry.live}
+						<span class="flex shrink-0 items-center gap-1.5 text-xs">
+							<span class="bg-ok size-1.5 rounded-full"></span>
+							{entry.count ?? 'Riding now'}
+						</span>
+					{:else if entry.count}
+						<span class="text-muted num shrink-0 text-xs">{entry.count}</span>
+					{/if}
+				</a>
+			</li>
+		{/each}
+	</ul>
 {/snippet}
 
 <section id="sessions" data-testid="home-week">
-	<h2 class="eyebrow">This week</h2>
+	<h2 class="section-title">This week</h2>
 
 	{#if error}
 		<p class="text-muted mt-3 text-sm">
 			{error}
-			<button onclick={() => void load()} class="btn-link ml-1">Retry</button>
+			<button onclick={retry} class="btn-link ml-1">Retry</button>
 		</p>
 	{/if}
 
-	{#if sessions === null}
-		{#if !error}
-			<div class="mt-3 space-y-2">
-				{#each { length: 2 } as _, i (i)}
-					<div class="border-frame rounded-lg border px-4 py-3">
-						<Skeleton class="h-4 w-44" />
-						<Skeleton class="mt-1.5 h-3 w-32" />
-					</div>
-				{/each}
-			</div>
-		{/if}
-	{:else if days.length}
-		{@render rows(days)}
+	{#if waiting}
+		<div class="divide-frame mt-1 divide-y">
+			{#each { length: 2 } as _, i (i)}
+				<div class="py-3.5">
+					<Skeleton class="h-4 w-44" />
+					<Skeleton class="mt-1.5 h-3 w-32" />
+				</div>
+			{/each}
+		</div>
+	{:else if entries.length}
+		{@render rows(entries)}
 		{#if lists.later.length > 0 && lists.week.length > 0}
 			<button onclick={() => (all = !all)} class="btn-link mt-2 text-xs">
 				{all
@@ -157,23 +156,26 @@
 		<!-- Notifications, offered where they would matter (#1485): the rider
 		     can see a session is coming, so this is the moment to say the app
 		     can tell them when it starts. Once, and only where the button can
-		     succeed — NotifyOffer decides. -->
-		<NotifyOffer />
+		     succeed — NotifyOffer decides. Your own plan starts nothing. -->
+		{#if sessions?.length || lists.week.some((entry) => entry.live)}
+			<NotifyOffer />
+		{/if}
 	{:else if next.length}
-		<p class="text-muted mt-3 text-sm">Nothing planned this week.</p>
-		<h3 class="eyebrow mt-4">Next</h3>
+		<p class="text-muted mt-3 text-sm">{nothing} planned this week. Next up:</p>
 		{@render rows(next)}
 		<NotifyOffer />
 	{:else if !error}
 		<p class="text-muted mt-3 text-sm">
-			Nothing on the calendar.
+			{nothing} on the calendar.
+			<!-- The CTAs that create the first one (ux.md), not a word in italics
+			     (#1911): a ride of your own needs no crew. -->
+			<a href="/workouts/plan" class="btn-link">Plan a ride for yourself</a>,
 			{#if planCrew}
-				<!-- The CTA that creates the first one (ux.md), not a word in italics (#1911). -->
-				<a href="/crew/{planCrew}/schedule?plan" class="btn-link">Plan one</a> — it
-				shows up here, and in everyone's calendar.
+				or <a href="/crew/{planCrew}/schedule?plan" class="btn-link">
+					one with your crew
+				</a>, which shows up in everyone's calendar.
 			{:else}
-				Start or join a crew and plan one on its <em>Schedule</em> — it shows up here,
-				and in everyone's calendar.
+				or start or join a crew and plan one together on its <em>Schedule</em>.
 			{/if}
 		</p>
 	{/if}

@@ -1,25 +1,24 @@
 <script lang="ts">
 	// One past ride, opened (#503). The Rides list was a line per ride that
-	// went nowhere; this is the ride itself — the trace over the FTP line,
+	// went nowhere; this is the ride itself — the trace over its workout's blocks,
 	// where the time went, the numbers it was scored on, and what it won.
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import BackLink from '#lib/components/BackLink.svelte';
 	import Banner from '#lib/components/Banner.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
-	import IntervalGraph from '#lib/components/IntervalGraph.svelte';
+	import MoreButton from '#lib/components/MoreButton.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
+	import Stat from '#lib/components/Stat.svelte';
 	import ZoneBar from '#lib/components/ZoneBar.svelte';
-	import { formatDuration } from '#lib/format.ts';
+	import ZoneLegend from '#lib/components/ZoneLegend.svelte';
+	import { ZONE_BG, zoneOf } from '#lib/components/zones.ts';
 	import { MEDAL_META, medalName } from '#lib/medals.ts';
 	import { cardLabel } from '#lib/ride/card.ts';
 	import RideCardChooser from '#lib/ride/RideCardChooser.svelte';
-	import { deleteRideAfterConfirm } from '#lib/ride/delete-ride.ts';
 	import { fetchRide, type RideDetail } from '#lib/ride/detail.ts';
 	import FitImportHelp from '#lib/ride/FitImportHelp.svelte';
-	import RecapHeader from '#lib/ride/RecapHeader.svelte';
-	import RecapTiles from '#lib/ride/RecapTiles.svelte';
-	import { recapEyebrow, recapTiles, rideKind } from '#lib/ride/recap-frame.ts';
+	import { rideFigures, rideKind } from '#lib/ride/recap-frame.ts';
 	import RideDelivery from '#lib/ride/RideDelivery.svelte';
 	import { rideRoadName, rideTitle } from '#lib/ride/list.ts';
 	import { rideRowMenu } from '#lib/ride/row-menu.ts';
@@ -28,6 +27,8 @@
 	import { bestQuery } from '#lib/ride/compare.ts';
 	import RideComparison from '#lib/ride/RideComparison.svelte';
 	import RideSkyline from '#lib/ride/RideSkyline.svelte';
+	import RideTrace from '#lib/ride/RideTrace.svelte';
+	import { bodyNumbers } from '#lib/ride/trace-of.ts';
 	import type { RideRecord } from '#lib/history.svelte.ts';
 	import { api } from '#lib/api.ts';
 	import {
@@ -40,13 +41,10 @@
 	import { zoneSeconds } from '#lib/ride/stats.ts';
 	import Award from '@lucide/svelte/icons/award';
 	import Download from '@lucide/svelte/icons/download';
-	import ImageDown from '@lucide/svelte/icons/image-down';
 	import RideFeel from '#lib/ride/RideFeel.svelte';
 	import RidePhotos from '#lib/ride/RidePhotos.svelte';
 	import RideName from '#lib/ride/RideName.svelte';
 	import ShareToggle from '#lib/ride/ShareToggle.svelte';
-	import Pencil from '@lucide/svelte/icons/pencil';
-	import Trash2 from '@lucide/svelte/icons/trash-2';
 
 	const id = $derived(page.params.id ?? '');
 	let ride = $state<RideDetail | null>(null);
@@ -64,9 +62,14 @@
 	// A ride that is not yours reads as absent, and retrying will not find it —
 	// so it gets the empty state, not the error-with-retry one.
 	let missing = $state(false);
-	async function removeRide() {
-		if (ride && (await deleteRideAfterConfirm(ride))) void goto('/history');
-	}
+	const entriesOf = (shown: RideDetail) =>
+		rideRowMenu(
+			shown,
+			() => void goto('/history'),
+			() => (renaming = true),
+			{ label: cardLabel(shown), onSelect: () => (choosingCard = true) },
+			shown.samples.length > 0 ? () => void downloadFit() : undefined,
+		);
 	let exporting = $state(false);
 	// One banner for both downloads, carrying the retry that belongs to
 	// whichever one failed — two near-identical banners is the duplication
@@ -148,33 +151,60 @@
 	});
 
 	const zones = $derived(ride ? zoneSeconds(ride.samples, ride.ftp) : []);
-	const trace = $derived(
-		ride
-			? ride.samples.map((sample, second) => ({ t: second, w: sample.watts }))
-			: [],
-	);
-	/** SPEC's four curve windows as the page's cells (#1691). */
-	const curveCells = $derived.by<[string, number][]>(() => {
-		const curve = ride?.curve;
-		return curve
-			? SHOWN_WINDOWS.map((w) => [`best ${w.label}`, curve[w.key]])
+	/** SPEC's four curve windows the ride is long enough for (#1691). */
+	const curve = $derived.by<[string, number][]>(() => {
+		const best = ride?.curve;
+		return best
+			? SHOWN_WINDOWS.map((w): [string, number] => [
+					w.label,
+					best[w.key],
+				]).filter(([, watts]) => watts > 0)
 			: [];
 	});
-	const tiles = $derived(
+	const strongest = $derived(Math.max(1, ...curve.map(([, watts]) => watts)));
+	const figures = $derived(
 		ride
-			? recapTiles({
+			? rideFigures({
 					...ride,
 					execution:
 						ride.executionScored === false ? undefined : ride.execution,
+					...bodyNumbers(ride.samples),
 				})
-			: [],
+			: null,
 	);
 </script>
 
 <svelte:head><title>{title ?? 'Ride'} · Rides · WattRoom</title></svelte:head>
 
 <main class="page">
-	<BackLink {back} />
+	<div class="flex min-h-11 items-center justify-between gap-3">
+		<BackLink {back} />
+		{#if ride}
+			<!-- The header's actions keep the narrowing in their closures. -->
+			{@const shown = ride}
+			<div data-testid="recap-actions" class="flex items-center gap-2">
+				<!-- The per-ride opt-in, where a rider decides a ride is worth
+				     showing (#1691, ADR-0024): undo over confirm. -->
+				<ShareToggle ride={shown} class="btn btn-secondary min-h-11" />
+				<!-- On a phone it is under "…". -->
+				<button
+					onclick={() => void downloadFit()}
+					disabled={exporting || shown.samples.length === 0}
+					title="Download this ride as a FIT file"
+					class="btn btn-secondary min-h-11 disabled:opacity-50 max-sm:hidden"
+				>
+					<Download size={14} />
+					{exporting ? 'Preparing…' : 'Export .fit'}
+				</button>
+				<!-- Rename, the ride card, the export and Delete. -->
+				<MoreButton
+					label="More for this ride"
+					items={() => entriesOf(shown)}
+					class="pointer-coarse:icon-btn-lg"
+				/>
+			</div>
+		{/if}
+	</div>
 
 	{#if missing}
 		<div class="mt-8">
@@ -213,98 +243,51 @@
 			</div>
 		</div>
 	{:else}
-		<!-- The header's actions are a snippet, which loses the narrowing. -->
 		{@const shown = ride}
 		<!-- Right-click or long-press: the ride's own menu, the one its row
 		     opens, with Delete last there too (ux.md, Right-click). -->
-		<div
-			class="mt-4"
-			{@attach contextMenu(() =>
-				rideRowMenu(
-					shown,
-					() => void goto('/history'),
-					() => (renaming = true),
-				),
-			)}
-		>
-			<RecapHeader
-				eyebrow={recapEyebrow(
-					new Date(ride.startedAt),
-					rideKind(ride),
-					ride.crew?.name,
-				)}
-				title={title ?? ride.workoutName}
+		<header class="mt-3" {@attach contextMenu(() => entriesOf(shown))}>
+			<h1
+				class="text-3xl leading-tight font-bold tracking-tight break-words sm:text-4xl"
 			>
-				{#snippet subline()}
-					{new Date(shown.startedAt).toLocaleString(undefined, {
-						dateStyle: 'medium',
-						timeStyle: 'short',
-					})}
-					{#if roadName}· on {roadName}{/if}
-					<!-- The crew is the link (#2457), the channel the words. The
-					     eyebrow names the crew; a crew the rider left is not
-					     linked, its page is not theirs to open (#2630). -->
-					{#if shown.crew && shown.crewMember}
-						· <a
-							href="/crew/{shown.crew.id}"
-							class="hover:text-ink underline underline-offset-2"
-						>
-							{shown.crew.name}
-						</a>{#if shown.channel}&nbsp;in {shown.channel.name}{/if}
-					{/if}
-				{/snippet}
-				{#snippet actions()}
-					<!-- On a phone two of these fill each row, edge to edge. -->
-					<!-- The per-ride opt-in, where a rider decides a ride is worth
-					     showing (#1691, ADR-0024): undo over confirm. The same toggle
-					     the history row draws — this one used to name the STATE, so
-					     "Private" was the button you pressed to share (#2167). -->
-					<ShareToggle ride={shown} class="btn btn-secondary max-sm:grow" />
-					<button
-						onclick={() => (renaming = true)}
-						aria-expanded={renaming}
-						class="btn btn-secondary max-sm:grow"
+				{title ?? ride.workoutName}
+			</h1>
+			<p class="text-muted mt-1 text-sm">
+				{new Date(ride.startedAt).toLocaleString(undefined, {
+					weekday: 'long',
+					day: 'numeric',
+					month: 'long',
+					year: 'numeric',
+					hour: 'numeric',
+					minute: '2-digit',
+				})}
+				· {rideKind(ride)}
+				{#if roadName}· on {roadName}{/if}
+				<!-- The crew is the link (#2457), the channel the words; a crew the
+				     rider left is not linked, its page is not theirs to open
+				     (#2630). -->
+				{#if ride.crew && ride.crewMember}
+					· <a
+						href="/crew/{ride.crew.id}"
+						class="hover:text-ink underline underline-offset-2"
 					>
-						<Pencil size={14} /> Rename
-					</button>
-					<button
-						onclick={() => (choosingCard = true)}
-						class="btn btn-secondary max-sm:grow"
-					>
-						<ImageDown size={14} />
-						{cardLabel(shown)}
-					</button>
-					{#if choosingCard}
-						<RideCardChooser
-							rideId={id}
-							label={cardLabel(shown)}
-							onclose={() => (choosingCard = false)}
-						/>
-					{/if}
-					<button
-						onclick={() => void downloadFit()}
-						disabled={exporting || shown.samples.length === 0}
-						title="Download this ride as a FIT file"
-						class="btn btn-secondary disabled:opacity-50 max-sm:grow"
-					>
-						<Download size={14} />
-						{exporting ? 'Preparing…' : 'Export .fit'}
-					</button>
-					<!-- Delete last, after a separator, as in the ride's context
-					     menu. On a phone the row wraps and a separator would end a
-					     line, so Delete stands alone there by position. -->
-					<span aria-hidden="true" class="bg-ink/10 hidden h-6 w-px sm:block"
-					></span>
-					<button onclick={() => void removeRide()} class="btn btn-danger">
-						<Trash2 size={14} /> Delete ride
-					</button>
-				{/snippet}
-			</RecapHeader>
-		</div>
+						{ride.crew.name}
+					</a>{#if ride.channel}&nbsp;in {ride.channel.name}{/if}
+				{:else}
+					· {ride.crew?.name ?? 'solo'}
+				{/if}
+			</p>
+		</header>
+		{#if choosingCard}
+			<RideCardChooser
+				rideId={id}
+				label={cardLabel(ride)}
+				onclose={() => (choosingCard = false)}
+			/>
+		{/if}
 		{#if renaming}
 			<RideName ride={shown} onclose={() => (renaming = false)} />
 		{/if}
-		<div class="mt-4"><RecapTiles {tiles} /></div>
 		{#if downloadError}<div class="mt-3">
 				<Banner tone="error">
 					{downloadError.message}
@@ -316,127 +299,136 @@
 						</button>{/snippet}
 				</Banner>
 			</div>
-		{:else if ride.samples.length === 0}
-			<p class="text-muted mt-3 text-xs">
-				No samples were stored for this ride, so there is no FIT file to export.
-			</p>
 		{/if}
 
-		{#if ride.samples.length > 0}
-			<FitImportHelp />
+		<!-- One number leads, two stand beside it. -->
+		{#if figures?.lead}
+			<dl
+				class="mt-7 flex flex-wrap items-end gap-x-7 gap-y-5 sm:gap-x-12"
+				aria-label="the ride in numbers"
+			>
+				<Stat {...figures.lead} lead />
+				{#each figures.beside as figure (figure.label)}
+					<Stat {...figure} />
+				{/each}
+			</dl>
 		{/if}
 
-		<!-- The photos the rider took on the ride, high on the page: the
-		     closing card sends them here, and so does the phone that took them. -->
-		<RidePhotos id={ride.id} startedAt={ride.startedAt} />
-
-		<section class="panel panel-xl mt-6">
-			<h2 class="eyebrow">how it went</h2>
-			<p class="text-muted mt-0.5 mb-4 max-w-2xl text-xs">
-				Your power second by second, against the dashed line at your FTP of
-				{ride.ftp} W — the FTP the ride was scored on, not today's.
-			</p>
-			{#if trace.length > 0}
-				<!-- No segments: a saved ride keeps its samples, not the workout it
-				     was ridden to, so the profile blocks would be invented. -->
-				<IntervalGraph
-					segments={[]}
-					total={ride.seconds}
-					elapsed={0}
-					ftp={ride.ftp}
-					{trace}
-				/>
+		<section class="mt-6" aria-label="how it went">
+			{#if ride.samples.length > 0}
+				<RideTrace {ride} />
 			{:else}
-				<p class="text-muted text-xs">
-					No power trace was stored for this ride — its numbers are still the
-					ones it was scored on.
+				<p class="text-muted text-sm">
+					No power trace was stored for this ride, so there is no graph and no
+					FIT file to export. Its numbers are still the ones it was scored on.
 				</p>
+			{/if}
+			{#if zones.some((seconds) => seconds > 0)}
+				<!-- The graph's colours, by the time they came to. -->
+				<div class="mt-5"><ZoneBar seconds={zones} /></div>
+				<div class="mt-3"><ZoneLegend seconds={zones} /></div>
 			{/if}
 		</section>
 
+		{#if figures && figures.rest.length > 0}
+			<dl
+				class="border-frame mt-8 grid grid-cols-3 gap-x-4 gap-y-6 border-t pt-6 lg:grid-cols-6"
+			>
+				{#each figures.rest as figure (figure.label)}
+					<Stat {...figure} />
+				{/each}
+			</dl>
+		{/if}
+
+		<!-- The photos the rider took on the ride: the closing card sends them
+		     here, and so does the phone that took them. -->
+		<RidePhotos id={ride.id} startedAt={ride.startedAt} />
+
 		<RideSkyline samples={ride.samples} distanceM={ride.distanceM} />
 
-		{#if ride.curve}
-			<!-- The ride's own curve (SPEC's four windows, #1691): computed at
-			     save and in the export, and never shown until now. -->
-			<section class="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
-				{#each curveCells as [label, watts] (label)}
-					<!-- RecapTiles' tile, so one kind of number reads one way. -->
-					<div class="panel py-2">
-						<div class="eyebrow leading-none">{label}</div>
-						<div class="mt-1 flex items-baseline gap-1">
-							<span
-								class="font-display text-2xl leading-none font-bold tabular-nums"
-							>
-								{watts > 0 ? watts : '–'}
-							</span>
-							{#if watts > 0}<span class="text-muted text-xs">W</span>{/if}
-						</div>
-					</div>
-				{/each}
-			</section>
-		{/if}
-
-		<div class="mt-6">
-			<RideComparison
-				{ride}
-				{best}
-				loading={!bestLoaded}
-				error={ridesError}
-				onRetry={loadRides}
-				d30={progression?.curve.d30.best20m}
-				d90={progression?.curve.d90.best20m}
-			/>
-			{#if progressionError}
-				<p class="text-muted mt-2 text-xs">
-					Your 30- and 90-day bests could not be loaded — {progressionError}
-					<button onclick={loadProgression} class="btn-link">Retry</button>
-				</p>
+		<div class="mt-10 grid items-start gap-10 xl:grid-cols-2">
+			{#if curve.length > 0}
+				<!-- The ride's own curve (SPEC's four windows, #1691). -->
+				<section>
+					<h2 class="section-title">Best power</h2>
+					<dl class="mt-3 space-y-2.5">
+						{#each curve as [label, watts] (label)}
+							<div class="flex items-center gap-3 text-sm">
+								<dt class="text-muted w-12 shrink-0 text-xs">{label}</dt>
+								<dd class="contents">
+									<span class="h-2.5 flex-1" aria-hidden="true">
+										<span
+											class="block h-full rounded-full {ZONE_BG[
+												zoneOf(watts, ride.ftp)
+											]}"
+											style:width="{(watts / strongest) * 100}%"
+										></span>
+									</span>
+									<span class="num w-14 text-right font-bold">
+										{watts}
+										<span class="text-muted text-xs font-medium">W</span>
+									</span>
+								</dd>
+							</div>
+						{/each}
+					</dl>
+				</section>
 			{/if}
+
+			<div>
+				<RideComparison
+					{ride}
+					{best}
+					loading={!bestLoaded}
+					error={ridesError}
+					onRetry={loadRides}
+					d30={progression?.curve.d30.best20m}
+					d90={progression?.curve.d90.best20m}
+				/>
+				{#if progressionError}
+					<p class="text-muted mt-2 text-xs">
+						Your 30- and 90-day bests could not be loaded — {progressionError}
+						<button onclick={loadProgression} class="btn-link">Retry</button>
+					</p>
+				{/if}
+			</div>
+
+			<!-- What the rider says about it (#2328), after the numbers it
+			     answers. Private whatever the share toggle says — ADR-0055. -->
+			<RideFeel id={ride.id} feel={ride.feel} />
+
+			<div class="space-y-10">
+				{#if ride.medals.length > 0}
+					<section>
+						<h2 class="section-title">What it won</h2>
+						<ul class="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+							{#each ride.medals as medal (medal.kind)}
+								<li class="flex items-center gap-2.5">
+									<Award size={18} class="text-neon shrink-0" />
+									<span class="min-w-0">
+										<span class="block truncate text-sm font-medium">
+											{medalName(medal.kind)}
+										</span>
+										<span class="text-muted block text-xs">
+											{MEDAL_META[medal.kind]?.criterion ?? medal.crewName}
+										</span>
+									</span>
+								</li>
+							{/each}
+						</ul>
+					</section>
+				{/if}
+				{#if ride.export}
+					<RideDelivery
+						id={ride.id}
+						delivery={ride.export}
+						onRetried={() => load(id)}
+					/>
+				{/if}
+				{#if ride.samples.length > 0}
+					<FitImportHelp />
+				{/if}
+			</div>
 		</div>
-
-		{#if zones.some((seconds) => seconds > 0)}
-			<section class="panel panel-xl mt-3">
-				<h2 class="eyebrow">time in zone</h2>
-				<p class="text-muted mt-0.5 mb-4 max-w-2xl text-xs">
-					Where the {formatDuration(ride.seconds)} actually went.
-				</p>
-				<ZoneBar seconds={zones} legend />
-			</section>
-		{/if}
-
-		{#if ride.medals.length > 0}
-			<section class="mt-3">
-				<h2 class="eyebrow">what it won</h2>
-				<ul class="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-					{#each ride.medals as medal (medal.kind)}
-						<li class="panel flex items-center gap-2.5">
-							<Award size={18} class="text-neon shrink-0" />
-							<span class="min-w-0">
-								<span class="block truncate text-xs font-medium">
-									{medalName(medal.kind)}
-								</span>
-								<span class="text-muted block text-[10px]">
-									{MEDAL_META[medal.kind]?.criterion ?? medal.crewName}
-								</span>
-							</span>
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/if}
-
-		<!-- What the rider says about it (#2328). Below the numbers because it
-		     answers them; above "where it went", which is bookkeeping. Private
-		     whatever the share toggle above says — ADR-0055. -->
-		<RideFeel id={ride.id} feel={ride.feel} />
-
-		{#if ride.export}
-			<RideDelivery
-				id={ride.id}
-				delivery={ride.export}
-				onRetried={() => load(id)}
-			/>
-		{/if}
 	{/if}
 </main>

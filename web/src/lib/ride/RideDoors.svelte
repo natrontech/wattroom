@@ -31,7 +31,7 @@
 		class: cls = 'mx-auto w-full max-w-3xl',
 	}: {
 		onAlone: () => void;
-		/** Fill the Ride button: off on Home while a session runs, where Join leads. */
+		/** Fill the Ride button: off on Home while Join or today's ride leads. */
 		lead?: boolean;
 		/** The page says a failed read itself (Home's banner): no line here. */
 		quiet?: boolean;
@@ -110,7 +110,7 @@
 		     ride in at all, the parent shows no doors (doorsFor). -->
 		{@render aloneDoor(true)}
 		{#if !quiet}
-			<p class="text-muted mt-2 text-xs">
+			<p class="text-muted mt-2 text-[13px]">
 				{crewLive.error}
 				<button onclick={() => void crewLive.reload()} class="btn-link">
 					Retry
@@ -118,46 +118,43 @@
 			</p>
 		{/if}
 	{:else}
-		<!-- On a phone the place goes under the button: beside it the button's
-		     two words were left 76 px and broke over two lines. -->
-		<div class="flex flex-wrap items-stretch gap-2">
+		<!-- On a phone the place goes under the button: a crew and its lounge
+		     need the width. -->
+		<div class="flex items-stretch gap-2 max-sm:flex-col">
 			<button
 				onclick={go}
-				class="btn {skin(
-					true,
-				)} btn-lg min-w-0 flex-1 justify-center max-sm:basis-full"
+				class="btn {skin(true)} btn-lg min-w-0 sm:min-w-56"
+				aria-label={where === 'alone' ? 'Ride alone' : `Ride in ${room.name}`}
 				data-testid="ride-start"
 			>
-				<Bike size={18} />
-				{where === 'alone' ? 'Ride alone' : `Ride in ${room.name}`}
+				<Bike size={18} /> Ride
 			</button>
-			<label class="flex min-w-0 items-center gap-2 max-sm:w-full">
-				<span class="eyebrow">where</span>
-				<select
-					class="input min-h-11 w-auto min-w-0 max-sm:flex-1 sm:max-w-64"
-					value={where === 'alone' ? 'alone' : crew.id}
-					onchange={(e) => choose(e.currentTarget.value)}
-				>
-					<option value="alone">Alone</option>
-					{#each withLounge as c (c.id)}
-						<option value={c.id}>{c.name} · {lounge(c)?.name}</option>
-					{/each}
-				</select>
-			</label>
+			<select
+				class="input min-h-11 min-w-0 sm:max-w-64"
+				aria-label="Where to ride"
+				value={where === 'alone' ? 'alone' : crew.id}
+				onchange={(e) => choose(e.currentTarget.value)}
+			>
+				<option value="alone">Alone</option>
+				{#each withLounge as c (c.id)}
+					<option value={c.id}>{c.name} · {lounge(c)?.name}</option>
+				{/each}
+			</select>
 		</div>
-		<p class="text-muted mt-1.5 text-xs text-pretty" data-testid="lounge-now">
-			{#if where === 'alone'}
-				A workout or a free ride, on your screen.
-			{:else if others.length > 0}
-				{others.map((o) => o.name).join(', ')}
-				{others.length === 1 ? 'is' : 'are'} there now. Your mic starts off.
-			{:else}
-				Your crew hears you arrive and can drop in. Your mic starts off.
-			{/if}
-		</p>
-		<!-- Said once, in the words every surface uses (#2824). -->
 		{#if where === 'lounge'}
-			<p class="text-muted-dim mt-1 text-[11px] text-pretty">
+			<p
+				class="text-muted mt-1.5 text-[13px] text-pretty"
+				data-testid="lounge-now"
+			>
+				{#if others.length > 0}
+					{others.map((o) => o.name).join(', ')}
+					{others.length === 1 ? 'is' : 'are'} there now. Your mic starts off.
+				{:else}
+					Your crew can drop in. Your mic starts off.
+				{/if}
+			</p>
+			<!-- Said once, in the words every surface uses (#2824). -->
+			<p class="text-muted mt-0.5 text-[13px] text-pretty">
 				{liveNumbersLine}
 			</p>
 		{/if}

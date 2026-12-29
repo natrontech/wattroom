@@ -182,7 +182,7 @@
 		     One box held all four, and a phone's bar cut End off. -->
 		<div
 			data-ride-control="coach"
-			class="border-muted/20 flex gap-1 rounded border p-0.5 empty:hidden"
+			class="bg-ink/6 flex gap-1 rounded-lg p-[3px] empty:hidden"
 		>
 			{#if running && !channel.game}
 				<!-- Not in a game (#2597): it keeps its own clock and runs its
@@ -204,7 +204,7 @@
 				>
 					<Zap
 						size={compact ? 18 : 14}
-						class="text-neon"
+						class="text-ink"
 					/>{#if !compact}Sprint{/if}
 				</button>
 				<button
@@ -242,10 +242,7 @@
 				</button>
 			{/if}
 		</div>
-		<div
-			data-ride-control="end"
-			class="border-muted/20 flex gap-1 rounded border p-0.5"
-		>
+		<div data-ride-control="end" class="bg-ink/6 flex gap-1 rounded-lg p-[3px]">
 			<button
 				onclick={endSession}
 				{@attach tooltip(compact ? 'End the session' : null)}
@@ -280,7 +277,7 @@
 
 {#if handingOff && takers.length > 0}
 	<Modal label="Hand the session off" onclose={() => (handingOff = false)}>
-		<h2 class="font-display text-lg font-bold">Hand the session to…</h2>
+		<h2 class="section-title">Hand the session to</h2>
 		<p class="text-muted mt-1 text-sm">
 			They get pause, sprint and end. You keep riding.
 		</p>
@@ -297,7 +294,7 @@
 						<span class="flex min-w-0 items-center gap-1.5">
 							<span class="truncate">{taker.name}</span>
 						</span><span class="text-muted text-xs">
-							{taker.riding ? 'riding' : 'not riding'}
+							{taker.riding ? 'Riding' : 'Not riding'}
 						</span>
 					</button>
 				</li>

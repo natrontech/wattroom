@@ -99,24 +99,20 @@
 </script>
 
 {#if error}
-	<p class="text-muted mt-3 text-xs">
-		This ride's photos could not be loaded — {error}
+	<p class="text-muted mt-3 text-[13px]">
+		This ride's photos did not load. {error}
 		<button onclick={() => void load()} class="btn-link">Retry</button>
 	</p>
 {:else if photos.length > 0}
 	<section
 		id="photos"
 		bind:this={section}
-		class="panel panel-xl mt-6 scroll-mt-4"
+		class="mt-10 scroll-mt-4"
 		data-testid="ride-photos"
 	>
-		<h2 class="eyebrow">photos</h2>
-		<p
-			class="text-muted mt-0.5 mb-4 flex max-w-2xl items-center gap-1.5 text-xs"
-		>
-			<Lock size={12} class="shrink-0" />
-			The ones you took on this ride. Only you see them, whatever the ride's sharing
-			says.
+		<h2 class="section-title">Photos</h2>
+		<p class="text-muted mt-1 mb-4 flex items-center gap-1.5 text-[13px]">
+			<Lock size={13} class="shrink-0" /> Only you see them, shared ride or not
 		</p>
 		<ul
 			class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
@@ -130,7 +126,7 @@
 							loading="lazy"
 							width="1080"
 							height="1350"
-							class="bg-ink/5 aspect-[4/5] w-full rounded-md object-cover"
+							class="bg-ink/5 aspect-[4/5] w-full rounded-lg object-cover"
 						/>
 					{:else}
 						<img
@@ -139,7 +135,7 @@
 							loading="lazy"
 							width="1350"
 							height="1080"
-							class="bg-ink/5 aspect-[4/5] w-full rounded-md object-cover"
+							class="bg-ink/5 aspect-[4/5] w-full rounded-lg object-cover"
 						/>
 					{/if}
 					<!-- The picture's own Save across, then the view from above

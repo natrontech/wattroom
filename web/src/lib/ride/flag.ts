@@ -8,15 +8,15 @@
  * before the press (#2180) — consent belongs at the moment of the tap.
  */
 export const FLAG_ASKS = {
-	now: 'Something wrong? One tap sends your last two minutes of ride data and logs to the developers. Only yours, nobody else’s.',
+	now: 'Something wrong? One tap sends your last two minutes of ride data and logs to the developers. Only yours.',
 	after:
-		'Something wrong? One tap marks this moment — after the ride it sends your last two minutes of ride data and logs to the developers. Only yours, nobody else’s.',
+		'Something wrong? One tap marks this moment. After the ride it sends your last two minutes of ride data and logs to the developers. Only yours.',
 } as const;
 
 export const FLAG_SAID = {
-	now: 'Flagged — your last two minutes went to the developers. Only yours, nobody else’s.',
+	now: 'Flagged. Your last two minutes went to the developers.',
 	after:
-		'Flagged — after the ride this sends your last two minutes of ride data and logs to the developers. Only yours, nobody else’s.',
+		'Flagged. After the ride this sends your last two minutes of ride data and logs to the developers.',
 } as const;
 
 /** How long the acknowledgement stays on a screen a rider glances at. */

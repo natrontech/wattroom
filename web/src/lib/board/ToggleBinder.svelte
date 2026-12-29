@@ -53,7 +53,7 @@
 <svelte:window onkeydowncapture={capture} />
 
 <div class="mt-3 flex flex-wrap items-center gap-2">
-	<span class="text-muted text-[11px]">shows and hides the board</span>
+	<span class="text-[13px]">Show or hide the board</span>
 	<button
 		onclick={() => {
 			listening = !listening;
@@ -61,13 +61,13 @@
 		}}
 		aria-pressed={listening}
 		title={listening
-			? 'press a chord — Escape to cancel'
-			: `${toggleKey.label} — click to change`}
-		class="font-display ml-auto h-8 shrink-0 rounded border px-2 text-[11px] {listening
-			? 'border-neon text-ink'
-			: 'border-muted/25 text-muted hover:border-muted/50'}"
+			? 'Press the keys, or Escape to cancel'
+			: `${toggleKey.label}, click to change`}
+		class="ml-auto h-8 shrink-0 rounded-md px-2.5 text-xs font-medium pointer-coarse:min-h-11 {listening
+			? 'bg-ink/20 text-ink'
+			: 'bg-ink/6 text-muted hover:bg-ink/12'}"
 	>
-		{listening ? 'press a chord…' : toggleKey.label}
+		{listening ? 'Press the keys…' : toggleKey.label}
 	</button>
 	<button
 		onclick={() => {
@@ -76,13 +76,13 @@
 			refusal = undefined;
 		}}
 		disabled={toggleKey.label === fallback}
-		title="back to {fallback}"
+		title="Back to {fallback}"
 		aria-label="reset the chord to {fallback}"
 		class="text-muted hover:text-ink grid h-8 w-8 shrink-0 place-items-center rounded disabled:opacity-30"
 	>
 		<RotateCcw size={13} />
 	</button>
 	{#if refusal}
-		<span class="text-danger basis-full text-[11px]">{refusal}</span>
+		<span class="text-danger basis-full text-xs">{refusal}</span>
 	{/if}
 </div>

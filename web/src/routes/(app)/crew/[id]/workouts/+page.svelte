@@ -1,23 +1,25 @@
 <script lang="ts">
 	import { learnCrewFaces } from '#lib/crew.ts';
-	// The crew's Workouts (#2455, ADR-0058): what it has planned and what it
-	// has ridden together, derived from its schedule and its last 90 days of
-	// recaps. "Plan it again" puts a ridden workout back on the schedule, in
-	// one of the crew's voice channels or none yet; starting it is the
-	// channel's.
+	// What the crew has ridden together (#2455, ADR-0058), derived from its
+	// last 90 days of recaps, then what it has planned next. "Plan it again"
+	// puts a ridden workout back on the schedule, in one of the crew's voice
+	// channels or none yet; starting it is the channel's.
 	import { refreshAll } from '$app/navigation';
 	import { navigating } from '$app/state';
+	import BackLink from '#lib/components/BackLink.svelte';
 	import Banner from '#lib/components/Banner.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import Stat from '#lib/components/Stat.svelte';
 	import WhenPicker from '#lib/components/WhenPicker.svelte';
 	import { nextHourInput } from '#lib/components/when.ts';
 	import { account } from '#lib/account.svelte.ts';
-	import { planCrewSession, planPath } from '#lib/crew-schedule.ts';
+	import { crewTime, planCrewSession, planPath } from '#lib/crew-schedule.ts';
 	import {
 		riddenTogether,
 		riddenTotals,
 		workoutByName,
 	} from '#lib/crew-workouts.ts';
-	import { formatDuration, formatWhen } from '#lib/format.ts';
+	import { formatWhen } from '#lib/format.ts';
 	import { presence } from '#lib/presence.svelte.ts';
 	import { pingFollower } from '#lib/stale.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
@@ -25,6 +27,7 @@
 	import { buildShelf } from '#lib/workout/shelf.ts';
 	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
 	import Repeat from '@lucide/svelte/icons/repeat';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import RiddenCard from './RiddenCard.svelte';
 	import { untrack } from 'svelte';
 	import type { PageData } from './$types';
@@ -58,18 +61,22 @@
 		untrack(() => void refreshAll());
 	});
 
+	// The Schedule has them all; here they say what comes after the list above.
+	const NEXT = 3;
+
 	// One plan form open at a time, under the row it plans.
 	let planning = $state<string | null>(null);
 	let when = $state('');
+	const usual = $derived(crewTime(data.plans));
 	let channel = $state('');
 	let busy = $state(false);
 	let refusal = $state<string | null>(null);
 
 	// The Schedule's picker, in one row (#2628): the next hour to start
-	// from, the first voice channel or none yet.
+	// from, the crew's usual time on another day, the first voice channel or none yet.
 	function open(name: string) {
 		planning = name;
-		when = nextHourInput();
+		when = nextHourInput(usual);
 		channel = data.voice[0]?.id ?? '';
 		refusal = null;
 	}
@@ -95,7 +102,7 @@
 </script>
 
 <svelte:head>
-	<title>Workouts · {data.crew?.name ?? 'Crew'} · WattRoom</title>
+	<title>Ridden together · {data.crew?.name ?? 'Crew'} · WattRoom</title>
 </svelte:head>
 
 <main class="page">
@@ -116,163 +123,175 @@
 			{/snippet}
 		</Banner>
 	{:else}
-		<!-- Planning starts from the crew it belongs to (ADR-0058, #2624): the
-		     same button CrewNow and Home use, so a crew with a history can
-		     plan something it has not ridden yet. The empty state carries it
-		     below instead. -->
-		<header class="page-header mb-6">
+		<BackLink
+			back={{ href: `/crew/${data.crew.id}/schedule`, label: 'Schedule' }}
+			class="mb-3"
+		/>
+		<!-- Planning starts from the crew it belongs to (ADR-0058, #2624), so a
+		     crew with a history can plan something it has not ridden yet. The
+		     empty state carries it below instead. -->
+		<header class="page-header">
 			<div class="min-w-0">
-				<h1 class="page-title">Workouts</h1>
-				<p class="page-sub">
-					What {data.crew.name} has planned and ridden together in the last 90 days.
+				<h1 class="page-title">Ridden together</h1>
+				<p class="page-sub line-clamp-2 break-words">
+					{data.crew.name} · last 90 days
 				</p>
 			</div>
 			{#if data.plans.length > 0 || ridden.length > 0}
-				<a
-					href="/crew/{data.crew.id}/schedule?plan"
-					class="btn btn-secondary btn-xs"
-				>
-					<CalendarClock size={13} /> Plan a session
+				<a href="/crew/{data.crew.id}/schedule?plan" class="btn btn-secondary">
+					<CalendarClock size={15} /> Plan a session
 				</a>
 			{/if}
 		</header>
 
-		{#if ridden.length > 0}
+		{#if ridden.length === 0}
+			<div class="mt-6">
+				<EmptyState>
+					Workouts the crew finishes together gather here.
+					{#snippet cta()}
+						{#if data.plans.length === 0}
+							<a
+								href="/crew/{data.crew?.id}/schedule?plan"
+								class="btn btn-primary"
+							>
+								<CalendarClock size={15} /> Plan a session
+							</a>
+						{/if}
+					{/snippet}
+				</EmptyState>
+			</div>
+		{:else}
 			<!-- The crew's sums and your own turnout (ADR-0036), over what the
 			     recaps keep: 90 days (docs/SPEC.md). -->
-			<div class="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-				<div class="panel">
-					<p class="eyebrow">sessions</p>
-					<p class="font-display text-2xl font-bold tabular-nums">
-						{totals.sessions}
-					</p>
-					<p class="text-muted text-[11px]">ridden together</p>
-				</div>
-				<div class="panel">
-					<p class="eyebrow">workouts</p>
-					<p class="font-display text-2xl font-bold tabular-nums">
-						{totals.workouts}
-					</p>
-					<p class="text-muted text-[11px]">
-						{totals.workouts === 1 ? 'one on repeat' : 'different ones'}
-					</p>
-				</div>
-				<div class="panel">
-					<p class="eyebrow">together</p>
-					<p class="font-display text-2xl font-bold tabular-nums">
-						{formatDuration(totals.seconds)}
-					</p>
-					<p class="text-muted text-[11px]">on the shared timeline</p>
-				</div>
-				<div class="panel">
-					<p class="eyebrow">you rode</p>
-					<p class="font-display text-2xl font-bold tabular-nums">
-						{totals.yours}<span class="text-muted ml-1 text-sm">
-							of {totals.sessions}
-						</span>
-					</p>
-					<p class="text-muted text-[11px]">sessions</p>
-				</div>
-			</div>
-		{/if}
+			<dl class="mt-8 flex flex-wrap items-end gap-x-10 gap-y-5 sm:gap-x-14">
+				<Stat
+					label="together"
+					value={totals.seconds < 3600
+						? String(Math.round(totals.seconds / 60))
+						: Math.round(totals.seconds / 3600).toLocaleString()}
+					unit={totals.seconds < 3600 ? 'min' : 'h'}
+				/>
+				<Stat
+					label={totals.sessions === 1 ? 'session' : 'sessions'}
+					value={String(totals.sessions)}
+				/>
+				<Stat
+					label="you rode"
+					value={String(totals.yours)}
+					unit="of {totals.sessions}"
+				/>
+			</dl>
 
-		{#if data.plans.length === 0 && ridden.length === 0}
-			<!-- Teaches, never apologizes (ux.md): what this is, and the way to
-			     the first one. -->
-			<div class="panel panel-xl text-center">
-				<p class="text-sm">
-					The workouts your crew rides together gather here — every session it
-					plans, and every one it finishes.
-				</p>
-				<a
-					href="/crew/{data.crew.id}/schedule?plan"
-					class="btn btn-primary btn-lg mt-4"
-				>
-					<CalendarClock size={15} /> Plan a session
-				</a>
-			</div>
-		{/if}
-
-		{#if data.plans.length > 0}
-			<h2 class="eyebrow mb-2">Planned</h2>
-			<ul class="mb-8 space-y-2">
-				{#each data.plans as p (p.id)}
-					<li class="panel flex items-center gap-3">
-						<!-- To its row on the Schedule, where it is answered (#2608). -->
-						<a
-							href={data.crew ? planPath(data.crew.id, p.id) : undefined}
-							class="min-w-0 flex-1 hover:underline"
-						>
-							<span class="block truncate text-sm font-medium">
-								{p.workoutName}
-							</span>
-							<span class="text-muted block truncate text-xs">
-								{formatWhen(
-									p.startsAt,
-									true,
-								)}{#if p.channelName}{` · ${p.channelName}`}{/if}
-							</span>
-						</a>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-
-		{#if ridden.length > 0}
-			<h2 class="eyebrow mb-2">Ridden together</h2>
-			<ul class="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+			<ul class="divide-frame mt-8 divide-y">
 				<!-- Keyed by its newest session: a session belongs to one workout, so
 				     it is unique here, and a name is nobody's key (rider-keys.test). -->
 				{#each ridden as workout (workout.recaps[0].id)}
 					{@const json = workoutByName(workout.name, sources)}
-					<RiddenCard {workout} {json} {ftp}>
-						{#snippet actions()}
-							<button
-								onclick={() =>
-									planning === workout.name
-										? (planning = null)
-										: open(workout.name)}
-								disabled={!json}
-								aria-expanded={planning === workout.name}
-								class="btn btn-secondary btn-xs disabled:opacity-40"
-							>
-								<Repeat size={13} /> Plan it again
-							</button>
-							{#if json && planning === workout.name}
-								<div class="border-ink/5 basis-full border-t pt-3">
-									<div class="flex flex-wrap items-end gap-3">
-										<div>
-											<span class="eyebrow">when</span>
-											<div class="mt-1"><WhenPicker bind:value={when} /></div>
-										</div>
-										<label class="block">
-											<span class="eyebrow">where</span>
-											<select bind:value={channel} class="input mt-1 block">
-												{#each data.voice as v (v.id)}
-													<option value={v.id}>{v.name}</option>
-												{/each}
-												<option value="">No channel yet</option>
-											</select>
-										</label>
-										<button
-											onclick={() => void plan(workout.name, json)}
-											disabled={busy || !when}
-											class="btn btn-primary btn-lg ml-auto shrink-0 disabled:opacity-40"
-										>
-											Plan it
-										</button>
+					{#snippet action()}
+						<button
+							onclick={() =>
+								planning === workout.name
+									? (planning = null)
+									: open(workout.name)}
+							aria-expanded={planning === workout.name}
+							class="btn btn-secondary btn-xs shrink-0"
+						>
+							<Repeat size={13} /> Plan it again
+						</button>
+					{/snippet}
+					{#snippet form()}
+						{#if json && planning === workout.name}
+							<div class="flex flex-wrap items-end gap-x-6 gap-y-3 pt-2 pb-4">
+								<div class="min-w-0">
+									<span class="eyebrow">When</span>
+									<div class="mt-1">
+										<WhenPicker bind:value={when} {usual} />
 									</div>
-									{#if refusal}
-										<p class="text-danger mt-2 text-xs" role="alert">
-											{refusal}
-										</p>
-									{/if}
 								</div>
-							{/if}
-						{/snippet}
-					</RiddenCard>
+								<label class="block min-w-0">
+									<span class="eyebrow">Where</span>
+									<select
+										bind:value={channel}
+										class="input input-xs mt-1 block w-full max-w-64 text-[13px]"
+									>
+										{#each data.voice as v (v.id)}
+											<option value={v.id}>{v.name}</option>
+										{/each}
+										<option value="">No channel yet</option>
+									</select>
+								</label>
+								<button
+									onclick={() => void plan(workout.name, json)}
+									disabled={busy || !when}
+									class="btn btn-primary shrink-0 py-1.5"
+								>
+									Plan it
+								</button>
+								{#if refusal}
+									<p class="text-danger basis-full text-sm" role="alert">
+										{refusal}
+									</p>
+								{/if}
+							</div>
+						{/if}
+					{/snippet}
+					<RiddenCard
+						{workout}
+						{json}
+						{ftp}
+						action={json ? action : undefined}
+						{form}
+					/>
 				{/each}
 			</ul>
+			{#if ridden.some((workout) => !workoutByName(workout.name, sources))}
+				<p class="text-muted mt-3 text-[13px]">
+					“Plan it again” needs the workout on your shelf or the Schedule.
+				</p>
+			{/if}
+		{/if}
+
+		{#if data.plans.length > 0}
+			<section class="mt-10">
+				<h2 class="section-title">Planned</h2>
+				<ul class="divide-frame mt-1 divide-y">
+					{#each data.plans.slice(0, NEXT) as p (p.id)}
+						<li>
+							<!-- To its row on the Schedule, where it is answered (#2608). -->
+							<a
+								href={planPath(data.crew.id, p.id)}
+								class="hover:bg-ink/5 -mx-2 flex min-h-14 items-center gap-3 rounded px-2 py-2"
+							>
+								<span class="min-w-0 flex-1">
+									<span
+										class="block truncate font-medium"
+										title={p.workoutName}
+									>
+										{p.workoutName}
+									</span>
+									<span
+										class="text-muted block truncate text-[13px] tabular-nums"
+									>
+										{formatWhen(
+											p.startsAt,
+											true,
+										)}{#if p.channelName}{` · ${p.channelName}`}{/if}
+									</span>
+								</span>
+								<ChevronRight size={16} class="text-muted shrink-0" />
+							</a>
+						</li>
+					{/each}
+				</ul>
+				{#if data.plans.length > NEXT}
+					<a
+						href="/crew/{data.crew.id}/schedule"
+						class="btn-link link-standalone mt-2 text-[13px] pointer-coarse:min-h-11"
+					>
+						All {data.plans.length} planned
+					</a>
+				{/if}
+			</section>
 		{/if}
 	{/if}
 </main>

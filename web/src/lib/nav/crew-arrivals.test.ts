@@ -11,17 +11,19 @@ const crew = (coach: string) =>
 				id: 'track',
 				kind: 'voice',
 				name: 'Track',
-				session: {
-					id: 's1',
-					channel: 'track',
-					workout: 'Recovery Spin',
-					phase: 'countdown',
-					elapsed: 0,
-					coach,
-					coachName: coach,
-					riders: [],
-					riderIds: [],
-				},
+				occupants: [{ id: 'bob', name: 'Bob' }],
+			},
+		],
+		sessions: [
+			{
+				id: 's1',
+				workout: 'Recovery Spin',
+				phase: 'idle',
+				elapsed: 0,
+				coach,
+				coachName: coach,
+				riders: [],
+				riderIds: [],
 			},
 		],
 	}) as unknown as LiveCrew;
@@ -32,12 +34,24 @@ describe('crewArrivals — a session starting', () => {
 			name: 'is news to someone elsewhere',
 			coach: 'bob',
 			here: '/home',
-			want: ['session-v:track'],
+			want: ['session:s1'],
 		},
 		{
-			name: 'steps aside for someone already standing in its channel',
+			name: 'is said by the lounge itself on the page of the call its coach is in',
 			coach: 'bob',
 			here: '/crew/velvet/v/track',
+			want: [],
+		},
+		{
+			name: 'is news in a call its coach is not in',
+			coach: 'kim',
+			here: '/crew/velvet/v/track',
+			want: ['session:s1'],
+		},
+		{
+			name: 'is not news on its own page',
+			coach: 'bob',
+			here: '/crew/velvet/s/s1',
 			want: [],
 		},
 		{
@@ -50,6 +64,7 @@ describe('crewArrivals — a session starting', () => {
 	])('$name', ({ coach, here, want }) => {
 		const got = crewArrivals([crew(coach)], new Set(), {
 			here,
+			connected: 'track',
 			me: 'me',
 			looking: true,
 		});

@@ -8,6 +8,8 @@
 	import MixFaders from '#lib/channel/MixFaders.svelte';
 	import RiderVolumes from '#lib/channel/RiderVolumes.svelte';
 	import VoiceSettings from '#lib/channel/VoiceSettings.svelte';
+	import SettingRow from '#lib/components/SettingRow.svelte';
+	import SettingsSection from '#lib/components/SettingsSection.svelte';
 	import { account } from '#lib/account.svelte.ts';
 	import { deviceChoices } from '#lib/channel/av-devices.svelte.ts';
 	import { canPickOutput } from '#lib/channel/av-output.ts';
@@ -43,21 +45,16 @@
 	}
 </script>
 
-<section class="panel panel-xl mt-8">
-	<h2 class="font-display font-bold">Voice &amp; audio</h2>
+<SettingsSection title="Voice and audio" id="voice">
 	{#if !account.me?.avEnabled}
 		<!-- Capability gating (ux.md): no LiveKit, no voice, so no controls
-			     that would tune something that cannot run. -->
-		<p class="text-muted mt-2 text-sm">
-			Voice and camera are not configured on this server, so there is nothing to
-			tune here yet.
-		</p>
-	{:else}
-		<p class="text-muted mt-1 mb-5 text-sm">
-			Which devices this machine uses, how you transmit, and how loud everything
-			sits under everything else.
-		</p>
-		{#if av}
+		     that would tune something that cannot run. -->
+		<SettingRow
+			label="Off on this server"
+			hint="Voice and camera are not set up here, so there is nothing to tune."
+		/>
+	{:else if av}
+		<div class="py-4">
 			<VoiceSettings
 				micOn={av.micOn}
 				micLevel={av.micLevel}
@@ -88,7 +85,9 @@
 							? void av.setCam(id)
 							: av.setOut(id)}
 			/>
-		{:else}
+		</div>
+	{:else}
+		<div class="py-4">
 			<DevicePickers
 				devices={{ mics: choices.mics, cams: choices.cams, outs: choices.outs }}
 				micId={choices.micId}
@@ -104,21 +103,17 @@
 				onName={() => void nameDevices()}
 			/>
 			{#if grant}
-				<p class="text-danger mt-2 text-xs">{grant}</p>
+				<p class="text-danger mt-2 text-[13px]" role="alert">{grant}</p>
 			{/if}
-			<!-- The mix needs no voice channel either: the cues ring for a DM and a
-				     friend request too, and the you-panel's cue fader (#898) must
-				     not be the only way to reach one (ux.md). -->
-			<div class="mt-5 max-w-sm">
-				<MixFaders />
-				<div class="mt-4">
-					<RiderVolumes />
-				</div>
-			</div>
-			<p class="text-muted mt-4 text-sm">
-				Join a voice channel to set your gate — the meter needs a live mic to
-				show you a level.
+			<!-- The meter needs a live mic to show a level. -->
+			<p class="text-muted mt-3 text-[13px]">
+				Your mic's gate is set in a voice channel.
 			</p>
-		{/if}
+		</div>
+		<!-- The mix needs no voice channel either: the cues ring for a DM and a
+		     friend request too, and the you-panel's cue fader (#898) must
+		     not be the only way to reach one (ux.md). -->
+		<div class="py-4"><MixFaders /></div>
+		<div class="py-4"><RiderVolumes /></div>
 	{/if}
-</section>
+</SettingsSection>

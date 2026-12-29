@@ -43,18 +43,15 @@
 	}
 </script>
 
-<div class="py-2">
+<div class="pt-3 pb-5">
 	<p class="text-sm font-medium">{label}</p>
-	<p class="text-muted mt-0.5 text-xs">
-		Every workout's targets scale from your FTP, so the 200 W we start everyone
-		on makes every session a guess.
-		<a href="/ramp" class="hover:text-ink underline">
-			A ramp test measures it
-		</a>, or put in what you know.
+	<p class="text-muted text-sm">
+		Every target scales from them. Don't know your FTP?
+		<a href="/ramp" class="btn-link">A ramp test measures it</a>.
 	</p>
 	<div class="mt-3 flex flex-wrap items-end gap-3">
 		<label class="block">
-			<span class="eyebrow block">FTP (W)</span>
+			<span class="eyebrow block">Your FTP (W)</span>
 			<input
 				type="number"
 				bind:value={ftp}
@@ -65,7 +62,7 @@
 			/>
 		</label>
 		<label class="block">
-			<span class="eyebrow block">weight (kg)</span>
+			<span class="eyebrow block">Your weight (kg)</span>
 			<input
 				type="number"
 				bind:value={kg}
@@ -80,6 +77,6 @@
 		</button>
 	</div>
 	{#if error}
-		<p class="text-danger mt-2 text-xs" role="alert">{error.message}</p>
+		<p class="text-danger mt-2 text-sm" role="alert">{error.message}</p>
 	{/if}
 </div>

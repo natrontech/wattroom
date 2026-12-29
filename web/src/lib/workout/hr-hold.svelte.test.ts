@@ -108,6 +108,24 @@ describe('HR hold (#67, docs/SPEC.md)', () => {
 		expect(hold.lost).toBe(true);
 	});
 
+	it('holds the watts it had found when a Skip out of it is taken back', () => {
+		const hold = createHrHold(FTP);
+		const segment = holding({ hrHigh: 140 });
+		hold.tick(segment, 0);
+		for (let s = 1; s <= 61; s++) {
+			hold.reading(160, s * 1000);
+			hold.tick(segment, s * 1000);
+		}
+		const found = hold.watts(segment, 150);
+		expect(found).toBeLessThan(150);
+		const back = hold.mark();
+		hold.tick({ ...segment, startSeconds: 3600, hrHold: false }, 62_000);
+		back();
+		hold.reading(135, 63_000);
+		hold.tick(segment, 63_000);
+		expect(hold.watts(segment, 150)).toBe(found);
+	});
+
 	it('leaves a step without a hold at its own target', () => {
 		const hold = createHrHold(FTP);
 		const plain = { ...holding({ hrLow: 150 }), hrHold: false };
