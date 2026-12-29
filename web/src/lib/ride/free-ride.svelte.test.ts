@@ -441,6 +441,29 @@ describe('a free ride on a road', () => {
 		expect((uploads[0] as { drive: string }).drive).toBe('ergByRoad');
 	});
 
+	// #4831: a road ride used to keep its gaps, and came up minutes short.
+	it('keeps its length and its metres on uneven readings', async () => {
+		const ridden = async (at: (n: number) => number, until: number) => {
+			const free = createFreeRide({ ftp: () => 200, kg: () => 75 });
+			free.arm();
+			free.ride(climb);
+			for (let n = 0; at(n) < until; n++)
+				free.second({ watts: 200, cadence: 85, hr: 0, at: 1_000_000 + at(n) });
+			const m = free.road!.m;
+			await free.end();
+			const { samples } = uploads.pop() as { samples: { m: number }[] };
+			return { m, samples };
+		};
+		const even = await ridden((n) => n * 1000, 120_000);
+		const uneven = await ridden((n) => n * 1130, 120_000);
+		expect(even.samples.length - uneven.samples.length).toBeLessThanOrEqual(1);
+		expect(uneven.m / even.m).toBeCloseTo(1, 1);
+		// Every second has a place of its own, as the server's replay steps it.
+		uneven.samples.forEach((s, i) =>
+			expect(s.m).toBeCloseTo(even.samples[i].m, 6),
+		);
+	});
+
 	it('rides back the way it came at the end: one ride, two laps (#3205)', async () => {
 		const free = createFreeRide({ ftp: () => 250, kg: () => 75 });
 		free.arm();

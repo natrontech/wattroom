@@ -1,7 +1,7 @@
 // The ride: every rider is (distance along the route, speed). The world is
 // drawn from that pair alone, which is also all a session would ever put
 // on the wire per rider — one number more than today's tick.
-import { PaceDefaultCdA } from '#lib/protocol.ts';
+import { MaxBridgedGap, PaceDefaultCdA } from '#lib/protocol.ts';
 import { createPace, type Pace } from '#lib/road/pace.ts';
 import { type Route } from '#lib/road/route.ts';
 import { at, lastMetre } from '#lib/road/along.ts';
@@ -109,21 +109,34 @@ export function simRider(o: {
  * and metres a second. On a lap back down the road (#3205) `m` counts down
  * and `mps` is still a speed.
  */
-export type RideMetre = { m: number; mps: number; reverse?: boolean };
+export type RideMetre = {
+	m: number;
+	mps: number;
+	reverse?: boolean;
+	/** The wall second `m` stands for, ms epoch (#4831); absent, the moment it is heard. */
+	at?: number;
+};
 
 /** A metre further off than this is a start or a seek: the figure goes there at once. */
 export const JUMP_M = 50;
 /** The half-life, in seconds, in which the figure settles onto the ride's metre. */
 const SETTLE_S = 0.3;
+/**
+ * How long the figure rolls on with nothing new, in seconds: as long as a
+ * silence the ride's record fills (#4831). Longer is a dropout, and it stands.
+ */
+const ROLL_S = MaxBridgedGap + 1;
 
 /**
  * Your figure on the ride's own metre (#3663). The ride says where you are
- * once a second; between its seconds the figure rolls on at the ride's
+ * about once a second; between its seconds the figure rolls on at the ride's
  * speed and eases onto each new metre as it lands, so it stands where the
- * Skyline's dot does and never jumps. It reads the ride and writes nothing
- * back — rendering never drives the trainer. On a lapped `route` a lap back
- * starts at the road's end, its metre the road's length: that end, never
- * the next lap's start (#4261).
+ * Skyline's dot does and never jumps. A trainer's readings land unevenly
+ * (#4831), so a metre counts from the second it stands for, not from when it
+ * was heard, and a figure ahead of a rolling ride waits, never backs up. It
+ * reads the ride and writes nothing back — rendering never drives the
+ * trainer. On a lapped `route` a lap back starts at the road's end, its metre
+ * the road's length: that end, never the next lap's start (#4261).
  */
 export function followMetre(route?: Route) {
 	let last = NaN;
@@ -133,16 +146,17 @@ export function followMetre(route?: Route) {
 		ride: RideMetre,
 		real: number,
 	) => {
+		const first = Number.isNaN(last);
 		if (ride.m !== last) {
 			last = ride.m;
-			since = 0;
+			const age = ride.at === undefined ? 0 : (Date.now() - ride.at) / 1000;
+			since = age > 0 && age < ROLL_S ? age : 0;
 		} else since += real;
 		const way = ride.reverse ? -1 : 1;
-		const target = ride.m + way * ride.mps * Math.min(since, 1);
-		r.d =
-			Math.abs(target - r.d) > JUMP_M
-				? target
-				: r.d + (target - r.d) * damp(SETTLE_S, real);
+		const target = ride.m + way * ride.mps * Math.min(since, ROLL_S);
+		const off = target - r.d;
+		if (first || Math.abs(off) > JUMP_M) r.d = target;
+		else if (ride.mps === 0 || off * way > 0) r.d += off * damp(SETTLE_S, real);
 		if (ride.reverse && route?.loop) r.d = Math.min(r.d, lastMetre(route));
 		r.at = r.d;
 		r.v = ride.mps;

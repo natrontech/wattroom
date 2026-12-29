@@ -69,6 +69,19 @@ export interface RecordedSecond {
 	released: boolean;
 }
 
+/** Where on its road a second was ridden (#3499), as the record keeps it. */
+type RoadPlace = Pick<
+	RecordedSecond,
+	'virtualMps' | 'm' | 'alt' | 'lap' | 'reverse'
+>;
+
+const placeFields = (at: RoadPlace): RoadPlace => ({
+	...(at.virtualMps !== undefined && { virtualMps: at.virtualMps }),
+	...(at.m !== undefined && { m: at.m, alt: at.alt }),
+	...(at.lap && { lap: at.lap }),
+	...(at.reverse && { reverse: true }),
+});
+
 /**
  * What a solo ride did: the record, the trace the graph draws, and the
  * execution score as it accrues.
@@ -140,14 +153,22 @@ export function createRideRecord(ftp: number) {
 		 * against the wall second can add or take: a pause or a skip in the
 		 * silence is a stop, not a gap. A bridged second never exceeds its
 		 * neighbours, is unscored (`released`), and a heart rate or cadence is
-		 * drawn only between two that exist. A road has a place for every second
-		 * of its own, so the caller does not bridge one.
+		 * drawn only between two that exist.
+		 *
+		 * On a road (#4831) the dot rides each bridged second through `road`, at
+		 * the watts drawn for it, so every kept second is one the server's replay
+		 * steps too. Where the road ends the blocks (`pinned`), the dot is the
+		 * workout clock: it stood still in the silence, and says each second's.
 		 */
 		bridge(
 			at: number,
 			clock: number,
 			sample: { watts: number; cadence: number; heartRate?: number },
 			released: boolean,
+			road?: {
+				pinned: boolean;
+				second(watts: number, at: number): RoadPlace & { clock: number };
+			} | null,
 		): RecordedSecond[] {
 			const before = recording.at(-1);
 			const silent = Math.floor(at / 1000) - lastRecordedSecond - 1;
@@ -157,7 +178,8 @@ export function createRideRecord(ftp: number) {
 				before.released ||
 				silent < 1 ||
 				silent > MaxBridgedGap ||
-				Math.abs(offset + clock - before.clock - (silent + 1)) > 1
+				(!road?.pinned &&
+					Math.abs(offset + clock - before.clock - (silent + 1)) > 1)
 			)
 				return [];
 			const line = (from: number, to: number, step: number) =>
@@ -165,10 +187,15 @@ export function createRideRecord(ftp: number) {
 			const bridged: RecordedSecond[] = [];
 			for (let step = 1; step <= silent; step++) {
 				const heartRate = sample.heartRate ?? 0;
+				const watts = line(before.watts, Math.max(0, sample.watts), step);
+				const place = road?.second(watts, (lastRecordedSecond + step) * 1000);
 				const kept: RecordedSecond = {
 					second: recordedSeconds++,
-					clock: Math.min(before.clock + step, offset + clock),
-					watts: line(before.watts, Math.max(0, sample.watts), step),
+					clock:
+						road?.pinned && place
+							? offset + place.clock
+							: Math.min(before.clock + step, offset + clock),
+					watts,
 					cadence:
 						before.cadence > 0 && sample.cadence > 0
 							? line(before.cadence, sample.cadence, step)
@@ -179,6 +206,7 @@ export function createRideRecord(ftp: number) {
 							: 0,
 					bias: before.bias,
 					released: true,
+					...(place && placeFields(place)),
 				};
 				recording.push(kept);
 				trace = [
@@ -193,15 +221,10 @@ export function createRideRecord(ftp: number) {
 		add(
 			at: number,
 			clock: number,
-			sample: {
+			sample: RoadPlace & {
 				watts: number;
 				cadence: number;
 				heartRate?: number;
-				virtualMps?: number;
-				m?: number;
-				alt?: number;
-				lap?: number;
-				reverse?: boolean;
 			},
 			bias: number,
 			released: boolean,
@@ -216,12 +239,7 @@ export function createRideRecord(ftp: number) {
 				heartRate: Math.max(0, Math.round(sample.heartRate ?? 0)),
 				bias,
 				released,
-				...(sample.virtualMps !== undefined && {
-					virtualMps: sample.virtualMps,
-				}),
-				...(sample.m !== undefined && { m: sample.m, alt: sample.alt }),
-				...(sample.lap && { lap: sample.lap }),
-				...(sample.reverse && { reverse: true }),
+				...placeFields(sample),
 			};
 			recording.push(recorded);
 			// Uncapped, for the reason session/recording.svelte.ts gives: the graph

@@ -134,6 +134,12 @@ export function createRideSession({
 		publish();
 	}
 
+	/** One second on the road, and the workout second it leaves the rider at. */
+	function rideRoad(watts: number, at: number) {
+		const virtualMps = dot.second(watts, at)?.virtualMps;
+		return { virtualMps, ...dot.fields(), clock: clock.seconds };
+	}
+
 	function take(raw: TrainerSample) {
 		// A paired power meter outranks the trainer, and a dedicated cadence sensor
 		// outranks both (RESEARCH.md §11). Resolved here so the whole ride — targets,
@@ -168,26 +174,27 @@ export function createRideSession({
 			admit,
 		);
 		if (!admit) return;
-		const road = dot.second(next.watts, raw.at);
-		if (!road)
-			for (const bridged of record.bridge(
-				raw.at,
-				clock.seconds,
-				next,
-				!guards.scoring,
-			)) {
-				onRecord?.(bridged);
-				live.push({
-					watts: bridged.watts,
-					block: blocksBefore + clock.info.segmentIndex,
-				});
-			}
+		// The seconds missed first, then this one: on a road the dot rides each.
+		for (const bridged of record.bridge(
+			raw.at,
+			clock.seconds,
+			next,
+			!guards.scoring,
+			dot.pinned && { pinned: !!dot.position, second: rideRoad },
+		)) {
+			onRecord?.(bridged);
+			live.push({
+				watts: bridged.watts,
+				block: blocksBefore + clock.info.segmentIndex,
+			});
+		}
+		const place = dot.pinned && rideRoad(next.watts, raw.at);
 		// The upload keeps the whole second (save.ts): this one ends a second on.
 		reached = Math.max(reached, Math.floor(clock.seconds) + 1);
 		const recorded = record.add(
 			raw.at,
 			clock.seconds,
-			road ? { ...next, virtualMps: road.virtualMps, ...dot.fields() } : next,
+			{ ...next, ...place },
 			aim.bias,
 			!guards.scoring,
 		);
