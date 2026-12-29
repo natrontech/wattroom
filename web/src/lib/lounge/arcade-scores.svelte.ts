@@ -7,7 +7,7 @@ export function createArcadeScores(crew: string) {
 	let failed = $state(false);
 	let saving = $state(false);
 	/** Your best at each game since the arcade opened, saved or not. */
-	const here: Record<string, number> = {};
+	const here = $state<Record<string, number>>({});
 	/** The best run at each game the server has not taken, and why. */
 	let unsaved = $state<Record<string, { score: number; message: string }>>({});
 

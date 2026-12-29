@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ATTEMPT_MS } from './link';
+import { SENSOR_FIRST_WAIT_MS } from './reattach';
 import { createBleSensor } from './sensor';
 import type { SensorReading, SensorStatus } from './sensor';
 
@@ -73,12 +75,12 @@ class FakeDevice {
 
 let device: FakeDevice;
 
-function makeSensor() {
+function makeSensor(service = 0x180d) {
 	const readings: SensorReading[] = [];
 	const statuses: SensorStatus[] = [];
 	const sensor = createBleSensor({
 		kind: 'heart-rate',
-		service: 0x180d,
+		service,
 		characteristic: 0x2a37,
 		defaultName: 'Heart rate strap',
 		createParser: () => (view) => ({ heartRate: view.getUint8(1) }),
@@ -182,5 +184,39 @@ describe('a BLE sensor that drops (#1716)', () => {
 
 		device.characteristic.notify([0x00, 99]);
 		expect(readings).toHaveLength(0);
+	});
+
+	it('gives up an attempt that never answers, and that one stays quiet if it comes late', async () => {
+		const { sensor, statuses } = makeSensor();
+		await sensor.connect();
+		const connect = device.gatt.connect;
+		let late!: () => void;
+		device.gatt.connect = () =>
+			new Promise((resolve) => (late = () => resolve(connect())));
+		device.drop();
+		await vi.advanceTimersByTimeAsync(SENSOR_FIRST_WAIT_MS + ATTEMPT_MS - 1);
+		device.gatt.connect = connect;
+		await vi.advanceTimersByTimeAsync(1_001);
+		expect(sensor.status).toBe('connected');
+
+		const hungUp = device.disconnects;
+		const said = statuses.length;
+		late();
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(device.disconnects).toBe(hungUp);
+		expect(statuses).toHaveLength(said);
+		expect(device.characteristic.live).toBe(1);
+	});
+
+	// One power meter picked for watts and for cadence is one link.
+	it('leaves the link up for the other sensor on the same unit', async () => {
+		const watts = makeSensor(0x1818);
+		const cadence = makeSensor(0x1816);
+		await watts.sensor.connect();
+		await cadence.sensor.connect();
+		await cadence.sensor.disconnect();
+		expect(device.disconnects).toBe(0);
+		await watts.sensor.disconnect();
+		expect(device.disconnects).toBe(1);
 	});
 });

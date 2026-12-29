@@ -17,6 +17,41 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2026.12.14] - 2026-12-29
+
+### Added
+
+- WattRoom has a new look on every page: calmer colours, larger headings, far less text, and nothing cut off on a phone. Chat is rebuilt: pictures and link cards no longer make the messages jump, a message that did not go out stays there with "Try again", and a half-written one is still there when you come back. A crew's planned session can be started from the crew's home page once it is due. (#4820)
+- You can import .mrc workout files, beside .zwo and .erg. (#4819)
+- Home, Rides and each ride's page have a new look. Today's ride leads Home with its workout as a picture, Rides is sorted by week, and a ride's page opens with how much of it was on target and a large graph. On a phone, Export .fit is now under "…". Form and your weekly time are on Rides, XP on your rider page. (#4812)
+- Pages are calmer. Each has one clear main button, and rarely used actions like Move, Rename, Delete and Leave are behind a "…" button. Your answer to a planned session shows as ticked, tap the lock on a ride to share it, and "Start or join a crew" is in the crew switcher at the top left. On a phone, the plan in the lounge no longer hides under the view switch. (#4809)
+
+### Fixed
+
+- The arcade no longer calls a worse run "New best" after one it could not save (#4828)
+- A full playlist has room again once you delete some of its tracks from Music (#4827)
+- When two riders save a track to the same crew playlist at the same moment, both tracks get in. One of them used to be refused. (#4825)
+- In a voice channel, the phone remote no longer misses a pause or a new button such as End ride. Its own message could make it miss what your riding screen answered. (#4824)
+- Riding free in a voice channel, your phone now offers "Use as your remote", and the remote has End ride. (#4821)
+- In Settings, your sign-ins, passkeys and "Sign out everywhere else" are together in one box, apart from your name and FTP. (#4818)
+- The phone remote says when it has lost its connection and holds its buttons, so a press is never lost or late. It catches up with your ride once it is back, without you opening it again. (#4817)
+- When someone in your crew starts a session, you get a notice, and Home offers to join it. It leaves your screen as soon as it ends. (#4815)
+- "Find a crew" marks the crews you're already in, shows long names in full, and a crew you open there has a way back to the list (#4814)
+- Pressing "…" a second time closes its menu, a friend's menu no longer offers "Add friend", and a planned session's link opens on that session (#4811)
+- The crew's Workouts page shows "Plan it again" only on workouts you can plan, instead of a greyed-out button on every other card, and has a way back to the Schedule. (#4810)
+- When a call starts in your crew, the notification reaches every phone and computer you switched it on for, not only one of them. A call you saw because WattRoom was open no longer keeps the next one quiet for half an hour. (#4808)
+- An imported .erg keeps a long block as one block instead of one a minute, and drops the ".erg" from its name. The import now also says when a file's on-screen messages, or the cadence on a warm-up or ramp, were left out. (#4807)
+- On a phone or tablet, the volume sliders and folded rows under Settings → Devices are big enough for a thumb, and device names are no longer cut off on a tablet. On a computer the five sensors sit in one row. (#4806)
+- Paste a crew's invite link into the "join with a code" box and it works; a code with spaces or dashes does too. A saved ride photo is named after the day you rode, also late in the evening. (#4804)
+- Crew settings say what each box does, and picking an icon works with the arrow keys (#4803)
+- A road ridden in laps, or out and back, shows its whole distance on the ride's picture and the closing card (#4802)
+- A weight like 72.5 kg is saved, rounded, instead of refused (#4801)
+- Members fits a phone again, with names in full and session cards that are not cut off (#4800)
+- An arcade score that could not be saved says so, and one tap saves it again (#4797)
+- A race no longer carries an empty graph under your numbers, a game on the TV draws your power, and the team-car radio no longer calls "km 0. Race on." again when you reload mid-race. After a dropped connection it names the last distance you passed, not the first. (#4798)
+- A Töggeli challenge goes away once it lapses, and the table is free again after your connection drops (#4795)
+- On a phone, your music library shows each track's full title instead of its first few letters. When you add several MP3s at once, the ones that could not be added are listed with the reason. (#4794)
+
 ## [2026.12.13] - 2026-12-28
 
 ### Added
@@ -4854,7 +4889,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.13...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.14...HEAD
+[2026.12.14]: https://github.com/natrontech/wattroom/compare/2026.12.13...2026.12.14
 [2026.12.13]: https://github.com/natrontech/wattroom/compare/2026.12.11...2026.12.13
 [2026.12.12]: https://github.com/natrontech/wattroom/compare/2026.12.11...2026.12.12
 [2026.12.11]: https://github.com/natrontech/wattroom/compare/2026.12.10...2026.12.11

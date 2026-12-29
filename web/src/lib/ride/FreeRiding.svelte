@@ -459,7 +459,8 @@
 			data-ride-control="end"
 			class={END_BUTTON}
 		>
-			End ride
+			<!-- Under 360 px the word gives way, never the button. -->
+			<span>End <span class="max-[22.4rem]:sr-only">ride</span></span>
 		</button>
 	{/if}
 {/snippet}

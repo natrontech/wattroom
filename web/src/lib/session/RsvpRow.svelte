@@ -27,26 +27,30 @@
 	<div class="flex gap-2">
 		{#each ['in', 'out'] as const as word (word)}
 			{@const yours = plan.yourAnswer === word}
-			<!-- Your answer is a state, not a call to act: ticked and tinted,
-			     never the page's filled button. -->
+			<!-- Your answer is a state, not a call to act: ticked and ringed,
+			     never the page's filled button; the other word steps back. -->
 			<button
 				onclick={() => onChoose(word)}
 				aria-pressed={yours}
-				class="btn btn-secondary btn-xs {yours
-					? 'bg-ink/10 border-muted font-medium'
-					: ''}"
+				class="btn btn-secondary px-3 py-1.5 {yours
+					? 'ring-ink/35 ring-1'
+					: plan.yourAnswer
+						? 'text-muted hover:text-ink'
+						: ''}"
 			>
-				{#if yours}<Check size={13} />{/if}
+				{#if yours}<Check size={14} />{/if}
 				{word === 'in' ? "I'm in" : "I'm out"}
 			</button>
 		{/each}
 	</div>
 	{#if roster.length}
-		<details class="group text-muted min-w-0 flex-1 basis-36 text-xs">
+		<details class="group text-muted min-w-0 flex-1 basis-40 text-[13px]">
 			<summary
-				class="hover:text-ink flex min-h-7.5 cursor-pointer list-none items-center gap-1 pointer-coarse:min-h-11"
+				class="hover:text-ink flex min-h-8 cursor-pointer list-none items-center gap-1 pointer-coarse:min-h-11"
 			>
-				<span class="min-w-0">{summary}</span>
+				<span class="block min-w-0 break-words first-letter:uppercase">
+					{summary}
+				</span>
 				<ChevronDown
 					size={13}
 					class="shrink-0 transition-transform duration-(--dur-quick) group-open:rotate-180"
@@ -54,16 +58,18 @@
 			</summary>
 			<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 pb-1">
 				{#each roster as group (group.word)}
-					<dt>{group.word}</dt>
-					<dd class="text-ink">{group.names}</dd>
+					<dt class="first-letter:uppercase">{group.word}</dt>
+					<dd class="text-ink min-w-0 break-words">{group.names}</dd>
 				{/each}
 			</dl>
 		</details>
 	{:else}
 		<p
-			class="text-muted flex min-h-7.5 min-w-0 flex-1 basis-36 items-center text-xs pointer-coarse:min-h-11"
+			class="text-muted flex min-h-8 min-w-0 flex-1 basis-40 items-center text-[13px] pointer-coarse:min-h-11"
 		>
-			{summary}
+			<span class="block min-w-0 break-words first-letter:uppercase">
+				{summary}
+			</span>
 		</p>
 	{/if}
 </div>

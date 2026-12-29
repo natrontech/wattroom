@@ -58,7 +58,7 @@
 	async function confirmDelete(clip: Clip) {
 		const ok = await confirm({
 			title: `Delete ${clip.name}?`,
-			body: 'The audio goes with it — this cannot be undone.',
+			body: 'The audio goes with it. This cannot be undone.',
 			action: 'Delete',
 		});
 		if (ok) void remove(clip.id);
@@ -170,7 +170,7 @@
 				<!-- The field in place of the button, never inside it (#1963): a
 				     text input nested in a button is invalid and unreachable. -->
 				<div
-					class="border-neon/50 bg-surface-raised relative flex h-23 w-full flex-col justify-end gap-1 rounded border p-2"
+					class="bg-ink/10 relative flex h-23 w-full flex-col justify-end gap-1 rounded-lg p-2"
 				>
 					<!-- svelte-ignore a11y_autofocus -->
 					<input
@@ -182,7 +182,7 @@
 						}}
 						onblur={() => void commitRename(clip)}
 						aria-label="rename {clip.name}"
-						class="input input-xs w-full text-[11px]"
+						class="input input-xs w-full"
 					/>
 				</div>
 			{:else}
@@ -195,17 +195,17 @@
 					}}
 					onclick={(e) => onPress(slot, e.altKey)}
 					title={!clip
-						? `Pad ${slot} is empty — add a clip`
+						? `Pad ${slot} is empty. Add a clip`
 						: playing
-							? `stop ${clip.name} — everyone hears it end`
-							: `${clip.name}${clip.key ? ` — key ${clip.key.toUpperCase()}` : ''} · alt-click to hear it yourself · ${MENU_HINT}`}
-					class="relative flex h-23 w-full flex-col gap-1 overflow-hidden rounded border p-2 text-left {target
-						? 'border-neon border-dashed'
+							? `Stop ${clip.name} for everyone`
+							: `${clip.name}${clip.key ? ` · key ${clip.key.toUpperCase()}` : ''} · alt-click to hear it yourself · ${MENU_HINT}`}
+					class="relative flex h-23 w-full flex-col gap-1 overflow-hidden rounded-lg p-2 text-left {target
+						? 'bg-ink/20'
 						: clip
 							? playing
-								? 'border-watt/50 bg-watt/8'
-								: 'border-muted/20 bg-surface-raised hover:border-muted/40'
-							: 'border-muted/20 border-dashed'} {dragged === slot ||
+								? 'bg-watt/12'
+								: 'bg-ink/8 hover:bg-ink/12'
+							: 'bg-ink/3 hover:bg-ink/6'} {dragged === slot ||
 					(cooling && clip && !playing)
 						? 'opacity-40'
 						: ''}"
@@ -221,9 +221,9 @@
 						     a control (ux.md). -->
 							{#if clip.key}
 								<span
-									class="font-display rounded-[3px] border px-1.5 py-0.5 text-[10px] leading-none {playing
-										? 'border-watt/40 text-watt'
-										: 'border-muted/25 text-muted'} uppercase"
+									class="bg-ink/8 rounded px-1.5 py-0.5 text-xs leading-none font-medium uppercase {playing
+										? 'text-watt'
+										: 'text-muted'}"
 								>
 									{clip.key}
 								</span>
@@ -237,7 +237,7 @@
 								preserveAspectRatio="none"
 								aria-hidden="true"
 							>
-								<g class={playing ? 'text-watt glow-stroke' : 'text-neon/55'}>
+								<g class={playing ? 'text-watt glow-stroke' : 'text-muted/70'}>
 									{#each bars(clip) as bar, i (i)}
 										<rect
 											x={bar.x}
@@ -252,9 +252,9 @@
 							</svg>
 						</span>
 						<span
-							class="truncate text-[11px] leading-tight {playing
+							class="truncate text-xs leading-tight {playing
 								? 'font-medium'
-								: 'text-ink/85'}"
+								: ''}"
 						>
 							{clip.name}
 						</span>
@@ -263,7 +263,7 @@
 							class="text-muted-dim absolute inset-0 flex flex-col items-center justify-center gap-1"
 						>
 							<Plus size={16} />
-							<span class="text-[10px]">empty</span>
+							<span class="sr-only">Empty pad {slot}</span>
 						</span>
 					{/if}
 				</button>
@@ -273,5 +273,5 @@
 </div>
 
 {#if refusal}
-	<p class="text-danger px-1.5 pt-1.5 text-[11px]">{refusal}</p>
+	<p class="text-danger px-1.5 pt-1.5 text-[13px]">{refusal}</p>
 {/if}

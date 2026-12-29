@@ -9,6 +9,8 @@
 	// by default on macOS, where the Dock already brings the window back, and
 	// on elsewhere, where it is the only way back to a hidden window. Both are
 	// undone from here — never by editing OS config.
+	import SettingRow from '#lib/components/SettingRow.svelte';
+	import SettingsSection from '#lib/components/SettingsSection.svelte';
 	import {
 		launchAtLogin,
 		setLaunchAtLogin,
@@ -58,64 +60,46 @@
 </script>
 
 {#if login?.supported || icon?.supported}
-	<section class="panel panel-xl mt-8">
-		<h2 class="font-display font-bold">This computer</h2>
+	<SettingsSection title="This computer">
 		{#if login?.supported}
-			<label class="text-muted mt-3 flex items-start gap-2 text-sm">
+			<SettingRow
+				label="Start WattRoom when I sign in to this computer"
+				hint="{startsHidden
+					? `It starts hidden in ${home}.`
+					: 'It opens its window.'} While it runs, your crews see you online."
+				for="launch-at-login"
+				error={login.error}
+			>
 				<input
+					id="launch-at-login"
 					type="checkbox"
+					class="switch"
 					checked={login.enabled}
 					disabled={saving}
 					onchange={(e) =>
 						void toggle(e.currentTarget, setLaunchAtLogin, (n) => (login = n))}
-					class="mt-1"
 				/>
-				<span>
-					Start WattRoom when I sign in to this computer
-					<span class="text-muted block text-xs">
-						{#if startsHidden}
-							It starts in {home} with its window hidden, so messages and session
-							reminders reach you from the moment you sign in. While it runs your
-							crews see you online — quit it from {home} to go offline.
-						{:else}
-							It opens when you sign in, so messages and session reminders reach
-							you from the moment you do. While it runs your crews see you
-							online — quit it to go offline.
-						{/if}
-					</span>
-				</span>
-			</label>
-			{#if login.error}
-				<p class="text-danger mt-2 text-xs">{login.error}</p>
-			{/if}
+			</SettingRow>
 		{/if}
 		{#if icon?.supported}
-			<label class="text-muted mt-3 flex items-start gap-2 text-sm">
+			<SettingRow
+				label="Show WattRoom in {tray}"
+				hint={mac
+					? undefined
+					: 'Closing the window keeps it running there. Without the icon, closing the window quits WattRoom.'}
+				for="tray-icon"
+				error={icon.error}
+			>
 				<input
+					id="tray-icon"
 					type="checkbox"
+					class="switch"
 					checked={icon.enabled}
 					disabled={saving}
 					onchange={(e) =>
 						void toggle(e.currentTarget, setTrayIcon, (n) => (icon = n))}
-					class="mt-1"
 				/>
-				<span>
-					Show WattRoom in {tray}
-					<span class="text-muted block text-xs">
-						{#if mac}
-							Open WattRoom or the voice channel you are in from there. The Dock
-							does the same.
-						{:else}
-							Closing the window keeps WattRoom running there, so messages and
-							session reminders still reach you. Without it, closing the window
-							quits WattRoom.
-						{/if}
-					</span>
-				</span>
-			</label>
-			{#if icon.error}
-				<p class="text-danger mt-2 text-xs">{icon.error}</p>
-			{/if}
+			</SettingRow>
 		{/if}
-	</section>
+	</SettingsSection>
 {/if}

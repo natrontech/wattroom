@@ -35,15 +35,15 @@
 	}
 </script>
 
-<h3 class="font-display font-bold">
+<h3 class="text-base font-semibold break-words">
 	{newLabel(kind)}<span class="text-muted font-normal">
 		&nbsp;in {crew.name}
 	</span>
 </h3>
-<p class="text-muted mt-1 text-xs">
+<p class="text-muted mt-1 text-[13px]">
 	{kind === 'text'
-		? 'A place to write, open to the whole crew. Make it private in Settings.'
-		: 'A place to ride and talk, with its own music, open to the whole crew. Make it private in Settings.'}
+		? 'To write, open to the whole crew.'
+		: 'To ride and talk, open to the whole crew.'} Make it private in Settings.
 </p>
 {#if error}
 	<div class="mt-3"><Banner tone="error">{error}</Banner></div>
@@ -64,6 +64,6 @@
 		autofocus
 	/>
 	<button disabled={busy || !name.trim()} class="btn btn-primary mt-3 w-full">
-		Create the channel
+		Create channel
 	</button>
 </form>

@@ -1,24 +1,25 @@
 <script lang="ts">
 	import { copyText, theLinkItself } from '#lib/copy.ts';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import ImageOff from '@lucide/svelte/icons/image-off';
 	import Link from '@lucide/svelte/icons/link';
-	import {
-		contextMenu,
-		MENU_HINT,
-		type MenuEntry,
-	} from '#lib/context-menu.svelte.ts';
+	import { contextMenu, type MenuEntry } from '#lib/context-menu.svelte.ts';
 	import { openImage } from './viewer.svelte';
 
 	// One picture in a message (#279): a pasted upload or an allowlisted GIF.
-	// Click opens it big in the app's own viewer (#510) — a new browser tab
-	// used to swallow the room whole. The thumbnail is capped so a tall
-	// screenshot can't push the conversation off screen.
+	// It stands in a frame of one size from the first paint, whatever it turns
+	// out to be, so a picture that comes late, or never, moves no line. The
+	// frame shows the middle of it; a click opens all of it in the app's own
+	// viewer (#510), where a new browser tab used to swallow the room whole.
 	let {
 		src,
+		held,
 		alt,
 		menu,
 	}: {
 		src: string;
+		/** The rider's own copy, drawn while and after it goes up. */
+		held?: string;
 		alt: string;
 		/**
 		 * What the message around it offers. The picture's own menu swallows
@@ -36,17 +37,25 @@
 	const copyLink = () =>
 		copyText(url, 'Image link copied.', theLinkItself(url));
 
-	// Loaded or failed: either way the picture has its own size now.
-	let settled = $state(false);
+	let shown = $state<'loading' | 'drawn' | 'failed'>('loading');
+	let tries = $state(0);
 </script>
 
-<!-- No loading="lazy": the picture is fetched with its line, so scrolling
-     back finds it drawn rather than filling in. -->
 <button
-	onclick={() => openImage(src, alt)}
-	title={MENU_HINT}
-	aria-label="{alt} — open it big"
-	class="block w-fit cursor-zoom-in"
+	type="button"
+	onclick={() => {
+		if (shown !== 'failed') return openImage(held ?? src, alt);
+		shown = 'loading';
+		tries += 1;
+	}}
+	aria-label={shown === 'failed'
+		? 'Picture did not load. Try again'
+		: `${alt} — open it big`}
+	data-testid="chat-picture"
+	class="bg-ink/5 relative mt-1.5 block aspect-4/3 w-64 max-w-full overflow-hidden rounded-lg {shown ===
+	'failed'
+		? 'hover:bg-ink/8'
+		: 'cursor-zoom-in'}"
 	{@attach contextMenu(() => {
 		const own: MenuEntry[] = [
 			{
@@ -64,18 +73,32 @@
 		return rest.length ? [...own, 'separator', ...rest] : own;
 	})}
 >
-	<!-- max-w-full (#1819): the thread hides horizontal overflow, so a wide
-	     screenshot was silently cut off on a phone. Until it decodes the img
-	     has no size at all; it holds the cap's height meanwhile (#2686), which
-	     is the height most pictures land at, so the thread does not jump when
-	     they do. -->
-	<img
-		{src}
-		{alt}
-		onload={() => (settled = true)}
-		onerror={() => (settled = true)}
-		class="ring-ink/10 mt-1 max-h-40 max-w-full rounded ring-1 {settled
-			? ''
-			: 'skeleton h-40 w-40'}"
-	/>
+	{#if shown === 'failed'}
+		<span
+			class="text-muted grid h-full place-content-center justify-items-center gap-1.5 px-3 text-center text-xs"
+		>
+			<ImageOff size={20} />
+			<span>
+				Picture did not load.
+				<span class="text-ink block underline underline-offset-4">
+					Try again
+				</span>
+			</span>
+		</span>
+	{:else}
+		{#key tries}
+			<img
+				src={held ?? src}
+				{alt}
+				loading="lazy"
+				decoding="async"
+				draggable="false"
+				onload={() => (shown = 'drawn')}
+				onerror={() => (shown = 'failed')}
+				class="h-full w-full object-cover transition-opacity {shown === 'drawn'
+					? ''
+					: 'opacity-0'}"
+			/>
+		{/key}
+	{/if}
 </button>

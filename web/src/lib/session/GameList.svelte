@@ -26,39 +26,39 @@
 	} = $props();
 </script>
 
-<div class="min-h-0 flex-1 overflow-y-auto p-4">
+<div class="min-h-0 flex-1 overflow-y-auto px-4 py-3 md:px-5">
 	{#if running}
-		<p class="text-muted mb-3 text-xs">
-			A game is already running — end it before starting another.
+		<p class="text-muted mb-2 text-[13px]">
+			A game is already running. End it before starting another.
 		</p>
 	{/if}
 	{@render children?.()}
-	<div class="mt-3 grid gap-2 sm:grid-cols-2">
+	<ul class="mt-1 grid gap-x-10 md:grid-cols-2">
 		{#each GAME_MODES as game (game.id)}
-			<div class="border-frame flex flex-col rounded-lg border px-4 py-3">
-				<p class="font-display flex items-center gap-2 text-sm font-bold">
-					<game.icon size={15} class="text-neon shrink-0" />
-					{game.label}
-				</p>
-				<p class="text-muted mt-1 flex-1 text-xs leading-relaxed">
-					{game.blurb}
-				</p>
+			<li class="border-frame flex items-center gap-3 border-b py-3">
+				<game.icon size={18} class="text-muted shrink-0" />
+				<div class="min-w-0 flex-1">
+					<p class="text-sm font-semibold">{game.label}</p>
+					<p class="text-muted mt-0.5 text-[13px] leading-snug">
+						{game.blurb}
+					</p>
+				</div>
 				<button
 					onclick={() => onStart({ gameMode: game.id, route })}
 					disabled={running}
-					class="btn btn-secondary btn-lg mt-3 self-start disabled:opacity-40"
+					class="btn btn-secondary shrink-0"
 				>
 					Start game
 				</button>
-			</div>
+			</li>
 		{/each}
-	</div>
-	<p
-		class="text-muted mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm"
+	</ul>
+	<div
+		class="text-muted flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-4 text-[13px]"
 	>
-		Races ride one of your roads: {RACES.map((r) => r.label).join(' · ')}.
-		<button onclick={onRace} class="btn btn-secondary btn-xs">
-			Race on a road
-		</button>
-	</p>
+		<p>
+			Races ride one of your roads: {RACES.map((r) => r.label).join(' · ')}.
+		</p>
+		<button onclick={onRace} class="btn btn-secondary">Race on a road</button>
+	</div>
 </div>

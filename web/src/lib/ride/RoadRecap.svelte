@@ -31,13 +31,13 @@
 </script>
 
 <section
-	class="panel panel-lg sm:col-span-2"
+	class="lg:col-span-2"
 	aria-label="the road you rode"
 	data-testid="recap-road"
 >
 	<div class="flex items-baseline gap-3">
-		<h2 class="eyebrow">the road</h2>
-		<span class="text-muted num ml-auto text-[11px]">{recap.stretch}</span>
+		<h2 class="section-title">The road</h2>
+		<span class="text-muted num ml-auto text-[13px]">{recap.stretch}</span>
 	</div>
 	<div
 		class="relative mt-4 h-28"
@@ -98,32 +98,27 @@
 			{/if}
 		{/each}
 	</svg>
-	<p class="text-muted mt-1 text-[11px]">
-		The road as you rode it, with the zone you rode each stretch in.
-	</p>
-
 	{#if recap.climbs.length > 0}
-		<h3 class="eyebrow mt-4">climbs</h3>
-		<ul class="mt-2 grid gap-1.5">
+		<ul class="divide-frame mt-3 divide-y" aria-label="climbs">
 			{#each recap.climbs as climb (climb.startM)}
-				<li class="flex items-baseline gap-2 text-sm">
+				<li class="flex items-center gap-3 py-2 text-sm">
 					<span
 						class="border-neon w-8 shrink-0 rounded border text-center text-xs leading-5 font-bold"
 					>
 						{climb.cls}
 					</span>
-					<span class="text-muted num text-xs">
+					<span class="text-muted num">
 						{formatKm(climb.topM - climb.startM)} km · {Math.round(climb.gainM)} m
 					</span>
 					{#if climb.pr}
 						<span
-							class="text-neon inline-flex items-center gap-1 text-xs font-medium"
+							class="text-neon inline-flex items-center gap-1 text-xs font-semibold"
 						>
 							<Trophy class="size-3.5" aria-hidden="true" />PR
 						</span>
 					{/if}
 					{#if climb.seconds !== undefined}
-						<span class="font-display ml-auto tabular-nums">
+						<span class="num ml-auto font-bold">
 							{formatClock(climb.seconds)}
 						</span>
 					{/if}
@@ -131,9 +126,8 @@
 			{/each}
 		</ul>
 		{#if !timed}
-			<p class="text-muted mt-2 text-[11px]">
-				No climb times on this ride: a time is yours when your own watts moved
-				you up the road.
+			<p class="text-muted mt-1 text-[13px]">
+				Climbs are timed only when your own watts move you up the road.
 			</p>
 		{/if}
 	{/if}

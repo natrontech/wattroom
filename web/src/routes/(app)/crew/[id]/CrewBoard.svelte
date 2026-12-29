@@ -46,7 +46,7 @@
 		);
 </script>
 
-<section class="mt-8">
+<section>
 	{#if announcement}
 		<AnnouncementStrip
 			{announcement}
@@ -55,5 +55,5 @@
 		/>
 		<MarkedIn crewId={crew.id} {announcement} class="-mt-2 mb-5" />
 	{/if}
-	<CrewPins crewId={crew.id} crewName={crew.name} />
+	<CrewPins crewId={crew.id} />
 </section>

@@ -107,17 +107,13 @@
 
 <p class="text-muted mt-1 text-sm">
 	{#if side && table}
-		You play the {side === 'left' ? 'teal' : 'red'} side, attacking to the {side ===
-		'left'
+		You are {side === 'left' ? 'teal' : 'red'}, attacking {side === 'left'
 			? 'right'
-			: 'left'}. Move with the mouse or the arrow keys, hold Space or the table
-		to kick. First to five, or the most goals after three minutes.
+			: 'left'}. Mouse or arrow keys move, Space or a press kicks.
 	{:else if table}
-		Watching {table.leftName} against {table.rightName}. Challenge the winner
-		when the table is free.
+		{table.leftName} against {table.rightName}. Challenge the winner next.
 	{:else}
-		Table football against someone in the voice channel. First to five, or the
-		most goals after three minutes.
+		First to five goals, or the most after three minutes.
 	{/if}
 </p>
 <div
@@ -178,7 +174,7 @@
 					<span class="text-muted text-sm">Waiting for {rider.name}…</span>
 					<button
 						type="button"
-						class="btn btn-ghost btn-xs"
+						class="btn btn-ghost btn-sm"
 						onclick={() => send({ op: 'decline', to: rider.id })}
 					>
 						Take it back
@@ -194,8 +190,7 @@
 				{/if}
 			{:else}
 				<p class="text-muted text-sm">
-					Töggeli takes two. When someone else is in the voice channel,
-					challenge them here.
+					Töggeli takes two. Nobody else is in the voice channel.
 				</p>
 			{/each}
 		{/if}

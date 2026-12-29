@@ -87,7 +87,7 @@
 				{@const { plan, ridden } = row}
 				<li class="flex min-h-16 items-center gap-3 py-2.5">
 					<div class="min-w-0 flex-1">
-						<p class="font-display truncate font-bold">{plan.workoutName}</p>
+						<p class="truncate font-bold">{plan.workoutName}</p>
 						{#if ridden}
 							<a
 								href="/history/{ridden.id}"

@@ -6,17 +6,13 @@
 <p class="page-sub">Impressum</p>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
-		Service operator
-	</h2>
-	<p class="text-muted mt-2 text-sm leading-relaxed">
+	<h2 class="section-title mt-10">Service operator</h2>
+	<p class="text-muted mt-2 text-[15px] leading-relaxed">
 		Natron Tech AG<br />
 		Weissenbühlweg 40a<br />
 		3007 Bern, Switzerland
 	</p>
-	<p class="text-muted mt-3 text-sm leading-relaxed">
+	<p class="text-muted mt-3 text-[15px] leading-relaxed">
 		Represented by: David Räz, Jan Lauber<br />
 		Commercial register / UID: CHE-269.493.518<br />
 		VAT: CHE-269.493.518 MWST
@@ -24,12 +20,8 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
-		Contact
-	</h2>
-	<p class="text-muted mt-2 text-sm leading-relaxed">
+	<h2 class="section-title mt-10">Contact</h2>
+	<p class="text-muted mt-2 text-[15px] leading-relaxed">
 		<a href="mailto:info@natron.io" class="hover:text-ink underline">
 			info@natron.io
 		</a>
@@ -38,12 +30,8 @@
 </section>
 
 <section>
-	<h2
-		class="font-display text-ink mt-8 text-sm font-semibold tracking-wide uppercase"
-	>
-		Open source
-	</h2>
-	<p class="text-muted mt-2 text-sm leading-relaxed">
+	<h2 class="section-title mt-10">Open source</h2>
+	<p class="text-muted mt-2 text-[15px] leading-relaxed">
 		WattRoom is free and open-source software, licensed under the
 		<a
 			href="https://www.gnu.org/licenses/agpl-3.0.html"
@@ -58,16 +46,19 @@
 			github.com/natrontech/wattroom
 		</a>.
 	</p>
-	<p class="text-muted mt-3 text-sm leading-relaxed">
+	<p class="text-muted mt-3 text-[15px] leading-relaxed">
 		WattRoom is built on open-source work of its own; the
 		<a href="/legal/licenses" class="hover:text-ink underline">
 			third-party notices
 		</a> reproduce each licence.
 	</p>
-	<p class="text-muted mt-3 text-sm leading-relaxed">
+	<p class="text-muted mt-3 text-[15px] leading-relaxed">
 		How we handle your data is described in the
-		<a href="/privacy" class="hover:text-ink underline">privacy policy</a>, and
-		what we expect of each other in the
-		<a href="/terms" class="hover:text-ink underline">terms of service</a>.
+		<a href="/privacy" class="hover:text-ink whitespace-nowrap underline">
+			privacy policy
+		</a>, and what we expect of each other in the
+		<a href="/terms" class="hover:text-ink whitespace-nowrap underline">
+			terms of service
+		</a>.
 	</p>
 </section>

@@ -351,6 +351,24 @@ describe('the personal guards in a group ride (#788)', () => {
 		dispose();
 	});
 
+	// It would keep its own retry loop, and come back later beside the trainer
+	// the rider paired since.
+	it('lets go of a trainer that did not connect', async () => {
+		const { deps } = inASession();
+		let ride!: ReturnType<typeof createRide>;
+		const dispose = $effect.root(() => {
+			ride = createRide(deps);
+		});
+		const trainer = new FakeTrainer();
+		trainer.status = 'disconnected';
+		trainer.connect = () => Promise.reject(new Error('No answer'));
+		await ride.ride(trainer);
+		expect(ride.error).toBe('No answer');
+		expect(ride.trainer).toBeNull();
+		expect(trainer.disconnected).toBe(true);
+		dispose();
+	});
+
 	// A solo ride started from /ride takes the trainer a voice channel holds
 	// (#2635): handed over still connected, not dropped and paired again.
 	it('hands its trainer over connected, and stops reading it', async () => {

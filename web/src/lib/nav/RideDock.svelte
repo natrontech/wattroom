@@ -79,17 +79,17 @@
 	<section
 		aria-label="Your ride"
 		data-testid="ride-dock"
-		class="border-ink/5 border-t px-3 pt-2 pb-3"
+		class="border-frame border-t px-3 pt-2.5 pb-3"
 	>
 		<!-- Where the ride rides: alone, or the call or session it moved to
 		     (#4259). Its numbers are the rider's either way. -->
 		<div class="flex min-w-0 items-center gap-2">
-			<span class="eyebrow min-w-0 truncate">
+			<span class="text-muted min-w-0 truncate text-[13px]">
 				{rideDock.place ? `Riding · ${rideDock.place}` : 'Riding alone'}
 			</span>
 			<span
 				data-testid="ride-dock-time"
-				class="num text-ink ml-auto shrink-0 text-xs"
+				class="num text-ink ml-auto shrink-0 text-[13px]"
 			>
 				{formatClock(rideDock.seconds)}
 			</span>
@@ -119,7 +119,7 @@
 						: 'bg-z5'}"
 				></span>
 				<!-- A failed pairing speaks for the trainer's line alone. -->
-				<p class="min-w-0 text-xs">
+				<p class="min-w-0 text-[13px]">
 					{(status.action && pair.error) || status.text}
 				</p>
 			</div>
@@ -129,7 +129,7 @@
 					disabled={pair.busy}
 					aria-label={status.name}
 					title={status.name}
-					class="btn btn-secondary btn-xs mt-2 w-full max-md:min-h-11"
+					class="btn btn-secondary btn-sm mt-2 w-full max-md:min-h-11"
 				>
 					{pair.busy ? 'Pairing…' : status.action}
 				</button>
@@ -138,13 +138,13 @@
 		<div class="flex gap-2 pt-2">
 			<a
 				href={rideDock.screen}
-				class="btn btn-secondary btn-xs flex-1 max-md:min-h-11"
+				class="btn btn-secondary btn-sm flex-1 max-md:min-h-11"
 			>
 				Open
 			</a>
 			<button
 				onclick={() => void rideDock.end()}
-				class="btn btn-secondary btn-xs flex-1 max-md:min-h-11"
+				class="btn btn-secondary btn-sm flex-1 max-md:min-h-11"
 			>
 				End ride
 			</button>

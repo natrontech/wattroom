@@ -29,19 +29,21 @@
 {#if rows.length > 0}
 	<div class="overflow-x-auto">
 		<table
-			class="w-full text-xs {head ? 'min-w-[17rem]' : 'sm:whitespace-nowrap'}"
+			class="w-full {head
+				? 'min-w-[17rem] text-[13px]'
+				: 'text-xs sm:whitespace-nowrap'}"
 			aria-label="Climbs"
 		>
 			<thead class={head ? '' : 'sr-only'}>
 				<tr class="text-muted border-frame border-b text-left">
-					<th class="eyebrow py-2 pr-2 font-normal sm:pr-3">Climb</th>
-					<th class="eyebrow py-2 pr-2 font-normal sm:pr-3">Class</th>
-					<th class="eyebrow py-2 pr-2 text-right font-normal sm:pr-3">Gain</th>
-					<th class="eyebrow py-2 pr-2 text-right font-normal sm:pr-3">
+					<th class="eyebrow py-2 pr-2 font-medium sm:pr-3">Climb</th>
+					<th class="eyebrow py-2 pr-2 font-medium sm:pr-3">Class</th>
+					<th class="eyebrow py-2 pr-2 text-right font-medium sm:pr-3">Gain</th>
+					<th class="eyebrow py-2 pr-2 text-right font-medium sm:pr-3">
 						Top at
 					</th>
 					{#if withBests}
-						<th class="eyebrow py-2 text-right font-normal">Best</th>
+						<th class="eyebrow py-2 text-right font-medium">Best</th>
 					{/if}
 				</tr>
 			</thead>

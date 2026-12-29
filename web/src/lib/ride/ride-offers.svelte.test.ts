@@ -1,3 +1,5 @@
+// @vitest-environment happy-dom
+import { tick } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { createRideOffers } from './ride-offers.svelte';
 
@@ -43,6 +45,24 @@ describe('what the riding screen offers the phone', () => {
 		];
 		expect(offers.list).toEqual(['view-flat', 'tv', 'end']);
 		offs.forEach((off) => off());
+		expect(offers.list).toEqual([]);
+	});
+
+	it('keeps an offer made while another control offers again (#4816)', async () => {
+		const offers = createRideOffers();
+		let riding = $state(false);
+		const stop = $effect.root(() => {
+			$effect(() => (riding ? offers.offer('end', () => {}) : undefined));
+			$effect(() => {
+				void riding;
+				return offers.offer('tv', () => {});
+			});
+		});
+		await tick();
+		riding = true;
+		await tick();
+		expect(offers.list).toEqual(['tv', 'end']);
+		stop();
 		expect(offers.list).toEqual([]);
 	});
 

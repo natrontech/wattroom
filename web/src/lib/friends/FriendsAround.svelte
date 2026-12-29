@@ -18,12 +18,12 @@
 
 <ul class="flex flex-wrap gap-2">
 	{#each list as friend (friend.id)}
-		<li>
+		<li class="max-w-full min-w-0">
 			<a
 				href={friend.channel
 					? placePath(friend.channel)
 					: `/messages/dm/${friend.id}`}
-				class="panel hover:border-muted/40 flex items-center gap-2 px-2.5 py-1.5 text-xs"
+				class="bg-ink/6 hover:bg-ink/10 flex items-center gap-2 rounded-full py-1.5 pr-3.5 pl-2 text-sm transition-colors pointer-coarse:min-h-11"
 				title={friendPlace(friend)}
 			>
 				<!-- The badge Avatar draws, from the one vocabulary (#807,
@@ -38,10 +38,10 @@
 					avatarUrl={friend.avatarUrl}
 					xp={friend.totalXp}
 					status={statusOf(crewLive.crews, friend.id, friends.list)}
-					size={20}
+					size={24}
 				/>
-				<span class="font-medium">{friend.name}</span>
-				<StatusMark line={friend.statusLine} size={12} />
+				<span class="truncate font-medium">{friend.name}</span>
+				<StatusMark line={friend.statusLine} size={14} />
 			</a>
 		</li>
 	{/each}

@@ -8,6 +8,9 @@ import {
 	type ChatReactionCount,
 } from '#lib/protocol.ts';
 import type { Announcement } from '#lib/channels.ts';
+import type { Draft } from '#lib/messages/desk.svelte.ts';
+import { isFinal, readOrder } from '#lib/messages/reads.ts';
+import { createReactions } from '#lib/messages/reacting.svelte.ts';
 
 /**
  * One chat read and written over HTTP — a text channel's (#2448). No socket:
@@ -23,86 +26,114 @@ interface BacklogMessage extends ChatLine {
 
 /** What a thread opens on; the rest of the log is a tap away. */
 const PAGE = 100;
+/** Room for lines that came since the last read, so none falls off the top. */
+const NEWS = 50;
+/** How long a failed read waits before it is asked again. */
+export const RETRY_MS = 5_000;
 
 export function createChatThread(base: string) {
-	let messages = $state<ChatLine[]>([]);
-	let announcement = $state<Announcement | null>(null);
-	let reactions = $state<Record<string, Record<string, number>>>({});
-	let myReacts = $state<Record<string, boolean>>({});
+	let messages = $state.raw<ChatLine[]>([]);
+	let announcement = $state.raw<Announcement | null>(null);
+	const reactions = createReactions((id, cheer) =>
+		api<ChatReactionCount>(`${base}/chat/reactions`, {
+			method: 'POST',
+			json: { messageId: id, emoji: cheer },
+		}),
+	);
 	// Where you had read up to when this thread opened — the "N new" line
 	// sits above the first message past it, and stays put while you read.
 	let readAt = $state<number | null>(null);
 	let loading = $state(true);
 	let error = $state<string | null>(null);
+	let trying = $state(false);
+	let retry: ReturnType<typeof setTimeout> | undefined;
 	let closed = false;
-	// Reads overlap on a busy lobby; only the newest may land, or an older
-	// answer would put back a line that has since been deleted.
-	let issued = 0;
-	let landed = 0;
-	let limit = PAGE;
+	const order = readOrder();
+	let everything = false;
 	let hasEarlier = $state(false);
+	/** The oldest line shown: older ones come in when asked for, never alone. */
+	let since = -Infinity;
+	/** The newest line the server knows this rider has read. */
+	let markedId: string | undefined;
 
-	/**
-	 * A read still out when one of my writes lands was asked before it, and
-	 * would take my line out again until the next ping: ask anew.
-	 */
-	const outdateReads = () => {
-		if (landed !== issued) void load();
+	/** My write stands; a read asked before it must be asked anew. */
+	const wrote = () => {
+		if (order.wrote()) void load();
+	};
+
+	/** A line as it stood, when nothing in it changed: its row stays as it is. */
+	const settle = (fresh: ChatLine[]) => {
+		const had = new Map(messages.map((m) => [m.id, m]));
+		return fresh.map((line) => {
+			const was = had.get(line.id);
+			return was && JSON.stringify(was) === JSON.stringify(line) ? was : line;
+		});
 	};
 
 	async function load() {
-		const mine = ++issued;
-		const asked = limit;
+		const mine = order.begin();
+		const whole = everything;
+		const limit = whole
+			? MaxChannelLines
+			: Math.min(MaxChannelLines, Math.max(PAGE, messages.length + NEWS));
 		const res = await api<{
 			messages: BacklogMessage[];
 			readAt: number;
 			announcement?: Announcement;
-		}>(`${base}/chat?limit=${asked}`);
-		if (closed || mine !== issued) return;
-		landed = mine;
+		}>(`${base}/chat?limit=${limit}`);
+		if (closed || !order.lands(mine)) return;
 		loading = false;
+		clearTimeout(retry);
 		if (!res.ok) {
 			error = res.error.message;
+			trying = !isFinal(res.error.error);
+			if (trying) retry = setTimeout(() => void load(), RETRY_MS);
 			return;
 		}
 		error = null;
-		const first = readAt === null;
-		if (first) readAt = res.data.readAt ?? 0;
-		const had = new Set(messages.map((m) => m.id));
-		const fresh = res.data.messages.some((m) => !had.has(m.id));
-		const counts: Record<string, Record<string, number>> = {};
-		const pressed: Record<string, boolean> = {};
-		for (const m of res.data.messages) {
-			if (m.reactions) counts[m.id] = m.reactions;
-			for (const cheer of m.mine ?? []) pressed[`${m.id}:${cheer}`] = true;
+		trying = false;
+		if (readAt === null) {
+			readAt = res.data.readAt ?? 0;
+			if (res.data.messages.length >= limit)
+				since = res.data.messages[0]?.at ?? since;
 		}
-		messages = res.data.messages.map(
-			({ reactions: _r, mine: _m, ...line }) => line,
+		if (whole) since = -Infinity;
+		const shown = res.data.messages.filter((m) => m.at >= since);
+		reactions.learn(
+			Object.fromEntries(
+				shown.flatMap((m) => (m.reactions ? [[m.id, m.reactions]] : [])),
+			),
+			Object.fromEntries(shown.map((m) => [m.id, m.mine])),
 		);
-		reactions = counts;
-		myReacts = pressed;
+		messages = settle(
+			shown.map(({ reactions: _r, mine: _m, ...line }) => line),
+		);
 		announcement = res.data.announcement ?? null;
-		hasEarlier = asked < MaxChannelLines && messages.length >= asked;
-		// Reading is what clears the badge — only when you could actually
-		// have read it: a thread left open in a hidden tab keeps its count.
-		if ((first || fresh) && !document.hidden) void markRead();
+		hasEarlier = since > -Infinity;
+		markRead();
 	}
 
-	async function markRead() {
+	// Reading is what clears the badge — only when you could actually have
+	// read it: a thread left open in a hidden tab keeps its count.
+	function markRead() {
 		// Up to the newest line on screen, not "now" (#2755): one that landed
 		// after this load stays unread until a load shows it.
-		const res = await api(`${base}/read`, {
-			method: 'POST',
-			json: { upTo: messages.at(-1)?.id },
+		const upTo = messages.at(-1)?.id;
+		if (document.hidden || !upTo || upTo === markedId) return;
+		markedId = upTo;
+		void api(`${base}/read`, { method: 'POST', json: { upTo } }).then((res) => {
+			// The sidebar's count comes off the lobby's list: ask for it again,
+			// or a "1" sits on the thread you are reading until the next ping.
+			if (res.ok) presence.reload();
+			else if (markedId === upTo) markedId = undefined;
 		});
-		// The sidebar's count comes off the lobby's list: ask for it again,
-		// or a "1" sits on the thread you are reading until the next ping.
-		if (res.ok) presence.reload();
 	}
 
+	// Nobody reads a hidden tab, so nothing is read for it; coming back does.
 	const onVisible = () => {
-		if (!document.hidden && messages.length > 0) void markRead();
+		if (!document.hidden) void load();
 	};
+	const onOnline = () => void load();
 
 	return {
 		get messages() {
@@ -112,10 +143,10 @@ export function createChatThread(base: string) {
 			return announcement;
 		},
 		get reactions() {
-			return reactions;
+			return reactions.counts;
 		},
 		get myReacts() {
-			return myReacts;
+			return reactions.mine;
 		},
 		get readAt() {
 			return readAt;
@@ -126,22 +157,27 @@ export function createChatThread(base: string) {
 		get error() {
 			return error;
 		},
+		/** The last read failed and is being asked again by itself. */
+		get trying() {
+			return trying;
+		},
 		/** Lines older than the ones shown are still in the log. */
 		get hasEarlier() {
 			return hasEarlier;
 		},
 		/** Show the whole log, not only its newest page. */
 		earlier() {
-			limit = MaxChannelLines;
+			everything = true;
 			void load();
 		},
 		start() {
 			void load();
 			document.addEventListener('visibilitychange', onVisible);
+			window.addEventListener('online', onOnline);
 		},
 		/** Read the backlog again — on the lobby ping, and after a write. */
 		reload() {
-			void load();
+			if (!document.hidden) void load();
 		},
 		/** Try again after a failed load — the retry button's whole job. */
 		retry() {
@@ -149,11 +185,7 @@ export function createChatThread(base: string) {
 			void load();
 		},
 		/** Returns the refusal, or null once the line is in the thread. */
-		async send(
-			text: string,
-			image?: Blob,
-			expiresIn?: number,
-		): Promise<string | null> {
+		async send({ text, image, expiresIn }: Draft): Promise<string | null> {
 			let imageId: string | undefined;
 			if (image) {
 				const up = await uploadImage(`${base}/chat/images`, image);
@@ -169,7 +201,7 @@ export function createChatThread(base: string) {
 			// later, and the sender should not wait to see their own words.
 			if (!messages.some((m) => m.id === res.data.id))
 				messages = [...messages, res.data];
-			outdateReads();
+			wrote();
 			return null;
 		},
 		/** Rewrite one of my lines (#865). */
@@ -184,7 +216,7 @@ export function createChatThread(base: string) {
 					? { ...m, text: res.data.text, editedAt: res.data.editedAt }
 					: m,
 			);
-			outdateReads();
+			wrote();
 			return null;
 		},
 		/** Take a line out for good (#2417). */
@@ -192,33 +224,20 @@ export function createChatThread(base: string) {
 			const res = await api(`${base}/chat/${id}`, { method: 'DELETE' });
 			if (!res.ok) return res.error.message;
 			messages = messages.filter((m) => m.id !== id);
-			outdateReads();
+			wrote();
 			return null;
 		},
-		/** Toggle my reaction — optimistic; the answer corrects the count. */
+		/** Toggle my reaction — at once; the answer corrects the count. */
 		async react(id: string, cheer: string): Promise<string | null> {
-			const key = `${id}:${cheer}`;
-			const was = !!myReacts[key];
-			myReacts = { ...myReacts, [key]: !was };
-			const res = await api<ChatReactionCount>(`${base}/chat/reactions`, {
-				method: 'POST',
-				json: { messageId: id, emoji: cheer },
-			});
-			if (!res.ok) {
-				myReacts = { ...myReacts, [key]: was };
-				return res.error.message;
-			}
-			reactions = {
-				...reactions,
-				[id]: { ...reactions[id], [cheer]: res.data.count },
-			};
-			myReacts = { ...myReacts, [key]: res.data.added };
-			outdateReads();
-			return null;
+			const refused = await reactions.toggle(id, cheer);
+			if (!refused) wrote();
+			return refused;
 		},
 		close() {
 			closed = true;
+			clearTimeout(retry);
 			document.removeEventListener('visibilitychange', onVisible);
+			window.removeEventListener('online', onOnline);
 		},
 	};
 }

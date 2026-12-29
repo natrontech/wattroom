@@ -26,7 +26,11 @@
 	void Promise.all(LISTED_ROADS.map(homeRow)).then((r) => (rows = r));
 </script>
 
-<ul aria-label="WattRoom roads" data-testid="wattroom-roads" class="grid gap-2">
+<ul
+	aria-label="WattRoom roads"
+	data-testid="wattroom-roads"
+	class="divide-frame divide-y"
+>
 	{#each LISTED_ROADS as road (road.id)}
 		{@const row = rows?.find((r) => r.id === road.id)}
 		<li class="min-w-0">
@@ -36,7 +40,7 @@
 					{#snippet action()}{@render ride(road)}{/snippet}
 				</RouteRow>
 			{:else}
-				<Skeleton class="h-16" rows={1} />
+				<Skeleton class="my-1 h-14" rows={1} />
 			{/if}
 		</li>
 	{/each}

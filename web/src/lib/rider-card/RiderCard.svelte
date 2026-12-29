@@ -97,7 +97,7 @@
 	onpointerleave={riderCard.leave}
 	style:left="{place.left}px"
 	style:top="{place.top}px"
-	class="panel fixed z-50 w-72"
+	class="panel fixed z-50 w-72 p-4 shadow-xl shadow-black/25"
 	data-testid="rider-card"
 >
 	<div class="flex items-center gap-3">
@@ -108,9 +108,9 @@
 			size={48}
 		/>
 		<div class="min-w-0">
-			<p class="truncate font-bold">{name}</p>
+			<p class="line-clamp-2 font-semibold break-words">{name}</p>
 			{#if xp !== undefined}
-				<p class="text-muted text-xs">level {levelFromXp(xp)}</p>
+				<p class="text-muted text-[13px]">Level {levelFromXp(xp)}</p>
 			{/if}
 		</div>
 	</div>
@@ -120,22 +120,22 @@
 			<StatusMark {line} size={16} text />
 		</div>
 		{#if line.expiresAt}
-			<p class="text-muted-dim mt-0.5 text-[11px]">
+			<p class="text-muted mt-0.5 text-xs">
 				{clearsLabel(line.expiresAt)}
 			</p>
 		{/if}
 	{/if}
 	{#if where}
-		<p class="text-muted mt-2 text-xs">{where}</p>
+		<p class="text-muted mt-2 text-[13px] first-letter:uppercase">{where}</p>
 	{/if}
 	{#if rider?.hidden}
-		<p class="text-muted mt-2 text-xs" data-testid="rider-card-hidden">
-			Hidden — you no longer reach each other.
+		<p class="text-muted mt-2 text-[13px]" data-testid="rider-card-hidden">
+			Hidden. You no longer reach each other.
 			{#if together}{stillTogether(together)}{/if}
 		</p>
 	{/if}
 
-	<div class="mt-3 flex flex-wrap gap-2">
+	<div class="mt-4 flex flex-wrap gap-2">
 		{#if rider?.friend === 'accepted'}
 			<a
 				href="/messages/dm/{id}"
@@ -170,7 +170,7 @@
 		{#if rider && !you}
 			<button
 				onclick={() => void toggleHidden()}
-				class="btn btn-secondary btn-xs"
+				class="btn btn-ghost btn-xs -ml-1"
 			>
 				{#if rider.hidden}<Eye size={13} /> Show again{:else}<EyeOff
 						size={13}

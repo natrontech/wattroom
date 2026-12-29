@@ -9,15 +9,19 @@ export const WORLD_MODES: { mode: WorldMode; label: string; line: string }[] = [
 	{
 		mode: 'flat',
 		label: 'Flat',
-		line: 'the road as a 2D profile, the Skyline',
+		line: 'the road as a flat profile',
 	},
-	{ mode: 'full', label: 'Full', line: 'the 3D world as designed' },
+	{ mode: 'full', label: 'Full', line: 'everything the 3D world has' },
 	{
 		mode: 'steady',
 		label: 'Steady',
-		line: 'the heli camera only, a fixed FOV, cuts, no particles',
+		line: 'one calm camera from above, no effects',
 	},
-	{ mode: 'light', label: 'Low', line: 'the lowest 3D tier' },
+	{
+		mode: 'light',
+		label: 'Low',
+		line: 'the simplest 3D, for a slower computer',
+	},
 ];
 
 const KEY = 'wattroom.world.mode.v1';

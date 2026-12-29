@@ -1,11 +1,11 @@
 <script lang="ts">
-	// One workout the crew rode together (#2583), in the shape of the
-	// personal Workouts cards (#1525): the picture, then what the crew made
-	// of it — its sessions, the time, the people who rode it — and the
-	// sessions themselves behind a fold. Presence and time only (ADR-0034):
-	// who and when, never anybody's numbers but your own, behind the recap.
+	// One workout the crew rode together (#2583), as a row: its shape, its name
+	// and what the crew made of it. It opens on who rode it, its graph and the
+	// sessions themselves. Presence and time only (ADR-0034): who and when,
+	// never anybody's numbers but your own, behind the recap.
 	import type { Snippet } from 'svelte';
 	import WorkoutPreview from '#lib/components/WorkoutPreview.svelte';
+	import WorkoutShape from '#lib/components/WorkoutShape.svelte';
 	import type { RiddenWorkout } from '#lib/crew-workouts.ts';
 	import { formatClock, formatDuration, formatShortDate } from '#lib/format.ts';
 	import SessionRecapCard from '#lib/session/SessionRecapCard.svelte';
@@ -17,14 +17,17 @@
 		workout,
 		json,
 		ftp,
-		actions,
+		action,
+		form,
 	}: {
 		workout: RiddenWorkout;
 		/** Its definition, when a plan or your shelf holds it — the graph. */
 		json: string | null;
 		ftp: number;
-		/** Plan it again, and the plan form it opens: the page's. */
-		actions: Snippet;
+		/** Plan it again: the page's, beside the row. */
+		action?: Snippet;
+		/** The plan form it opens, under the row. */
+		form?: Snippet;
 	} = $props();
 
 	const segments = $derived(json ? parseSharedSegments(json) : []);
@@ -47,71 +50,75 @@
 	const last = $derived(formatShortDate(workout.lastAt));
 </script>
 
-<li
-	class="panel panel-flush flex flex-col overflow-hidden {segments.length
-		? ''
-		: 'pb-3'}"
->
-	<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-5 pt-4">
+<li class="py-2">
+	<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
 		<button
 			onclick={() => (open = !open)}
 			aria-expanded={open}
-			class="font-display text-left font-bold hover:underline"
+			class="hover:bg-ink/5 -mx-2 flex min-h-16 min-w-0 flex-1 basis-64 items-center gap-4 rounded px-2 py-2 text-left"
 		>
-			{workout.name}
-		</button>
-		{#if segments.length}
-			<span class="text-muted num ml-auto text-xs">
-				{formatClock(segmentsDuration(segments))}
+			<!-- Kept empty where nobody here holds the workout, so names line up. -->
+			<span class="bg-ink/5 w-16 shrink-0 overflow-hidden rounded sm:w-28">
+				<WorkoutShape {segments} {ftp} class="h-10 w-full sm:h-12" />
 			</span>
-		{/if}
-	</div>
-	<p class="text-muted px-5 pt-1 text-xs tabular-nums">
-		{workout.times === 1 ? 'Once' : `${workout.times} sessions`} · {formatDuration(
-			workout.seconds,
-		)} together · last {last}
-	</p>
-	{#if names}
-		<p class="truncate px-5 pt-1 text-xs" title={workout.riders.join(', ')}>
-			<span class="text-muted">Rode it:</span>
-			{names}
-		</p>
-	{/if}
-
-	<div class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 px-5 pt-3">
-		{@render actions()}
-		<button
-			onclick={() => (open = !open)}
-			aria-expanded={open}
-			class="text-muted hover:text-ink ml-auto flex min-h-6 items-center gap-1 text-xs pointer-coarse:min-h-11"
-		>
-			{open ? 'Hide' : 'Show'} its sessions<ChevronDown
-				size={13}
-				class="transition-transform motion-reduce:transition-none {open
+			<span class="min-w-0 flex-1">
+				<span
+					class="line-clamp-2 leading-6 font-semibold break-words"
+					title={workout.name}
+				>
+					{workout.name}
+				</span>
+				<span class="text-muted block text-[13px] tabular-nums">
+					{workout.times === 1 ? 'Once' : `${workout.times} sessions`} · last
+					<span class="whitespace-nowrap">{last}</span>
+				</span>
+			</span>
+			<ChevronDown
+				size={16}
+				class="text-muted shrink-0 transition-transform motion-reduce:transition-none {open
 					? 'rotate-180'
 					: ''}"
 			/>
 		</button>
+		<!-- A phone's row is the name; its button comes with the row opened. -->
+		<div class={open ? '' : 'max-sm:hidden'}>{@render action?.()}</div>
 	</div>
 
-	{#if open}
-		<ul
-			class="grid grid-cols-1 gap-2 px-5 pt-3"
-			aria-label="sessions of {workout.name}"
-		>
-			{#each workout.recaps as recap (recap.id)}
-				<li><SessionRecapCard {recap} /></li>
-			{/each}
-		</ul>
-	{/if}
+	{@render form?.()}
 
-	{#if segments.length}
-		<WorkoutPreview
-			{segments}
-			{ftp}
-			compact
-			names={false}
-			legendClass="px-5 pt-2 pb-1.5"
-		/>
+	{#if open}
+		<div class="pt-2 pb-4">
+			<p
+				class="text-muted text-sm break-words"
+				title={workout.riders.join(', ')}
+			>
+				{[
+					`${formatDuration(workout.seconds)} together`,
+					names,
+					segments.length && `${formatClock(segmentsDuration(segments))} long`,
+				]
+					.filter(Boolean)
+					.join(' · ')}
+			</p>
+			{#if segments.length}
+				<div class="mt-3">
+					<WorkoutPreview
+						{segments}
+						{ftp}
+						compact
+						names={false}
+						legendClass="mb-1.5"
+					/>
+				</div>
+			{/if}
+			<ul
+				class="divide-frame mt-2 divide-y"
+				aria-label="sessions of {workout.name}"
+			>
+				{#each workout.recaps as recap (recap.id)}
+					<li><SessionRecapCard {recap} named={false} /></li>
+				{/each}
+			</ul>
+		</div>
 	{/if}
 </li>

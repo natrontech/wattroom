@@ -27,7 +27,7 @@ export function faultCopy(fault: Fault, bufferedSeconds?: number): FaultCopy {
 				title: 'Trainer is connected but sends no power',
 				line: 'Trainer sends no power',
 				detail:
-					'It reports over Bluetooth — cadence or speed — but never watts, so nothing here can score you. Pair a power meter as a sensor, or a trainer that measures power.',
+					'It sends no watts, so the ride cannot be scored. Pair a power meter, or a trainer that measures power.',
 				// The button opens the chooser, which is what this copy asks
 				// for — "Reconnect" named the one thing that will not help
 				// here, since the device is connected (#2161).
@@ -40,15 +40,14 @@ export function faultCopy(fault: Fault, bufferedSeconds?: number): FaultCopy {
 				line: 'Trainer sends nothing',
 				lineAction,
 				detail:
-					'No data has arrived over Bluetooth. Spin the cranks to wake it — and close anything else holding the trainer (Zwift, the Wahoo app, another tab), since it only accepts one connection.',
+					'Spin the cranks to wake it, and close any other app or tab that holds the trainer.',
 				action,
 			};
 		return fault.state === 'reconnecting'
 			? {
 					title: 'Trainer disconnected',
 					line: 'Trainer reconnecting, keep pedalling',
-					detail:
-						'Reconnecting over Bluetooth. Keep pedalling — your ride is still recording.',
+					detail: 'Reconnecting. Keep pedalling, your ride is still recording.',
 					action,
 					lineAction,
 				}
@@ -66,15 +65,14 @@ export function faultCopy(fault: Fault, bufferedSeconds?: number): FaultCopy {
 			? {
 					title: 'Voice dropped',
 					detail:
-						'Reconnecting the call — the others may not hear you right now. Your ride and metrics are unaffected.',
+						'Reconnecting. The others may not hear you. Your ride goes on.',
 				}
 			: {
 					// 'lost' is a join that never connected: av-session sets
 					// 'failed' only there. It is not a call that dropped, and the
 					// ride may not exist (#2850) — the reason rides as the note.
 					title: 'Voice could not connect',
-					detail:
-						'You are in the channel without the call — everything else here works.',
+					detail: 'You are here without the call. Everything else works.',
 					action: 'Try voice again',
 				};
 	}
@@ -82,7 +80,7 @@ export function faultCopy(fault: Fault, bufferedSeconds?: number): FaultCopy {
 		return {
 			title: 'Your microphone stopped',
 			detail:
-				'The browser lost the microphone — a headset unplugged, Bluetooth switching to its phone profile, or another app taking it. The call hears nothing from you; your ride is unaffected. Plug it back in and reconnect.',
+				'Unplugged, or taken by another app. The call does not hear you. Plug it back in and reconnect.',
 		};
 	}
 	const held =
@@ -90,17 +88,17 @@ export function faultCopy(fault: Fault, bufferedSeconds?: number): FaultCopy {
 	if (fault.state === 'offline')
 		return {
 			title: 'Your connection dropped',
-			detail: `This device is offline, so the channel can't hear from you. It rejoins by itself the moment your network is back${held ? ` — ${held} of riding is stored here until then` : ''}.`,
+			detail: `This device is offline. It rejoins by itself when the network is back.${held ? ` ${held} of riding is stored here until then.` : ''}`,
 		};
 	return fault.state === 'reconnecting'
 		? {
 				title: 'Lost the channel',
 				detail: held
-					? `Reconnecting. ${held} of riding is buffered on this device and will be sent when you're back.`
-					: 'Reconnecting — it rejoins by itself, nothing for you to do.',
+					? `Reconnecting. ${held} of riding is kept on this device and sent when you're back.`
+					: 'It rejoins by itself. Nothing for you to do.',
 			}
 		: {
 				title: "Still can't reach the channel",
-				detail: `Retrying every 10 seconds — or reconnect now if your network just came back.${held ? ` Your ride is safe: ${held} is stored locally and uploads on reconnect.` : ''} Voice and the shared timeline are offline.`,
+				detail: `Trying every 10 seconds.${held ? ` Your ride is safe: ${held} is kept here and sent on reconnect.` : ' Voice and the session are offline.'}`,
 			};
 }

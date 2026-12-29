@@ -52,17 +52,23 @@
 </script>
 
 {#if notify.offered}
+	<!-- A line under the plan it rides along with, not a box beside it. -->
 	<div
-		class="border-neon/30 bg-surface-raised mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3"
+		class="text-muted mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
 		role="status"
 	>
-		<BellRing size={16} class="text-muted shrink-0" />
-		<p class="text-muted min-w-40 flex-1 text-sm leading-relaxed">
-			Get told when your crew starts riding or writes to you.
+		<p class="flex min-w-0 items-center gap-2">
+			<BellRing size={15} class="shrink-0" />
+			Get told when your crew rides or writes to you.
 		</p>
-		<button class="btn btn-secondary btn-xs" onclick={() => void turnOn()}>
-			Turn on notifications
-		</button>
-		<button class="btn-link text-xs" onclick={no}>No thanks</button>
+		<span class="flex flex-wrap gap-1">
+			<button
+				class="btn btn-secondary btn-xs text-ink"
+				onclick={() => void turnOn()}
+			>
+				Turn on notifications
+			</button>
+			<button class="btn btn-ghost btn-xs" onclick={no}>No thanks</button>
+		</span>
 	</div>
 {/if}

@@ -35,8 +35,7 @@
 		// A modifier on its own is somebody still reaching for the real key.
 		if (['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return;
 		if (event.key.length !== 1) {
-			refusal =
-				'That key cannot be a pad — pick a letter, a digit or a symbol.';
+			refusal = 'Pick a letter, a digit or a symbol.';
 			return;
 		}
 		listening = false;
@@ -53,24 +52,24 @@
 	}}
 	aria-pressed={listening}
 	title={listening
-		? 'press a key — Escape to clear it'
+		? 'Press a key, or Escape to clear it'
 		: clip.key
-			? `fires on ${clip.key.toUpperCase()} — ${shifts ? kept : 'click to change'}`
-			: 'no key — click to set one'}
-	class="font-display h-8 w-14 shrink-0 rounded border text-[11px] uppercase {listening
-		? 'border-neon text-ink'
-		: 'border-muted/25 text-muted hover:border-muted/50'}"
+			? `Plays on ${clip.key.toUpperCase()}. ${shifts ? kept : 'Click to change'}`
+			: 'No key. Click to set one'}
+	class="h-8 w-14 shrink-0 rounded-md text-xs font-medium pointer-coarse:min-h-11 {listening
+		? 'bg-ink/20 text-ink'
+		: 'bg-ink/6 text-muted hover:bg-ink/12 uppercase'}"
 >
 	{#if listening}
-		press…
+		Press…
 	{:else if clip.key}
 		{clip.key}
 	{:else}
-		—
+		–
 	{/if}
 </button>
 {#if refusal}
-	<span class="text-danger basis-full text-[11px]">{refusal}</span>
+	<span class="text-danger basis-full pb-1 text-xs">{refusal}</span>
 {:else if shifts}
-	<span class="text-muted basis-full text-[11px]">{kept}</span>
+	<span class="text-muted basis-full pb-1 text-xs">{kept}</span>
 {/if}

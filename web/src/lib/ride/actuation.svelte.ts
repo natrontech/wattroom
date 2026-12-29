@@ -1,4 +1,5 @@
 import { encodeSimulation } from '#lib/ble/ftms.ts';
+import { reattachDelay } from '#lib/ble/reattach.ts';
 import type { SimParams, Trainer, TrainerSample } from '#lib/ble/trainer.ts';
 import { MaxTrainerGrade, MinTrainerGrade } from '#lib/protocol.ts';
 import {
@@ -83,7 +84,9 @@ const FLAT = bytes({ gradePct: 0 });
  * - entering SIM from ERG writes a flat for ROAD.entryFlatMs first — the only
  *   write that is not the target road. A shift inside it moves k only, and
  *   its timed write reads the gear and the road when it fires;
- * - a reconnect re-issues the current state, recomputed (#1846).
+ * - a reconnect re-issues the current state, recomputed (#1846);
+ * - a write the trainer did not take is written again while it is still what
+ *   the ride wants, and nothing is written to a link that is down.
  *
  * The gear starts at k = 1 on each ride. The trainer is read at each write
  * rather than captured, so a trainer swapped mid-ride (#1847) is the one
@@ -111,9 +114,13 @@ export function createActuator(
 	// back writes the road this screen is on, and no caller has to remember
 	// the rule (#3517).
 	let lost = false;
-	// The last SIM bytes written and to which trainer, so unchanged terrain
-	// writes nothing — and a trainer swapped in (#1847) is written afresh.
-	let written: { to: Trainer; bytes: string } | undefined;
+	// The last write, unless it failed: to which trainer, and its SIM bytes
+	// (null for a target), so unchanged terrain writes nothing — and a
+	// trainer swapped in (#1847) is written afresh.
+	let written: { to: Trainer; bytes: string | null } | undefined;
+	let retry: ReturnType<typeof setTimeout> | undefined;
+	/** Writes failed in a row. */
+	let failures = 0;
 
 	function compose(felt: number) {
 		const out = composeSim({ feltPct: felt }, shelter, k, draftOn, ratio.speed);
@@ -122,15 +129,49 @@ export function createActuator(
 	}
 
 	/**
-	 * One SIM write, held as written until it fails (#3515): a write the
-	 * trainer timed out or refused is forgotten while it is still the last
-	 * one, so the next hold of the same road writes it again.
+	 * The trainer, while a write can reach it. On a link that is down a write
+	 * only fails, or lands ahead of the control grant: the intent is kept, and
+	 * reissue() says it once the link is back.
 	 */
-	function send(held: Trainer, road: SimParams, next: string) {
-		written = { to: held, bytes: next };
-		held.setSimulation(road).catch(() => {
-			if (written?.to === held && written.bytes === next) written = undefined;
-		});
+	function reachable(): Trainer | undefined {
+		const held = trainer();
+		if (lost || !held) return undefined;
+		if (held.status === 'connected') return held;
+		written = undefined;
+		return undefined;
+	}
+
+	/**
+	 * One write, held as written until it fails (#3515). One the trainer timed
+	 * out or refused is forgotten while it is still the last one, and said
+	 * again a second later unless the ride has written since: a session cut
+	 * off from the server holds a target once for the whole block, so a missed
+	 * one left the rider on the watts of the block before. A trainer that
+	 * keeps refusing is asked on a reattach's waits, up to 5 s apart.
+	 */
+	function put(held: Trainer, bytes: string | null, sent: Promise<void>) {
+		clearTimeout(retry);
+		const mine = { to: held, bytes };
+		written = mine;
+		sent.then(
+			() => {
+				if (written === mine) failures = 0;
+			},
+			() => {
+				if (written !== mine) return;
+				written = undefined;
+				retry = setTimeout(() => {
+					if (trainer() === held) say();
+				}, reattachDelay(++failures));
+			},
+		);
+	}
+
+	/** What the ride wants now, whatever was written last. */
+	function say() {
+		if (!intent) return;
+		if ('watts' in intent) toWatts(intent.watts);
+		else toSim(intent.felt);
 	}
 
 	/** The current felt road at the current gear, unless the trainer already holds it. */
@@ -139,29 +180,29 @@ export function createActuator(
 		const road = compose(intent.felt);
 		const next = bytes(road);
 		if (!force && written?.to === held && written.bytes === next) return;
-		send(held, road, next);
+		put(held, next, held.setSimulation(road));
 	}
 
 	function toSim(felt: number) {
 		intent = { felt };
-		const held = trainer();
-		if (lost || !held || entry) return;
+		const held = reachable();
+		if (!held || entry) return;
 		if (held.mode !== 'erg') {
 			writeRoad(held, false);
 			return;
 		}
-		send(held, { gradePct: 0 }, FLAT);
+		put(held, FLAT, held.setSimulation({ gradePct: 0 }));
 		entry = setTimeout(() => {
 			entry = undefined;
-			const now = trainer();
+			const now = reachable();
 			if (now) writeRoad(now, false);
 		}, ROAD.entryFlatMs);
 	}
 
 	function toWatts(watts: number) {
 		intent = { watts };
-		written = undefined;
-		if (!lost) void trainer()?.setTargetPower(watts);
+		const held = reachable();
+		if (held) put(held, null, held.setTargetPower(watts));
 	}
 
 	function shift(dir: 1 | -1): boolean {
@@ -169,16 +210,23 @@ export function createActuator(
 		const space = gearSpace(ratio.ratio, k);
 		if (space.atEnd(dir)) return false;
 		k = space.step(dir);
-		const held = trainer();
+		const held = reachable();
 		if (held && !entry) writeRoad(held, true);
 		return true;
 	}
 
 	/** Out of the sprint and off the road: the next flips again, and a pending grade never lands. */
-	function release() {
+	function leave() {
 		clearTimeout(entry);
 		entry = undefined;
 		sprinting = false;
+	}
+
+	/** The ride lets go: a write that failed, or still fails, is not said again. */
+	function release() {
+		leave();
+		clearTimeout(retry);
+		written = undefined;
 	}
 
 	return {
@@ -204,13 +252,13 @@ export function createActuator(
 		 * still writes ERG 0 W; nobody is riding it then.
 		 */
 		hold(watts: number) {
-			release();
+			leave();
 			if (watts > 0) toWatts(watts);
 			else toSim(0);
 		},
 		/** A grade the rider chose — a free ride's slope, not a target to hold. */
 		grade(percent: number) {
-			release();
+			leave();
 			toSim(percent);
 		},
 		release,
@@ -255,12 +303,11 @@ export function createActuator(
 		},
 		/** The link came back (#1846): the current state again, recomputed. */
 		reissue() {
-			const held = trainer();
-			if (lost || !held || !intent) return;
+			if (!reachable()) return;
 			clearTimeout(entry);
 			entry = undefined;
-			if ('watts' in intent) void held.setTargetPower(intent.watts);
-			else writeRoad(held, true);
+			written = undefined;
+			say();
 		},
 		/**
 		 * Whether this screen drives the trainer (#1853); the gear lives
@@ -273,13 +320,13 @@ export function createActuator(
 			if (!held) {
 				lost = true;
 				release();
+				trainer()?.standDown?.();
 				return false;
 			}
 			if (lost) {
 				lost = false;
 				const was = k;
 				k = 1;
-				written = undefined;
 				onGearReset(was);
 			}
 			return true;

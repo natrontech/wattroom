@@ -54,14 +54,16 @@
 </script>
 
 <details class="min-w-0">
-	<summary class="eyebrow cursor-pointer py-2 select-none">playlists</summary>
+	<summary class="cursor-pointer py-2 text-sm font-semibold select-none">
+		Playlists
+	</summary>
 
 	<div class="mt-2 flex gap-1.5" role="tablist">
 		<button
 			role="tab"
 			aria-selected={tab === 'crew'}
 			onclick={() => (tab = 'crew')}
-			class="btn btn-xs {tab === 'crew' ? 'btn-secondary' : 'text-muted'}"
+			class="btn btn-sm {tab === 'crew' ? 'btn-secondary' : 'btn-ghost'}"
 		>
 			Crew
 		</button>
@@ -69,7 +71,7 @@
 			role="tab"
 			aria-selected={tab === 'mine'}
 			onclick={() => (tab = 'mine')}
-			class="btn btn-xs {tab === 'mine' ? 'btn-secondary' : 'text-muted'}"
+			class="btn btn-sm {tab === 'mine' ? 'btn-secondary' : 'btn-ghost'}"
 		>
 			Mine
 		</button>
@@ -79,20 +81,20 @@
 		{#if !store.loaded}
 			<Skeleton class="h-9" rows={2} />
 		{:else if store.error}
-			<p class="text-danger text-[11px] leading-relaxed">
+			<p class="text-danger text-[13px] leading-relaxed">
 				{store.error}
 				<button onclick={() => store.refresh()} class="ml-1 underline">
 					Retry
 				</button>
 			</p>
 		{:else if store.all.length === 0}
-			<p class="text-muted text-[11px] leading-relaxed">
+			<p class="text-muted text-[13px] leading-relaxed">
 				{tab === 'crew'
-					? 'No crew playlists yet — the first one below is a click away.'
-					: "No personal playlists yet — yours to build, queueable in any voice channel you're in."}
+					? 'No crew playlists yet.'
+					: 'No playlists of your own yet.'}
 			</p>
 		{:else}
-			<ul class="flex flex-col gap-0.5">
+			<ul class="divide-frame flex flex-col divide-y">
 				{#each store.all as playlist (playlist.id)}
 					<JukeboxPlaylistRow
 						{playlist}
@@ -114,20 +116,20 @@
 			<input
 				bind:value={newName}
 				placeholder={tab === 'crew'
-					? 'New crew playlist…'
-					: 'New personal playlist…'}
-				class="input input-xs min-w-0 flex-1"
+					? 'New crew playlist'
+					: 'New playlist of your own'}
+				class="input min-w-0 flex-1"
 				aria-label="new playlist name"
 			/>
 			<button
 				disabled={!newName.trim() || creating}
-				class="btn btn-secondary btn-xs shrink-0 disabled:opacity-40"
+				class="btn btn-secondary shrink-0 px-3 disabled:opacity-40"
 				aria-label="create playlist"
 			>
-				<Plus size={14} />
+				<Plus size={16} />
 			</button>
 		</form>
-		{#if createError}<p class="text-danger mt-1 text-[11px]">
+		{#if createError}<p class="text-danger mt-1 text-[13px]">
 				{createError}
 			</p>{/if}
 	</div>

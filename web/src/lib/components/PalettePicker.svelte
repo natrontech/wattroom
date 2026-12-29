@@ -16,50 +16,60 @@
 
 {#snippet chip()}
 	<span
-		class="border-ink/10 bg-surface relative h-11 w-16 shrink-0 overflow-hidden rounded border"
+		class="border-ink/10 bg-surface relative block h-14 overflow-hidden rounded-md border"
 	>
-		<span class="bg-surface-raised absolute inset-x-1 top-1 h-5 rounded"></span>
-		<span class="bg-neon absolute inset-x-2 top-2 h-1 rounded-full opacity-80"
-		></span>
+		<span class="bg-surface-raised absolute inset-x-2 top-2 h-6 rounded"></span>
+		<span class="bg-neon absolute top-3 left-3 h-1 w-1/2 rounded-full"></span>
 		<!-- The data bar in watt, unlit: a desk page glows nothing (TARGETS G2). -->
-		<span class="bg-watt absolute inset-x-2 bottom-2 h-1.5 rounded-full"></span>
+		<span class="bg-watt absolute inset-x-3 bottom-2.5 h-1.5 rounded-full"
+		></span>
 	</span>
 {/snippet}
 
-<div>
-	<span class="eyebrow">theme · {palette.family}</span>
-	<p class="text-muted mt-1 text-xs">
-		Colours for the whole app, power zones included.
-	</p>
-
-	<div class="mt-3 grid gap-2 sm:grid-cols-2">
-		{#each presets as preset (preset.id)}
+<div class="py-4">
+	<div class="flex min-h-6 items-center justify-between gap-4">
+		<p class="text-sm font-medium" id="theme-label">Theme</p>
+		{#if selectedId !== DEFAULT_IDENTITY}
 			<button
 				type="button"
-				class="flex items-center gap-3 rounded-lg border p-3 text-left {selectedId ===
-				preset.identity
-					? 'border-ink'
-					: 'border-muted/20 hover:border-muted/50'}"
-				style={tokenDeclarations(preset)}
+				class="btn btn-ghost btn-xs -my-1.5 -mr-3"
+				onclick={() => palette.select(DEFAULT_CHOICE)}
+			>
+				Reset to Outrun
+			</button>
+		{/if}
+	</div>
+	<div
+		class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+		role="group"
+		aria-labelledby="theme-label"
+	>
+		{#each presets as preset (preset.id)}
+			{@const on = selectedId === preset.identity}
+			<button
+				type="button"
+				class="group rounded-md text-left"
+				title={preset.note}
+				aria-pressed={on}
 				onclick={() =>
 					palette.select({ kind: 'preset', identity: preset.identity })}
 			>
-				{@render chip()}
-				<span class="min-w-0">
-					<span class="block text-sm font-medium">{preset.name}</span>
-					<span class="text-muted block text-[11px]">{preset.note}</span>
+				<span
+					class="block rounded-lg p-0.5 ring-2 {on
+						? 'ring-ink'
+						: 'group-hover:ring-muted/40 ring-transparent'}"
+					style={tokenDeclarations(preset)}
+				>
+					{@render chip()}
+				</span>
+				<span
+					class="mt-1.5 block text-[13px] {on
+						? 'font-semibold'
+						: 'text-muted group-hover:text-ink'}"
+				>
+					{preset.name}
 				</span>
 			</button>
 		{/each}
 	</div>
-
-	{#if selectedId !== DEFAULT_IDENTITY}
-		<button
-			type="button"
-			class="btn btn-ghost btn-xs mt-2 px-0"
-			onclick={() => palette.select(DEFAULT_CHOICE)}
-		>
-			Reset to Outrun
-		</button>
-	{/if}
 </div>

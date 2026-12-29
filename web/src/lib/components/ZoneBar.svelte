@@ -16,7 +16,7 @@
 </script>
 
 {#if total > 0}
-	<div class="flex h-3 gap-px overflow-hidden rounded-full">
+	<div class="flex h-2 gap-px overflow-hidden rounded-full">
 		{#each seconds as zsec, zone (zone)}
 			{#if zsec > 0}
 				<div

@@ -160,7 +160,7 @@ describe('createDmThread (#672)', () => {
 	it('send() posts the draft, uploading an image first when there is one', async () => {
 		responses.push({ ok: true, data: { messages: [] } });
 		const thread = createDmThread('sven', () => 'Sven');
-		const refusal = await thread.send('yo');
+		const refusal = await thread.send({ text: 'yo' });
 		expect(refusal).toBeNull();
 		expect(posted).toEqual([
 			{ path: '/api/dms/sven', json: { text: 'yo', imageId: undefined } },
@@ -419,11 +419,68 @@ describe('createDmThread earlier lines (#4767)', () => {
 		let land = (_: unknown) => {};
 		responses.push(new Promise((resolve) => (land = resolve)), page(260, 261));
 		thread.earlier();
-		await thread.send('yo');
+		await thread.send({ text: 'yo' });
 		land(page(1, 260));
 		await flush();
 		expect(ids(thread)).toHaveLength(261);
 		expect(ids(thread).at(-1)).toBe('l261');
 		thread.close();
+	});
+
+	it('a line I send does not carry the next read past one of theirs', async () => {
+		responses.push(page(1, 2));
+		const thread = createDmThread('sven', () => 'Sven');
+		thread.start();
+		await flush();
+		// Sven wrote l3 a moment before mine, l4, was stored: nobody has read
+		// it in yet, and a read "after l4" would never bring it.
+		postResponses.push({ ok: true, data: { id: 'l4', at: 4 } });
+		responses.push(page(2, 4));
+		await thread.send({ text: 'line 4' });
+		await flush();
+		expect(asked.at(-1)).toBe('/api/dms/sven?limit=200&after=2');
+		expect(ids(thread)).toEqual(['l1', 'l2', 'l3', 'l4']);
+		thread.close();
+	});
+
+	it('an overtaken poll brings its lines, and not its old reactions', async () => {
+		responses.push(page(1, 1));
+		const thread = createDmThread('sven', () => 'Sven');
+		thread.start();
+		await flush();
+		const land: ((v: unknown) => void)[] = [];
+		for (let i = 0; i < 2; i++)
+			responses.push(new Promise((resolve) => land.push(resolve)));
+		thread.reload();
+		thread.reload();
+		const said = (reactions: unknown) => ({
+			ok: true,
+			data: { ...page(1, 2).data, reactions },
+		});
+		land[1](said({ l1: { '🔥': 1 } }));
+		await flush();
+		land[0](said({}));
+		await flush();
+		expect(thread.reactions).toEqual({ l1: { '🔥': 1 } });
+		expect(ids(thread)).toEqual(['l1', 'l2']);
+		thread.close();
+	});
+
+	it('asks for nothing while nobody can see it, and at once when they can', async () => {
+		vi.useFakeTimers();
+		responses.push(page(1, 1));
+		const thread = createDmThread('sven', () => 'Sven');
+		thread.start();
+		await vi.advanceTimersByTimeAsync(0);
+		const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+		await vi.advanceTimersByTimeAsync(POLL_MS * 5);
+		expect(asked).toHaveLength(1);
+		hidden.mockRestore();
+		responses.push(page(1, 2));
+		document.dispatchEvent(new Event('visibilitychange'));
+		await vi.advanceTimersByTimeAsync(0);
+		expect(ids(thread)).toEqual(['l1', 'l2']);
+		thread.close();
+		vi.useRealTimers();
 	});
 });

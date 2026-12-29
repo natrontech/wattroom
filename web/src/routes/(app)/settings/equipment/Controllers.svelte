@@ -1,7 +1,10 @@
 <script lang="ts">
-	// Controllers (#4236, #4563): one table of what WattRoom does, the key
-	// and the Click V2 button that run it, a press of either lighting its
-	// row, and one way to set a Zwift controller up.
+	// Controllers (#4236, #4563): one way to set a Zwift controller up, and
+	// one table of what WattRoom does, the key and the Click V2 button that
+	// run it, a press of either lighting its row. The table is open where
+	// there are keys, folded on a touch screen.
+	import SettingsSection from '#lib/components/SettingsSection.svelte';
+	import { device } from '#lib/device.svelte.ts';
 	import { shifterSlot } from '#lib/ble/controller-slot.svelte.ts';
 	import { obcNet } from '#lib/ble/obc-net.svelte.ts';
 	import { isTyping } from '#lib/keys.ts';
@@ -10,6 +13,8 @@
 
 	const ROWS = controlsTable();
 	const KEYSTROKES = keystrokeMap();
+	/** One key's cap. */
+	const KEY = 'num bg-ink/8 inline-block rounded px-1.5 text-center';
 
 	let lit = $state<string | null>(null);
 	let from = $state('');
@@ -51,110 +56,109 @@
 	});
 </script>
 
-<section class="panel panel-xl">
-	<h3 class="font-display font-bold">Keys and controller buttons</h3>
-	<p class="text-muted mt-1 text-sm">
-		Press a key, a clicker or a controller's button: what it runs while you ride
-		lights up. Controller is the Zwift Click V2's button over BikeControl's
-		network mode.
-	</p>
-	<table class="mt-4 w-full text-left" data-testid="controller-pad">
-		<thead class="text-muted text-sm">
-			<tr>
-				<th class="pr-4 pb-1 font-normal">Runs</th>
-				<th class="pr-4 pb-1 font-normal">Key</th>
-				<th class="pb-1 font-normal">Controller</th>
-			</tr>
-		</thead>
-		<tbody bind:this={rows}>
-			{#each ROWS as row (row.does)}
-				{@const on = lit === row.does}
-				<tr class="border-ink/10 border-t {on ? 'text-ink font-semibold' : ''}">
-					<td class="py-1.5 pr-4 text-sm {on ? '' : 'text-muted'}">
-						{row.does}
-					</td>
-					<td class="py-1.5 pr-4 whitespace-nowrap">
-						{#if row.key}
-							<kbd
-								class="num rounded border px-2 py-0.5 text-sm {on
-									? 'border-neon text-ink'
-									: 'border-ink/15 text-muted'}"
-							>
-								{row.key}
-							</kbd>
-						{:else}<span class="text-muted">–</span>{/if}
-					</td>
-					<td class="py-1.5 whitespace-nowrap max-[359px]:whitespace-normal">
-						{#each row.controller as button (button)}
-							<kbd
-								class="num mr-1 inline-block min-w-7 rounded border px-1.5 text-center text-sm {on
-									? 'border-neon text-ink'
-									: 'border-ink/15 text-muted'}"
-							>
-								{button}
-							</kbd>
-						{:else}<span class="text-muted text-sm">
-								{row.sends.join(', ') || '–'}
-							</span>{/each}
-					</td>
-				</tr>
-			{/each}
-		</tbody>
-	</table>
-	<p class="text-muted mt-3 min-h-5 text-sm" aria-live="polite">
-		{#if lit}{from} runs {lit}.{/if}
-	</p>
-
-	<h4 class="mt-3 text-sm font-semibold">A Zwift Click, Play or Ride</h4>
-	<p class="text-muted mt-1 text-sm leading-relaxed">
-		They speak Zwift's own protocol, so BikeControl bridges them to WattRoom.
-	</p>
-	<ol
-		class="text-muted mt-2 list-decimal space-y-1 pl-5 text-sm leading-relaxed"
-	>
-		<li>Install BikeControl and pair your Zwift controllers to it.</li>
-		<li>Turn on its OpenBikeControl network mode.</li>
-		<li>
-			{#if obcNet.available}
-				Pair Network shifter beside your sensors.
-			{:else}
-				Pair Network shifter in the <a href="/download" class="underline">
-					desktop app
-				</a>, beside your sensors.
-			{/if}
-		</li>
-	</ol>
-	<p class="text-muted mt-2 text-xs leading-relaxed">
-		BikeControl is free for a few days, then limits you to 15 presses a day
-		until you buy it. A Click V2 or Ride V2 also needs connecting in Zwift's own
-		app once a day.
-	</p>
-	<details class="mt-4 pointer-coarse:mt-1">
-		<summary
-			class="text-muted hover:text-ink cursor-pointer text-sm pointer-coarse:py-3"
-		>
-			No network mode?
+<SettingsSection title="Controllers" id="controllers">
+	<details>
+		<summary class="cursor-pointer py-3.5 text-sm font-medium">
+			Connect a Zwift Click, Play or Ride
 		</summary>
-		<p class="text-muted mt-2 text-sm leading-relaxed">
-			Use BikeControl's keystroke mode with the Rouvy or TrainingPeaks Virtual
-			preset, and give the Click V2's buttons these keys. They run what the
-			table says.
-		</p>
-		<table class="mt-2 text-sm">
-			<thead class="text-muted text-left">
-				<tr>
-					<th class="pr-6 font-normal">Button</th>
-					<th class="font-normal">Key</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each KEYSTROKES as [button, key] (button)}
-					<tr>
-						<td class="pr-6">{button}</td>
-						<td><kbd class="num">{key}</kbd></td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
+		<div class="text-muted pb-4 pl-5 text-[13px] leading-relaxed">
+			<ol class="list-decimal space-y-1 pl-4">
+				<li>Install BikeControl and pair your controllers to it.</li>
+				<li>Turn on its OpenBikeControl network mode.</li>
+				<li>
+					{#if obcNet.available}
+						Pair Network shifter in Sensors, above.
+					{:else}
+						Pair Network shifter in the <a href="/download" class="btn-link">
+							desktop app
+						</a>.
+					{/if}
+				</li>
+			</ol>
+			<p class="mt-2">
+				BikeControl is free for a few days, then 15 presses a day until you buy
+				it. A Click V2 or Ride V2 also needs Zwift's own app once a day.
+			</p>
+		</div>
 	</details>
-</section>
+
+	<details>
+		<summary class="cursor-pointer py-3.5 text-sm font-medium">
+			BikeControl without network mode
+		</summary>
+		<div class="text-muted pb-4 pl-5 text-[13px] leading-relaxed">
+			<p>
+				In its keystroke mode, take the Rouvy or TrainingPeaks Virtual preset
+				and give the Click V2's buttons these keys.
+			</p>
+			<table class="mt-2">
+				<thead class="text-left">
+					<tr>
+						<th class="pr-6 font-normal">Button</th>
+						<th class="font-normal">Key</th>
+					</tr>
+				</thead>
+				<tbody class="text-ink">
+					{#each KEYSTROKES as [button, key] (button)}
+						<tr>
+							<td class="num pr-6">{button}</td>
+							<td><kbd class="num">{key}</kbd></td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	</details>
+
+	<details open={!device.coarse}>
+		<summary class="cursor-pointer py-3.5 text-sm font-medium">
+			Keys and buttons
+		</summary>
+		<div class="pb-4">
+			<p class="text-muted pl-5 text-[13px]">
+				<span class="text-ink" aria-live="polite">
+					{#if lit}{from} runs {lit}.{/if}
+				</span>
+				{#if !lit}Press one to see what it runs.{/if}
+			</p>
+			<table
+				class="mt-2 w-full text-left text-[13px]"
+				data-testid="controller-pad"
+			>
+				<thead class="text-muted">
+					<tr>
+						<th class="py-1 pr-3 pl-5 font-normal">Runs</th>
+						<th class="py-1 pr-3 font-normal">Key</th>
+						<!-- A word instead of a button: what any other OpenBikeControl
+						     controller sends for it. -->
+						<th class="py-1 font-normal">Click V2</th>
+					</tr>
+				</thead>
+				<tbody bind:this={rows}>
+					{#each ROWS as row (row.does)}
+						{@const on = lit === row.does}
+						<tr class={on ? 'bg-neon/15' : ''}>
+							<td class="rounded-l py-1 pr-3 pl-5">{row.does}</td>
+							<td class="py-1 pr-3 whitespace-nowrap">
+								{#if row.key}
+									<kbd class={KEY}>{row.key}</kbd>
+								{:else}<span class="text-muted-dim">–</span>{/if}
+							</td>
+							<td
+								class="rounded-r py-1 whitespace-nowrap max-[359px]:whitespace-normal"
+							>
+								{#each row.controller as button (button)}
+									<kbd class="mr-1 min-w-6 {KEY}">{button}</kbd>
+								{:else}
+									<span class="text-muted-dim">
+										{row.sends.join(', ') || '–'}
+									</span>
+								{/each}
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	</details>
+</SettingsSection>

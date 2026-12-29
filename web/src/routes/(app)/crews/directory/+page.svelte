@@ -65,9 +65,7 @@
 <main class="page">
 	<BackLink back={{ href: '/home', label: 'Home' }} class="mb-3" />
 	<h1 class="page-title">Find a crew</h1>
-	<p class="page-sub">
-		Crews anyone can join. Every other crew needs an invite.
-	</p>
+	<p class="page-sub">Open to anyone. Other crews need an invite.</p>
 
 	{#if error}
 		<!-- Never a blank page on failure, and the retry is the affordance
@@ -83,31 +81,25 @@
 			</Banner>
 		</div>
 	{:else if crews === null}
-		<ul class="mt-6 space-y-2">
+		<ul class="divide-frame mt-6 divide-y">
 			{#each { length: 4 } as _, i (i)}
-				<li class="border-frame rounded-lg border p-4"><Skeleton /></li>
+				<li class="py-4"><Skeleton class="h-6 w-56 max-w-full" /></li>
 			{/each}
 		</ul>
 	{:else if crews.length === 0}
 		<div class="mt-6">
 			<EmptyState>
-				{#snippet icon()}<Compass
-						size={22}
-						class="text-muted-dim mb-2"
-					/>{/snippet}
-				<p class="text-sm">
-					No crew has listed itself yet. Ask a friend for their crew's code, or
-					start a crew of your own.
-				</p>
+				{#snippet icon()}<Compass size={22} />{/snippet}
+				No crew has listed itself yet.
 				{#snippet cta()}
-					<a href="/home#crews" class="btn btn-secondary">
+					<a href="/home#crews" class="btn btn-primary">
 						Start or join a crew
 					</a>
 				{/snippet}
 			</EmptyState>
 		</div>
 	{:else}
-		<ul class="mt-6 grid gap-2 lg:grid-cols-2">
+		<ul class="divide-frame mt-4 divide-y">
 			{#each crews as crew (crew.code)}
 				{@const mine = presence.crews.find((c) => c.code === crew.code)}
 				<li class="min-w-0">
@@ -118,19 +110,23 @@
 						href={mine
 							? `/crew/${mine.id}`
 							: withBack(`/c/${crew.code}`, '/crews/directory')}
-						class="border-frame hover:border-muted/40 flex h-full items-center gap-3 rounded-lg border px-4 py-3"
+						class="hover:bg-ink/5 -mx-2 flex min-h-16 items-center gap-4 rounded px-2 py-2.5"
 					>
 						<CrewMark
 							name={crew.name}
 							icon={crew.icon}
 							imageUrl={crew.imageUrl}
-							size={24}
+							size={40}
+							class="rounded-lg"
 						/>
-						<span class="min-w-0 flex-1 text-sm font-medium break-words">
+						<span
+							class="line-clamp-2 min-w-0 flex-1 font-medium break-words"
+							title={crew.name}
+						>
 							{crew.name}
 						</span>
 						{#if mine}
-							<span class="text-muted shrink-0 text-xs">You're in</span>
+							<span class="text-muted shrink-0 text-[13px]">You're in</span>
 						{/if}
 						<ChevronRight size={16} class="text-muted shrink-0" />
 					</a>
@@ -155,19 +151,16 @@
 		{#if more}
 			<button
 				onclick={() => void load(crews?.length ?? 0)}
-				class="btn btn-secondary btn-xs mt-3"
+				class="btn btn-secondary mt-4"
 			>
 				Show more
 			</button>
 		{/if}
-		<p class="text-muted mt-4 text-xs">
-			Have a code, or none of these for you?
-			<a
-				href="/home#crews"
-				class="link-standalone underline pointer-coarse:min-h-11"
-			>
-				Start or join a crew
-			</a>
-		</p>
+		<a
+			href="/home#crews"
+			class="btn-link link-standalone mt-6 text-sm pointer-coarse:min-h-11"
+		>
+			Start or join a crew
+		</a>
 	{/if}
 </main>

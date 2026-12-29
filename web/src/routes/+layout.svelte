@@ -4,6 +4,7 @@
 	// here — this renders at build time, so nothing in it may touch the browser.
 	import '../app.css';
 	import '@fontsource/barlow/400.css';
+	import '@fontsource/barlow/500.css';
 	import '@fontsource/barlow/600.css';
 	import '@fontsource/chakra-petch/500.css';
 	import '@fontsource/chakra-petch/700.css';

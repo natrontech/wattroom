@@ -83,7 +83,7 @@ function planEntry(plan: Planned, now: number): WeekEntry {
 		day: dayOf(at, now),
 		...clock(at),
 		title: plan.workoutName,
-		meta: `${place} · ${plan.minutes} min · planned by ${plan.createdBy}`,
+		meta: `${place} · ${plan.minutes} min`,
 		count: plan.goingCount > 0 ? `${plan.goingCount} going` : null,
 		href: planPath(plan.crewId, plan.id),
 		live: false,

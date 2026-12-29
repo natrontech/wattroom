@@ -96,7 +96,7 @@
 		aria-hidden="true"
 	>
 		<span class="absolute left-0">0</span>
-		{#each kmTicks(road.length).filter((k) => road.length - k * 1000 > road.length * 0.12) as k (k)}
+		{#each kmTicks(road.length).filter((k) => road.length - k * 1000 > road.length * 0.2) as k (k)}
 			<span class="absolute -translate-x-1/2" style="left: {pct(k * 1000)}">
 				{k}
 			</span>

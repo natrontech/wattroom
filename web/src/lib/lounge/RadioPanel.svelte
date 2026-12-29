@@ -47,18 +47,17 @@
 
 <!-- Under a picture on the wall the dock lays its panel out wide (`group-data-wide`). -->
 <div class="group-data-wide:w-64 group-data-wide:shrink-0">
-	<h2 class="font-display font-bold">House radio</h2>
-	<p class="text-muted text-xs">
-		Everyone in the channel hears the same. A queued song takes over when the
-		record ends.
+	<h2 class="section-title">House radio</h2>
+	<p class="text-muted mt-0.5 text-[13px]">
+		Everyone here hears it. A queued song goes first.
 	</p>
 
 	{#if onAir}
-		<div class="bg-ink/5 mt-3 flex items-center gap-3 rounded-lg p-2.5">
-			<Disc3 size={28} class="text-neon shrink-0" />
+		<div class="mt-3 flex items-center gap-3">
+			<Disc3 size={24} class="text-muted shrink-0" />
 			<div class="min-w-0 flex-1">
 				<p class="truncate text-sm font-medium" {title}>{title}</p>
-				<p class="text-muted truncate text-xs tabular-nums">{by}</p>
+				<p class="text-muted truncate text-[13px] tabular-nums">{by}</p>
 			</div>
 			<button
 				type="button"
@@ -78,12 +77,12 @@
 			</button>
 		</div>
 	{:else if queued}
-		<div class="bg-ink/5 mt-3 flex items-center gap-3 rounded-lg p-2.5 text-sm">
-			<Disc3 size={28} class="text-muted shrink-0" />
+		<div class="mt-3 flex items-center gap-3 text-sm">
+			<Disc3 size={24} class="text-muted shrink-0" />
 			<p class="min-w-0 flex-1">
-				<span class="block font-medium">House radio is waiting</span>
-				<span class="text-muted block text-xs">
-					It plays again when the queued songs are through.
+				<span class="block font-medium">Waiting</span>
+				<span class="text-muted block text-[13px]">
+					Plays again after the queue.
 				</span>
 			</p>
 			<button
@@ -103,17 +102,17 @@
 </div>
 
 <div class="mt-4 group-data-wide:mt-0 group-data-wide:flex-1">
-	<h3 class="eyebrow mb-1.5">Style</h3>
+	<h3 class="mb-2 text-sm font-semibold">Style</h3>
 	<div class="grid grid-cols-2 gap-1.5 group-data-wide:grid-cols-3">
 		{#each RADIO_PICKS as p (p)}
 			<button
 				type="button"
 				onclick={() => tune(p)}
 				aria-pressed={p === pick}
-				class="rounded-lg border px-3 py-2 text-left transition-colors duration-(--dur-quick) {p ===
+				class="rounded-lg px-3 py-2 text-left transition-colors duration-(--dur-quick) {p ===
 				pick
-					? 'border-neon bg-neon/10'
-					: 'border-muted/20 hover:border-muted/50'}"
+					? 'bg-ink/15'
+					: 'bg-ink/5 hover:bg-ink/10'}"
 			>
 				<span class="block text-sm font-medium">{STYLES[p].name}</span>
 				<span class="text-muted block text-xs">{STYLES[p].note}</span>
@@ -121,17 +120,19 @@
 		{/each}
 	</div>
 
-	<label class="mt-2 flex min-h-10 cursor-pointer items-center gap-2.5 text-sm">
+	<label
+		class="mt-3 flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm"
+	>
+		Hear it on this device
 		<input
 			type="checkbox"
-			class="accent-neon size-4"
+			class="switch"
 			checked={radioHeard.current}
 			onchange={(e) => radioHeard.set(e.currentTarget.checked)}
 		/>
-		Hear it on this device
 	</label>
 	{#if onAir && radioHeard.current && mixer.music === 0}
-		<p class="text-muted text-xs">
+		<p class="text-muted text-[13px]">
 			Music is at 0 in your mix, so it is silent.
 		</p>
 	{/if}

@@ -114,7 +114,7 @@
 			/>
 		{:else}
 			<span
-				class="font-display font-bold select-none"
+				class="font-semibold select-none"
 				style="font-size:{Math.round(size * 0.38)}px"
 			>
 				{name.charAt(0).toUpperCase()}

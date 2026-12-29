@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { gifUrl } from './media';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { compressImage, gifUrl } from './media';
 
 describe('gifUrl', () => {
 	it('accepts direct media URLs from the allowlisted GIF hosts', () => {
@@ -32,5 +32,38 @@ describe('gifUrl', () => {
 		]) {
 			expect(gifUrl(text), text).toBeNull();
 		}
+	});
+});
+
+describe('compressImage', () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	/** A browser whose canvas writes `sizes`, by type. */
+	const canvasOf = (sizes: Record<string, number>) => {
+		vi.stubGlobal('createImageBitmap', async () => ({
+			width: 4032,
+			height: 3024,
+			close: () => {},
+		}));
+		vi.stubGlobal('document', {
+			createElement: () => ({
+				getContext: () => null,
+				toBlob: (done: (blob: Blob) => void, type: string) =>
+					done(new Blob([new Uint8Array(sizes[type])], { type })),
+			}),
+		});
+	};
+	const photo = new Blob(['x'], { type: 'image/jpeg' });
+
+	it('sends a JPEG where the browser writes no small WebP', async () => {
+		// Safari answers a WebP with a PNG, 4 MB for a phone's photo: every
+		// camera picture from an iPhone was refused.
+		canvasOf({ 'image/webp': 4_000_000, 'image/jpeg': 400_000 });
+		expect((await compressImage(photo))?.type).toBe('image/jpeg');
+	});
+
+	it('refuses what is too large either way', async () => {
+		canvasOf({ 'image/webp': 4_000_000, 'image/jpeg': 3_000_000 });
+		expect(await compressImage(photo)).toBeNull();
 	});
 });

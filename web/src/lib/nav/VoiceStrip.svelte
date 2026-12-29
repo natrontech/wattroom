@@ -81,13 +81,16 @@
 
 {#if conn && !onPlace && others.length > 0}
 	{@const av = conn.av}
-	<div class="border-ink/5 border-t px-3 pt-2.5 pb-1.5">
-		<div class="eyebrow flex min-w-0 items-center gap-1.5 pb-1.5">
+	<div class="border-frame border-t px-3 pt-2.5 pb-1.5">
+		<div
+			class="text-muted flex min-w-0 items-center gap-1.5 pb-1.5 text-[13px]"
+		>
 			<!-- The people column's words for standing in a channel (#2854), and
 			     its count: everyone there, you included. -->
-			<span class="shrink-0">in the channel</span>
-			<span class="text-ink min-w-0 truncate normal-case">{placeName}</span>
-			<span class="num ml-auto shrink-0 tracking-normal">
+			<span class="text-ink min-w-0 truncate" title={placeName}>
+				{placeName}
+			</span>
+			<span class="num ml-auto shrink-0">
 				{others.length + 1}
 			</span>
 		</div>
@@ -138,7 +141,7 @@
 						</div>
 					{/if}
 					<span
-						class="{MARK_SURFACE} absolute inset-x-0 bottom-0 flex items-center gap-1 px-1 py-px text-[9px]"
+						class="{MARK_SURFACE} absolute inset-x-0 bottom-0 flex items-center gap-1 px-1.5 py-0.5 text-xs"
 					>
 						<span class="truncate">{rider.name}</span>
 						<StatusMark line={people.face(rider.id)?.statusLine} size={10} />
@@ -161,13 +164,13 @@
 						</span>
 					{/if}
 					{#if rider.away}
-						<span class="{AWAY_MARK} absolute top-1 right-1">away</span>
+						<span class="{AWAY_MARK} absolute top-1 right-1">Away</span>
 					{/if}
 				</a>
 			{/each}
 		</div>
 		{#if more > 0}
-			<p class="text-muted-dim pt-1 text-[10px]">+{more} more</p>
+			<p class="text-muted pt-1 text-xs">+{more} more</p>
 		{/if}
 	</div>
 {/if}

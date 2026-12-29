@@ -1,5 +1,6 @@
 import { letGo, onBluetoothLost, requestDevice, untilLost } from './bluetooth';
 import { createReattach } from './reattach';
+import { capped, hangUp, leaveLink, linkHolder, takeLink } from './link';
 import { CPS_SERVICE } from './cyclingpower';
 import { createPlausible } from './plausible';
 import { begin, endAfterFlush } from '#lib/perf/trace.ts';
@@ -30,6 +31,7 @@ const OP_SET_SIMULATION = 0x11;
 const OP_SET_WHEEL_CIRCUMFERENCE = 0x12;
 const OP_RESPONSE = 0x80;
 const RESULT_SUCCESS = 0x01;
+const RESULT_CONTROL_NOT_PERMITTED = 0x05;
 /** Fitness Machine Status: control permission lost — we have to ask again. */
 const STATUS_CONTROL_LOST = 0xff;
 /** A unit that has not indicated by now is not going to; give the queue back. */
@@ -171,6 +173,13 @@ export function parseIndoorBikeData(view: DataView): IndoorBikeData {
 	return out;
 }
 
+/** The trainer answered, and not with success. */
+class OpRejected extends Error {
+	constructor(readonly result: number) {
+		super(`FTMS op rejected, result 0x${result.toString(16)}`);
+	}
+}
+
 export class FtmsTrainer implements Trainer {
 	name = 'FTMS trainer';
 
@@ -216,6 +225,13 @@ export class FtmsTrainer implements Trainer {
 	 * flight and nothing else (#790). Serialization itself is untouched.
 	 */
 	#targetSeq = 0;
+	/** The last target or road asked for, to say again once control is back. */
+	#latest?: ArrayBuffer;
+	/**
+	 * The ask for control under way, and the target it says again: a 0xFF and
+	 * the 0x05 beside it are one loss.
+	 */
+	#regaining?: { seq: number; done: Promise<void> };
 	/**
 	 * Bumped by every attach. A write queued against the previous connection is
 	 * addressed to a control grant that no longer exists.
@@ -259,6 +275,7 @@ export class FtmsTrainer implements Trainer {
 		// chains on every drop after.
 		if (this.#device) {
 			this.#watch();
+			takeLink(this.#device, FTMS_SERVICE, this);
 			await untilLost(this.#attach());
 			return;
 		}
@@ -291,7 +308,24 @@ export class FtmsTrainer implements Trainer {
 			this.#retry.schedule();
 		});
 
-		await untilLost(this.#attach());
+		const before = linkHolder(device, FTMS_SERVICE);
+		takeLink(device, FTMS_SERVICE, this);
+		try {
+			await untilLost(this.#attach());
+		} catch (cause) {
+			// Nobody holds a trainer that failed to pair, so it must not go on
+			// reattaching. The one the ride is on gets its unit back, and tries on.
+			this.#closed = true;
+			if (
+				before &&
+				before.status !== 'disconnected' &&
+				linkHolder(device, FTMS_SERVICE) === this
+			)
+				takeLink(device, FTMS_SERVICE, before);
+			leaveLink(device, FTMS_SERVICE, this);
+			this.#setStatus('disconnected');
+			throw cause;
+		}
 	}
 
 	/** Told when the page's Bluetooth is gone, from each connect to its disconnect. */
@@ -309,6 +343,7 @@ export class FtmsTrainer implements Trainer {
 		const device = this.#device;
 		this.#device = undefined;
 		this.#control = undefined;
+		this.#latest = undefined;
 		this.#attachment?.abort();
 		this.#generation++;
 		this.#settlePending(new Error('Bluetooth stopped on this page'));
@@ -316,19 +351,39 @@ export class FtmsTrainer implements Trainer {
 		letGo(device);
 	}
 
+	/**
+	 * The unit is being paired again through another instance: two attaches at
+	 * once refuse each other's writes, so this one waits for how that goes.
+	 */
+	#standsBy(): boolean {
+		const holder = linkHolder(this.#device!, FTMS_SERVICE);
+		return !!holder && holder !== this && holder.status === 'connecting';
+	}
+
 	async #attach(): Promise<void> {
+		if (this.#standsBy()) return;
+		if (!linkHolder(this.#device!, FTMS_SERVICE))
+			takeLink(this.#device!, FTMS_SERVICE, this);
 		// A reattach resolves the same characteristic objects again, so without
 		// dropping the previous pass's listeners every retry stacks another copy
 		// of each handler and one frame arrives as two samples, then three.
 		this.#attachment?.abort();
 		this.#generation++;
-		const { signal } = (this.#attachment = new AbortController());
+		const mine = (this.#attachment = new AbortController());
+		await capped(
+			(linked) => this.#open(mine.signal, linked),
+			mine,
+			() => hangUp(this.#device, FTMS_SERVICE, this),
+		);
+	}
 
+	async #open(signal: AbortSignal, linked: () => void): Promise<void> {
 		const device = this.#device!;
 		const server = await device.gatt!.connect();
 		// Given up as lost while the browser was only slow: the link it opened
 		// late is nobody's.
 		if (this.#device !== device) return letGo(device);
+		linked();
 		// Forget while the link was opening (#1852): the GATT connect resolves
 		// after disconnect() ran, and announcing it would leave a link open
 		// that nothing owns. Checked here and again before the announcement.
@@ -387,7 +442,9 @@ export class FtmsTrainer implements Trainer {
 			{ signal },
 		);
 
-		this.#control = await service.getCharacteristic(CONTROL_POINT);
+		const control = await service.getCharacteristic(CONTROL_POINT);
+		if (this.#abandoned(signal)) return;
+		this.#control = control;
 		await this.#control.startNotifications();
 		this.#control.addEventListener(
 			'characteristicvaluechanged',
@@ -402,9 +459,7 @@ export class FtmsTrainer implements Trainer {
 				if (view.getUint8(1) !== this.#pending?.op) return;
 				const result = view.getUint8(2);
 				this.#settlePending(
-					result === RESULT_SUCCESS
-						? undefined
-						: new Error(`FTMS op rejected, result 0x${result.toString(16)}`),
+					result === RESULT_SUCCESS ? undefined : new OpRejected(result),
 				);
 			},
 			{ signal },
@@ -420,7 +475,7 @@ export class FtmsTrainer implements Trainer {
 					const view = (event.target as BluetoothRemoteGATTCharacteristic)
 						.value;
 					if (view?.getUint8(0) === STATUS_CONTROL_LOST) {
-						void this.#write(Uint8Array.of(OP_REQUEST_CONTROL).buffer);
+						void this.#regain().catch(() => {}); // logged by the queue
 					}
 				},
 				{ signal },
@@ -437,6 +492,7 @@ export class FtmsTrainer implements Trainer {
 			this.#range = DEFAULT_POWER_RANGE;
 		}
 
+		if (this.#abandoned(signal)) return;
 		// One grant covers every procedure until disconnect.
 		await this.#write(Uint8Array.of(OP_REQUEST_CONTROL).buffer);
 		if (this.#abandoned(signal)) return;
@@ -444,29 +500,40 @@ export class FtmsTrainer implements Trainer {
 		this.#setStatus('connected');
 	}
 
-	/** A Forget landed while this attach was in flight: drop the link it opened. */
+	/**
+	 * Nobody waits for this attach any more. A Forget that landed while it was
+	 * in flight drops the link it opened; one given up or overtaken goes
+	 * quietly, since the link is the next attach's by now.
+	 */
 	#abandoned(signal: AbortSignal): boolean {
-		if (!this.#closed && !signal.aborted) return false;
-		this.#device?.gatt?.disconnect();
-		return true;
+		if (this.#closed) hangUp(this.#device, FTMS_SERVICE, this);
+		return this.#closed || signal.aborted || this.#standsBy();
 	}
 
-	async disconnect(): Promise<void> {
+	async disconnect(next?: Trainer): Promise<void> {
 		this.#closed = true;
 		this.#stopWatching?.();
+		const handedOver =
+			!!this.#device &&
+			next instanceof FtmsTrainer &&
+			next.#device === this.#device;
 		// Hand the hardware back with no target (#1848). Every caller wrote
 		// 0 W right before this, but a write sits on the queue for a later
 		// microtask while gatt.disconnect() is synchronous — so the release
 		// went to a dead characteristic and a Kickr kept the last target it
 		// was told. The round trip is awaited here, indication or the 3 s
 		// timeout, and a refusal is not a reason to keep the link.
-		if (this.#control && this.#status === 'connected') {
+		if (handedOver) {
+			// What is still queued here would land over the next one's target.
+			this.#generation++;
+			this.#settlePending();
+		} else if (this.#control && this.#status === 'connected') {
 			const payload = new DataView(new ArrayBuffer(3));
 			payload.setUint8(0, OP_SET_TARGET_POWER);
 			payload.setInt16(1, 0, true);
 			await this.#writeTarget(payload.buffer).catch(() => {});
 		}
-		this.#device?.gatt?.disconnect();
+		if (this.#device) leaveLink(this.#device, FTMS_SERVICE, this);
 		this.#attachment?.abort();
 		this.#setStatus('disconnected');
 	}
@@ -534,13 +601,58 @@ export class FtmsTrainer implements Trainer {
 		return run;
 	}
 
-	/** A target write, obsolete the moment a later one is queued. */
+	/**
+	 * A target write, obsolete the moment a later one is queued. Refused for
+	 * want of control (0x05), it is said once more with control asked for: the
+	 * grant can go without a 0xFF. Not once let go: control is another app's
+	 * by then.
+	 */
 	async #writeTarget(bytes: ArrayBuffer): Promise<void> {
 		// Nothing to write to while the link is down. Whoever holds the ride
 		// says its target again once it is back (#1846, #3515).
 		if (this.#status !== 'connected') return;
 		const seq = ++this.#targetSeq;
-		return this.#write(bytes, () => seq === this.#targetSeq);
+		this.#latest = bytes;
+		try {
+			await this.#write(bytes, () => seq === this.#targetSeq);
+		} catch (err) {
+			const refused =
+				err instanceof OpRejected &&
+				err.result === RESULT_CONTROL_NOT_PERMITTED;
+			if (!refused || this.#closed) throw err;
+			// A newer target is queued already, and asks for itself.
+			if (seq !== this.#targetSeq) return;
+			// Refused behind an ask already made, which will not say this one.
+			if (this.#regaining && this.#regaining.seq !== seq) throw err;
+			await this.#regain();
+		}
+	}
+
+	/**
+	 * Control permission lost: ask for it once, then say the latest target
+	 * again, which the trainer may have dropped or another app replaced. One
+	 * try: a refusal goes to the caller, never round again from here.
+	 */
+	#regain(): Promise<void> {
+		if (this.#closed) return Promise.resolve();
+		if (this.#regaining) return this.#regaining.done;
+		const seq = this.#targetSeq;
+		const done = (async () => {
+			const generation = this.#generation;
+			await this.#write(Uint8Array.of(OP_REQUEST_CONTROL).buffer);
+			// A target queued since went out behind the ask, and a link that
+			// dropped since is asked again by its reattach.
+			const latest = this.#latest;
+			if (!latest || generation !== this.#generation) return;
+			await this.#write(latest, () => seq === this.#targetSeq);
+		})().finally(() => (this.#regaining = undefined));
+		this.#regaining = { seq, done };
+		return done;
+	}
+
+	standDown(): void {
+		this.#targetSeq++;
+		this.#latest = undefined;
 	}
 
 	/** One control-point round trip: the write, then its 0x80 indication. */

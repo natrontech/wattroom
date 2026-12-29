@@ -136,25 +136,25 @@
 {#if step === 'email'}
 	<form onsubmit={start} class="text-left">
 		<label class="block">
-			<span class="eyebrow">your email</span>
+			<span class="eyebrow">Your email</span>
 			<input
 				bind:this={field}
 				type="email"
 				bind:value={address}
 				maxlength="254"
 				autocomplete="email"
-				class="input mt-1 w-full"
+				class="input mt-1.5 w-full py-3 text-base"
 				placeholder="you@example.com"
 				aria-describedby={fieldError ? 'email-code-error' : undefined}
 			/>
 		</label>
 		{#if fieldError}
-			<p id="email-code-error" class="text-danger mt-2 text-xs">{fieldError}</p>
+			<p id="email-code-error" class="text-danger mt-2 text-sm">{fieldError}</p>
 		{/if}
 		{#if error}
 			<div class="mt-3"><Banner>{error}</Banner></div>
 			<!-- No mail for now, but one from earlier may hold a code that works. -->
-			<p class="mt-2 text-xs">
+			<p class="mt-2 text-sm">
 				<button
 					type="button"
 					class="btn-link"
@@ -171,22 +171,22 @@
 		<button
 			type="submit"
 			disabled={busy || !address.trim()}
-			class="btn btn-primary btn-lg mt-3 w-full"
+			class="btn btn-primary btn-lg mt-4 w-full"
 		>
 			{busy ? 'Sending…' : 'Email me a code'}
 		</button>
-		<p class="text-muted mt-1.5 text-center text-[11px]">
+		<p class="text-muted mt-2.5 text-center text-sm">
 			New here? The code makes your account.
 		</p>
 	</form>
 {:else if step === 'code'}
 	<form onsubmit={finish} class="text-left">
-		<p class="text-sm">
+		<p class="text-muted">
 			Your code is in the inbox of
-			<span class="font-medium">{address.trim()}</span>.
+			<span class="text-ink font-medium break-words">{address.trim()}</span>.
 		</p>
-		<label class="mt-3 block">
-			<span class="eyebrow">ten-letter code</span>
+		<label class="mt-5 block">
+			<span class="eyebrow">Ten-letter code</span>
 			<input
 				bind:this={field}
 				bind:value={code}
@@ -195,13 +195,13 @@
 				autocapitalize="characters"
 				autocorrect="off"
 				spellcheck="false"
-				class="input font-display mt-1 w-full text-center text-2xl tracking-[0.15em]"
+				class="input mt-1.5 w-full py-3 text-center font-mono text-xl tracking-[0.15em]"
 				placeholder="XXXXXXXXXX"
 				aria-describedby={fieldError ? 'email-code-error' : undefined}
 			/>
 		</label>
 		{#if fieldError}
-			<p id="email-code-error" class="text-danger mt-2 text-xs">{fieldError}</p>
+			<p id="email-code-error" class="text-danger mt-2 text-sm">{fieldError}</p>
 		{/if}
 		{#if error}
 			<div class="mt-3"><Banner>{error}</Banner></div>
@@ -209,40 +209,45 @@
 		<button
 			type="submit"
 			disabled={busy || code.length !== LENGTH}
-			class="btn btn-primary btn-lg mt-3 w-full"
+			class="btn btn-primary btn-lg mt-4 w-full"
 		>
 			{busy ? 'Checking…' : 'Sign in'}
 		</button>
-		<p class="text-muted mt-3 flex justify-between text-xs">
+		<p class="text-muted mt-4 flex flex-wrap justify-between gap-x-4 text-sm">
 			<button
 				type="button"
 				onclick={otherAddress}
 				disabled={busy}
-				class="btn-link"
+				class="btn-link link-standalone pointer-coarse:min-h-11"
 			>
 				Use a different address
 			</button>
-			<button type="button" onclick={resend} disabled={busy} class="btn-link">
+			<button
+				type="button"
+				onclick={resend}
+				disabled={busy}
+				class="btn-link link-standalone pointer-coarse:min-h-11"
+			>
 				{resent ? 'Sent again' : 'Send a new code'}
 			</button>
 		</p>
 	</form>
 {:else}
 	<form onsubmit={finish} class="text-left">
-		<p class="text-sm">New here. What should your crew call you?</p>
-		<label class="mt-3 block">
-			<span class="eyebrow">your name</span>
+		<p class="text-muted">New here. What should your crew call you?</p>
+		<label class="mt-5 block">
+			<span class="eyebrow">Your name</span>
 			<input
 				bind:this={field}
 				bind:value={name}
 				maxlength="60"
 				autocomplete="nickname"
-				class="input mt-1 w-full"
+				class="input mt-1.5 w-full py-3 text-base"
 				aria-describedby={fieldError ? 'email-code-error' : undefined}
 			/>
 		</label>
 		{#if fieldError}
-			<p id="email-code-error" class="text-danger mt-2 text-xs">{fieldError}</p>
+			<p id="email-code-error" class="text-danger mt-2 text-sm">{fieldError}</p>
 		{/if}
 		{#if error}
 			<div class="mt-3"><Banner>{error}</Banner></div>
@@ -250,7 +255,7 @@
 		<button
 			type="submit"
 			disabled={busy || !name.trim()}
-			class="btn btn-primary btn-lg mt-3 w-full"
+			class="btn btn-primary btn-lg mt-4 w-full"
 		>
 			{busy ? 'Making your account…' : 'Start riding'}
 		</button>

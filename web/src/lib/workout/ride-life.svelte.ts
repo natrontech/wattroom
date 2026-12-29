@@ -194,16 +194,18 @@ export function createRideLife(
 		 * into the slot that let go at Start, so the ride stayed subscribed to
 		 * the first instance and the rider got two links and no watts. The old
 		 * instance is let go — its own reattach loop would otherwise keep a
-		 * second client on the same hardware.
+		 * second client on the same hardware. Usually it is the same unit
+		 * picked again, and then its link is the new instance's to keep.
 		 */
 		repair(next: Trainer) {
-			if (ride.state() === 'done') return;
+			// The ride ended while it paired: nobody else would let it go.
+			if (ride.state() === 'done') return void next.disconnect();
 			const old = trainer;
 			deafen();
 			trainer = next;
 			listen();
 			ride.swapped();
-			void old.disconnect();
+			void old.disconnect(next);
 		},
 	};
 }

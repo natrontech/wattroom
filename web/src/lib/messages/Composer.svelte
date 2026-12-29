@@ -1,81 +1,73 @@
 <script lang="ts">
-	import { MaxMessageChars } from '#lib/protocol.ts';
-	// The thread's composer (#468, #672): the draft, an attached or pasted
-	// image, the GIF picker, and the send. Split out of MessageThread for
-	// size; it owns the focus rule too — the box takes focus on navigation
-	// and never from a control the rider chose.
+	// The thread's composer (#468, #672): one field. "+" holds everything that
+	// is not words — a picture, a GIF, a timer, a poke — and one line above the
+	// field says what is on or what went wrong. That line is always there, so
+	// nothing that comes or goes in it moves the thread. What is written lives
+	// on the thread's desk (desk.svelte.ts), not here.
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import BellRing from '@lucide/svelte/icons/bell-ring';
 	import ImageIcon from '@lucide/svelte/icons/image';
 	import ImagePlay from '@lucide/svelte/icons/image-play';
+	import Plus from '@lucide/svelte/icons/plus';
 	import Smile from '@lucide/svelte/icons/smile';
 	import Timer from '@lucide/svelte/icons/timer';
 	import X from '@lucide/svelte/icons/x';
-	import { openMenu } from '#lib/context-menu.svelte.ts';
-	import { TemporaryDay, TemporaryHour, TemporaryWeek } from '#lib/protocol.ts';
 	import { onMount, tick } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { account } from '#lib/account.svelte.ts';
-	import { completeMention, mentionCompletion } from '#lib/messages/mention.ts';
-	import Banner from '#lib/components/Banner.svelte';
 	import DraftEmoji from '#lib/chat/DraftEmoji.svelte';
 	import GifPicker from '#lib/chat/GifPicker.svelte';
 	import type { Gif } from '#lib/chat/gifs.ts';
 	import ImageChip from '#lib/chat/ImageChip.svelte';
-	import { createPendingImage } from '#lib/chat/pending-image.svelte.ts';
-	import { fitsText, sendsOnEnter } from '#lib/chat/textarea.ts';
+	import { fitsText, onTouch, sendsOnEnter } from '#lib/chat/textarea.ts';
+	import { openMenu, type MenuEntry } from '#lib/context-menu.svelte.ts';
 	import EmojiPicker from '#lib/emoji/EmojiPicker.svelte';
+	import type { Desk } from '#lib/messages/desk.svelte.ts';
+	import { completeMention, mentionCompletion } from '#lib/messages/mention.ts';
+	import {
+		MaxMessageChars,
+		TemporaryDay,
+		TemporaryHour,
+		TemporaryWeek,
+	} from '#lib/protocol.ts';
 
 	let {
-		send: deliver,
-		lineGapMs = 1000,
+		desk,
 		placeholder,
-		hint,
-		error = null,
+		note = null,
 		lock = null,
 		names = [],
 		crewId,
 		poke,
-
-		/** Null when it went; the refusal to show when it did not. */
-		/** The smallest gap between two lines this surface accepts; 0 for none. */
-		/** A banner unrelated to the last send attempt — the thread's own error. */
-		/**
-		 * Why nothing can be sent here, when nothing can (ux.md: a box that
-		 * would refuse the line is disabled and says so, never a 403 on Send).
-		 */
-		/** Who `@` can complete to (#1766): the people in this thread. */
-		/** The crew whose own emoji the picker offers; none in a DM. */
-		/**
-		 * A DM's toggle to send the next line as a poke (#2721) — the timer's
-		 * pattern: pressed changes how the line goes, pressed again undoes it.
-		 */
 	}: {
-		send: (
-			text: string,
-			image?: Blob,
-			expiresIn?: number,
-		) => Promise<string | null>;
-		lineGapMs?: number;
+		desk: Desk;
 		placeholder: string;
-		hint?: string;
-		error?: string | null;
+		/** What is wrong with the thread itself, said once and quietly. */
+		note?: string | null;
+		/**
+		 * Why nothing can be sent here, when nothing can (ux.md: never a box
+		 * whose line would be refused).
+		 */
 		lock?: string | null;
+		/** Who `@` can complete to (#1766): the people in this thread. */
 		names?: string[];
+		/** The crew whose own emoji the picker offers; none in a DM. */
 		crewId?: string;
+		/** A DM's toggle to send the next line as a poke (#2721). */
 		poke?: { on: boolean; toggle: () => void };
 	} = $props();
 
-	let draft = $state('');
-	let composer = $state<HTMLTextAreaElement | null>(null);
+	let box = $state<HTMLTextAreaElement | null>(null);
+	const refocus = () => box?.focus({ preventScroll: true });
 
 	// `@` completes over the thread's people (#1766). Escape puts the list
 	// away for this draft; typing on brings it back.
 	let dismissed = $state('');
 	const mention = $derived(
-		draft === dismissed ? null : mentionCompletion(draft, names),
+		desk.text === dismissed ? null : mentionCompletion(desk.text, names),
 	);
 	let pick = $state(0);
-	const listId = `mention-${Math.random().toString(36).slice(2, 8)}`;
+	const listId = $props.id();
 	const optionId = (i: number) => `${listId}-${i}`;
 	$effect(() => {
 		mention;
@@ -83,107 +75,122 @@
 	});
 	function complete(name: string) {
 		if (!mention) return;
-		draft = completeMention(draft, mention.at, name);
-		composer?.focus({ preventScroll: true });
+		desk.text = completeMention(desk.text, mention.at, name);
+		refocus();
 	}
 	function onKey(e: KeyboardEvent) {
 		if (!mention) {
 			if (!sendsOnEnter(e)) return;
 			e.preventDefault();
-			void send();
+			send();
 			return;
 		}
 		const { hits } = mention;
 		if (e.key === 'ArrowDown') pick = (pick + 1) % hits.length;
 		else if (e.key === 'ArrowUp') pick = (pick + hits.length - 1) % hits.length;
 		else if (e.key === 'Enter' || e.key === 'Tab') complete(hits[pick]);
-		else if (e.key === 'Escape') dismissed = draft;
+		else if (e.key === 'Escape') dismissed = desk.text;
 		else return;
 		e.preventDefault();
 	}
-	// The account gate can mount this thread after initial navigation finished.
-	onMount(() => composer?.focus({ preventScroll: true }));
-	// Navigation includes switching peers in the reused DM page. Live updates
-	// must never take focus back from another control the rider chose.
-	afterNavigate(async ({ shallow, type }) => {
-		if (shallow && type === 'goto') return;
-
-		await tick();
-		composer?.focus({ preventScroll: true });
+	// The box takes the focus as the thread opens, and never from a control the
+	// rider chose. Not under a finger: it would raise the keyboard over half
+	// the thread they came to read.
+	onMount(() => {
+		if (!onTouch()) refocus();
 	});
-	let sending = $state(false);
-	let sendError = $state<string | null>(null);
-	const pending = createPendingImage((refusal) => (sendError = refusal));
-	let filePicker = $state<HTMLInputElement | null>(null);
+	afterNavigate(async ({ shallow, type }) => {
+		if ((shallow && type === 'goto') || onTouch()) return;
+		await tick();
+		refocus();
+	});
 
-	// A room's hub took one line a second per rider and said so (#1762);
-	// saying it here first kept the draft and the picture in the box instead
-	// of round-tripping a refusal for words already cleared. The gap is the
-	// caller's (#1819): a DM and a text channel have no such rule, and a GIF
-	// is a line like any other.
-	let lastSentAt = 0;
-	// The picture on its way up: its chip stays until it went, and a second
-	// Enter meanwhile — impatience, or the next line — must not send it again.
-	let uploading: Blob | undefined;
-	function tooSoon(): boolean {
-		if (Date.now() - lastSentAt >= lineGapMs) return false;
-		sendError = 'One line a second — a moment, then send it again.';
-		return true;
-	}
-	async function send() {
-		const text = draft.trim();
-		const held = pending.current?.blob;
-		const image = held === uploading ? undefined : held;
-		if (!text && !image) return;
-		if (tooSoon()) return;
-		draft = '';
-		sending = true;
-		if (image) uploading = image;
-		const refused = await deliver(text, image, expiresIn || undefined);
-		if (uploading === image) uploading = undefined;
-		sending = false;
-		sendError = refused;
-		// A refused message is not a deleted one — nor is its picture: the
-		// blob used to be taken and revoked before the send resolved (#1762).
-		// What was typed since keeps its place after it.
-		if (refused) draft = [text, draft].filter(Boolean).join('\n');
-		else {
-			lastSentAt = Date.now();
-			if (image && pending.current?.blob === image) pending.clear();
-		}
+	const image = $derived(desk.picture.current?.blob);
+	const canSend = $derived(
+		!lock && !desk.picture.reading && (!!desk.text.trim() || !!image),
+	);
+	const timer = $derived(desk.expiresIn || undefined);
+	function send() {
+		if (!canSend) return;
+		// Words alone go as a poke; a picture or a timer is a message, and the
+		// bell does not change that.
+		const poking = !!poke?.on && !image && !timer;
+		desk.send({
+			text: desk.text.trim(),
+			image,
+			expiresIn: timer,
+			poke: poking || undefined,
+		});
+		desk.text = '';
+		desk.picture.clear();
+		if (poking) poke?.toggle();
 	}
 
-	// A temporary message (#2644): the timer stays set for every line until
-	// the rider takes it off — a run of lines meant to vanish is one choice,
-	// not one per line — and the chip above the box says it is on.
 	const TIMERS: [number, string][] = [
 		[TemporaryHour, '1 hour'],
 		[TemporaryDay, '24 hours'],
 		[TemporaryWeek, '7 days'],
 	];
-	let expiresIn = $state(0);
-	const timerLabel = $derived(TIMERS.find(([s]) => s === expiresIn)?.[1]);
-	function pickTimer(e: MouseEvent & { currentTarget: HTMLElement }) {
-		const at = e.currentTarget.getBoundingClientRect();
-		openMenu(
-			[
-				...TIMERS.map(([seconds, label]) => ({
-					label: `Disappears after ${label}`,
-					icon: Timer,
-					hint: seconds === expiresIn ? 'on' : undefined,
-					onSelect: () => (expiresIn = seconds),
-				})),
-				'separator' as const,
-				{
-					label: 'Stays',
-					hint: expiresIn ? undefined : 'on',
-					onSelect: () => (expiresIn = 0),
-				},
-			],
-			at.left,
-			at.top - 4,
-			e.currentTarget,
-		);
+	const timerLabel = $derived(
+		TIMERS.find(([seconds]) => seconds === desk.expiresIn)?.[1],
+	);
+
+	let files = $state<HTMLInputElement | null>(null);
+	let gifOpen = $state(false);
+	function more(e: MouseEvent & { currentTarget: HTMLElement }) {
+		const plus = e.currentTarget;
+		const open = (items: MenuEntry[]) => {
+			const at = plus.getBoundingClientRect();
+			openMenu(items, at.left, at.top - 4, plus);
+		};
+		open([
+			{
+				label: 'Picture',
+				icon: ImageIcon,
+				onSelect: () => files?.click(),
+			},
+			// Gated on the server having a GIF key (ux.md): no entry that opens
+			// a picker with nothing behind it.
+			...(account.me?.gifsEnabled
+				? [
+						{
+							label: 'GIF',
+							icon: ImagePlay,
+							onSelect: () => void (gifOpen = true),
+						},
+					]
+				: []),
+			...(poke
+				? [
+						{
+							label: 'Send as a poke',
+							icon: BellRing,
+							hint: poke.on ? 'on' : undefined,
+							onSelect: poke.toggle,
+						},
+					]
+				: []),
+			{
+				label: 'Temporary message',
+				icon: Timer,
+				hint: timerLabel,
+				onSelect: () =>
+					open([
+						...TIMERS.map(([seconds, label]) => ({
+							label: `Disappears after ${label}`,
+							icon: Timer,
+							hint: seconds === desk.expiresIn ? 'on' : undefined,
+							onSelect: () => void (desk.expiresIn = seconds),
+						})),
+						'separator',
+						{
+							label: 'Stays',
+							hint: desk.expiresIn ? undefined : 'on',
+							onSelect: () => void (desk.expiresIn = 0),
+						},
+					]),
+			},
+		]);
 	}
 
 	// An emoji goes in at the caret (#2643) — a crew's own as the `:name:`
@@ -192,64 +199,49 @@
 	let emojiOpen = $state(false);
 	async function insertEmoji(key: string) {
 		emojiOpen = false;
-		const box = composer;
-		const at = box?.selectionStart ?? draft.length;
+		const at = box?.selectionStart ?? desk.text.length;
 		const end = box?.selectionEnd ?? at;
-		draft = draft.slice(0, at) + key + draft.slice(end);
+		desk.text = desk.text.slice(0, at) + key + desk.text.slice(end);
 		await tick();
-		box?.focus({ preventScroll: true });
+		refocus();
 		box?.setSelectionRange(at + key.length, at + key.length);
 	}
 
 	// A picked GIF is its own message, not something typed into the draft:
 	// the URL IS the message, and MessageText draws it (#279, #878).
-	let gifOpen = $state(false);
-	async function sendGif(gif: Gif) {
+	function sendGif(gif: Gif) {
 		gifOpen = false;
-		if (tooSoon()) return;
-		sending = true;
-		sendError = await deliver(gif.url, undefined, expiresIn || undefined);
-		sending = false;
-		if (!sendError) lastSentAt = Date.now();
+		desk.send({ text: gif.url, expiresIn: timer });
 	}
+
+	const tool =
+		'icon-btn text-muted hover:text-ink hover:bg-ink/8 pointer-coarse:h-11 pointer-coarse:w-11';
 </script>
 
-<div
-	class="border-ink/10 @container relative min-h-16 shrink-0 border-t px-5 py-2.5"
->
+{#snippet on(Icon: typeof Timer, words: string, off: string, stop: () => void)}
+	<button
+		type="button"
+		onclick={stop}
+		class="hover:text-ink relative inline-flex min-w-0 items-center gap-1.5 pointer-coarse:after:absolute pointer-coarse:after:-inset-3"
+		aria-label="{words}. {off}"
+		title={off}
+	>
+		<Icon size={13} class="text-neon shrink-0" />
+		<span class="truncate">{words}</span>
+		<X size={13} class="shrink-0" />
+	</button>
+{/snippet}
+
+<div class="relative shrink-0 px-4 pb-3 sm:px-5 sm:pb-4">
 	{#if gifOpen}
-		<GifPicker
-			onPick={(gif) => void sendGif(gif)}
-			onClose={() => (gifOpen = false)}
-		/>
-	{/if}
-	{#if sendError || error}
-		<div class="mb-2">
-			<Banner tone="error">{sendError ?? error}</Banner>
-		</div>
-	{/if}
-	<ImageChip image={pending.current} onClear={pending.clear} />
-	{#if timerLabel}
-		<span
-			class="bg-surface-raised text-muted mb-2 inline-flex items-center gap-1.5 rounded-full py-0.5 pr-1 pl-2.5 text-xs"
-		>
-			<Timer size={12} class="text-neon" />Your lines disappear after {timerLabel}
-			<button
-				type="button"
-				onclick={() => (expiresIn = 0)}
-				class="icon-btn text-muted-dim hover:text-ink h-6 w-6"
-				aria-label="turn the timer off"
-			>
-				<X size={12} />
-			</button>
-		</span>
+		<GifPicker onPick={sendGif} onClose={() => (gifOpen = false)} />
 	{/if}
 	{#if mention}
 		<ul
 			id={listId}
 			role="listbox"
 			aria-label="people to mention"
-			class="panel absolute bottom-full left-5 z-30 mb-1 min-w-44 p-1"
+			class="panel absolute bottom-full left-4 z-30 max-w-[calc(100%-2rem)] min-w-48 p-1.5 shadow-xl shadow-black/25 sm:left-5"
 		>
 			{#each mention.hits as name, i (name)}
 				<li>
@@ -264,8 +256,9 @@
 						aria-selected={i === pick}
 						onmousedown={(e) => e.preventDefault()}
 						onclick={() => complete(name)}
-						class="block w-full rounded px-3 py-2 text-left text-sm {i === pick
-							? 'bg-surface-raised text-ink'
+						class="block w-full truncate rounded px-3 py-2 text-left text-sm pointer-coarse:min-h-11 {i ===
+						pick
+							? 'bg-ink/8 text-ink'
 							: 'text-muted hover:text-ink'}"
 					>
 						@{name}
@@ -274,135 +267,135 @@
 			{/each}
 		</ul>
 	{/if}
-	<form
-		class="flex flex-wrap items-end gap-2"
-		onsubmit={(e) => {
-			e.preventDefault();
-			void send();
-		}}
+	<!-- One line, always this tall. -->
+	<div
+		class="text-muted flex h-6 items-center gap-4 overflow-hidden px-1 text-xs whitespace-nowrap pointer-coarse:overflow-visible"
+		data-testid="composer-note"
 	>
-		{#if emojiOpen && emojiButton}
-			<EmojiPicker
-				anchor={emojiButton}
-				{crewId}
-				onPick={(key) => void insertEmoji(key)}
-				onClose={() => (emojiOpen = false)}
-			/>
+		{#if desk.picture.problem}
+			<span class="text-danger truncate" role="alert">
+				{desk.picture.problem}
+			</span>
+		{:else if note}
+			<span class="truncate" role="status" title={note}>{note}</span>
+		{:else if !lock}
+			{#if poke?.on}
+				{@render on(
+					BellRing,
+					'Goes as a poke',
+					'Send it as a message',
+					poke.toggle,
+				)}
+			{/if}
+			{#if timerLabel}
+				{@render on(
+					Timer,
+					`Disappears after ${timerLabel}`,
+					'Turn the timer off',
+					() => (desk.expiresIn = 0),
+				)}
+			{/if}
+			<DraftEmoji text={desk.text} />
 		{/if}
-		<input
-			bind:this={filePicker}
-			type="file"
-			accept="image/*"
-			class="hidden"
-			onchange={(e) => {
-				pending.pick(e.currentTarget.files?.[0]);
-				e.currentTarget.value = '';
+	</div>
+	{#if lock}
+		<p class="bg-ink/4 text-muted rounded-xl px-4 py-3 text-sm">{lock}</p>
+	{:else}
+		<!-- The ring is the field's, so the box inside draws none of its own. -->
+		<form
+			class="bg-ink/6 ring-ink/10 has-[textarea:focus]:ring-ink/45 flex flex-wrap items-end rounded-xl p-0.5 ring-1 transition-shadow"
+			onsubmit={(e) => {
+				e.preventDefault();
+				send();
 			}}
-		/>
-		<!-- The tools take a row of their own when the composer is narrow
-		     (#2857): five 40 px buttons beside the box left it 72 px to type in
-		     on a phone. The composer's own width decides, not the screen's — a
-		     desk window with the sidebar open squeezes it the same way. -->
-		<div class="flex items-end gap-2 @max-lg:basis-full">
-			<!-- The kit's icon button, not a hand-typed one (#2170): these two sat
-			     at 24 px under ux.md's 24 px floor, and only the attach one dimmed
-			     when the box was locked, because each had typed its own skin. -->
+		>
+			{#if emojiOpen && emojiButton}
+				<EmojiPicker
+					anchor={emojiButton}
+					{crewId}
+					onPick={(key) => void insertEmoji(key)}
+					onClose={() => (emojiOpen = false)}
+				/>
+			{/if}
+			{#if desk.picture.current || desk.picture.reading}
+				<div class="basis-full p-1.5 pb-0">
+					<ImageChip
+						preview={desk.picture.current?.preview}
+						onClear={desk.picture.clear}
+					/>
+				</div>
+			{/if}
 			<button
 				type="button"
-				onclick={() => filePicker?.click()}
-				disabled={!!lock}
-				class="icon-btn text-muted hover:text-ink"
-				aria-label="attach an image"
-				title="attach an image (or paste one)"
+				onclick={more}
+				class={tool}
+				aria-label="add to your message"
+				aria-haspopup="menu"
+				title="Picture, GIF, timer"
 			>
-				<ImageIcon size={16} />
+				<Plus size={20} />
 			</button>
-			<!-- Gated on the server having a Tenor key (ux.md): no button that
-		     opens a picker with nothing behind it. -->
-			{#if account.me?.gifsEnabled}
-				<button
-					type="button"
-					onclick={() => (gifOpen = !gifOpen)}
-					disabled={!!lock}
-					data-gif-toggle
-					class="icon-btn {gifOpen ? 'text-ink' : 'text-muted hover:text-ink'}"
-					aria-label="send a GIF"
-					aria-expanded={gifOpen}
-					title="send a GIF"
-				>
-					<ImagePlay size={16} />
-				</button>
-			{/if}
+			<input
+				bind:this={files}
+				type="file"
+				accept="image/*"
+				class="hidden"
+				onchange={(e) => {
+					desk.picture.pick(e.currentTarget.files?.[0]);
+					e.currentTarget.value = '';
+					if (!onTouch()) refocus();
+				}}
+			/>
+			<!-- A textarea (#2642): a line break is something a rider writes, and a
+			     long line wraps in view instead of sliding off the box's left edge.
+			     The placeholder never wraps: a long channel name made the empty box
+			     two lines tall. -->
+			<textarea
+				bind:this={box}
+				bind:value={desk.text}
+				{@attach fitsText(() => desk.text)}
+				rows="1"
+				onpaste={desk.picture.paste}
+				onkeydown={onKey}
+				role="combobox"
+				aria-autocomplete="list"
+				aria-expanded={!!mention}
+				aria-controls={mention ? listId : undefined}
+				aria-activedescendant={mention ? optionId(pick) : undefined}
+				maxlength={MaxMessageChars}
+				{placeholder}
+				aria-label={placeholder}
+				class="placeholder:text-muted field-sizing-content max-h-32 min-h-10 min-w-0 flex-1 resize-none overscroll-contain bg-transparent px-1.5 py-2 text-[15px] leading-6 outline-none! placeholder-shown:overflow-hidden placeholder-shown:text-ellipsis placeholder-shown:whitespace-nowrap pointer-coarse:min-h-11 pointer-coarse:py-2.5"
+			></textarea>
 			<button
 				type="button"
 				bind:this={emojiButton}
 				onclick={() => (emojiOpen = !emojiOpen)}
-				disabled={!!lock}
-				class="icon-btn {emojiOpen ? 'text-ink' : 'text-muted hover:text-ink'}"
+				class="{tool} {emojiOpen ? 'text-ink' : ''}"
 				aria-label="add an emoji"
 				aria-expanded={emojiOpen}
-				title="add an emoji"
+				title="Emoji"
 			>
-				<Smile size={16} />
+				<Smile size={20} />
 			</button>
-			{#if poke}
-				<button
-					type="button"
-					onclick={poke.toggle}
-					disabled={!!lock}
-					class="icon-btn {poke.on ? 'text-neon' : 'text-muted hover:text-ink'}"
-					aria-label="send as a poke"
-					aria-pressed={poke.on}
-					title={poke.on ? 'sends as a poke' : 'send as a poke'}
-				>
-					<BellRing size={16} />
-				</button>
-			{/if}
+			<!-- Quiet until there is something to send. The press leaves the focus
+			     in the box: on a phone, losing it drops the keyboard and the
+			     thread with it. -->
 			<button
-				type="button"
-				onclick={pickTimer}
-				disabled={!!lock}
-				class="icon-btn {expiresIn ? 'text-neon' : 'text-muted hover:text-ink'}"
-				aria-label="make it temporary"
-				aria-haspopup="menu"
-				aria-pressed={!!expiresIn}
-				title={timerLabel
-					? `disappears after ${timerLabel}`
-					: 'make it temporary'}
+				disabled={!canSend}
+				onmousedown={(e) => e.preventDefault()}
+				class="icon-btn pointer-coarse:h-11 pointer-coarse:w-11"
+				aria-label="Send"
+				title="Send"
 			>
-				<Timer size={16} />
+				<span
+					class="grid h-8 w-8 place-items-center rounded-full transition-colors {canSend
+						? 'bg-ink text-paper'
+						: ''}"
+				>
+					<ArrowUp size={18} />
+				</span>
 			</button>
-		</div>
-		<!-- A textarea (#2642): a line break is something a rider writes, and a
-		     long line wraps in view instead of sliding off the box's left edge. -->
-		<textarea
-			bind:this={composer}
-			bind:value={draft}
-			{@attach fitsText(() => draft)}
-			rows="1"
-			onpaste={pending.paste}
-			onkeydown={onKey}
-			role="combobox"
-			aria-autocomplete="list"
-			aria-expanded={!!mention}
-			aria-controls={mention ? listId : undefined}
-			aria-activedescendant={mention ? optionId(pick) : undefined}
-			maxlength={MaxMessageChars}
-			{placeholder}
-			aria-label={placeholder}
-			disabled={!!lock}
-			class="input max-h-40 min-w-0 flex-1 resize-none"></textarea>
-		<button
-			disabled={!!lock || sending || (!draft.trim() && !pending.current)}
-			class="btn btn-primary"
-		>
-			Send
-		</button>
-	</form>
-	<DraftEmoji text={draft} />
-	{#if lock}
-		<p class="text-muted mt-1.5 text-xs">{lock}</p>
-	{:else if hint}
-		<p class="text-muted-dim mt-1.5 text-[10px]">{hint}</p>
+		</form>
 	{/if}
 </div>

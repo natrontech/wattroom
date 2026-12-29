@@ -2,6 +2,7 @@ package unfurl
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"github.com/natrontech/wattroom/server/internal/testx"
@@ -12,6 +13,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -142,6 +144,36 @@ func TestUnfurlCachesSoOneRidersLinkCostsTheSiteOneRequest(t *testing.T) {
 	}
 	if hits != 1 {
 		t.Fatalf("a #fragment cost the site another request (%d)", hits)
+	}
+}
+
+// A rider who reloads while a card is on its way asks again, and gets it: the
+// cancelled fetch used to be cached as "this page has nothing to show".
+func TestAFetchTheRiderWalkedAwayFromIsNotRemembered(t *testing.T) {
+	asked, left := make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	_, mux, upstream := setup(t, func(w http.ResponseWriter, _ *http.Request) {
+		once.Do(func() {
+			close(asked)
+			<-left
+		})
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = io.WriteString(w, samplePage)
+	})
+	path := ask("/api/unfurl", upstream.URL+"/page")
+
+	ctx, leave := context.WithCancel(t.Context())
+	go func() { // ends with the first ask, which this cancel lets go
+		<-asked
+		leave()
+	}()
+	req := httptest.NewRequestWithContext(ctx, http.MethodGet, path, nil)
+	req.Header.Set("X-Test-User", "kim")
+	mux.ServeHTTP(httptest.NewRecorder(), req)
+	close(left)
+
+	if code := get(t, mux, "kim", path).Code; code != http.StatusOK {
+		t.Fatalf("the ask after a reload: %d, want the card", code)
 	}
 }
 

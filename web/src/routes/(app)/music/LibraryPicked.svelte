@@ -77,18 +77,19 @@
 
 {#if picked.length}
 	<div
-		class="panel mt-3 flex flex-wrap items-center gap-2 text-sm"
+		class="panel sticky top-2 z-10 mt-4 flex flex-wrap items-center gap-2 py-2 text-sm"
 		role="region"
 		aria-label="picked tracks"
 	>
-		<span class="font-display tabular-nums">{picked.length} picked</span>
+		<span class="font-medium tabular-nums">{picked.length} picked</span>
 		{#if address}
 			<button
 				onclick={() => void queueSelected()}
 				disabled={bulkBusy}
-				class="btn btn-secondary btn-xs"
+				class="btn btn-secondary btn-xs max-w-full"
 			>
-				<ListPlus size={13} /> Queue in {channelName}
+				<ListPlus size={14} class="shrink-0" />
+				<span class="truncate">Queue in {channelName}</span>
 			</button>
 		{/if}
 		{#if (crewLists?.all.length ?? 0) + mine.all.length}

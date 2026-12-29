@@ -68,11 +68,10 @@
 		void goto(to, opts);
 	}
 
+	// The lit row is the door's own choice; the ground says so, no frame.
 	const row = (lit: boolean) =>
-		`flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left min-h-14 ${
-			lit
-				? 'border-neon bg-surface-raised ring-neon/50 ring-2'
-				: 'border-ink/10 hover:bg-surface-raised active:bg-ink/10'
+		`flex w-full items-center gap-3.5 px-3 py-3 text-left min-h-16 transition-colors ${
+			lit ? 'bg-ink/10' : 'hover:bg-ink/5 active:bg-ink/10'
 		}`;
 	// The door's choice takes the focus, so Enter rides it.
 	const focusIf = (on: boolean) => (node: HTMLElement) => {
@@ -88,10 +87,10 @@
 	onclick: () => void,
 )}
 	<button class={row(lit)} {onclick} {@attach focusIf(lit)}>
-		<Icon size={20} class="shrink-0" />
+		<Icon size={20} class="text-muted shrink-0" />
 		<span class="min-w-0 flex-1">
-			<span class="block font-semibold">{label}</span>
-			<span class="text-muted block text-xs">{hint}</span>
+			<span class="line-clamp-2 font-semibold break-words">{label}</span>
+			<span class="text-muted block truncate text-[13px]">{hint}</span>
 		</span>
 		<ChevronRight size={18} class="text-muted shrink-0" />
 	</button>
@@ -100,21 +99,19 @@
 {#if call && ask}
 	{@const channelName = call.address.name}
 	<Modal label="Ride" onclose={close} class="max-w-md">
-		<p class="eyebrow">ride</p>
+		<h2 class="section-title">Ride</h2>
 		{#if running}
-			<p class="text-muted mt-1 text-xs">
-				<span class="font-display">{running.riders}</span> riding {running.workout}
+			<p class="text-muted mt-1 text-sm break-words">
+				<span class="num">{running.riders}</span> riding {running.workout}
 				in {channelName}
 			</p>
 		{/if}
 
-		<div class="mt-4 flex flex-col gap-2">
+		<div class="divide-frame -mx-3 mt-3 flex flex-col divide-y">
 			{@render choice(
 				User,
 				'Alone',
-				pick
-					? 'Your workout, on your own: road and mode next'
-					: 'A workout or a free ride, saved to you',
+				pick ? 'Your workout, road and mode next' : 'A workout or a free ride',
 				who === 'alone',
 				() => go(pick ? `/ride?w=${encodeURIComponent(pick)}` : '/ride?alone'),
 			)}
@@ -129,13 +126,13 @@
 						go(joinSessionPath(call.address.crew, join.id), { reset: false }),
 				)}
 				<!-- Beside the session: its voice and board, your own targets. -->
-				<p class="eyebrow mt-2">
-					or beside them, in their voice and board, not their bunch
+				<p class="text-muted px-3 pt-4 pb-1.5 text-[13px]">
+					Beside them, on your own targets
 				</p>
 				{@render choice(
 					CalendarCheck,
 					'My own workout, in ERG',
-					'Pick it next, from your whole shelf',
+					'Pick it next',
 					false,
 					// Chosen in the full picker, then ridden beside the session (#2329).
 					() => (close(), askPicker('ride', pick)),
@@ -151,7 +148,7 @@
 				{@render choice(
 					Radio,
 					'Start a session',
-					`${channelName} rides with you, you coach. A workout, a road or a game next`,
+					`You coach, ${channelName} rides with you`,
 					who === 'start',
 					// The picker holds every way to start, Each on their own at its top.
 					() => (close(), askPicker('start', pick)),
@@ -159,7 +156,7 @@
 			{/if}
 		</div>
 
-		<div class="mt-5 flex justify-end">
+		<div class="mt-4 flex justify-end">
 			<button onclick={close} class="btn btn-ghost btn-lg">Cancel</button>
 		</div>
 	</Modal>

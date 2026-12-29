@@ -138,9 +138,9 @@
 	label="Set a status"
 	onclose={() => (picking ? (picking = false) : statusEditor.close())}
 >
-	<h2 class="font-display text-lg leading-tight font-bold">Set a status</h2>
+	<h2 class="section-title">Set a status</h2>
 	<p class="text-muted mt-1 text-sm">
-		Shown beside your name wherever your crews and friends see it.
+		Your crews and friends see it beside your name.
 	</p>
 	<form onsubmit={save} class="mt-4 space-y-4">
 		{#if error && !error.field}
@@ -155,13 +155,13 @@
 					placeholder="What's your status?"
 					aria-label="Status"
 					aria-invalid={error?.field === 'text' ? 'true' : undefined}
-					class="input min-w-0 flex-1"
+					class="input h-11 min-w-0 flex-1"
 				/>
 				<button
 					type="button"
 					bind:this={emojiButton}
 					onclick={() => (picking = !picking)}
-					class="btn btn-secondary order-first grid h-10 w-10 shrink-0 place-items-center p-0"
+					class="btn btn-secondary order-first h-11 w-11 shrink-0 p-0"
 					aria-label={emoji ? `Emoji ${emoji} — pick another` : 'Pick an emoji'}
 					title="Pick an emoji"
 				>
@@ -179,7 +179,7 @@
 							emojiId = '';
 							text = '';
 						}}
-						class="text-muted hover:text-ink grid h-10 w-10 shrink-0 place-items-center rounded"
+						class="icon-btn icon-btn-lg text-muted hover:text-ink hover:bg-ink/6"
 						aria-label="Empty the status"
 						title="Empty the status"
 					>
@@ -192,17 +192,17 @@
 		</div>
 
 		{#if blank}
-			<ul class="space-y-1" aria-label="Suggestions">
+			<ul class="-mx-2" aria-label="Suggestions">
 				{#each PRESETS as p (p.text)}
 					<li>
 						<button
 							type="button"
 							onclick={() => preset(p)}
-							class="hover:bg-ink/5 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm"
+							class="hover:bg-ink/6 flex min-h-11 w-full items-center gap-3 rounded px-2 text-left text-sm"
 						>
-							<span class="text-base leading-none">{p.emoji}</span>
-							<span>{p.text}</span>
-							<span class="text-muted ml-auto text-xs">
+							<span class="text-lg leading-none">{p.emoji}</span>
+							<span class="min-w-0 flex-1">{p.text}</span>
+							<span class="text-muted shrink-0 text-xs">
 								{CLEAR_AFTER.find((c) => c.key === p.clear)?.label}
 							</span>
 						</button>
@@ -211,7 +211,7 @@
 			</ul>
 		{:else}
 			<div>
-				<span class="eyebrow">clear after</span>
+				<span class="eyebrow">Clear after</span>
 				<div class="mt-1">
 					<Select
 						label="Clear after"
@@ -240,7 +240,7 @@
 					type="button"
 					onclick={clearIt}
 					disabled={saving}
-					class="btn btn-link ml-auto text-xs"
+					class="btn btn-ghost ml-auto"
 				>
 					Clear status
 				</button>

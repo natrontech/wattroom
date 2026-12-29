@@ -67,7 +67,7 @@
 			run: () => toggle('radio'),
 		},
 		{
-			label: 'Room',
+			label: 'Mood',
 			icon: Lamp,
 			title: 'The mood, the weather and the lights, for everyone here',
 			opens: 'room',
@@ -129,7 +129,7 @@
 		bind:clientHeight={height}
 		role="toolbar"
 		aria-label="the lounge's controls"
-		class="bg-surface/95 border-muted/20 pointer-events-auto flex shrink-0 gap-0.5 rounded-xl border p-1 shadow-lg {side
+		class="bg-surface/95 pointer-events-auto flex shrink-0 gap-0.5 rounded-xl p-1 shadow-lg {side
 			? 'flex-col'
 			: 'max-w-full'}"
 	>
@@ -140,7 +140,7 @@
 				onclick={tool.run}
 				title={tool.title}
 				aria-expanded={tool.opens ? open : undefined}
-				class="flex min-w-14 flex-col items-center justify-center gap-1 rounded-lg px-1.5 text-[11px] leading-none font-medium whitespace-nowrap tabular-nums transition-colors duration-(--dur-quick) {side
+				class="flex min-w-14 flex-col items-center justify-center gap-1 rounded-lg px-1.5 text-xs leading-none font-medium whitespace-nowrap tabular-nums transition-colors duration-(--dur-quick) {side
 					? 'h-13'
 					: 'h-12 sm:min-w-16'} {open
 					? 'bg-ink/10 text-ink'
@@ -148,7 +148,7 @@
 			>
 				<tool.icon
 					size={18}
-					class={tool.opens === 'radio' && playing ? 'text-neon' : ''}
+					class={tool.opens === 'radio' && playing ? 'text-ink' : ''}
 				/>
 				{tool.label}
 			</button>
@@ -159,7 +159,7 @@
 			role="dialog"
 			data-wide={most ? '' : undefined}
 			style:max-height={most ? `${Math.floor(most)}px` : undefined}
-			aria-label={panel === 'radio' ? 'House radio' : 'The room'}
+			aria-label={panel === 'radio' ? 'House radio' : 'The lounge'}
 			class="group border-frame bg-surface-raised pointer-events-auto min-h-0 max-w-full overflow-y-auto rounded-xl border p-4 shadow-xl {side
 				? 'max-h-full w-80'
 				: most

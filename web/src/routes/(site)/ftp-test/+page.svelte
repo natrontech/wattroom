@@ -5,38 +5,52 @@
 	import PageHero from '#lib/site/PageHero.svelte';
 	import SectionHead from '#lib/site/SectionHead.svelte';
 	import Seo from '#lib/site/Seo.svelte';
+	import Steps from '#lib/site/Steps.svelte';
 	import { FTP_TEST } from '#lib/site/seo.ts';
 	import { RAMP, RAMP_TAKES } from '#lib/workout/ramp.ts';
 
 	// "ramp test online", "ftp test", "ftp calculator" (#2995). Every number
 	// is the ramp the app runs (RAMP — docs/SPEC.md's), never retyped here.
 	const shown = 12;
-	const steps = Array.from(
+	const bars = Array.from(
 		{ length: shown },
 		(_, i) => RAMP.startWatts + i * RAMP.stepWatts,
 	);
-	const top = steps[shown - 1];
+	const top = bars[shown - 1];
+	const warmup = RAMP.warmupSeconds / 60;
+	const share = RAMP.ftpFraction * 100;
+
+	const steps = [
+		{
+			title: 'Pair your trainer',
+			body: `In Chrome or Edge. It holds an easy ${warmup}-minute warm-up.`,
+		},
+		{
+			title: 'Keep the pedals turning',
+			body: `The trainer sets the watts in ERG mode: ${RAMP.startWatts} W, then ${RAMP.stepWatts} W more every minute.`,
+		},
+		{
+			title: 'Stop when you have to',
+			body: 'The test sees your power fall and ends by itself. No button to reach for.',
+		},
+	];
 
 	const faq = [
 		{
 			q: 'How long does the ramp test take?',
-			a: `The whole test takes ${RAMP_TAKES}: ${RAMP.warmupSeconds / 60} minutes of warm-up, then steps until you cannot hold the target. Most riders fail somewhere between the seventh and the thirteenth step.`,
+			a: `${RAMP_TAKES[0].toUpperCase()}${RAMP_TAKES.slice(1)}. Most riders stop somewhere between the seventh and the thirteenth step.`,
 		},
 		{
 			q: 'Why 75 % of the best minute?',
-			a: 'A ramp test finds your maximal aerobic power — the last minute you could sustain. For most riders an hour’s best power sits between 72 and 77 % of that, and 75 % is the middle every platform uses. It is an estimate within about ±5 %: very aerobic riders read low, punchy ones high.',
+			a: 'A ramp finds the last minute you can sustain, your maximal aerobic power. For most riders an hour’s best power sits between 72 and 77 % of it. The result is good to about ±5 %: very aerobic riders read low, punchy ones high.',
 		},
 		{
 			q: 'Do I need a smart trainer?',
-			a: 'For WattRoom’s ramp test, yes: the trainer holds each step’s watts for you in ERG mode, so all you do is keep the pedals turning. A heart-rate strap is optional and adds an estimate of your threshold heart rate.',
+			a: 'For this test, yes: it holds each step for you. A heart-rate strap is optional and adds an estimate of your threshold heart rate.',
 		},
 		{
-			q: 'When does the test end?',
-			a: 'When you do. If your power falls well below the step for a few seconds, the test notices and stops — nobody at the end of a ramp is going to reach for a button.',
-		},
-		{
-			q: 'Is it free?',
-			a: 'Yes. Sign in (free), open the ramp test, pair your trainer. The result becomes your FTP if you accept it, and the test is saved as a ride.',
+			q: 'What happens with the result?',
+			a: 'It becomes your FTP if you accept it, and the test is saved as a ride.',
 		},
 	];
 </script>
@@ -46,9 +60,7 @@
 <PageHero
 	eyebrow="Free online FTP test"
 	title="Find your FTP with a ramp test in your browser"
-	lede="A {RAMP.warmupSeconds /
-		60}-minute warm-up, then the trainer adds {RAMP.stepWatts} W every minute until you cannot hold it. Your FTP is {RAMP.ftpFraction *
-		100} % of your best minute. Free, {RAMP_TAKES}, and every workout after it is scaled to the number it finds."
+	lede="A {warmup}-minute warm-up, then +{RAMP.stepWatts} W a minute until you cannot hold it. Your FTP is {share} % of your best minute. Free, {RAMP_TAKES}."
 >
 	<a href="/ramp" class="btn btn-primary btn-lg">Take the ramp test</a>
 	<a href="#calculator" class="btn btn-secondary btn-lg">
@@ -56,100 +68,66 @@
 	</a>
 </PageHero>
 
-<section class="mx-auto w-full max-w-5xl px-4 sm:px-6">
-	<figure class="shell-card bg-surface-raised/60 p-5 sm:p-6">
-		<svg
-			viewBox="0 0 {shown * 10 + 25} 100"
-			class="h-48 w-full"
-			role="img"
-			aria-label="The ramp: a warm-up, then a step up of {RAMP.stepWatts} W every minute"
-		>
-			<rect
-				x="0"
-				y="70"
-				width="24"
-				height="30"
-				rx="1.5"
-				style="fill: var(--color-z1)"
-			/>
-			{#each steps as w, i (i)}
-				<rect
-					x={25 + i * 10}
-					y={100 - (w / top) * 90}
-					width="9"
-					height={(w / top) * 90}
-					rx="1.5"
-					style="fill: var(--color-z{Math.min(7, 2 + Math.floor(i / 2))})"
-				/>
+<section class="mx-auto mt-14 w-full max-w-6xl px-4 sm:mt-16 sm:px-6">
+	<!-- The ramp itself: the warm-up, then a bar a minute with its watts. -->
+	<div
+		role="img"
+		aria-label="The ramp: a warm-up, then a step up of {RAMP.stepWatts} W every minute"
+	>
+		<div class="flex h-56 items-end gap-1 sm:h-80 sm:gap-1.5">
+			<div
+				class="bg-z1 h-[22%] flex-[3] rounded-t-sm sm:rounded-t-md"
+				aria-hidden="true"
+			></div>
+			{#each bars as w, i (w)}
+				<div class="flex h-full flex-1 flex-col justify-end gap-1.5">
+					<span
+						class="num text-muted text-center text-sm font-semibold max-md:hidden"
+					>
+						{w}
+					</span>
+					<div
+						class="rounded-t-sm sm:rounded-t-md"
+						style="height: {(w / top) *
+							88}%; background: var(--color-z{Math.min(
+							7,
+							2 + Math.floor(i / 2),
+						)})"
+					></div>
+				</div>
 			{/each}
-		</svg>
-		<figcaption
-			class="text-muted mt-3 flex flex-wrap justify-between gap-2 text-sm"
+		</div>
+		<div
+			class="text-muted border-frame flex justify-between gap-4 border-t pt-3 text-sm"
 		>
-			<span>{RAMP.warmupSeconds / 60} min warm-up</span>
-			<span class="num">
-				{RAMP.startWatts} W, +{RAMP.stepWatts} W a minute…
-			</span>
-			<span>…until you cannot hold it</span>
-		</figcaption>
-	</figure>
-</section>
-
-<section
-	class="mx-auto mt-24 grid w-full max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1.1fr]"
->
-	<div>
-		<SectionHead
-			eyebrow="How it works"
-			title="The trainer does the pacing. You do the suffering."
-		/>
-		<ol
-			class="text-muted mt-6 flex list-decimal flex-col gap-3 pl-5 leading-relaxed"
-		>
-			<li>Pair your smart trainer in Chrome or Edge — no install.</li>
-			<li>
-				Warm up for {RAMP.warmupSeconds / 60} minutes. The trainer holds an easy effort
-				in ERG mode.
-			</li>
-			<li>
-				The ramp starts at {RAMP.startWatts} W and adds {RAMP.stepWatts} W every minute.
-				Keep your cadence up; the trainer sets the watts.
-			</li>
-			<li>
-				When you can no longer hold the step, the test sees your power fall and
-				stops by itself.
-			</li>
-			<li>
-				Your FTP is {RAMP.ftpFraction * 100} % of your best rolling minute — the last
-				full minute you held, not a step boundary.
-			</li>
-		</ol>
-	</div>
-	<div id="calculator" class="scroll-mt-24">
-		<SectionHead
-			eyebrow="Already have a number?"
-			title="FTP and zones calculator"
-		/>
-		<div class="mt-6">
-			<FtpCalculator />
+			<span>{warmup} min warm-up</span>
+			<span>+{RAMP.stepWatts} W a minute</span>
 		</div>
 	</div>
 </section>
 
-<section class="mx-auto mt-24 w-full max-w-3xl px-4 sm:px-6">
-	<SectionHead title="Then ride it with your crew" />
-	<p class="text-muted mt-4 leading-relaxed">
-		FTP is the number every WattRoom workout is written against. Once yours is
-		set, you can ride the same workout as friends who are much faster or much
-		slower than you — each trainer holds its own rider’s share — in a voice
-		channel, talking the whole way. That is
-		<a href="/group-workouts" class="hover:text-ink underline">
-			what WattRoom is for
-		</a>.
-	</p>
+<section class="mx-auto mt-20 w-full max-w-6xl px-4 sm:mt-28 sm:px-6">
+	<h2 class="sr-only">How it works</h2>
+	<Steps items={steps} />
 </section>
 
-<div class="mt-24">
+<section
+	id="calculator"
+	class="mx-auto mt-24 grid w-full max-w-6xl scroll-mt-8 items-center gap-10 px-4 sm:mt-36 sm:px-6 lg:grid-cols-[1fr_1.1fr]"
+>
+	<div>
+		<SectionHead
+			title="Already have a number?"
+			lede="Work out your FTP and zones. Every WattRoom workout scales to it, so you ride the same one as friends far faster or slower than you."
+		/>
+		<a href="/group-workouts" class="btn-link link-standalone mt-4 text-sm">
+			How group workouts work
+		</a>
+	</div>
+	<FtpCalculator />
+</section>
+
+<div class="mt-24 sm:mt-36">
 	<Faq items={faq} />
 </div>
 

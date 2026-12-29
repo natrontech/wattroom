@@ -24,7 +24,7 @@ describe('roads reach every rider, out of beta (#3352, #3351)', () => {
 		});
 		expect(body).toContain('aria-label="how you ride"');
 		expect(body).toContain('Free ride');
-		expect(body).toMatch(/<span class="eyebrow">road<\/span>/);
+		expect(body).toContain('Pick a road');
 		expect(body).not.toMatch(/>\s*Beta\s*</);
 	});
 

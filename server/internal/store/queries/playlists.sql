@@ -38,8 +38,11 @@ from playlist_tracks pt
 left join tracks t on t.id = pt.track_id
 where pt.playlist_id = $1 order by pt.position;
 
+-- Two answers, because positions have gaps: a removed track leaves one, and so
+-- does an MP3 deleted from the library, through the cascade.
 -- name: NextTrackPosition :one
-select coalesce(max(position), -1) + 1 from playlist_tracks where playlist_id = $1;
+select (coalesce(max(position), -1) + 1)::int as position, count(*) as track_count
+from playlist_tracks where playlist_id = $1;
 
 -- name: InsertPlaylistTrack :one
 insert into playlist_tracks
@@ -47,8 +50,8 @@ insert into playlist_tracks
 values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 returning *;
 
--- Taken first by whatever renumbers a playlist: two at once would otherwise
--- wait on each other's rows.
+-- Taken first by whatever hands out positions in a playlist: two at once would
+-- otherwise wait on each other's rows, or take the same one.
 -- name: LockPlaylist :exec
 select id from playlists where id = $1 for update;
 
@@ -60,13 +63,6 @@ delete from playlist_tracks where id = $1 and playlist_id = $2;
 -- and then written back in the new order.
 -- name: ShiftPlaylistPositions :exec
 update playlist_tracks set position = position + 1000000 where playlist_id = $1;
-
--- After ShiftPlaylistPositions: every row back to 0, 1, 2… in the order it had.
--- name: ClosePlaylistGaps :exec
-update playlist_tracks t set position = o.n
-from (select pt.id, row_number() over (order by pt.position) - 1 as n
-      from playlist_tracks pt where pt.playlist_id = $1) o
-where t.id = o.id;
 
 -- name: SetPlaylistTrackPosition :exec
 update playlist_tracks set position = $3 where id = $1 and playlist_id = $2;

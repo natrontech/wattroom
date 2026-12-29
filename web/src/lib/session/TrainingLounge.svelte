@@ -39,7 +39,7 @@
 	     gets the place. -->
 	<div class="flex h-full min-h-0 flex-col">
 		<header class="flex flex-wrap items-center gap-3 px-6 py-3">
-			<p class="eyebrow">game</p>
+			<h2 class="section-title">Game</h2>
 			{#if !channel.trainer || targetsNote}<TrainerOverview compact />{/if}
 			<HrShare />
 			<div class="ml-auto"><SessionControls compact /></div>
@@ -74,7 +74,7 @@
 				<!-- The coach ended it, or the timeline ran out (audit
 				     2026-09-09): without this line the instrument vanishing
 				     into a pairing prompt read as a crash. -->
-				<p class="font-display text-lg font-bold">The session has ended.</p>
+				<h2 class="page-title-sm">The session has ended</h2>
 			{/if}
 			<p class="text-muted mt-2 text-sm">
 				{#if channel.shared?.phase === 'done'}
@@ -82,24 +82,21 @@
 					     (audit 2026-09-09): where it went, and what comes next —
 					     the recap itself once its row lands (#2600). -->
 					{#if !channelConnection.current?.live.recap}
-						Its recap is on the crew's
-						<a href={channel.address.members} class="underline">Members</a> page.
+						Its recap is on
+						<a href={channel.address.members} class="underline">Members</a>.
 					{/if}
 				{:else if device.spectator}
 					<!-- A phone has no trainer to pair and no session to start, so
 					     the empty state teaches what it IS for rather than listing
 					     controls that are correctly absent (ux.md). -->
-					Nothing is running yet. This is where everyone's numbers appear the moment
-					someone starts the session — follow any rider from the crew strip.
+					Nothing is running yet. Everyone's numbers appear here when a session starts.
 				{:else if !channel.canControl}
 					<!-- Someone else coaches here, and SessionControls renders
 					     nothing for the rest — so the sentence must not name a button
 					     that is not there (audit 2026-09-09). -->
-					Nothing is running yet. This is where everyone's numbers appear the moment
-					the coach starts the session — pair your trainer below so you're ready.
+					Nothing is running yet. Pair your trainer, the coach starts the session.
 				{:else}
-					Nothing is running yet. Get your equipment paired below, then start
-					when you're ready.
+					Nothing is running yet. Pair your trainer, then start.
 				{/if}
 			</p>
 			{#if channel.shared?.phase === 'done' && channelConnection.current?.live.recap}
@@ -108,7 +105,7 @@
 				</div>
 			{/if}
 			<RemoteOffer class="mt-5" />
-			<div class="mt-5">
+			<div class="mt-5 text-left">
 				<TrainerOverview />
 				<!-- The pairing screen says what it is transmitting (ADR-0008),
 				     before the first interval does. -->

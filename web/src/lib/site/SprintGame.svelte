@@ -96,7 +96,7 @@
 </script>
 
 <div
-	class="shell-card bg-surface-raised/60 relative w-full overflow-hidden p-5 backdrop-blur sm:p-6 {phase ===
+	class="panel panel-xl relative w-full overflow-hidden sm:p-8 {phase ===
 	'armed'
 		? 'klaxon'
 		: ''}"
@@ -104,15 +104,15 @@
 	<div class="grid items-center gap-6 sm:grid-cols-[1fr_auto]">
 		<div aria-live="polite">
 			{#if phase === 'idle'}
-				<p class="font-display text-xl font-bold">
+				<p class="text-2xl font-semibold tracking-tight">
 					Ten seconds. Everything you have.
 				</p>
 				<p class="text-muted mt-1 text-sm">
-					Arm it, wait for the klaxon, then tap the pad as fast as you can — or
-					press Space, or just hold it down. Your best five seconds count.
+					Tap the pad or Space as fast as you can, or hold it down. Your best
+					five seconds count.
 				</p>
 			{:else if phase === 'armed'}
-				<p class="font-display text-xl font-bold">Klaxon! Sprint in…</p>
+				<p class="text-2xl font-semibold tracking-tight">Sprint in…</p>
 				<p class="num text-watt text-6xl font-bold">
 					{Math.ceil(left / 1000)}
 				</p>
@@ -179,7 +179,7 @@
 						if (e.key === ' ' || e.key === 'Enter') release();
 					}}
 				>
-					<span class="font-display text-lg font-bold">TAP</span>
+					<span class="text-lg font-bold">Tap</span>
 				</button>
 			{/if}
 		</div>

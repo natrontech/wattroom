@@ -96,7 +96,9 @@ export const rideDock = {
 	/** Ride on with the trainer the chooser picked (#1847). */
 	repair(next: Trainer) {
 		if (theRide.road) theRide.road.solo.repair(next);
-		else theRide.session?.repair(next);
+		else if (theRide.session) theRide.session.repair(next);
+		// The ride was put away while it paired: nobody else would let it go.
+		else void next.disconnect();
 	},
 	/**
 	 * The riding screen's End ride, from the dock: a workout asks first, as

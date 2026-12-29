@@ -81,10 +81,11 @@ func trackParams(playlistID pgtype.UUID, position int32, cmd protocol.JukeboxCom
 		if !hub.ValidYouTubePlaylistID(cmd.PlaylistID) || len(cmd.Tracks) > hub.MaxPlaylistTracks {
 			return db.InsertPlaylistTrackParams{}, false
 		}
-		for _, t := range cmd.Tracks {
+		for i, t := range cmd.Tracks {
 			if !hub.ValidVideoID(t.VideoID) {
 				return db.InsertPlaylistTrackParams{}, false
 			}
+			cmd.Tracks[i].Title = textx.Clip(t.Title, 200)
 		}
 		raw, err := json.Marshal(cmd.Tracks)
 		if err != nil {
@@ -92,7 +93,7 @@ func trackParams(playlistID pgtype.UUID, position int32, cmd protocol.JukeboxCom
 		}
 		return db.InsertPlaylistTrackParams{
 			PlaylistID: playlistID, Position: position,
-			VideoID: cmd.Tracks[0].VideoID, Title: textx.Clip(cmd.Tracks[0].Title, 200),
+			VideoID: cmd.Tracks[0].VideoID, Title: cmd.Tracks[0].Title,
 			YtPlaylistID: cmd.PlaylistID, YtPlaylistTitle: textx.Clip(cmd.PlaylistTitle, 200),
 			Tracks: raw,
 		}, true
@@ -176,12 +177,24 @@ func (s *Service) addTrack(w http.ResponseWriter, r *http.Request, sc scope) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid_request", "That request could not be read.")
 		return
 	}
-	next, err := s.store.Queries.NextTrackPosition(r.Context(), p.ID)
+	// The next position is only free while nobody else is adding too.
+	tx, err := s.store.Pool.Begin(r.Context())
+	if err != nil {
+		httpx.Fail(w, s.log, "add playlist track: begin failed", err, "That track could not be added. Try again.")
+		return
+	}
+	defer func() { _ = tx.Rollback(r.Context()) }()
+	q := s.store.Queries.WithTx(tx)
+	if err := q.LockPlaylist(r.Context(), p.ID); err != nil {
+		httpx.Fail(w, s.log, "add playlist track: lock failed", err, "That track could not be added. Try again.")
+		return
+	}
+	next, err := q.NextTrackPosition(r.Context(), p.ID)
 	if err != nil {
 		httpx.Fail(w, s.log, "next track position failed", err, "That track could not be added. Try again.")
 		return
 	}
-	if int(next) >= maxSavedTracks {
+	if next.TrackCount >= maxSavedTracks {
 		// A ceiling, so a 429 naming the number and the way out (SPEC:79-81,
 		// #2244) — the track being added is not what is wrong.
 		httpx.WriteCeiling(w, fmt.Sprintf("This playlist holds %d tracks, the most it can. Remove one to add another.", maxSavedTracks))
@@ -193,23 +206,30 @@ func (s *Service) addTrack(w http.ResponseWriter, r *http.Request, sc scope) {
 		// A library entry (ADR-0045): the track has to be the caller's own —
 		// browsing is uploader-only (#1095), so a track they cannot see is one
 		// they cannot save. Absent rather than forbidden, like GetTrack.
-		id, err := store.ParseUUID(cmd.TrackID)
-		if err == nil {
-			library, err = s.store.Queries.GetTrack(r.Context(), db.GetTrackParams{ID: id, UploadedBy: sc.user.ID})
+		id, badID := store.ParseUUID(cmd.TrackID)
+		if badID == nil {
+			library, err = q.GetTrack(r.Context(), db.GetTrackParams{ID: id, UploadedBy: sc.user.ID})
 		}
-		if err != nil {
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			httpx.Fail(w, s.log, "playlist library track lookup failed", err, "That track could not be added. Try again.")
+			return
+		}
+		if badID != nil || err != nil {
 			httpx.WriteError(w, http.StatusBadRequest, "validation_error", "That track is not in your library — pick it from the Music page and try again.")
 			return
 		}
 		params = db.InsertPlaylistTrackParams{
-			PlaylistID: p.ID, Position: next, TrackID: library.ID,
+			PlaylistID: p.ID, Position: next.Position, TrackID: library.ID,
 			Title: textx.Clip(library.Title, 200), Tracks: []byte("[]"),
 		}
-	} else if params, ok = trackParams(p.ID, next, cmd); !ok {
+	} else if params, ok = trackParams(p.ID, next.Position, cmd); !ok {
 		httpx.WriteError(w, http.StatusBadRequest, "validation_error", "That is not a track this jukebox can play.")
 		return
 	}
-	row, err := s.store.Queries.InsertPlaylistTrack(r.Context(), params)
+	row, err := q.InsertPlaylistTrack(r.Context(), params)
+	if err == nil {
+		err = tx.Commit(r.Context())
+	}
 	if err != nil {
 		httpx.Fail(w, s.log, "insert playlist track failed", err, "That track could not be added. Try again.")
 		return
@@ -227,36 +247,13 @@ func (s *Service) deleteTrack(w http.ResponseWriter, r *http.Request, sc scope) 
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "That track does not exist.")
 		return
 	}
-	tx, err := s.store.Pool.Begin(r.Context())
-	if err != nil {
-		httpx.Fail(w, s.log, "delete playlist track: begin failed", err, "That track could not be removed. Try again.")
-		return
-	}
-	defer func() { _ = tx.Rollback(r.Context()) }()
-	q := s.store.Queries.WithTx(tx)
-	if err := q.LockPlaylist(r.Context(), p.ID); err != nil {
-		httpx.Fail(w, s.log, "delete playlist track: lock failed", err, "That track could not be removed. Try again.")
-		return
-	}
-	rows, err := q.DeletePlaylistTrack(r.Context(), db.DeletePlaylistTrackParams{ID: trackID, PlaylistID: p.ID})
+	rows, err := s.store.Queries.DeletePlaylistTrack(r.Context(), db.DeletePlaylistTrackParams{ID: trackID, PlaylistID: p.ID})
 	if err != nil {
 		httpx.Fail(w, s.log, "delete playlist track failed", err, "That track could not be removed. Try again.")
 		return
 	}
 	if rows == 0 {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "That track does not exist.")
-		return
-	}
-	// addTrack reads "full" off the last position, so a gap left here would
-	// count as a track for ever.
-	if err = q.ShiftPlaylistPositions(r.Context(), p.ID); err == nil {
-		err = q.ClosePlaylistGaps(r.Context(), p.ID)
-	}
-	if err == nil {
-		err = tx.Commit(r.Context())
-	}
-	if err != nil {
-		httpx.Fail(w, s.log, "delete playlist track: renumber failed", err, "That track could not be removed. Try again.")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

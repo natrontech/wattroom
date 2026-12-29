@@ -7,6 +7,7 @@
 	import GateTune from '#lib/channel/GateTune.svelte';
 	import HandheldMicNote from '#lib/channel/HandheldMicNote.svelte';
 	import { device } from '#lib/device.svelte.ts';
+	import Segmented from '#lib/components/Segmented.svelte';
 	import MixFaders from '#lib/channel/MixFaders.svelte';
 	import RiderVolumes from '#lib/channel/RiderVolumes.svelte';
 	import DevicePickers from '#lib/channel/DevicePickers.svelte';
@@ -69,45 +70,32 @@
 
 <DevicePickers {devices} {micId} {camId} {outId} {canPickOutput} {onDevice} />
 
-<div class="border-ink/5 mt-5 border-t pt-4">
-	<span class="eyebrow">how you transmit</span>
+<div class="border-frame mt-5 border-t pt-4">
 	{#if device.coarse}
 		<!-- Same rule as the Sound panel: a handheld runs no gate, so
 		     the mode, the meter and the mic test all describe something that
 		     is not there (#2142). -->
+		<p class="text-sm font-medium">How you talk</p>
 		<HandheldMicNote />
 	{:else}
-		<label class="mt-2 flex items-center gap-2 text-sm">
-			<input
-				type="radio"
-				checked={voiceMode === 'gate'}
-				onchange={() => onVoiceMode?.('gate')}
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<p class="text-sm font-medium">How you talk</p>
+			<Segmented
+				label="How you talk"
+				value={voiceMode === 'ptt' ? 'ptt' : 'gate'}
+				options={[
+					{ value: 'gate', label: 'Voice activation' },
+					{
+						value: 'ptt',
+						label: 'Push to talk',
+						title: 'Hold Space, for spectating from a desk',
+					},
+				]}
+				onpick={(mode) => onVoiceMode?.(mode)}
 			/>
-			Voice activation
-		</label>
-		<label class="mt-1.5 flex items-start gap-2 text-sm">
-			<input
-				type="radio"
-				checked={voiceMode === 'ptt'}
-				onchange={() => onVoiceMode?.('ptt')}
-			/>
-			<span>
-				Push to talk
-				<span class="text-muted block text-xs">
-					hold Space — for spectating from a desk
-				</span>
-			</span>
-		</label>
-		{#if onMicTest && !micOn}
-			<button
-				onclick={onMicTest}
-				class="btn btn-secondary btn-xs mt-3 {micTesting ? 'border-z4/60' : ''}"
-			>
-				{micTesting ? 'testing — you hear yourself · stop' : 'test my mic'}
-			</button>
-		{/if}
+		</div>
 
-		<div class="mt-3">
+		<div class="mt-4">
 			<span id="gate"></span>
 			<GateTune
 				{micOn}
@@ -125,16 +113,21 @@
 				{micTesting}
 			/>
 		</div>
+		{#if onMicTest && !micOn}
+			<button onclick={onMicTest} class="btn btn-secondary mt-3">
+				{micTesting ? 'Stop the test, you hear yourself' : 'Test my mic'}
+			</button>
+		{/if}
 	{/if}
 </div>
 
-<div class="border-ink/5 mt-5 border-t pt-4">
-	<span class="eyebrow">mixer</span>
+<div class="border-frame mt-5 border-t pt-4">
+	<p class="text-sm font-semibold">Mix, for you only</p>
 	<div class="mt-2">
 		<span id="mixer"></span>
 		<MixFaders {onShareGain} />
 	</div>
-	<div class="mt-4">
+	<div class="mt-5">
 		<RiderVolumes {onRiderGain} />
 	</div>
 </div>

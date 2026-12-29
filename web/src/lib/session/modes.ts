@@ -39,49 +39,43 @@ export const GAME_MODES: GameMode[] = [
 	{
 		id: 'backyard-ramp',
 		label: 'Backyard Ramp',
-		blurb:
-			'Survive the ramp — every 3-min round adds 5 % FTP. Last rider standing.',
+		blurb: 'Every 3-min round adds 5 % FTP. Last rider standing wins.',
 		icon: TrendingUp,
 	},
 	{
 		id: 'collective-ramp',
 		label: 'Collective Ramp',
-		blurb: 'The same ramp, held by the session average — you survive together.',
+		blurb: 'The same ramp, held by the crew’s average. You survive together.',
 		icon: Users,
 	},
 	{
 		id: 'floor-is-lava',
 		label: 'Floor is Lava',
-		blurb:
-			'Stay in the called zone. More than 5 s outside burns a life; three lives.',
+		blurb: 'Stay in the called zone. 5 s outside costs one of three lives.',
 		icon: Flame,
 	},
 	{
 		id: 'watt-golf',
 		label: 'Watt Golf',
-		blurb:
-			'Hit the called watts with the meter hidden — lowest deviation wins the hole.',
+		blurb: 'Hit the called watts with the meter hidden. Closest wins the hole.',
 		icon: Target,
 	},
 	{
 		id: 'sprint-roulette',
 		label: 'Sprint Roulette',
-		blurb:
-			'A klaxon, 3 s warning, then 10–15 s flat out. Best 5 s w/kg takes it.',
+		blurb: 'A klaxon, 3 s, then 10–15 s flat out. Best 5 s W/kg wins.',
 		icon: Dices,
 	},
 	{
 		id: 'points-race',
 		label: 'Points Race',
-		blurb:
-			'Sprint points, execution points, zone-streak points — most points wins.',
+		blurb: 'Points for sprints, for staying on target and for zone streaks.',
 		icon: Star,
 	},
 	{
 		id: 'team-relay',
 		label: 'Team Relay',
-		blurb:
-			'One rider on front at 110 % FTP, the rest sit in — rotate, rack up distance.',
+		blurb: 'One rider on the front at 110 % FTP, the rest sit in. Rotate.',
 		icon: Zap,
 	},
 ];

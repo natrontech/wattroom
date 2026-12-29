@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The curated icon set as a radiogroup (#447): a crew's mark (#1209), drawn
-	// by one control so it cannot drift from the set. Chrome, not data — the neon
-	// ring is the structural accent.
+	// by one control so it cannot drift from the set. Chrome, not data — neon is
+	// the structural accent.
 	import { MARK_ICONS } from '#lib/icons.ts';
 
 	let {
@@ -15,6 +15,9 @@
 		/** id of the visible label, when there is one. */
 		labelledby?: string;
 	} = $props();
+
+	const tint = (on: boolean) =>
+		on ? 'bg-neon/25 text-ink' : 'text-muted hover:text-ink hover:bg-ink/8';
 
 	/** Whether the current value names an icon in the set, else "None" is the stop. */
 	const hasValue = $derived(value !== '' && value in MARK_ICONS);
@@ -48,7 +51,7 @@
 <!-- A radiogroup walks by arrow keys and has one tab stop (#1971): the
      checked radio, or the first. -->
 <div
-	class="flex flex-wrap items-center gap-1.5"
+	class="flex flex-wrap items-center gap-0.5"
 	role="radiogroup"
 	tabindex="-1"
 	aria-labelledby={labelledby}
@@ -61,9 +64,9 @@
 		aria-checked={value === ''}
 		tabindex={value === '' || !hasValue ? 0 : -1}
 		onclick={() => onpick('')}
-		class="btn btn-secondary btn-xs {value === ''
-			? 'ring-neon bg-neon/15 ring-1'
-			: ''}"
+		class="h-10 rounded-full px-3 text-[13px] font-medium pointer-coarse:h-11 {tint(
+			value === '',
+		)}"
 	>
 		None
 	</button>
@@ -76,11 +79,11 @@
 			aria-label={key}
 			title={key}
 			onclick={() => onpick(key)}
-			class="btn btn-secondary btn-xs {value === key
-				? 'ring-neon bg-neon/15 ring-1'
-				: ''}"
+			class="icon-btn pointer-coarse:h-11 pointer-coarse:w-11 {tint(
+				value === key,
+			)}"
 		>
-			<Icon size={16} />
+			<Icon size={18} />
 		</button>
 	{/each}
 </div>

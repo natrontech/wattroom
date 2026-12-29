@@ -17,9 +17,11 @@
 	import Volleyball from '@lucide/svelte/icons/volleyball';
 	import Search from '@lucide/svelte/icons/search';
 	import Star from '@lucide/svelte/icons/star';
+	import { untrack } from 'svelte';
 	import Banner from '#lib/components/Banner.svelte';
 	import CheerIcon from '#lib/components/CheerIcon.svelte';
 	import { focusTrap } from '#lib/components/focus-trap.ts';
+	import { keyboardDown } from '#lib/chat/textarea.ts';
 	import { crewEmoji, customName } from './crew-emoji.svelte';
 	import { loadEmoji, searchEmoji, type EmojiGroup } from './data';
 
@@ -53,6 +55,9 @@
 		hash: Hash,
 		flag: Flag,
 	} as Record<string, typeof Smile>;
+
+	/** One emoji's square: a finger's 44 px on a phone. */
+	const CELL = 'grid h-9 place-items-center rounded pointer-coarse:h-11';
 
 	const RECENT = 'wattroom.emoji.recent.v1';
 	const RECENT_MAX = 16;
@@ -94,9 +99,12 @@
 	load();
 
 	let query = $state('');
-	// -1 is the first tab: your set, the crew's emoji, your recent ones.
-	let tab = $state(-1);
 	const custom = $derived(crewId ? crewEmoji.list(crewId) : []);
+	// -1 is the first tab: your set, the crew's emoji, your recent ones. With
+	// none of them yet the picker opens on the faces, not on an empty page.
+	let tab = $state(
+		untrack(() => (quick.length || recent.length || custom.length ? -1 : 0)),
+	);
 	// A crew's emoji is recent only in its own crew's picker: anywhere else
 	// it has no picture, and a DM or a status would take it as its `:name:`.
 	const recentHere = $derived(
@@ -148,7 +156,7 @@
 		onclick={() => pick(key)}
 		title={label}
 		aria-label={label}
-		class="hover:bg-surface-raised focus-visible:ring-neon grid h-9 w-9 place-items-center rounded focus-visible:ring-2"
+		class="{CELL} hover:bg-ink/10"
 	>
 		<CheerIcon cheer={key} size={22} />
 	</button>
@@ -160,7 +168,7 @@
 		onclick={() => pick(`:${name}:`)}
 		title=":{name}:"
 		aria-label=":{name}:"
-		class="hover:bg-surface-raised focus-visible:ring-neon grid h-9 w-9 place-items-center rounded focus-visible:ring-2"
+		class="{CELL} hover:bg-ink/10"
 	>
 		<img
 			src="/api/crews/{crewId}/emoji/{id}"
@@ -175,15 +183,19 @@
 <div
 	{@attach outside}
 	use:focusTrap
+	{@attach keyboardDown}
 	role="dialog"
 	aria-label="Pick an emoji"
 	tabindex="-1"
 	style:--top="{place.top}px"
 	style:--left="{place.left}px"
-	class="panel panel-flush fixed inset-x-0 bottom-0 z-50 flex h-[22.5rem] flex-col max-sm:h-[calc(22.5rem+var(--safe-bottom))] max-sm:pb-(--safe-bottom) sm:inset-x-auto sm:top-(--top) sm:bottom-auto sm:left-(--left) sm:w-80"
+	class="panel panel-flush fixed inset-x-0 bottom-0 z-50 flex h-[22.5rem] flex-col overflow-hidden shadow-xl shadow-black/25 max-sm:h-[calc(22.5rem+var(--safe-bottom))] max-sm:rounded-b-none max-sm:pb-(--safe-bottom) sm:inset-x-auto sm:top-(--top) sm:bottom-auto sm:left-(--left) sm:w-80"
 >
-	<div class="border-ink/5 flex items-center gap-2 border-b px-3 py-2">
-		<Search size={14} class="text-muted shrink-0" />
+	<!-- The ring is the field's; the box inside draws none of its own. -->
+	<label
+		class="bg-ink/6 ring-ink/10 has-[input:focus]:ring-ink/55 m-2 mb-1 flex items-center gap-2 rounded px-3 ring-1 has-[input:focus]:ring-2"
+	>
+		<Search size={16} class="text-muted shrink-0" />
 		<input
 			bind:value={query}
 			onkeydown={(e) => {
@@ -197,26 +209,23 @@
 			maxlength="40"
 			placeholder="Find an emoji"
 			aria-label="Find an emoji"
-			class="min-w-0 flex-1 border-0 bg-transparent py-1 text-sm outline-none"
+			class="placeholder:text-muted min-w-0 flex-1 border-0 bg-transparent py-2 text-sm outline-none! pointer-coarse:py-2.5"
 		/>
-	</div>
+	</label>
 
 	{#if !query.trim()}
-		<div
-			class="border-ink/5 flex shrink-0 gap-0.5 overflow-x-auto border-b px-1.5 py-1"
-			role="tablist"
-		>
+		<div class="border-frame flex shrink-0 border-b px-2 pb-1" role="tablist">
 			<button
 				type="button"
 				role="tab"
 				aria-selected={tab === -1}
 				aria-label="Your reactions and recent"
 				onclick={() => (tab = -1)}
-				class="grid h-8 w-8 shrink-0 place-items-center rounded {tab === -1
-					? 'bg-surface-raised text-ink'
+				class="grid h-9 min-w-0 flex-1 place-items-center rounded {tab === -1
+					? 'bg-ink/10 text-ink'
 					: 'text-muted hover:text-ink'}"
 			>
-				<Star size={15} />
+				<Star size={16} />
 			</button>
 			{#each groups as group, i (group.label)}
 				{@const Icon = TAB_ICONS[group.key]}
@@ -227,17 +236,17 @@
 					aria-label={group.label}
 					title={group.label}
 					onclick={() => (tab = i)}
-					class="grid h-8 w-8 shrink-0 place-items-center rounded {tab === i
-						? 'bg-surface-raised text-ink'
+					class="grid h-9 min-w-0 flex-1 place-items-center rounded {tab === i
+						? 'bg-ink/10 text-ink'
 						: 'text-muted hover:text-ink'}"
 				>
-					<Icon size={15} />
+					<Icon size={16} />
 				</button>
 			{/each}
 		</div>
 	{/if}
 
-	<div class="min-h-0 flex-1 overflow-y-auto p-2">
+	<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
 		{#if loadError}
 			<Banner tone="error">
 				{loadError}
@@ -247,11 +256,11 @@
 			</Banner>
 		{:else if query.trim()}
 			{#if hits.length === 0 && customHits.length === 0}
-				<p class="text-muted p-3 text-center text-xs">
+				<p class="text-muted p-4 text-center text-sm">
 					Nothing for “{query.trim()}”. One word usually finds more.
 				</p>
 			{:else}
-				<div class="grid grid-cols-8 gap-0.5">
+				<div class="grid grid-cols-8">
 					{#each customHits as e (e.id)}{@render crewCell(e.name, e.id)}{/each}
 					{#each hits as e (e.unicode)}{@render cell(e.unicode, e.label)}{/each}
 				</div>
@@ -259,7 +268,7 @@
 		{:else if tab === -1}
 			{#if quick.length}
 				<p class="eyebrow px-1 pb-1">Your reactions</p>
-				<div class="grid grid-cols-8 gap-0.5">
+				<div class="grid grid-cols-8">
 					{#each quick as key (key)}{@render cell(key, key)}{/each}
 					<!-- Where the set is picked (#2722): it left crew settings for
 					     the rider's own, and this row is where they meet it. -->
@@ -268,7 +277,7 @@
 						onclick={onClose}
 						title="Change your reactions"
 						aria-label="Change your reactions"
-						class="text-muted hover:text-ink hover:bg-surface-raised grid h-9 w-9 place-items-center rounded"
+						class="{CELL} text-muted hover:text-ink hover:bg-ink/10"
 					>
 						<Pencil size={16} />
 					</a>
@@ -276,7 +285,7 @@
 			{/if}
 			{#if crewId}
 				<p class="eyebrow px-1 pt-2 pb-1">The crew's emoji</p>
-				<div class="grid grid-cols-8 gap-0.5">
+				<div class="grid grid-cols-8">
 					{#each custom as e (e.id)}{@render crewCell(e.name, e.id)}{/each}
 					<!-- Where a member adds one (#2643): the crew's settings page
 					     carries the list for everyone, not only its admins. -->
@@ -285,7 +294,7 @@
 						onclick={onClose}
 						title="Add an emoji to the crew"
 						aria-label="Add an emoji to the crew"
-						class="text-muted hover:text-ink hover:bg-surface-raised grid h-9 w-9 place-items-center rounded"
+						class="{CELL} text-muted hover:text-ink hover:bg-ink/10"
 					>
 						<Plus size={16} />
 					</a>
@@ -293,7 +302,7 @@
 			{/if}
 			{#if recentHere.length}
 				<p class="eyebrow px-1 pt-2 pb-1">Recent</p>
-				<div class="grid grid-cols-8 gap-0.5">
+				<div class="grid grid-cols-8">
 					{#each recentHere as r (r.key)}{#if r.own}{@render crewCell(
 								r.own.name,
 								r.own.id,
@@ -302,7 +311,7 @@
 			{/if}
 		{:else if groups[tab]}
 			<p class="eyebrow px-1 pb-1">{groups[tab].label}</p>
-			<div class="grid grid-cols-8 gap-0.5">
+			<div class="grid grid-cols-8">
 				{#each groups[tab].emoji as e (e.unicode)}{@render cell(
 						e.unicode,
 						e.label,

@@ -261,7 +261,7 @@
 			<!-- Where the deck is inside the set, before the track's own
 			     name: the playlist is the thing that is on. -->
 			<div class="mb-1 min-w-0">
-				<p class="text-muted flex items-baseline gap-1.5 text-[11px]">
+				<p class="text-muted flex items-baseline gap-1.5 text-xs">
 					<span class="truncate">{current.playlistTitle}</span>
 					<span class="num shrink-0">{setPosition}/{setTracks}</span>
 				</p>
@@ -273,18 +273,21 @@
 				</span>
 			</div>
 		{/if}
-		<p class="truncate text-sm leading-tight font-medium">
+		<p
+			class="truncate text-base leading-tight font-semibold"
+			title={record?.title ?? current.title}
+		>
 			{record?.title ?? current.title}
 		</p>
-		<p class="text-muted mt-0.5 truncate text-[11px]">
+		<p class="text-muted mt-0.5 truncate text-[13px]">
 			{#if record}
 				{record.by} · house radio
 			{:else}
 				{setTracks
-					? 'playlist queued by'
+					? 'Playlist queued by'
 					: current.radio
-						? 'switched on by'
-						: 'queued by'}
+						? 'Switched on by'
+						: 'Queued by'}
 				{current.addedBy}
 			{/if}
 		</p>
@@ -296,14 +299,14 @@
 	{#if streaming}
 		<!-- The watt on the dot, the words in ink (#1965): the accent is
 		     a graphic at 3:1, not 10 px text. -->
-		<p class="eyebrow flex items-center gap-1.5">
+		<p class="text-muted flex items-center gap-1.5 text-[13px]">
 			<span
 				class="h-1.5 w-1.5 rounded-full {onBike
 					? 'bg-neon'
 					: 'bg-watt glow-stroke'}"
 				aria-hidden="true"
 			></span>
-			live · playing at the stream edge
+			Live stream
 		</p>
 	{:else if !current.radio}
 		<div class="group min-w-0">
@@ -331,7 +334,7 @@
 					</span>
 				</span>
 			</button>
-			<div class="text-muted num flex justify-between text-[10px]">
+			<div class="text-muted num flex justify-between text-xs">
 				<span>{formatClockLong(elapsed)}</span>
 				<span>{duration > 0 ? formatClockLong(duration) : '–:––'}</span>
 			</div>
@@ -435,9 +438,7 @@
 			aria-label="music volume, yours only — {mixer.music}%"
 			title="music volume — yours only, {mixer.music}%"
 		/>
-		<span
-			class="text-muted font-display w-8 shrink-0 text-right text-[10px] tabular-nums"
-		>
+		<span class="text-muted num w-10 shrink-0 text-right text-xs">
 			{mixer.music}%
 		</span>
 	</label>
@@ -449,12 +450,12 @@
 	     smallest targets in the column, on the one row that is only
 	     ever pressed mid-ride. Both verbs stay visible — the menu is
 	     never the only way (ux.md). -->
-	<div class="flex min-w-0 items-center justify-end gap-1 text-[11px]">
+	<div class="flex min-w-0 items-center justify-end gap-1 text-[13px]">
 		{#if listening.out}
 			<span class="text-muted min-w-0 flex-1 truncate">
 				{listening.mode === 'skip'
-					? 'back on the next track'
-					: 'everyone else is listening'}
+					? 'Back on the next track'
+					: 'Everyone else is listening'}
 			</span>
 			<button
 				onclick={() => listening.rejoin()}
@@ -465,7 +466,7 @@
 				<Headphones size={17} />
 			</button>
 		{:else}
-			<span class="text-muted-dim min-w-0 flex-1 truncate">yours only</span>
+			<span class="text-muted min-w-0 flex-1 truncate">For you only</span>
 			<button
 				onclick={() => stepOut('skip')}
 				class="text-muted hover:text-ink icon-btn"

@@ -9,7 +9,7 @@ vi.mock('#lib/api.ts', () => ({
 	},
 }));
 
-const { CARD_DEADLINE_MS, holdCard, oembedFor, repeatedLinks, unfurl } =
+const { cardFor, knownCard, oembedFor, repeatedLinks, unfurl } =
 	await import('./unfurl');
 
 const fetchMock = vi.fn();
@@ -166,92 +166,90 @@ describe('unfurl (#866)', () => {
 	});
 });
 
-describe('holdCard (#3734)', () => {
-	// A server answer that takes `ms` to arrive.
-	const slow = (ms: number, title: string) =>
-		new Promise((resolve) =>
-			setTimeout(
-				() => resolve({ ok: true, data: { title, host: 'example.com' } }),
-				ms,
-			),
-		);
+describe('the queue behind the cards', () => {
+	const said = (title: string) => ({
+		ok: true,
+		data: { title, host: 'q.test' },
+	});
+	const spent = {
+		ok: false,
+		error: { error: 'rate_limited', message: 'Too many previews at once.' },
+	};
+	const urls = (n: number, under: string) =>
+		Array.from({ length: n }, (_, i) => `https://q.test/${under}/${i}`);
+	const asked = () =>
+		apiCalls.map((path) => decodeURIComponent(path).split('/').at(-1));
 
-	// A line that never leaves the screen until the test says so.
-	function screen() {
-		let leave = () => {};
-		const outOfView = (then: () => void) => {
-			leave = then;
-			return () => (leave = () => {});
-		};
-		return { outOfView, leave: () => leave() };
-	}
-
-	it('lands a card that answers inside the deadline', async () => {
+	// Each on a later day: the tests above ran the clock on, and a pause they
+	// left behind is still to come by the real one.
+	let day = 0;
+	beforeEach(() => {
 		vi.useFakeTimers();
-		apiResponses.push(slow(CARD_DEADLINE_MS / 2, 'Quick'));
-		const shown: string[] = [];
-		holdCard(
-			'https://example.com/quick',
-			(card) => shown.push(card.title),
-			screen().outOfView,
-		);
-		await vi.advanceTimersByTimeAsync(CARD_DEADLINE_MS);
-		expect(shown).toEqual(['Quick']);
-		vi.useRealTimers();
+		vi.setSystemTime(Date.now() + (day += 1) * 86_400_000);
+	});
+	afterEach(() => void vi.useRealTimers());
+
+	it('asks three at a time, and the newest ask first', async () => {
+		// Every answer waits for the test, so what is out stays out.
+		const open: (() => void)[] = [];
+		for (let i = 0; i < 8; i++)
+			apiResponses.push(
+				new Promise((done) => open.push(() => done(said(`${i}`)))),
+			);
+		const all = Promise.all(urls(8, 'three').map(unfurl));
+		await vi.advanceTimersByTimeAsync(0);
+		expect(asked()).toEqual(['0', '1', '2']);
+		open[1]();
+		await vi.advanceTimersByTimeAsync(0);
+		// The line asked for last is the one the reader is at.
+		expect(asked()).toEqual(['0', '1', '2', '7']);
+		for (let i = 0; i < 8; i++) {
+			open[i]();
+			await vi.advanceTimersByTimeAsync(0);
+		}
+		expect((await all).every((card) => card?.host === 'q.test')).toBe(true);
 	});
 
-	it('holds a late card until its line has left the screen', async () => {
-		// The shuffle the rider reported: a card landing seconds after the line
-		// pushed every line above it up while they were reading them.
-		vi.useFakeTimers();
-		apiResponses.push(slow(CARD_DEADLINE_MS * 3, 'Slow'));
-		const shown: string[] = [];
-		const view = screen();
-		holdCard(
-			'https://example.com/slow',
-			(card) => shown.push(card.title),
-			view.outOfView,
-		);
-		await vi.advanceTimersByTimeAsync(CARD_DEADLINE_MS * 4);
-		expect(shown).toEqual([]);
-		view.leave();
-		expect(shown).toEqual(['Slow']);
-		vi.useRealTimers();
+	it('stops asking for everything while the ration is spent', async () => {
+		apiResponses.push(spent);
+		const first = unfurl('https://q.test/spent/a');
+		await vi.advanceTimersByTimeAsync(0);
+		const second = unfurl('https://q.test/spent/b');
+		await vi.advanceTimersByTimeAsync(1_000);
+		expect(asked()).toEqual(['a']);
+		apiResponses.push(said('one'), said('two'));
+		await vi.advanceTimersByTimeAsync(1_000);
+		expect((await first)?.host).toBe('q.test');
+		expect((await second)?.host).toBe('q.test');
+		expect(asked()).toHaveLength(3);
 	});
 
-	it('draws an answer already in at once, deadline or not', async () => {
-		apiResponses.push({ ok: true, data: { title: 'Seen', host: 'e.test' } });
-		await unfurl('https://e.test/seen');
-		const shown: string[] = [];
-		holdCard(
-			'https://e.test/seen',
-			(card) => shown.push(card.title),
-			() => {
-				throw new Error('an answer in hand waits for nothing');
-			},
-		);
-		expect(shown).toEqual(['Seen']);
+	it('knows the answers it has, a no among them, and nothing about a give-up', async () => {
+		const [yes, no, down] = urls(3, 'known');
+		expect(knownCard(yes)).toBeUndefined();
+		apiResponses.push(said('Yes'), { ok: true, data: undefined });
+		await unfurl(yes);
+		await unfurl(no);
+		expect(knownCard(yes)?.title).toBe('Yes');
+		expect(knownCard(no)).toBeNull();
+		for (let i = 0; i < 4; i++) apiResponses.push(spent);
+		const gone = unfurl(down);
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(await gone).toBeNull();
+		expect(knownCard(down)).toBeUndefined();
 	});
+});
 
-	it('shows nothing for a link with nothing to show, and nothing after teardown', async () => {
-		vi.useFakeTimers();
-		apiResponses.push({ ok: true, data: undefined });
-		const shown: string[] = [];
-		holdCard(
-			'https://e.test/empty',
-			(c) => shown.push(c.title),
-			screen().outOfView,
-		);
-		apiResponses.push(slow(10, 'Gone'));
-		const stop = holdCard(
-			'https://e.test/gone',
-			(c) => shown.push(c.title),
-			screen().outOfView,
-		);
-		stop();
-		await vi.advanceTimersByTimeAsync(CARD_DEADLINE_MS);
-		expect(shown).toEqual([]);
-		vi.useRealTimers();
+describe('cardFor', () => {
+	it('says where a link goes before anybody answers', () => {
+		expect(cardFor('https://www.example.org/a/b?c=1')).toEqual({
+			host: 'example.org',
+			path: '/a/b?c=1',
+		});
+		expect(cardFor('https://example.org')).toEqual({
+			host: 'example.org',
+			path: '',
+		});
 	});
 });
 
@@ -270,5 +268,19 @@ describe('repeatedLinks (#3734)', () => {
 			origin,
 		);
 		expect([...repeats]).toEqual(['c', 'f']);
+	});
+
+	it('leaves the card on its line when earlier lines come in above it', () => {
+		const origin = 'https://wattroom.test';
+		const text = 'https://example.com/plan';
+		const carded = new Map<string, string>();
+		const newer = { key: 'new', text };
+		const older = { key: 'old', text };
+		expect([...repeatedLinks([newer], origin, carded)]).toEqual([]);
+		// Fresh eyes would card the older line and take the card, and its
+		// height, out from under whoever is reading the newer one.
+		expect([...repeatedLinks([older, newer], origin, carded)]).toEqual(['old']);
+		// The line that held it is gone: the next one takes over.
+		expect([...repeatedLinks([older], origin, carded)]).toEqual([]);
 	});
 });

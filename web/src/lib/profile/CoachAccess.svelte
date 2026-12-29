@@ -11,6 +11,7 @@
 	// (#686 — long, not tangled).
 	import { api } from '#lib/api.ts';
 	import Banner from '#lib/components/Banner.svelte';
+	import SettingsSection from '#lib/components/SettingsSection.svelte';
 	import Copy from '@lucide/svelte/icons/copy';
 	import TokenList from './TokenList.svelte';
 	import { untrack } from 'svelte';
@@ -74,83 +75,37 @@
 	);
 </script>
 
-<section class="panel panel-xl mt-8">
-	<h2 class="font-display font-bold">Coach access</h2>
-	<p class="text-muted mt-1 text-xs">
-		Connect Claude as your coach: it reads your training and, if you let it,
-		plans it. It sees your own rides and no other rider's, and what it reads
-		goes to its provider under their terms, not ours.
-	</p>
-
-	<h3 class="mt-5 text-sm font-semibold">Connect Claude</h3>
-	<div class="mt-2 flex items-center gap-2">
-		<code class="min-w-0 flex-1 font-mono text-xs break-all select-all">
-			{connector}
+{#snippet copyable(text: string, label: string)}
+	<div class="flex items-center gap-3">
+		<code class="min-w-0 flex-1 font-mono text-[13px] break-all select-all">
+			{text}
 		</code>
 		<button
-			onclick={() => void copy(connector)}
+			onclick={() => void copy(text)}
 			class="btn btn-secondary btn-xs shrink-0"
-			aria-label="copy the connector URL"
+			aria-label={label}
 		>
 			<Copy size={12} /> Copy
 		</button>
 	</div>
-	<ol class="text-muted mt-2 list-decimal space-y-1 pl-5 text-xs">
-		<li>In Claude, open Settings › Connectors and add a custom connector.</li>
-		<li>Paste this URL, add it, then choose Connect.</li>
-		<li>Sign in to WattRoom if it asks, and choose Allow.</li>
-	</ol>
-	<div class="text-muted mt-3 flex items-start gap-2 text-[11px]">
-		<p class="min-w-0 flex-1">
-			Claude Code:
-			<code class="font-mono break-all select-all">{codeAdd}</code>, then
-			<code class="font-mono">/mcp</code> to sign in.
-		</p>
-		<button
-			onclick={() => void copy(codeAdd)}
-			class="btn btn-secondary btn-xs shrink-0"
-			aria-label="copy the Claude Code command"
-		>
-			<Copy size={12} /> Copy
-		</button>
-	</div>
-	{#if fresh}
-		<div class="border-muted/30 mt-4 rounded-lg border border-dashed p-4">
-			<p class="text-xs font-semibold">
-				Copy it now — it is never shown again.
-			</p>
-			<div class="mt-2 flex items-start gap-2">
-				<code class="min-w-0 flex-1 font-mono text-xs break-all select-all">
-					{fresh}
-				</code>
-				<button
-					onclick={() => void copy(fresh ?? '')}
-					class="btn btn-secondary btn-xs shrink-0"
-					aria-label="copy the token"
-				>
-					<Copy size={12} /> Copy
-				</button>
-			</div>
-			<p class="text-muted mt-3 text-[11px]">Hook it up to Claude Code:</p>
-			<div class="mt-1 flex items-start gap-2">
-				<code class="min-w-0 flex-1 font-mono text-[11px] break-all select-all">
-					{mcpAdd}
-				</code>
-				<button
-					onclick={() => void copy(mcpAdd)}
-					class="btn btn-secondary btn-xs shrink-0"
-					aria-label="copy the command"
-				>
-					<Copy size={12} /> Copy
-				</button>
-			</div>
-			<button onclick={() => (fresh = null)} class="btn-link mt-3 text-xs">
-				Done, hide it
-			</button>
+{/snippet}
+
+<SettingsSection
+	title="Coach access"
+	hint="Let Claude read your training, and plan it if you allow. It sees your own rides only. What it reads goes to its provider, under their terms."
+>
+	<div class="py-3.5">
+		<p class="text-sm font-medium">Connect Claude</p>
+		<div class="mt-1">
+			{@render copyable(connector, 'copy the connector URL')}
 		</div>
-	{/if}
+		<p class="text-muted mt-1 text-[13px] leading-snug">
+			In Claude: Settings › Connectors › add a custom connector with this URL,
+			choose Connect, then Allow.
+		</p>
+	</div>
 	{#if loadError}
-		<div class="mt-4">
+		<div class="py-3.5">
 			<Banner tone="error">
 				{loadError}
 				{#snippet action()}
@@ -163,40 +118,70 @@
 	{/if}
 	<TokenList bind:tokens onError={(message) => (error = message)} />
 	{#if error}
-		<div class="mt-4"><Banner tone="error">{error}</Banner></div>
+		<div class="py-3.5"><Banner tone="error">{error}</Banner></div>
 	{/if}
-	<h3 class="mt-6 text-sm font-semibold">Personal tokens</h3>
-	<p class="text-muted mt-1 text-xs">
-		For a script or a tool that cannot sign in: it sends the token over the API
-		or MCP.
-	</p>
-	<form
-		class="mt-4 flex flex-wrap gap-2"
-		onsubmit={(e) => {
-			e.preventDefault();
-			void create();
-		}}
-	>
-		<input
-			bind:value={name}
-			maxlength="60"
-			placeholder="Token name — e.g. claude coach"
-			aria-label="token name"
-			class="input w-64"
-		/>
-		<label class="basis-full">
-			<span class="flex items-center gap-2 text-sm">
-				<input type="checkbox" bind:checked={write} />
-				Let it plan workouts
-			</span>
-			<span class="text-muted mt-1 block text-[11px]">
-				Over MCP it can also save workouts to your shelf and plan sessions in
-				your crews, in your name — your crew gets the usual mail. It sees your
-				crews' schedules too.
-			</span>
-		</label>
-		<button class="btn btn-secondary" disabled={!name.trim()}>
-			Create token
-		</button>
-	</form>
-</section>
+	<!-- A new token's secret: out of the fold, since it is never shown again. -->
+	{#if fresh}
+		<div class="bg-ink/5 -mx-4 px-4 py-4 sm:-mx-5 sm:px-5" role="status">
+			<p class="text-sm font-medium">Copy it now: it is never shown again.</p>
+			<div class="mt-2">{@render copyable(fresh, 'copy the token')}</div>
+			<p class="text-muted mt-3 text-[13px]">For Claude Code:</p>
+			<div class="mt-1">{@render copyable(mcpAdd, 'copy the command')}</div>
+			<button
+				onclick={() => (fresh = null)}
+				class="btn btn-ghost btn-xs mt-2 -ml-3"
+			>
+				Done, hide it
+			</button>
+		</div>
+	{/if}
+	<details>
+		<summary class="cursor-pointer py-3.5 text-sm font-medium">
+			Claude Code
+		</summary>
+		<div class="pb-4 pl-5">
+			{@render copyable(codeAdd, 'copy the Claude Code command')}
+			<p class="text-muted mt-1 text-[13px]">
+				Then <code class="font-mono">/mcp</code> to sign in.
+			</p>
+		</div>
+	</details>
+	<details>
+		<summary class="cursor-pointer py-3.5 text-sm font-medium">
+			Personal tokens
+		</summary>
+		<form
+			class="pb-4 pl-5"
+			onsubmit={(e) => {
+				e.preventDefault();
+				void create();
+			}}
+		>
+			<p class="text-muted text-[13px]">
+				For a script or a tool that cannot sign in.
+			</p>
+			<label class="mt-3 flex items-start gap-3 text-sm">
+				<input type="checkbox" class="mt-0.5" bind:checked={write} />
+				<span class="min-w-0">
+					<span class="block font-medium">Let it plan workouts</span>
+					<span class="text-muted mt-0.5 block text-[13px] leading-snug">
+						It also sees your crews' schedules and plans sessions there in your
+						name, and your crew is mailed.
+					</span>
+				</span>
+			</label>
+			<div class="mt-3 flex flex-wrap gap-2">
+				<input
+					bind:value={name}
+					maxlength="60"
+					placeholder="Name, e.g. claude coach"
+					aria-label="token name"
+					class="input min-w-0 flex-1 basis-48"
+				/>
+				<button class="btn btn-secondary" disabled={!name.trim()}>
+					Create token
+				</button>
+			</div>
+		</form>
+	</details>
+</SettingsSection>

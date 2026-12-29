@@ -30,7 +30,7 @@
 	);
 </script>
 
-<div class="shell-card bg-surface-raised/60 w-full p-5 backdrop-blur sm:p-6">
+<div class="panel panel-xl w-full max-sm:p-4">
 	<fieldset class="flex flex-wrap gap-2">
 		<legend class="eyebrow mb-3">Work it out from</legend>
 		<label
@@ -67,7 +67,7 @@
 
 	<p class="mt-5" aria-live="polite">
 		<span class="eyebrow">Your FTP</span><br />
-		<span class="num text-watt text-5xl font-bold">{ftp}</span>
+		<span class="num text-5xl font-bold">{ftp}</span>
 		<span class="text-muted text-xl">W</span>
 		<span class="text-muted ml-2 text-sm">
 			= {Math.round(
@@ -81,7 +81,7 @@
 			<caption class="sr-only">Power zones for an FTP of {ftp} W</caption>
 			<tbody>
 				{#each zones as z (z.zone)}
-					<tr class="border-muted/10 border-b last:border-0">
+					<tr class="border-frame border-b last:border-0">
 						<td class="w-4 py-2">
 							<span
 								class="block h-3 w-3 rounded-full"

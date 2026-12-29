@@ -31,7 +31,8 @@ export function pelotonRows(
 	offsets: Record<string, number>,
 	settled: boolean,
 ): LiveRider[] {
-	if (!settled) return riders;
+	// Without a road nobody is nearer: a workout's crew is listed whole.
+	if (!settled || !Object.keys(offsets).length) return riders;
 	const mine = offsets[riders.find((r) => r.you)?.id ?? ''] ?? 0;
 	const gap = (r: LiveRider) =>
 		r.id in offsets ? Math.abs(offsets[r.id] - mine) : Infinity;

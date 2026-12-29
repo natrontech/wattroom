@@ -20,18 +20,16 @@
 	import { banFromCrewFlow } from '#lib/crew-flows.ts';
 	import { provideCrewEmoji } from '#lib/emoji/crew-emoji.svelte.ts';
 	import MessageThread from '#lib/messages/MessageThread.svelte';
-	import {
-		createChatThread,
-		type ChatThread,
-	} from '#lib/messages/chat-thread.svelte.ts';
+	import { createChatThread } from '#lib/messages/chat-thread.svelte.ts';
 	import type { ThreadSource } from '#lib/messages/thread-types.ts';
 	import { learnCrewFaces } from '#lib/crew.ts';
 	import { presence } from '#lib/presence.svelte.ts';
 	import { pingFollower } from '#lib/stale.ts';
 	import { messageTimeline } from '#lib/messages/timeline.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 
+	// The page keys this on the channel: another one is another thread.
 	let { crew, channel }: { crew: Crew; channel: CrewChannel } = $props();
 
 	// The crew's own emoji draw in its lines and reactions (#2643).
@@ -49,27 +47,20 @@
 			? () => void banFromCrewFlow(crew, { id, displayName })
 			: undefined;
 
-	let thread = $state<ChatThread | null>(null);
-	$effect(() => {
-		const opened = createChatThread(base);
-		opened.start();
-		thread = opened;
-		return () => {
-			opened.close();
-			thread = null;
-		};
-	});
+	const thread = createChatThread(untrack(() => base));
+	thread.start();
+	onDestroy(() => thread.close());
 	const pinged = pingFollower(untrack(() => presence.version));
 	$effect(() => {
 		if (!pinged(presence.version)) return;
-		untrack(() => thread?.reload());
+		untrack(() => thread.reload());
 	});
 
 	// Who `@` completes to (#1766): the crew, an offline member most of all.
 	$effect(() => learnCrewFaces(crew.people));
 	const mentionNames = $derived(crew.people.map((p) => p.displayName));
 
-	const timeline = $derived(messageTimeline(thread?.messages ?? []));
+	const timeline = $derived(messageTimeline(thread.messages));
 
 	async function mark(messageId: string) {
 		const res = await api(`${base}/announcement`, {
@@ -80,29 +71,31 @@
 			res.ok ? 'Announcement is up.' : res.error.message,
 			res.ok ? undefined : { tone: 'error' },
 		);
-		if (res.ok) thread?.reload();
+		if (res.ok) thread.reload();
 	}
 
 	const clear = () =>
-		takeDownAnnouncement(channel.id, thread?.announcement?.messageId, () =>
-			thread?.reload(),
+		takeDownAnnouncement(channel.id, thread.announcement?.messageId, () =>
+			thread.reload(),
 		);
 
 	const source: ThreadSource = $derived({
+		key: base,
+		myName: account.me?.displayName ?? '',
 		timeline,
-		loading: thread?.loading ?? true,
-		error: thread?.error ?? null,
-		readAt: thread?.readAt ?? null,
-		reactions: thread?.reactions ?? {},
-		myReacts: thread?.myReacts ?? {},
+		loading: thread.loading,
+		error: thread.error,
+		trying: thread.trying,
+		readAt: thread.readAt,
+		reactions: thread.reactions,
+		myReacts: thread.myReacts,
 		crewId: crew.id,
-		retry: () => thread?.retry(),
-		earlier: thread?.hasEarlier ? () => thread?.earlier() : undefined,
-		send: async (text, image, expiresIn) =>
-			(await thread?.send(text, image, expiresIn)) ?? null,
-		react: async (id, cheer) => (await thread?.react(id, cheer)) ?? null,
-		edit: async (id, text) => (await thread?.edit(id, text)) ?? null,
-		remove: async (id) => (await thread?.remove(id)) ?? null,
+		retry: thread.retry,
+		earlier: thread.hasEarlier ? thread.earlier : undefined,
+		send: thread.send,
+		react: thread.react,
+		edit: thread.edit,
+		remove: thread.remove,
 		canRemove: (message) =>
 			!!message.fromId && (message.fromId === account.me?.id || administers),
 		announce: administers ? (id) => void mark(id) : undefined,
@@ -111,38 +104,38 @@
 </script>
 
 <header
-	class="border-ink/5 flex h-[3.25rem] shrink-0 items-center gap-3 border-b px-5"
+	class="border-frame flex h-14 shrink-0 items-center gap-3 border-b px-4 sm:px-5"
 >
 	<a
 		href="/crew/{crew.id}"
-		class="text-muted hover:text-ink -mr-1 -ml-4 grid h-11 w-11 shrink-0 place-items-center rounded md:hidden"
+		class="text-muted hover:text-ink -mr-2 -ml-3 grid h-11 w-11 shrink-0 place-items-center rounded md:hidden"
 		aria-label="back to {crew.name}"
 	>
 		<ChevronLeft size={18} />
 	</a>
-	<span class="bg-surface grid h-7 w-7 shrink-0 place-items-center rounded">
-		<MessageCircle size={14} class="text-muted" />
-	</span>
+	<MessageCircle size={18} class="text-muted shrink-0 max-md:hidden" />
 	<span class="min-w-0">
 		<!-- The bubble stays the mark; private is a small lock after the name,
 		     as the sidebar row draws it (#2696). -->
 		<span class="flex items-center gap-1">
-			<h1 class="truncate text-sm font-medium">{channel.name}</h1>
+			<h1 class="truncate text-sm font-semibold" title={channel.name}>
+				{channel.name}
+			</h1>
 			{#if channel.private}
-				<Lock size={11} class="text-muted-dim shrink-0" aria-label="private" />
+				<Lock size={12} class="text-muted shrink-0" aria-label="private" />
 			{/if}
 		</span>
 		<a
 			href="/crew/{crew.id}"
-			class="text-muted hover:text-ink block truncate text-[11px]"
+			class="text-muted hover:text-ink block truncate text-xs"
 		>
 			{crew.name}
 		</a>
 	</span>
 </header>
 
-{#if thread?.announcement}
-	<div class="px-5 pt-4">
+{#if thread.announcement}
+	<div class="px-4 pt-4 sm:px-5">
 		<AnnouncementStrip
 			announcement={thread.announcement}
 			canClear={administers}
@@ -156,16 +149,13 @@
 	imageSrc={(imageId) => `${base}/chat/images/${imageId}`}
 	{mentionNames}
 	composerPlaceholder={`Message ${channel.name}…`}
-	editHint="Escape cancels · the channel sees the change"
-	lineGapMs={0}
+	editHint="The channel sees the change"
 >
 	{#snippet emptyState()}
-		<!-- Clear of the floating nav and people buttons below md (#634). -->
-		<div class="mb-4 px-16 text-center md:px-0">
-			<p class="font-display text-base font-bold">{channel.name}</p>
-			<p class="text-muted mt-0.5 text-xs">
-				Nothing said here yet. Say something — the chat keeps its last 500
-				lines, and the crew reads them whenever they look in.
+		<div class="mb-4 text-center">
+			<p class="font-semibold break-words">{channel.name}</p>
+			<p class="text-muted mt-1 text-sm">
+				Nothing said here yet. The last 500 lines are kept.
 			</p>
 		</div>
 	{/snippet}

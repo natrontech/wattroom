@@ -139,6 +139,15 @@ export function placeMenu(
 	return { left, top };
 }
 
+/**
+ * Where a button's own menu starts: under the button, or, low on the screen,
+ * above it. placeMenu() ends a menu that does not fit at its point, and from
+ * under the button that is over it: Delete, last in the list, landed beneath
+ * the pointer that opened it.
+ */
+export const menuEdge = (button: { top: number; bottom: number }): number =>
+	button.bottom > innerHeight / 2 ? button.top - 4 : button.bottom + 4;
+
 export type Rect = { left: number; top: number; right: number; bottom: number };
 
 const overlaps = (a: Rect, b: Rect): boolean =>
