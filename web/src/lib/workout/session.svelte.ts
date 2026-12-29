@@ -97,7 +97,8 @@ export function createRideSession({
 	const clockOf = (w: Workout) =>
 		createRideClock(w, ftp, {
 			bias: () => aim.bias,
-			over: () => state === 'done',
+			// No sprint counts down on screen while the ride waits for its trainer.
+			over: () => state === 'done' || guards.away,
 			road: dot.position,
 		});
 	let clock = $state.raw(clockOf(first));
@@ -126,6 +127,8 @@ export function createRideSession({
 		actuate: applyTarget,
 		record,
 		end: finish,
+		now,
+		ridingSince: () => life.ridingSince,
 	});
 
 	// The HUD hears each sample once it is taken, the dot moved: slot 1 and
@@ -175,6 +178,8 @@ export function createRideSession({
 			admit,
 		);
 		if (!admit) return;
+		// The trainer is back and the rider is not: the dot stays where it stopped.
+		if (dot.here && guards.away && state === 'autopaused') return;
 		// The seconds missed first, then this one: on a road the dot rides each.
 		for (const bridged of record.bridge(
 			raw.at,
@@ -247,7 +252,12 @@ export function createRideSession({
 			return;
 		}
 		publish();
-		if (guarding.tick(seconds)) return;
+		if (guarding.tick(seconds)) {
+			if (guards.lost) clock.sync();
+			// Seconds this page slept through, dropped.
+			else if (seconds > 1 && state === 'running') clock.resync();
+			return;
+		}
 		clock.advance(seconds);
 		if (clock.seconds >= clock.total) {
 			finish();
@@ -362,6 +372,13 @@ export function createRideSession({
 		/** The rider paused the ride (#3217): clock, score and target wait for Resume. */
 		get held() {
 			return guards.held;
+		},
+		/**
+		 * Paused because the trainer is gone (docs/spec/riding.md): it goes on
+		 * once the trainer is back and the rider pedals.
+		 */
+		get trainerGone() {
+			return state === 'autopaused' && guards.lost;
 		},
 		/** Stops the clock and releases the target, until resume(). Only while riding. */
 		pause() {

@@ -19,6 +19,13 @@ once cadence recovered to 82 rpm. No false trips across any prior hardware sessi
 | Resume countdown                  | 3 s (resuming must not be a jump-scare)                                       |
 | Stopped this long → the ride ends | 10 min paused (default — tune in alpha), solo ride and ramp test only (#2622) |
 
+**A trainer that is gone** pauses a workout ridden alone, your own in a voice channel and
+the ramp test included. Disconnected, or connected and silent, it is gone after **4 s** without
+a sample, one more than the record bridges, so the clock does not run through a stretch nothing
+records. The target is released, and the ride goes on when
+the trainer is back and the rider pedals, after the same 3 s. It ends itself after the same
+10 min. In a session the clock is everyone's and runs on.
+
 **Pause** (#3217): a rider alone can pause from the phone remote. It stops the ride
 clock, the score and the recorder's workout second, and releases the trainer target to
 the flat road above, like an auto-pause that pedalling does not end. Resume counts back

@@ -12,6 +12,33 @@ export interface FaultCopy {
 	lineAction?: string;
 }
 
+/** A ride alone waiting for its trainer: that it is paused, then the way on. */
+function pausedCopy(
+	state: Fault['state'],
+	action: string,
+	lineAction: string,
+): FaultCopy {
+	const [title, line, detail] =
+		state === 'silent'
+			? [
+					'Paused, your trainer sends nothing',
+					'Paused, trainer sends nothing',
+					'Spin the cranks to wake it, and close any other app or tab that holds the trainer.',
+				]
+			: state === 'reconnecting'
+				? [
+						'Paused, your trainer disconnected',
+						'Paused, trainer reconnecting',
+						'Reconnecting. Pedal once it is back, and your ride goes on where it stopped.',
+					]
+				: [
+						'Paused, your trainer is lost',
+						'Paused, trainer lost',
+						'It will not reconnect by itself. Spin the cranks to wake it, then pair it again.',
+					];
+	return { title, line, detail, action, lineAction };
+}
+
 // What went wrong, why it matters, what happens next — never "something went wrong".
 // bufferedSeconds is how much riding this device holds for the channel; absent
 // when there is no ride, so a dropped channel promises nothing stored (#2855).
@@ -34,6 +61,7 @@ export function faultCopy(fault: Fault, bufferedSeconds?: number): FaultCopy {
 				action: 'Pair another device',
 				lineAction: 'Pair another',
 			};
+		if (fault.paused) return pausedCopy(fault.state, action, lineAction);
 		if (fault.state === 'silent')
 			return {
 				title: 'Trainer is connected but sending nothing',

@@ -1,4 +1,5 @@
 import { DEFAULTS, type GuardSample } from './guards';
+import { TRAINER_GONE_MS } from './ride-state';
 import type { createRideRecord } from './ride-record.svelte';
 import type { createRiderGuards } from './rider-guards.svelte';
 import type { RideState } from './ride-state';
@@ -18,8 +19,40 @@ export function wireSoloGuards(
 		actuate: () => void;
 		record: Pick<ReturnType<typeof createRideRecord>, 'trimStoppedTail'>;
 		end: () => void;
+		now: () => number;
+		/** When the clock started: a trainer that never sends a sample is gone too. */
+		ridingSince: () => number | undefined;
 	},
 ) {
+	let heardAt = 0;
+	/** A late tick has been let off since the last sample: see `gone`. */
+	let late = false;
+	/** A sample ended a silence no tick has seen: see `gone`. */
+	let slept = false;
+	const silent = () =>
+		ride.now() - Math.max(heardAt, ride.ridingSince() ?? 0) > TRAINER_GONE_MS;
+
+	/**
+	 * Whether the trainer is gone, so the clock waits: nothing would record
+	 * what it counts. A late tick after a silence is this page asleep, not the
+	 * trainer: its seconds are dropped, whether the sample that ended the
+	 * silence came before it or is still to come, and the trainer gets its
+	 * time to be heard anew. Once: a page whose every tick is late pauses too.
+	 */
+	function gone(seconds: number): boolean {
+		const asleep = slept && seconds > 1;
+		slept = false;
+		if (asleep) return true;
+		if (!silent()) return false;
+		if (seconds > 1 && !late) {
+			late = true;
+			heardAt = ride.now();
+			return true;
+		}
+		if (guards.lose()) ride.actuate();
+		return true;
+	}
+
 	return {
 		/**
 		 * One sample, judged before the record keeps it, so the second that
@@ -29,6 +62,9 @@ export function wireSoloGuards(
 		 * pedalling.
 		 */
 		sample(next: GuardSample, opensSecond: boolean): boolean {
+			if (ride.state() === 'running' && silent()) slept = true;
+			late = false;
+			heardAt = ride.now();
 			const pedalling = guards.pedalling(next);
 			if (
 				ride.state() !== 'idle' &&
@@ -44,6 +80,8 @@ export function wireSoloGuards(
 		 */
 		tick(seconds: number): boolean {
 			const state = ride.state();
+			if ((state === 'running' || state === 'resuming') && gone(seconds))
+				return true;
 			if (state === 'resuming') {
 				if (guards.tick(seconds)) ride.actuate();
 				return true;

@@ -90,6 +90,11 @@ export function createRideClock(
 		sync() {
 			sprintWindow.sync();
 		},
+		/** The wall clock ran on without this one: a sprint on screen starts from here. */
+		resync() {
+			sprintWindow.jumped();
+			sprintWindow.sync();
+		},
 		advance(by: number) {
 			elapsed += by;
 		},

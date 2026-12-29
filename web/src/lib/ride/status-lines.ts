@@ -59,12 +59,16 @@ export function statusLine(state: StatusState): StatusLine {
  * line for the state, else the quiet line's, each with its one button and
  * that button's full name.
  */
-export function trainerLine(state: 'silent' | 'reconnecting' | 'lost'): {
+export function trainerLine(
+	state: 'silent' | 'reconnecting' | 'lost',
+	/** The ride waits for it (docs/spec/riding.md). */
+	paused = false,
+): {
 	text: string;
 	action: string;
 	name: string;
 } {
-	const fault = faultCopy({ kind: 'trainer', state });
+	const fault = faultCopy({ kind: 'trainer', state, paused });
 	const quiet = LINES['trainer-quiet'];
 	return fault.line && fault.lineAction && fault.action
 		? { text: fault.line, action: fault.lineAction, name: fault.action }

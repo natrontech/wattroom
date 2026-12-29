@@ -106,8 +106,21 @@ export function createPersonalGuards() {
 	// A rider's own hold (the phone remote's Pause, #3217): the pedals do not
 	// end it, only resume() does.
 	let held = false;
+	// The trainer went away (docs/spec/riding.md): its next sample says how the
+	// rider is, so nothing but a sample ends it.
+	let lost = false;
+	// Still that pause, its samples back or not, until the ride runs again.
+	let away = false;
 
 	return {
+		/** Paused because the trainer is gone, not because the rider stopped. */
+		get lost() {
+			return lost;
+		},
+		/** The same until the ride runs again: the trainer back, the rider not yet. */
+		get away() {
+			return away;
+		},
 		get held() {
 			return held;
 		},
@@ -155,9 +168,17 @@ export function createPersonalGuards() {
 		 */
 		sample(sample: GuardSample, target: number, seconds = 1): boolean {
 			let actuate = false;
+			lost = false;
 			if (held) return false;
 			// Auto-pause: their targets stop, the clock does not rewind.
-			if (!riding(sample)) {
+			// A dot still rolling when the trainer went is no rider: after a loss
+			// only the pedals say so.
+			const turning = riding(
+				away && phase === 'autopaused'
+					? { watts: sample.watts, cadence: sample.cadence }
+					: sample,
+			);
+			if (!turning) {
 				if (phase === 'running') {
 					idleSeconds += seconds;
 					if (idleSeconds >= DEFAULTS.pauseAfterSeconds) {
@@ -197,6 +218,7 @@ export function createPersonalGuards() {
 				if (resumeIn <= 0) {
 					resumeIn = 0;
 					phase = 'running';
+					away = false;
 					return true;
 				}
 				return false;
@@ -224,6 +246,18 @@ export function createPersonalGuards() {
 			return true;
 		},
 
+		/**
+		 * The trainer has gone quiet: the pause of a rider who stopped, ended by
+		 * a sample of one who rides. Says whether the trainer has to be told.
+		 */
+		lose(): boolean {
+			if (phase === 'autopaused') return false;
+			lost = away = true;
+			phase = 'autopaused';
+			idleSeconds = lowCadenceSeconds = spiralSeconds = resumeIn = 0;
+			return true;
+		},
+
 		/** The rider resumed: the same 3 s count-back-in an auto-pause gets. */
 		resume(): void {
 			if (!held) return;
@@ -235,7 +269,7 @@ export function createPersonalGuards() {
 		/** Back to a rider who is riding — a fresh session, or a fresh trainer. */
 		reset(): void {
 			phase = 'running';
-			held = false;
+			held = lost = away = false;
 			idleSeconds = lowCadenceSeconds = spiralSeconds = resumeIn = 0;
 		},
 	};

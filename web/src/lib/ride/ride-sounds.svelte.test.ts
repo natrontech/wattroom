@@ -183,6 +183,48 @@ describe('createRideSounds', () => {
 	});
 });
 
+it('says a trainer that went as its fault, not as a rider who stopped', async () => {
+	heard.cues.length = 0;
+	const running = { state: 'running' as RideState, trainerGone: false };
+	let ride = $state.raw(running);
+	let lost = $state(false);
+	const stop = $effect.root(() => {
+		createRideSounds(
+			soloRideSounds(
+				() => ({ ...ride, info: { segmentIndex: 0 }, countdownRemaining: 0 }),
+				() => lost,
+			),
+		);
+	});
+	await tick();
+	lost = true;
+	ride = { state: 'autopaused', trainerGone: true };
+	await tick();
+	expect(heard.cues).toEqual(['fault']);
+	lost = false;
+	ride = { state: 'resuming', trainerGone: false };
+	await tick();
+	ride = running;
+	await tick();
+	expect(heard.cues).toEqual(['fault', 'recover', 'go']);
+	stop();
+});
+
+it('does not say the targets are back when a pause ends the release', async () => {
+	heard.cues.length = 0;
+	let spiral = $state(true);
+	let guard = $state<'running' | 'autopaused'>('running');
+	const stop = $effect.root(() => {
+		createRideSounds(quiet({ spiral: () => spiral, guard: () => guard }));
+	});
+	await tick();
+	spiral = false;
+	guard = 'autopaused';
+	await tick();
+	expect(heard.cues).toEqual(['block']);
+	stop();
+});
+
 // /ride and /ramp built these deps twice (#3359); one mapping now, the one
 // both pages had — held here so the two cannot drift apart again.
 describe('soloRideSounds', () => {

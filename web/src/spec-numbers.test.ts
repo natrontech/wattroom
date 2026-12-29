@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { DEFAULTS } from '#lib/workout/guards.ts';
-import { COUNTDOWN_SECONDS, SIGNAL_LOST_MS } from '#lib/workout/ride-state.ts';
+import {
+	COUNTDOWN_SECONDS,
+	SIGNAL_LOST_MS,
+	TRAINER_GONE_MS,
+} from '#lib/workout/ride-state.ts';
 import { SPRINT_LEAD_SECONDS } from '#lib/workout/sprint-window.svelte.ts';
 
 /**
@@ -44,6 +48,12 @@ const SPEC: ReadonlyArray<readonly [string, number, number, string]> = [
 		'SPEC:470 — "klaxon 3 s before"',
 	],
 
+	[
+		'a trainer that is gone',
+		TRAINER_GONE_MS,
+		4000,
+		'riding.md — "gone after 4 s without a sample"',
+	],
 	[
 		'auto-pause: stopped cadence',
 		DEFAULTS.pauseCadence,
