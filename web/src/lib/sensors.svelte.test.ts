@@ -53,6 +53,16 @@ vi.mock('#lib/ble/heartrate.ts', () => ({
 const { sensors } = await import('./sensors.svelte');
 
 describe('pairing a sensor over a live one', () => {
+	it('says why a sensor its driver gave up on is gone, and not after a Forget', async () => {
+		await sensors.pair('heart-rate');
+		await built.at(-1)!.disconnect();
+		expect(sensors.slot('heart-rate').error).toMatch(/Pair it again/);
+		await sensors.pair('heart-rate');
+		await sensors.forget('heart-rate');
+		expect(sensors.slot('heart-rate').error).toBeUndefined();
+		built.length = 0;
+	});
+
 	it('hangs the first one up, so one slot has one sensor', async () => {
 		await sensors.pair('heart-rate');
 		await sensors.pair('heart-rate');

@@ -177,14 +177,15 @@ export function createRideLife(
 		 * The end, whichever door it came through (#1795); false when the ride
 		 * was already over. It lets go of the hardware too (#1546): after the
 		 * summary nothing owns this link, and the next pairing screen showed an
-		 * unpaired grid over a connection that was still open.
+		 * unpaired grid over a connection that was still open. A borrowed one
+		 * keeps its link: hung up here, it reached its lender already closing.
 		 */
-		end(): boolean {
+		end(borrowed = false): boolean {
 			if (life === 'done') return false;
 			drop();
 			countdownRemaining = 0;
 			void trainer.setTargetPower(0);
-			void trainer.disconnect();
+			if (!borrowed) void trainer.disconnect();
 			life = 'done';
 			return true;
 		},

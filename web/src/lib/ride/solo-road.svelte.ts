@@ -33,6 +33,7 @@ export function createSoloRoadRide(deps: {
 	let trainer = $state.raw<Trainer | null>(null);
 	let wakeLock: WakeLock | undefined;
 	let off: (() => void)[] = [];
+	let status = $state<TrainerStatus>('disconnected');
 	let lastSecond = -1;
 	/** The ride's numbers this second, sensors ranked over the trainer. */
 	let metrics = $state.raw<ReturnType<typeof arbitrate> | null>(null);
@@ -97,7 +98,7 @@ export function createSoloRoadRide(deps: {
 
 	/** Take `next`'s samples, and say the road again when its link comes back (#1846). */
 	function listen(next: Trainer) {
-		let status: TrainerStatus = next.status;
+		status = next.status;
 		off = [
 			next.onSample(onSample),
 			next.onStatus((s) => {
@@ -122,6 +123,10 @@ export function createSoloRoadRide(deps: {
 	return {
 		get trainer() {
 			return trainer;
+		},
+		/** The link, for the words beside Pair again. */
+		get trainerStatus() {
+			return status;
 		},
 		get gear() {
 			return actuator.gear;

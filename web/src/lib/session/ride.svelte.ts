@@ -28,6 +28,7 @@ import {
 	mayActuate,
 	quietFault,
 	type TrainerFault,
+	TRAINER_LOST,
 } from '#lib/session/sensor-status.ts';
 
 /**
@@ -50,6 +51,8 @@ export function createRide(deps: RideDeps) {
 	// seconds, and a trainer notifies more than once a second.
 	let guardSecond = -1;
 	let pairing = $state(false);
+	/** The trainer being paired: not held yet, and still this channel's to let go. */
+	let opening: Trainer | null = null;
 	let unsubscribe: (() => void)[] = [];
 	const recorder = createFlightRecorder();
 
@@ -67,6 +70,7 @@ export function createRide(deps: RideDeps) {
 	let now = $state(Date.now());
 	const fault = $derived.by((): TrainerFault => {
 		if (!trainer) return null;
+		if (status === 'disconnected') return 'lost';
 		if (status !== 'connected') return 'reconnecting';
 		void now;
 		// Counted from the connect, not the first sample: a trainer that never
@@ -190,7 +194,11 @@ export function createRide(deps: RideDeps) {
 	});
 
 	async function ride(next: Trainer) {
-		if (pairing) return;
+		if (pairing) {
+			// Handed back while the chooser was open: it is nobody's now.
+			if (next !== opening) void next.disconnect();
+			return;
+		}
 		// Release before attach (#1716): pairing over a live trainer used to
 		// leave the first one connected and reattaching, so the hardware had
 		// two GATT clients both asking for control.
@@ -200,6 +208,7 @@ export function createRide(deps: RideDeps) {
 		latest = null;
 		guardSecond = -1;
 		pairing = true;
+		opening = next;
 		unsubscribe.push(
 			next.onStatus((s) => {
 				const back = s === 'connected' && status !== 'connected';
@@ -214,8 +223,11 @@ export function createRide(deps: RideDeps) {
 		try {
 			// A trainer handed over live (#1851) is not connected again: on the
 			// FTMS driver that would tear its listeners down and re-request
-			// control mid-ride for nothing.
-			if (next.status !== 'connected') await next.connect();
+			// control mid-ride for nothing. Nor is one its driver is reconnecting:
+			// a second try beside that one could fail, and it was given up.
+			if (next.status === 'disconnected') await next.connect();
+			// Let go meanwhile, by leaving or a solo ride.
+			if (opening !== next) return;
 			status = next.status;
 			// t0 for the silence check above; the first frame should be ~1 s away.
 			lastSampleAt = Date.now();
@@ -306,13 +318,14 @@ export function createRide(deps: RideDeps) {
 			);
 			trainer = next;
 		} catch (cause) {
-			error = pairError(cause);
-			// One handed over mid-reattach goes on trying, and nobody holds it
-			// now: it would come back beside the trainer paired next.
+			// Nobody holds it now, and it would go on reattaching by itself.
 			void next.disconnect();
+			if (opening !== next) return;
+			error = pairError(cause);
 			for (const off of unsubscribe) off();
 			unsubscribe = [];
 		} finally {
+			opening = null;
 			pairing = false;
 		}
 	}
@@ -320,7 +333,8 @@ export function createRide(deps: RideDeps) {
 	 *  its subscription, keeping the ride buffer open so a fresh pair
 	 *  continues the same session. */
 	function unpair() {
-		const held = trainer;
+		const held = trainer ?? opening;
+		opening = null;
 		// Read before letting go: zeroing is an actuation like any other
 		// (#1853), and a screen that is not driving must not release a target
 		// the screen that IS driving holds.
@@ -336,7 +350,7 @@ export function createRide(deps: RideDeps) {
 	 * Null when nothing is held.
 	 */
 	function handOff(): Trainer | null {
-		const held = trainer;
+		const held = fault === 'lost' ? null : trainer;
 		letGo();
 		return held;
 	}
@@ -357,13 +371,14 @@ export function createRide(deps: RideDeps) {
 	}
 
 	return {
+		/** The trainer to ride on: a lost one is none, so every place offers to pair. */
 		get trainer() {
-			return trainer;
+			return fault === 'lost' ? null : trainer;
 		},
 		/** What a session's ⚑ sends: lives as long as the ride, not the page. */
 		recorder,
 		get error() {
-			return error;
+			return error ?? (fault === 'lost' ? TRAINER_LOST : null);
 		},
 		/** The chooser is open (#1716) — one answer, not one per component. */
 		get pairing() {

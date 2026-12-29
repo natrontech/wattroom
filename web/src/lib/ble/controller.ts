@@ -9,6 +9,7 @@
  * BikeControl on a phone acting as the controller, a Zwift Click, a Di2 or a
  * gamepad reaches WattRoom as OBC, and this repo holds no Zwift or SRAM code.
  */
+import { letGo, onBluetoothLost, requestDevice, untilLost } from './bluetooth';
 import { hwlog } from './hwlog';
 import {
 	OBC,
@@ -20,7 +21,7 @@ import {
 	type ObcEdge,
 	type ObcFeel,
 } from './obc';
-import { createReattach } from './reattach';
+import { createReattach, SENSOR_FIRST_WAIT_MS } from './reattach';
 import type { SensorStatus } from './sensor';
 
 export interface Controller {
@@ -41,6 +42,7 @@ export function createObcController(): Controller {
 	let name = 'Shifter';
 	/** Set on rider-initiated disconnect, so the retry loop stands down. */
 	let closed = false;
+	let stopWatching: (() => void) | undefined;
 	let attachment: AbortController | undefined;
 	let haptic: BluetoothRemoteGATTCharacteristic | undefined;
 	const actionCbs = new Set<(action: ObcAction, edge: ObcEdge) => void>();
@@ -69,7 +71,10 @@ export function createObcController(): Controller {
 	async function attach(): Promise<void> {
 		attachment?.abort();
 		const { signal } = (attachment = new AbortController());
-		const server = await device!.gatt!.connect();
+		const mine = device!;
+		const server = await mine.gatt!.connect();
+		// Given up as lost while the browser was only slow (ftms.ts).
+		if (device !== mine) return letGo(mine);
 		if (abandoned(signal)) return;
 		const service = await server.getPrimaryService(OBC.service);
 		const state = await service.getCharacteristic(OBC.buttonState);
@@ -111,7 +116,20 @@ export function createObcController(): Controller {
 	const retry = createReattach(
 		() => attach(),
 		() => closed || status === 'connected',
+		SENSOR_FIRST_WAIT_MS,
 	);
+
+	/** The browser gave up on this page's Bluetooth: pick it again. */
+	function lost() {
+		closed = true;
+		const was = device;
+		device = undefined;
+		haptic = undefined;
+		buttons.drop();
+		attachment?.abort();
+		setStatus('disconnected');
+		letGo(was);
+	}
 
 	return {
 		get name() {
@@ -127,18 +145,20 @@ export function createObcController(): Controller {
 			setStatus('connecting');
 			closed = false;
 			try {
-				device = await navigator.bluetooth.requestDevice({
+				const picked = (device = await requestDevice({
 					filters: [{ services: [OBC.service] }],
-				});
-				name = device.name ?? name;
-				device.addEventListener('gattserverdisconnected', () => {
+				}));
+				stopWatching = onBluetoothLost(lost);
+				name = picked.name ?? name;
+				picked.addEventListener('gattserverdisconnected', () => {
+					if (device !== picked) return;
 					haptic = undefined;
 					buttons.drop();
 					if (closed) return setStatus('disconnected');
 					setStatus('connecting');
 					retry.schedule();
 				});
-				await attach();
+				await untilLost(attach());
 			} catch (cause) {
 				setStatus('disconnected');
 				throw cause;
@@ -147,6 +167,7 @@ export function createObcController(): Controller {
 
 		async disconnect() {
 			closed = true;
+			stopWatching?.();
 			buttons.drop();
 			device?.gatt?.disconnect();
 			attachment?.abort();

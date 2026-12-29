@@ -37,6 +37,7 @@ export function createRideSession({
 	onPlan,
 	kg = () => 0,
 	ask = () => 0,
+	borrowed = false,
 }: RideOptions) {
 	const startedAt = new Date(startedAtMs ?? now());
 	let sample = $state<TrainerSample | null>(null);
@@ -257,7 +258,7 @@ export function createRideSession({
 	 * awake and the recorder running under the summary.
 	 */
 	function finish() {
-		if (!life.end()) return;
+		if (!life.end(borrowed)) return;
 		actuator.release();
 		clock.sync();
 	}
@@ -374,6 +375,10 @@ export function createRideSession({
 		/** The trainer this ride holds, for the recovery card (#1847). */
 		get trainerName() {
 			return life.trainer.name;
+		},
+		/** The trainer it rides on now: another than it began on, after a repair. */
+		get trainer() {
+			return life.trainer;
 		},
 		get trainerStatus() {
 			return life.status;

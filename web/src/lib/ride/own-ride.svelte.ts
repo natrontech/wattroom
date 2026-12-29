@@ -99,8 +99,12 @@ export function createOwnRide(deps: {
 	): Promise<OwnRideOutcome | null> {
 		if (saved) return null;
 		saved = true;
-		if (back) giveBack();
-		else borrowed = null;
+		// The one it ended on: "Pair again" may have changed it, and a lost one
+		// would open the browser's chooser with nobody asking.
+		borrowed =
+			back && current.trainerStatus !== 'disconnected' ? current.trainer : null;
+		giveBack();
+		if (!back) void current.trainer.disconnect();
 		const ended = buffer;
 		buffer = undefined;
 		if (current.recording.length === 0) {
@@ -239,6 +243,7 @@ export function createOwnRide(deps: {
 					ftp: profile.ftp,
 					kg: () => deps.profile.current.kg,
 					startedAt,
+					borrowed: true,
 					readings: () => sensors.readings,
 					sprint: () => ({
 						grade: deps.profile.current.sprintGrade,
@@ -276,8 +281,10 @@ export function createOwnRide(deps: {
 		},
 		/** Changed their mind during the count-in (#1800): nothing ridden, nothing saved. */
 		cancel() {
+			const lost = session?.trainerStatus === 'disconnected';
 			const back = session?.abort();
-			if (back) borrowed = back;
+			if (lost) borrowed = null;
+			else if (back) borrowed = back;
 			session = null;
 			workout = null;
 			buffer?.end();

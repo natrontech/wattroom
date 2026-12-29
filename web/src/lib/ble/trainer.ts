@@ -98,7 +98,7 @@ export function resolveSim(road: SimParams): Required<SimParams> {
  * The only boundary to trainer hardware. Implementations: SimulatedTrainer (dev/CI),
  * FtmsTrainer (Kickr Core+). WcpsTrainer (pre-FTMS Kickr v2) is planned but not
  * built — backlog, see #4. Never call navigator.bluetooth outside implementations
- * of this interface.
+ * of this interface and bluetooth.ts.
  */
 export interface Trainer {
 	readonly name: string;

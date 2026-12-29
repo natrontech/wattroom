@@ -89,6 +89,10 @@ class FakeTrainer implements Trainer {
 		this.statusListener = cb;
 		return () => (this.statusListener = null);
 	}
+	giveUp() {
+		this.status = 'disconnected';
+		this.statusListener?.('disconnected');
+	}
 	/** The link dropping and coming back, as the driver reports it. */
 	blip() {
 		this.status = 'connecting';
@@ -329,8 +333,26 @@ describe('the personal guards in a group ride (#788)', () => {
 		dispose();
 	});
 
-	// Handed over mid-reattach it keeps its own retry loop, and came back
-	// later beside the trainer the rider had paired since.
+	// Every place that asks "is there a trainer?" then offers to pair one.
+	it('counts a trainer its driver gave up on as none, and says why', async () => {
+		const { deps } = inASession();
+		let ride!: ReturnType<typeof createRide>;
+		const dispose = $effect.root(() => {
+			ride = createRide(deps);
+		});
+		const trainer = new FakeTrainer();
+		await ride.ride(trainer);
+		trainer.giveUp();
+		await settle();
+		expect(ride.fault).toBe('lost');
+		expect(ride.trainer).toBeNull();
+		expect(ride.error).toMatch(/pair it again/);
+		expect(ride.handOff()).toBeNull();
+		dispose();
+	});
+
+	// It would keep its own retry loop, and come back later beside the trainer
+	// the rider paired since.
 	it('lets go of a trainer that did not connect', async () => {
 		const { deps } = inASession();
 		let ride!: ReturnType<typeof createRide>;
@@ -338,7 +360,7 @@ describe('the personal guards in a group ride (#788)', () => {
 			ride = createRide(deps);
 		});
 		const trainer = new FakeTrainer();
-		trainer.status = 'connecting';
+		trainer.status = 'disconnected';
 		trainer.connect = () => Promise.reject(new Error('No answer'));
 		await ride.ride(trainer);
 		expect(ride.error).toBe('No answer');

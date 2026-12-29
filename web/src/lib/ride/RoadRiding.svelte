@@ -256,6 +256,7 @@
 		{ride}
 		onend={end}
 		onrepair={(next) => solo.repair(next)}
+		trainerStatus={solo.trainerStatus}
 		onflag={() => flags.recorder.flag()}
 		ontv={() => (tv = true)}
 		worldClass="-mx-4 -my-5 sm:-mx-6"

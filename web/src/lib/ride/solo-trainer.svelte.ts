@@ -7,7 +7,11 @@ import type {
 	TrainerStatus,
 } from '#lib/ble/trainer.ts';
 import { type PairState, trainerState } from '#lib/session/sensor-status.ts';
-import { quietFault, type TrainerFault } from '#lib/session/sensor-status.ts';
+import {
+	quietFault,
+	TRAINER_LOST,
+	type TrainerFault,
+} from '#lib/session/sensor-status.ts';
 
 /**
  * The trainer of the SOLO screens — /ride, /ramp and Settings › Equipment
@@ -69,6 +73,15 @@ export function createSoloTrainer() {
 		trainer = next;
 	}
 
+	/** The link, as the driver says it: one it gave up on leaves the slot empty. */
+	const watch = (next: Trainer) =>
+		next.onStatus((s) => {
+			status = s;
+			if (s !== 'disconnected' || trainer !== next) return;
+			forget();
+			error = TRAINER_LOST;
+		});
+
 	/** Pair and hold. The rider starts the ride themselves, once. */
 	async function pair(next: Trainer): Promise<void> {
 		if (pairing) return;
@@ -84,7 +97,7 @@ export function createSoloTrainer() {
 		// owns the same hardware, so take it back before opening a second
 		// connection.
 		channelConnection.current?.ride.unpair();
-		unsubscribe.push(next.onStatus((s) => (status = s)));
+		unsubscribe.push(watch(next));
 		try {
 			await next.connect();
 			hold(next);
@@ -137,8 +150,12 @@ export function createSoloTrainer() {
 		if (!next || next === trainer) return;
 		if (trainer) forget();
 		error = null;
+		if (next.status === 'disconnected') {
+			error = TRAINER_LOST;
+			return;
+		}
 		sample = null;
-		unsubscribe.push(next.onStatus((s) => (status = s)));
+		unsubscribe.push(watch(next));
 		hold(next);
 	}
 

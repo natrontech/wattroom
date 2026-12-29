@@ -43,7 +43,12 @@ vi.mock('#lib/ride/buffer.ts', () => ({
 	}),
 }));
 // The ride itself: two seconds ridden, then done when the test says so.
-const ride = vi.hoisted(() => ({ state: { current: 'running' } }));
+const ride = vi.hoisted(() => ({
+	state: { current: 'running' },
+	/** The trainer it ended on, and its link then. */
+	on: { name: 'Paired mid-ride' },
+	link: 'connected',
+}));
 vi.mock('#lib/workout/session.svelte.ts', () => ({
 	createRideSession: (opts: { startedAt: number }) => ({
 		get state() {
@@ -62,6 +67,10 @@ vi.mock('#lib/workout/session.svelte.ts', () => ({
 		async start() {},
 		stop() {},
 		abort: () => null,
+		trainer: ride.on,
+		get trainerStatus() {
+			return ride.link;
+		},
 	}),
 }));
 
@@ -75,6 +84,9 @@ const workout: Workout = {
 	steps: [{ type: 'steady', seconds: 600, target: 0.6 }],
 };
 
+/** The trainers the channel was given back. */
+const given: string[] = [];
+
 /** Your own workout, ridden to its end, with its save answered by `answer`. */
 async function rideToTheEnd(answer: unknown) {
 	upload.mockResolvedValue(answer);
@@ -83,7 +95,7 @@ async function rideToTheEnd(answer: unknown) {
 		own = createOwnRide({
 			ride: {
 				handOff: () => ({ name: 'Fake' }) as Trainer,
-				ride: async () => {},
+				ride: async (trainer) => void given.push(trainer.name),
 			},
 			live: { sendMetrics() {} },
 			profile: {
@@ -143,6 +155,19 @@ describe('your own workout beside a session, when its save fails', () => {
 		expect(ownNotSavedLine(offline.failure, false)).toContain(
 			'press Try again',
 		);
+	});
+
+	it('gives the channel the trainer it ended on, and none that was lost', async () => {
+		given.length = 0;
+		dispose = (await rideToTheEnd(offline)).dispose;
+		expect(given).toEqual(['Paired mid-ride']);
+		dispose();
+		given.length = 0;
+		ride.state.current = 'running';
+		ride.link = 'disconnected';
+		dispose = (await rideToTheEnd(offline)).dispose;
+		ride.link = 'connected';
+		expect(given).toEqual([]);
 	});
 
 	it('saves on Try again', async () => {

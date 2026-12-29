@@ -60,7 +60,12 @@ export const shifterSlot = {
 		pairing = true;
 		const controller = make();
 		const offs = [
-			controller.onStatus((next) => (status = next)),
+			controller.onStatus((next) => {
+				status = next;
+				// Unasked: a release lets go of it first.
+				if (next === 'disconnected' && !pairing && held)
+					error = 'Your shifter is gone. Pair it again.';
+			}),
 			controller.onAction((action, edge) => {
 				for (const cb of actionCbs) cb(action, edge);
 			}),

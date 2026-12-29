@@ -29,10 +29,12 @@ export function takeLink(
 
 /** Hang up, unless another driver took it over or is live on it. */
 export function hangUp(
-	device: BluetoothDevice,
+	device: BluetoothDevice | undefined,
 	service: number,
 	driver: Driver,
 ): void {
+	// Given up with the page's Bluetooth (bluetooth.ts): nothing is left to hang up.
+	if (!device) return;
 	for (const [held, other] of holders.get(device) ?? []) {
 		if (other === driver) continue;
 		if (held === service || other.status === 'connected') return;
