@@ -62,6 +62,48 @@ describe('importRoute', () => {
 		expect(picked.imported.route.name).toMatch(/^Road · 4\.0 km/);
 	});
 
+	/** Two tracks: one ending high up, then the given one. */
+	const afterAHighTrack = (second: string) =>
+		toGpx(eastward(3000, 10, () => 1200)).replace(
+			'</trk>',
+			`</trk>${second.match(/<trk>[\s\S]*<\/trk>/)![0]}`,
+		);
+
+	it('fills a gap at the start of the picked track from that track, not from the one before it', () => {
+		let point = 0;
+		const gapped = toGpx(eastward(4000, 10)).replace(
+			/<ele>[^<]*<\/ele>/g,
+			(ele) => (point++ < 30 ? '' : ele),
+		);
+		const picked = importRoute(afterAHighTrack(gapped), { track: 1 });
+		if (!picked.ok) throw new Error(JSON.stringify(picked));
+		expect(picked.imported.route.maxEle).toBeCloseTo(100);
+		expect(picked.imported.fixes).toEqual([
+			'30 points have no height of their own and take a neighbour’s.',
+		]);
+	});
+
+	it('asks before riding a picked track with no heights, though another track has them', () => {
+		const bare = toGpx(eastward(4000, 10)).replace(/<ele>[^<]*<\/ele>/g, '');
+		const gpx = afterAHighTrack(bare);
+		expect(importRoute(gpx, { track: 1 })).toEqual({
+			ok: false,
+			noHeights: true,
+		});
+		const flat = importRoute(gpx, { track: 1, flat: true });
+		if (!flat.ok) throw new Error(JSON.stringify(flat));
+		expect(flat.imported.eleSource).toBe('none');
+		expect(flat.imported.fixes).toEqual([
+			'The track carries no heights, so the road is flat.',
+		]);
+	});
+
+	it('does not ask about a stray point beside the one track', () => {
+		const stray = toGpx(eastward(0, 10));
+		const outcome = importRoute(afterAHighTrack(stray));
+		expect(outcome.ok).toBe(true);
+	});
+
 	it('asks before riding a file with no heights, and rides it flat when told to', () => {
 		const gpx = toGpx(eastward(3000, 10)).replace(/<ele>[^<]*<\/ele>/g, '');
 		expect(importRoute(gpx)).toEqual({ ok: false, noHeights: true });
