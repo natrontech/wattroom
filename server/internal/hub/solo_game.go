@@ -18,10 +18,10 @@ import (
 // the course is played. SoloGames.svelte offers the same three.
 var soloGameModes = []string{"watt-golf", "floor-is-lava", "backyard-ramp"}
 
-// soloGameIdle is how long a game alone outlives its rider's last sample: a
+// soloGameIdle is how long a game alone outlives its screen's last frame: a
 // lobby socket's reconnect carries on the same game, and a tab that closed
-// lets it go. Twice an elimination mode's disconnect grace, so the rules
-// judge a dropout before the hub forgets the game.
+// lets it go. A trainer that drops out is not that: its screen still says its
+// seconds, "silent", so the disconnect grace judges it and the game stays.
 const soloGameIdle = 2 * disconnectGrace
 
 // soloGame is one rider's game alone. Guarded by riderLanes.mu.
@@ -78,7 +78,7 @@ func (l *riderLanes) soloGame(c *lobbyClient, cmd protocol.SoloGameControl) []la
 		}
 		held.heard = now
 		return soloGameFrame(c, cmd.ID, held, now)
-	case "sample":
+	case "sample", "silent":
 		if held == nil {
 			return soloGameFrame(c, cmd.ID, nil, now)
 		}
@@ -88,7 +88,14 @@ func (l *riderLanes) soloGame(c *lobbyClient, cmd protocol.SoloGameControl) []la
 			return nil
 		}
 		held.heard = now
-		held.game.advance(now, map[string]int{c.rider: cmd.Watts}, held.roster)
+		// Only a frame moves the game's clock, so a second without watts is
+		// still a frame: the rules see a rider who did not report, as in a
+		// session's tick.
+		samples := map[string]int{}
+		if cmd.Action == "sample" {
+			samples[c.rider] = cmd.Watts
+		}
+		held.game.advance(now, samples, held.roster)
 		return soloGameFrame(c, cmd.ID, held, now)
 	case "end":
 		if held != nil {

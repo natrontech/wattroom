@@ -80,6 +80,7 @@ func TestSoloGameRefusalsAndLifecycle(t *testing.T) {
 		{"no FTP", protocol.LobbyClientMessage{Game: &protocol.SoloGameControl{Action: "start", ID: "g", Mode: "watt-golf"}}, "validation_error"},
 		{"an unknown action", gameMsg("pause", "g", "", 0), "validation_error"},
 		{"a sample for no game", gameMsg("sample", "g", "", 100), "gone"},
+		{"a silent second for no game", gameMsg("silent", "g", "", 0), "gone"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -153,6 +154,57 @@ func TestSoloGameRefusalsAndLifecycle(t *testing.T) {
 			t.Fatalf("a game quiet for %s was still held: %+v", soloGameIdle, f)
 		}
 	})
+}
+
+// A trainer that drops out is judged by the elimination modes' disconnect
+// grace, as in a crew session: the ride goes on saying its seconds, without
+// watts, so the rules run on and the hub holds the game however long it takes.
+func TestSoloGameJudgesASilentTrainerByTheGrace(t *testing.T) {
+	grace := int(disconnectGrace.Seconds())
+	lavaLife := lavaGraceSecs + 1
+	cases := []struct {
+		name, mode string
+		silent     int // seconds
+		phase      string
+		lives      int
+	}{
+		{"ramp, a short dropout", "backyard-ramp", grace, "running", 0},
+		{"ramp, out once the grace and the band's 10 s are up", "backyard-ramp", grace + backyardBelowSecs, "done", 0},
+		{"lava, a short dropout", "floor-is-lava", grace, "running", lavaLives},
+		{"lava, a life once the grace is up", "floor-is-lava", grace + lavaLife, "running", lavaLives - 1},
+		{"lava, out", "floor-is-lava", grace + lavaLives*lavaLife, "done", 0},
+		{"golf plays on past the idle time", "watt-golf", int(soloGameIdle.Seconds()) + 5, "running", 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newLaneRig(t)
+			c := r.socket("jan")
+			r.send(c, gameMsg("start", "g1", tc.mode, 0))
+			// On the line, or in the called zone.
+			watts := 200
+			if l, ok := r.lanes.games["jan"].game.(*sampledGame).gameMode.(*lava); ok {
+				watts = int(l.pacePct() * 250)
+			}
+			r.send(c, gameMsg("sample", "g1", "", watts))
+			var last protocol.SoloGameFrame
+			for i := range tc.silent {
+				frames := gameFrames(r.send(c, gameMsg("silent", "g1", "", 0))[c])
+				if len(frames) != 1 || frames[0].State == nil {
+					t.Fatalf("silent second %d got %+v, want the game's state", i+1, frames)
+				}
+				last = frames[0]
+			}
+			if last.State.Phase != tc.phase || last.State.Riders["jan"].Lives != tc.lives {
+				t.Fatalf("after %d s: %s with %d lives, want %s with %d", tc.silent,
+					last.State.Phase, last.State.Riders["jan"].Lives, tc.phase, tc.lives)
+			}
+			// The trainer back: the same game still answers.
+			back := gameFrames(r.send(c, gameMsg("sample", "g1", "", watts))[c])
+			if len(back) != 1 || back[0].State == nil || back[0].State.Phase != tc.phase {
+				t.Fatalf("the trainer came back to %+v", back)
+			}
+		})
+	}
 }
 
 // Over the lobby socket, as the ride alone sends it: the game's state comes

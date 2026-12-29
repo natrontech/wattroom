@@ -183,6 +183,7 @@ async function startWorkout(
 						? null
 						: (session?.sample?.watts ?? 0);
 				},
+				silent: () => theRide.signalLost,
 			});
 		// On screen before the clock (#1800): start() counts in for three
 		// seconds, and the page has to draw those seconds, which also takes

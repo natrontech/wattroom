@@ -48,6 +48,12 @@ export interface SoloGameDeps {
 	 * the count-in, which has not started the game yet, and the summary.
 	 */
 	watts: () => number | null;
+	/**
+	 * The trainer has gone quiet, so `watts` is only the last it sent. The
+	 * second goes to the hub without them, and its disconnect grace judges the
+	 * dropout as it does in a session (docs/spec/game-modes.md).
+	 */
+	silent?: () => boolean;
 	lane?: GameLane;
 	/** Injected so tests can drive the seconds. */
 	every?: (tick: () => void) => () => void;
@@ -88,6 +94,7 @@ export function createSoloGame(deps: SoloGameDeps) {
 				ftpWatts: deps.ftp,
 				weightKg: deps.kg,
 			});
+		else if (deps.silent?.()) lane.sendGame({ action: 'silent', id });
 		else lane.sendGame({ action: 'sample', id, watts: Math.round(watts) });
 	}
 	const stop = (deps.every ?? eachSecond)(second);

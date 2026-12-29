@@ -2431,7 +2431,7 @@ export interface LobbyLane {
  */
 export interface SoloGameControl {
   /**
-   * "start", "sample" or "end".
+   * "start", "sample", "silent" or "end".
    */
   action: string;
   /**
