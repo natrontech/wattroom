@@ -61,7 +61,12 @@ jobs:
           go-version-file: server/go.mod
           # The module lives in server/; without this the cache looks for a
           # go.sum at the root, warns, and every run starts cold.
-          cache-dependency-path: server/go.sum
+          # tygo.yaml gives this job a cache of its own: e2e and desktop only
+          # build, and with their key it never held tygo, so every run
+          # downloaded it and one timeout turned main red.
+          cache-dependency-path: |
+            server/go.sum
+            server/tygo.yaml
       # One version for both gates (#716): the Makefile defines it, this
       # reads it. Without it the action takes `latest`, so `make lint`
       # passed on findings CI then rejected.
