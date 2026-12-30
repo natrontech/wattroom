@@ -17,6 +17,17 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2026.12.16] - 2026-12-30
+
+### Fixed
+
+- Switching between Lounge and Tiles, or from page to page, no longer moves the buttons you are about to press. Initials and codes sit in the middle of their boxes, and an announcement in the lounge is readable. (#4843)
+- A short ride is no longer refused when you skipped blocks and ended more than six hours into a long workout. (#4844)
+- A ride where you changed workouts is no longer refused when the workouts together have more than 200 blocks. The blocks past the 200th are saved without a score. (#4841)
+- While you ride alone, Home and the trainer icon in the sidebar show your trainer as connected. They used to say "No trainer paired" next to your live watts, and "Pair it" led to a page that could not pair one. (#4840)
+- The ramp test works again if your FTP is under about 150 W. It used to end by itself right after the warm-up, with "Not enough to measure". Start is now on screen without scrolling, the count-in shows the watts your warm-up really begins with, and on a phone nothing covers the result. (#4839)
+- In Watt Golf, a rider who joins late gets the strokes for the holes they missed, so the last to join no longer wins. (#4838)
+
 ## [2026.12.15] - 2026-12-30
 
 ### Fixed
@@ -4902,7 +4913,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.15...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.16...HEAD
+[2026.12.16]: https://github.com/natrontech/wattroom/compare/2026.12.15...2026.12.16
 [2026.12.15]: https://github.com/natrontech/wattroom/compare/2026.12.14...2026.12.15
 [2026.12.14]: https://github.com/natrontech/wattroom/compare/2026.12.13...2026.12.14
 [2026.12.13]: https://github.com/natrontech/wattroom/compare/2026.12.11...2026.12.13
