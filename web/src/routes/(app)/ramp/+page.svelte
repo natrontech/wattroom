@@ -22,6 +22,8 @@
 	import { buildRampTest, RAMP, RAMP_TAKES } from '#lib/workout/ramp.ts';
 
 	let error = $state<string | null>(null);
+	// An unfinished ride's, drawn beside its card: Start's stands far above it.
+	let recoverError = $state<string | null>(null);
 
 	// Paired before the test, not by starting it (#611): the paired-devices
 	// grid owns the trainer until Start hands it to the ride.
@@ -173,6 +175,9 @@
 			/>
 		</div>
 
-		<RecoveredRides onError={(message) => (error = message)} />
+		{#if recoverError}
+			<div class="mt-4"><Banner tone="error">{recoverError}</Banner></div>
+		{/if}
+		<RecoveredRides onError={(message) => (recoverError = message)} />
 	{/if}
 </main>

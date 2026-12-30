@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { tick } from 'svelte';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { holdRampAlone } from './ramp-alone.svelte.ts';
 import { toasts } from '#lib/toast.svelte.ts';
 import { buildRampTest, ftpFromRamp, RAMP } from '#lib/workout/ramp.ts';
@@ -76,6 +76,7 @@ function fakeSession(ftp: number) {
 
 // #4558: every end of the ramp part rolls into a cool-down at the old FTP.
 describe('the ramp test rolls into a cool-down', () => {
+	afterEach(() => history.replaceState(null, '', '/'));
 	const coolStart = RAMP.warmupSeconds + RAMP.steps * RAMP.stepSeconds;
 
 	async function start(ftp = 200) {

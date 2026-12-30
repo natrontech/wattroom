@@ -7,6 +7,7 @@
 	 */
 	import { goto } from '$app/navigation';
 	import Banner from '#lib/components/Banner.svelte';
+	import { channelConnection } from '#lib/channel/connection.svelte.ts';
 	import IntervalGraph from '#lib/components/IntervalGraph.svelte';
 	import { formatClock } from '#lib/format.ts';
 	import { createProfileStore } from '#lib/profile.svelte.ts';
@@ -225,11 +226,13 @@
 		</p>
 	{/if}
 
+	<!-- Mounted before it has words, so a screen reader hears them, and apart
+	     from the panel, whose clock would be read out every second. -->
+	<p class="sr-only" role="status">
+		{cooling ? 'Test over. The cool-down has started.' : ''}
+	</p>
 	{#if cooling}
-		<div
-			class="panel mt-8 flex max-w-3xl flex-wrap items-center gap-4 p-5"
-			role="status"
-		>
+		<div class="panel mt-8 flex max-w-3xl flex-wrap items-center gap-4 p-5">
 			<div class="min-w-0 flex-1">
 				<p class="text-muted text-sm">Test over · cool-down</p>
 				<p class="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -338,7 +341,7 @@
 			<RideFlags {flags} />
 		</RampResult>
 	{/if}
-	{#if cooling}
+	{#if cooling && !channelConnection.current}
 		<!-- Room for the frame's floating menu, which stood on the last button. -->
 		<div class="h-14 shrink-0"></div>
 	{/if}
