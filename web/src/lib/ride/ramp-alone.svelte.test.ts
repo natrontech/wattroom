@@ -2,6 +2,7 @@
 import { tick } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { holdRampAlone } from './ramp-alone.svelte.ts';
+import { toasts } from '#lib/toast.svelte.ts';
 import { buildRampTest, ftpFromRamp, RAMP } from '#lib/workout/ramp.ts';
 import { flatten, targetAt } from '#lib/workout/engine.ts';
 
@@ -10,13 +11,13 @@ vi.mock('#lib/toast.svelte.ts', () => ({ toasts: { push: vi.fn() } }));
 vi.mock('#lib/ride/save.ts', () => ({ stampFtpAfter: vi.fn() }));
 
 /** The workout session as the ramp reads it: a clock, a record, Skip and End. */
-function fakeSession() {
+function fakeSession(ftp: number) {
 	const segments = flatten(buildRampTest());
 	let seconds = $state(0);
 	let recording = $state.raw<{ watts: number; heartRate?: number }[]>([]);
 	let state = $state('running');
 	let trainerGone = $state(false);
-	const info = () => targetAt(segments, 200, seconds);
+	const info = () => targetAt(segments, ftp, seconds);
 	return {
 		segments,
 		spiralActive: false,
@@ -77,8 +78,8 @@ function fakeSession() {
 describe('the ramp test rolls into a cool-down', () => {
 	const coolStart = RAMP.warmupSeconds + RAMP.steps * RAMP.stepSeconds;
 
-	async function start() {
-		const session = fakeSession();
+	async function start(ftp = 200) {
+		const session = fakeSession(ftp);
 		// It holds its own effect root, as theRide keeps it.
 		const ramp = holdRampAlone({ session: session as never });
 		return { session, ramp, stop: ramp.dispose };
@@ -116,6 +117,16 @@ describe('the ramp test rolls into a cool-down', () => {
 		stop();
 	});
 
+	it('does not hold the warm-up to the first step', async () => {
+		// Half of 110 W is under 75 % of the first step's 100 W.
+		const { session, ramp, stop } = await start(110);
+		await session.ride(RAMP.warmupSeconds + RAMP.stepSeconds);
+		expect(ramp.done).toBe(false);
+		await session.ride(RAMP.failSeconds, 10);
+		expect(ramp.done).toBe(true);
+		stop();
+	});
+
 	it('does the same on I’m done', async () => {
 		const { session, ramp, stop } = await start();
 		await session.ride(RAMP.warmupSeconds + 2 * RAMP.stepSeconds);
@@ -124,6 +135,21 @@ describe('the ramp test rolls into a cool-down', () => {
 		expect(session.state).toBe('running');
 		expect(session.elapsed).toBe(coolStart);
 		stop();
+	});
+
+	it('says so in a toast only where the ride is not on screen', async () => {
+		const push = vi.mocked(toasts.push);
+		for (const [path, said] of [
+			['/ramp', 0],
+			['/home', 1],
+		] as const) {
+			history.replaceState(null, '', path);
+			push.mockClear();
+			const { ramp, stop } = await start();
+			ramp.stop();
+			expect(push).toHaveBeenCalledTimes(said);
+			stop();
+		}
 	});
 
 	it('and after the last step, then ends with the cool-down', async () => {

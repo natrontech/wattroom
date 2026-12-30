@@ -141,8 +141,13 @@
 
 {#snippet rideLine()}
 	{#if theRide.savedId}
-		<p class="mt-3 text-sm">
-			<a href="/history/{theRide.savedId}" class="underline">See the ride</a>
+		<p class="mt-1 text-sm">
+			<a
+				href="/history/{theRide.savedId}"
+				class="inline-flex min-h-11 items-center underline"
+			>
+				See your ride
+			</a>
 		</p>
 	{:else if theRide.saveStatus}
 		<div class="mt-3">
@@ -221,7 +226,10 @@
 	{/if}
 
 	{#if cooling}
-		<div class="panel mt-8 flex flex-wrap items-center gap-4 p-5" role="status">
+		<div
+			class="panel mt-8 flex max-w-3xl flex-wrap items-center gap-4 p-5"
+			role="status"
+		>
 			<div class="min-w-0 flex-1">
 				<p class="text-muted text-sm">Test over · cool-down</p>
 				<p class="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -241,7 +249,7 @@
 			</div>
 			<button
 				onclick={() => session.stop()}
-				class="btn btn-primary btn-ride max-sm:w-full"
+				class="btn btn-secondary btn-ride max-sm:w-full"
 			>
 				End ride
 			</button>
@@ -256,7 +264,7 @@
 			<CountdownScreen
 				remaining={session.countdownRemaining}
 				title={session.workout.name}
-				note="First up · {RAMP.startWatts} W warm-up"
+				note={block ? `First up · ${block.label} ${block.watts} W` : undefined}
 			>
 				{#snippet controls()}
 					<!-- The trainer goes back to the pre-ride, still paired (#2615). -->
@@ -299,7 +307,7 @@
 			</RidingSurface>
 		</div>
 	{:else if !usable}
-		<div class="panel panel-lg mt-6">
+		<div class="panel panel-lg mt-6 max-w-3xl">
 			<h2 class="section-title">Not enough to measure</h2>
 			<p class="text-muted num mt-2 max-w-md text-sm">
 				You stopped after {formatClock(rampElapsed)}. The test needs the
@@ -329,6 +337,10 @@
 			{@render rideLine()}
 			<RideFlags {flags} />
 		</RampResult>
+	{/if}
+	{#if cooling}
+		<!-- Room for the frame's floating menu, which stood on the last button. -->
+		<div class="h-14 shrink-0"></div>
 	{/if}
 
 	{#if !done && session.state !== 'done' && tv}

@@ -1,3 +1,4 @@
+import { drawsTheRide } from '#lib/ride/ride-screens.ts';
 import { stampFtpAfter } from '#lib/ride/save.ts';
 import { play } from '#lib/sound/cues.ts';
 import { toasts } from '#lib/toast.svelte.ts';
@@ -38,7 +39,9 @@ export function holdRampAlone(deps: { session: Session }) {
 			session.skip();
 		}
 		play('fanfare');
-		toasts.push('Test over · cool-down. End ride whenever you like.');
+		// The ride's own screen says it in a panel, which this would cover.
+		if (!drawsTheRide(location.pathname))
+			toasts.push('Test over · cool-down. End ride whenever you like.');
 	}
 	// The number this test produced, once the rider accepts it (#1572), and
 	// the ride the test became, once its save answers. They arrive in either
@@ -81,7 +84,10 @@ export function holdRampAlone(deps: { session: Session }) {
 			if (done) return;
 			if (session.trainerGone) away = true;
 			else if (session.state === 'running') away = false;
-			if (away) judgedFrom = session.recording.length;
+			// Nor do the warm-up's: half of a low FTP is under what the first
+			// step asks, and read as a rider who had blown the second it began.
+			if (away || session.elapsed <= RAMP.warmupSeconds)
+				judgedFrom = session.recording.length;
 			const from = Math.max(
 				judgedFrom,
 				session.recording.length - RAMP.failSeconds,
