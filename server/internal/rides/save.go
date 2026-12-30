@@ -153,9 +153,9 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) {
 				fmt.Sprintf("A sample's bias is out of range — %.1f to %.1f.", protocol.MinBias, protocol.MaxBias), "samples")
 			return
 		}
-		// A workout second past the six-hour ceiling is no second of any
-		// workout this saves — the same bound the sample count has.
-		if sample.Clock < 0 || sample.Clock > protocol.MaxRideSamples {
+		// The workout second, not the ride's: Skip moves it on, so a short
+		// ride can end late in a workout, and a workout may be a day (#4842).
+		if sample.Clock < 0 || sample.Clock > workout.MaxSeconds {
 			httpx.WriteFieldError(w, http.StatusBadRequest, "validation_error",
 				"A sample's workout second is out of range.", "samples")
 			return
