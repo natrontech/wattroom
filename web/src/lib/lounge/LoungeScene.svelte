@@ -75,6 +75,7 @@
 		feed,
 		gild,
 		goldOn,
+		newPlate,
 		newPolaroid,
 		takeBite,
 	} from '#lib/lounge/today.ts';
@@ -472,11 +473,14 @@
 	const reread = () => {
 		const crew = station;
 		void fetchRoomMemory(crew).then((seen) => {
-			if (crew !== station) return;
-			if (seen !== NO_MEMORY && newPolaroid(crew, seen.sessions)) {
+			// A read that failed leaves the room as it was.
+			if (crew !== station || seen === NO_MEMORY) return;
+			if (newPolaroid(crew, seen.sessions)) {
 				slideAt = clock;
 				play('shutter');
 			}
+			const plates = Math.floor(seen.boardMetres / 1e6);
+			if (newPlate(crew, plates)) celebratePlate(plates);
 			memory = seen;
 		});
 	};
@@ -588,33 +592,14 @@
 	}
 
 	// A new 1'000 km plate on the km stone: a glint, confetti, a fanfare and
-	// a toast, once on each screen. A screen new to the crew only notes the
-	// plates already there.
+	// a toast.
 	let plateAt = -Infinity;
-	$effect(() => {
-		const plates = Math.floor(memory.boardMetres / 1e6);
-		const crew = station;
-		if (memory === NO_MEMORY) return;
-		untrack(() => {
-			const key = `wattroom.lounge.plates.v1.${crew}`;
-			let was: number | undefined;
-			try {
-				const kept = localStorage.getItem(key);
-				was = kept === null ? undefined : Number(kept);
-				localStorage.setItem(key, String(plates));
-			} catch {
-				return;
-			}
-			if (was === undefined || plates <= was) return;
-			plateAt = burstAt = clock;
-			play('fanfare', {
-				say: `${(plates * 1000).toLocaleString('de-CH')} km together`,
-			});
-			toasts.push(
-				`${(plates * 1000).toLocaleString('de-CH')} km together. A new plate on the km stone.`,
-			);
-		});
-	});
+	function celebratePlate(plates: number) {
+		const km = `${(plates * 1000).toLocaleString('de-CH')} km together`;
+		plateAt = burstAt = clock;
+		play('fanfare', { say: km });
+		toasts.push(`${km}. A new plate on the km stone.`);
+	}
 
 	/** The crew's album of visitors: what it has seen, and when. */
 	let album = $state<Sighting[]>([]);
