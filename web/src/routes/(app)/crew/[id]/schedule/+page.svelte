@@ -64,7 +64,7 @@
 	import History from '@lucide/svelte/icons/history';
 	import Plus from '@lucide/svelte/icons/plus';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import type { PageData } from './$types';
 	import PlanStart from '../PlanStart.svelte';
 	import { planEntries, startHint } from './plan-menu';
@@ -236,6 +236,12 @@
 			move: () => {
 				movingId = entry.id;
 				moveAt = toLocalInput(new Date(entry.startsAt));
+				// Under the row, the form can land below a phone's fold.
+				void tick().then(() =>
+					document
+						.getElementById('move-plan')
+						?.scrollIntoView({ block: 'nearest' }),
+				);
 			},
 			cancel: () => void cancel(entry),
 			startHint: startHint({
@@ -326,11 +332,7 @@
 
 {#snippet moveForm(entry: CrewPlan)}
 	{#if movingId === entry.id}
-		<!-- Opened from the row's menu, so it can land below a phone's fold. -->
-		<div
-			class="mt-4 scroll-mb-4"
-			{@attach (form) => form.scrollIntoView({ block: 'nearest' })}
-		>
+		<div id="move-plan" class="mt-4 scroll-mb-4">
 			<WhenPicker bind:value={moveAt} timeSet />
 			{#if moveRefused?.id === entry.id && moveRefused.at === moveAt}
 				<p class="text-danger mt-2 text-sm" role="alert">
