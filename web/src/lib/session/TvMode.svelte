@@ -7,6 +7,10 @@
 	import Skyline from '#lib/ride/Skyline.svelte';
 	import type { SkylineView } from '#lib/road/skyline.ts';
 	import { TV_LABEL } from '#lib/session/computer-pages.ts';
+	import Ridges from '#lib/components/Ridges.svelte';
+	import RoadMap from '#lib/ride/RoadMap.svelte';
+	import type { MapView } from '#lib/ride/map-view.ts';
+	import type { RoadReadout } from '#lib/road/readout.ts';
 	import RideRail from '#lib/session/RideRail.svelte';
 
 	let {
@@ -22,6 +26,8 @@
 		code = '',
 		stats,
 		skyline = null,
+		road,
+		map = null,
 		lthr,
 		exit,
 		status,
@@ -45,6 +51,10 @@
 		stats?: LiveStats;
 		/** A ride on a road: its horizon is the Skyline (#3641). */
 		skyline?: SkylineView | null;
+		/** Where on its road the ride is, in the rail's numbers. */
+		road?: RoadReadout;
+		/** That road, small beside the rail. */
+		map?: MapView | null;
 		/** Your LTHR, the graph's heart line's anchor (#4426). */
 		lthr?: number;
 		/** The way out, in the work panel's top row beside the eyebrow (#3677). */
@@ -65,7 +75,14 @@
 	holds at 3 m on any panel.
 -->
 
-<div class="bg-surface flex h-full flex-col p-[3vh]">
+<!-- A workout's TV stands before the range the riding screen does; the road's
+     Skyline draws its own ground. -->
+<div class="bg-surface relative isolate flex h-full flex-col p-[3vh]">
+	{#if live && you && !skyline}
+		<div class="flat-sky absolute inset-0 -z-10 forced-colors:bg-[Canvas]">
+			<div class="absolute inset-x-0 top-[16%] bottom-0"><Ridges /></div>
+		</div>
+	{/if}
 	{#if status}
 		<div
 			class="shrink-0 pb-[1.5vh] {seated
@@ -118,23 +135,37 @@
 				</p>{/if}
 			{@render exit?.()}
 		</div>
-		<div class={seated ? 'pr-[calc(max(24vw,240px)+3vw)]' : ''}>
-			<RideRail
-				watts={stats?.seconds ? stats.power3 : you.watts}
-				stale={you.stale || idle}
-				target={you.target}
-				ftp={you.ftp}
-				kg={you.kg}
-				{stats}
-				{block}
-				cadence={you.cadence}
-				hr={you.hr}
-				elapsed={stats?.seconds || elapsed}
-			>
-				{#if idle}<span class="text-muted">
-						No trainer. Pair one to see your watts
-					</span>{/if}
-			</RideRail>
+		<div
+			class="flex items-start gap-[2vw] {seated
+				? 'pr-[calc(max(24vw,240px)+3vw)]'
+				: ''}"
+		>
+			<div class="min-w-0 flex-1">
+				<RideRail
+					watts={stats?.seconds ? stats.power3 : you.watts}
+					stale={you.stale || idle}
+					target={you.target}
+					ftp={you.ftp}
+					kg={you.kg}
+					{stats}
+					{block}
+					{road}
+					cadence={you.cadence}
+					hr={you.hr}
+					elapsed={stats?.seconds || elapsed}
+				>
+					{#if idle}<span class="text-muted">
+							No trainer. Pair one to see your watts
+						</span>{/if}
+				</RideRail>
+			</div>
+			{#if map && !seated}
+				<div
+					class="map-land border-ink/20 mt-2 aspect-[8/5] h-[17vh] shrink-0 overflow-hidden rounded-2xl border"
+				>
+					<RoadMap mini view={map} />
+				</div>
+			{/if}
 		</div>
 		<div class="mt-[2vh] flex min-h-0 flex-1 gap-[2vw]">
 			<div class="relative min-h-0 min-w-0 flex-1">

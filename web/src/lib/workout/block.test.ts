@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { blockWords, describeBlock, leadIn, ridesTheRoad } from './block';
+import {
+	blockWords,
+	describeBlock,
+	hudBlock,
+	leadIn,
+	ridesTheRoad,
+} from './block';
 import { flatten, targetAt } from './engine';
 import type { Segment, Workout, WorkoutStep } from './types';
 
@@ -27,6 +33,30 @@ describe('describeBlock under a trim', () => {
 			expect(block.watts).toBe(now.targetWatts);
 			expect(block.next?.watts).toBe(next.targetWatts);
 		}
+	});
+
+	it('says how much of the block is behind the rider', () => {
+		const at = (t: number) =>
+			describeBlock(targetAt(segments, ftp, t), segments, workout, ftp).done;
+		expect(at(60)).toBe(0);
+		expect(at(75)).toBe(0.25);
+	});
+
+	it('sends the HUD the block, what is left of it and what comes', () => {
+		const block = describeBlock(
+			targetAt(segments, ftp, 75),
+			segments,
+			workout,
+			ftp,
+		);
+		expect(hudBlock(block)).toEqual({
+			label: block.label,
+			left: block.secondsLeft,
+			done: 0.25,
+			next: `${block.next!.label} ${block.next!.watts} W`,
+		});
+		expect(hudBlock({ ...block, next: null })?.next).toBeUndefined();
+		expect(hudBlock(null)).toBeUndefined();
 	});
 
 	it('trims a block given in absolute watts too, as targetAt does', () => {

@@ -163,13 +163,9 @@
 	);
 	const rider = $derived(followed ?? channel.you);
 	const stats = $derived(channelConnection.current?.recording.live);
-	// The sprint carries its own numbers and Watt Golf hides the meter:
-	// slots 3 to 5 stand empty while either has the focus.
-	// Over the world a sprint is a moment card and your numbers stay (D12).
-	const quiet = $derived(
-		(inFocus === 'sprint' && !inWorld && !phone) ||
-			(inFocus === 'game' && !!channel.game?.meterHidden),
-	);
+	// Watt Golf hides the meter. A sprint never does: its board stands over
+	// your numbers and the workout, on every layout (D12).
+	const quiet = $derived(inFocus === 'game' && !!channel.game?.meterHidden);
 	// On a desk the world rides behind the slots, and the jukebox takes a seat
 	// in them (#3668).
 	const docked = $derived(
@@ -429,12 +425,18 @@
 			{channel.shared?.countdownRemaining}
 		</span>
 	{/snippet}
+	{#snippet miniMapView()}{#if map}<RoadMap
+				mini
+				view={map}
+				mates={racers}
+			/>{/if}{/snippet}
 	{#snippet roadMapView()}{#if map}<RoadMap
 				view={map}
 				mates={racers}
 			/>{/if}{/snippet}
 	<RidingSurface
 		roadMap={map ? roadMapView : undefined}
+		miniMap={map ? miniMapView : undefined}
 		class="h-full"
 		world={inWorld && !inRoom ? road : undefined}
 		room={inRoom ? roomSlot : undefined}
@@ -480,11 +482,7 @@
 			{:else if inFocus === 'sprint' && channel.sprint && !inWorld}
 				<!-- Wide enough for a name beside its bar and two numbers. -->
 				<section class="min-h-0 w-[26rem] max-w-full px-6 py-4">
-					<SprintMoment
-						sprint={channel.sprint}
-						myWatts={channel.you.watts}
-						roster={inRide}
-					/>
+					<SprintMoment sprint={channel.sprint} roster={inRide} />
 				</section>
 			{:else if inFocus === 'game' && !racing}
 				<section
@@ -554,7 +552,7 @@
 				<div class="py-2">
 					<CrewRows riders={inRide} offsets={channel.ridden?.bunch?.offsets} />
 				</div>
-			{:else if !quiet && crewShown}
+			{:else if !quiet && crewShown && inFocus !== 'sprint'}
 				<!-- The crew. A group-training surface that shows only your own
 			     numbers is a solo app with a chat window attached. A game's panel
 			     already lists everyone; a second list of the same people is what

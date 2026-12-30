@@ -184,7 +184,7 @@ export function createFreeRide(deps: {
 	let ridden = $state.raw<RideUpload['samples']>([]);
 	// The bike computer's numbers (#3068, #3088): no blocks and no target —
 	// a free ride is unscored — so its block numbers are the ride's.
-	const live = createLiveStats(deps.ftp);
+	const live = createLiveStats(deps.ftp, () => deps.kg?.() ?? 0);
 	let rideId = '';
 	let buffer: RideBuffer | null = null;
 	/**
@@ -283,7 +283,7 @@ export function createFreeRide(deps: {
 		const place = began && onRoad?.laps.fields(began);
 		samples.push({ ...second, ...place });
 		seconds = samples.length;
-		live.push({ watts: second.watts });
+		live.push({ watts: second.watts, mps: here?.virtualMps });
 		if (buffer) kept = buffer.crashSafe;
 		buffer?.append({
 			seq: samples.length,

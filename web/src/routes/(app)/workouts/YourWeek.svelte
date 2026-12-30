@@ -59,61 +59,45 @@
 </script>
 
 {#snippet planned(ride: PlannedRide, day: string)}
-	<div
-		class="flex min-w-0 items-center gap-3 {whole
-			? 'xl:bg-surface-raised xl:border-frame xl:flex-1 xl:flex-col-reverse xl:items-stretch xl:justify-between xl:gap-4 xl:overflow-hidden xl:rounded-lg xl:border xl:pt-3'
-			: ''}"
-	>
+	<div class="flex min-w-0 items-center gap-4">
 		<WorkoutShape
 			segments={shapeOf(ride)}
 			{ftp}
-			class="h-10 w-16 shrink-0 {whole
-				? 'max-sm:hidden xl:h-20 xl:w-full'
-				: ''}"
+			class="shrink-0 {whole ? 'h-12 w-28 max-sm:hidden' : 'h-10 w-16'}"
 		/>
-		<div
-			class="flex min-w-0 flex-1 items-center gap-2 {whole
-				? 'xl:flex-col xl:items-stretch xl:gap-3 xl:px-3'
-				: ''}"
-		>
-			<div class="min-w-0 flex-1">
-				<p
-					class="line-clamp-2 text-[15px] leading-5 font-semibold break-words"
-					title={ride.workoutName}
-				>
-					{ride.workoutName}
-				</p>
-				<p class="text-muted num mt-0.5 text-[13px] break-words">
-					{[
-						!whole && dayLabel(day, now),
-						ride.minutes && formatDuration(ride.minutes * 60),
-						ride.coach && `from ${ride.coach}`,
-					]
-						.filter(Boolean)
-						.join(' · ')}
-				</p>
-			</div>
-			<div class="flex shrink-0 items-center gap-1">
-				<a
-					href="/ride?w={ride.workoutId}"
-					onclick={(e) => rideClick(e, { pick: ride.workoutId })}
-					class="btn {whole ? 'xl:flex-1' : ''} {day === week[0]
-						? 'btn-primary'
-						: 'btn-secondary'}"
-				>
-					Ride
-				</a>
-				<button
-					onclick={() => unplan(ride)}
-					class="icon-btn text-muted hover:text-ink hover:bg-ink/5 -mr-2 pointer-coarse:h-11 pointer-coarse:w-11 {whole
-						? 'xl:mr-0'
-						: ''}"
-					aria-label="Unplan {ride.workoutName} on {dayLabel(day, now)}"
-					title="Unplan"
-				>
-					<X size={16} />
-				</button>
-			</div>
+		<div class="min-w-0 flex-1">
+			<p
+				class="line-clamp-2 text-[15px] leading-5 font-semibold break-words"
+				title={ride.workoutName}
+			>
+				{ride.workoutName}
+			</p>
+			<p class="text-muted num mt-0.5 text-[13px] break-words">
+				{[
+					!whole && dayLabel(day, now),
+					ride.minutes && formatDuration(ride.minutes * 60),
+					ride.coach && `from ${ride.coach}`,
+				]
+					.filter(Boolean)
+					.join(' · ')}
+			</p>
+		</div>
+		<div class="flex shrink-0 items-center gap-1">
+			<a
+				href="/ride?w={ride.workoutId}"
+				onclick={(e) => rideClick(e, { pick: ride.workoutId })}
+				class="btn {day === week[0] ? 'btn-primary' : 'btn-secondary'}"
+			>
+				Ride
+			</a>
+			<button
+				onclick={() => unplan(ride)}
+				class="icon-btn text-muted hover:text-ink hover:bg-ink/5 -mr-2 pointer-coarse:h-11 pointer-coarse:w-11"
+				aria-label="Unplan {ride.workoutName} on {dayLabel(day, now)}"
+				title="Unplan"
+			>
+				<X size={16} />
+			</button>
 		</div>
 	</div>
 {/snippet}
@@ -146,30 +130,22 @@
 			{/each}
 		</ol>
 	{:else if plan.loaded}
-		<!-- Seven days: rows on a phone, a week side by side on a desk. -->
-		<ol
-			class="divide-frame grid divide-y xl:grid-cols-7 xl:gap-3 xl:divide-y-0"
-		>
+		<!-- Seven days, a row each: a free day is one quiet line. -->
+		<ol class="divide-frame border-frame divide-y border-y">
 			{#each days as day (day)}
-				{@const rides = plan.on(day)}
-				<li class="flex min-w-0 gap-3 py-3 max-xl:min-h-16 xl:flex-col xl:py-0">
+				<li class="flex min-w-0 items-center gap-4 py-3 sm:gap-8">
 					<h2
-						class="w-16 shrink-0 pt-2.5 text-sm leading-5 xl:w-auto xl:pt-0 {day ===
-						week[0]
+						class="w-20 shrink-0 text-sm {day === week[0]
 							? 'font-semibold'
 							: 'text-muted font-medium'}"
 					>
 						{dayLabel(day, now)}
 					</h2>
 					<div class="flex min-w-0 flex-1 flex-col gap-3">
-						{#each rides as ride (ride.id)}
+						{#each plan.on(day) as ride (ride.id)}
 							{@render planned(ride, day)}
 						{:else}
-							<p
-								class="text-muted-dim xl:bg-ink/3 pt-2.5 text-sm leading-5 xl:min-h-52 xl:flex-1 xl:rounded-lg xl:p-3"
-							>
-								Free
-							</p>
+							<p class="text-muted-dim py-1 text-sm">Free</p>
 						{/each}
 					</div>
 				</li>

@@ -6,6 +6,7 @@ import type {
 	TrainerStatus,
 } from '#lib/ble/trainer.ts';
 import { publishHud } from '#lib/hud/feed.ts';
+import { hudMap } from '#lib/ride/map-view.ts';
 import { createActuator } from '#lib/ride/actuation.svelte.ts';
 import { freeRideLabel, type FreeRide } from '#lib/ride/free-ride.svelte.ts';
 import { createRideShift } from '#lib/ride/ride-shift.ts';
@@ -93,6 +94,11 @@ export function createSoloRoadRide(deps: {
 				elapsed: deps.free.seconds,
 				label: freeRideLabel(deps.free.road),
 				road: deps.free.road?.readout,
+				speedKph:
+					ranked.watts > 0 || deps.free.road ? deps.free.live.speedKph : 0,
+				map: deps.free.road
+					? hudMap({ ...deps.free.road, road: deps.free.road.profile })
+					: undefined,
 			});
 	}
 

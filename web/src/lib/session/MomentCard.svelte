@@ -1,9 +1,9 @@
 <script lang="ts">
 	/**
 	 * A sprint over the world, as one moment card (D12, #3668): top-centre
-	 * when it fits, otherwise under the seat — RidingSurface places it. Over
-	 * the flat surface the sprint takes the focus whole (SprintMoment); here
-	 * the world keeps the screen, so the card says only what the moment is.
+	 * when it fits, otherwise under the seat — RidingSurface places it. On
+	 * a session's flat surface the board is the whole crew's (SprintMoment);
+	 * here the world keeps the screen, so the card says only what the moment is.
 	 * No watts on it: your 3 s power stays the one figure, in the computer's
 	 * head (G2), and the card's border is watt while the window is open.
 	 */
@@ -47,7 +47,7 @@
 <div
 	data-testid="moment-card"
 	data-phase={phase}
-	class="flex max-w-full min-w-[300px] flex-col gap-1 rounded-[11px] px-4 py-3"
+	class="flex max-w-full min-w-[300px] flex-col gap-1 rounded-[15px] px-4 py-3"
 	style:box-shadow={phase === 'live'
 		? 'inset 0 0 0 1px var(--color-watt)'
 		: undefined}

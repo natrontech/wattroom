@@ -26,7 +26,7 @@ import {
  * Every admitted second also feeds the live numbers (#3068), so the HUD and
  * the summary read one ride.
  */
-export function createRecording(deps: { ftp: () => number }) {
+export function createRecording(deps: { ftp: () => number; kg: () => number }) {
 	let trace = $state.raw<TracePoint[]>([]);
 	let samples = $state.raw<{ watts: number }[]>([]);
 	// One sample per timeline second (#1411): the summary reads the record
@@ -41,7 +41,7 @@ export function createRecording(deps: { ftp: () => number }) {
 	// and for exactly as long — a summary that remounted with every page
 	// crossed it again mid-ride and wiped the graph (#2654).
 	let live = false;
-	const stats = createLiveStats(deps.ftp);
+	const stats = createLiveStats(deps.ftp, deps.kg);
 	function reset() {
 		trace = [];
 		samples = [];
@@ -87,7 +87,7 @@ export function createRecording(deps: { ftp: () => number }) {
 							: 0;
 					trace = [...trace, tracePoint(lastSecond + step, between, heart)];
 					samples = [...samples, { watts: Math.max(0, Math.round(between)) }];
-					stats.push({ watts: between });
+					stats.push({ watts: between, mps: at.mps });
 				}
 			}
 			lastSecond = second;

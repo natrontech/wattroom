@@ -7,6 +7,8 @@
 	import { channelConnection } from '#lib/channel/connection.svelte.ts';
 	import { ownRoad } from '#lib/ride/free-ride-controls.ts';
 	import { publishHud } from '#lib/hud/feed.ts';
+	import { hudMap } from '#lib/ride/map-view.ts';
+	import { hudBlock } from '#lib/workout/block.ts';
 	import { freeRideLabel } from '#lib/ride/free-ride.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { confirm } from '#lib/confirm.svelte.ts';
@@ -197,6 +199,10 @@
 				label: freeRideLabel(free.road),
 				fault,
 				road: free.road?.readout,
+				speedKph: you.watts > 0 || free.road ? free.live.speedKph : 0,
+				map: free.road
+					? hudMap({ ...free.road, road: free.road.profile })
+					: undefined,
 			});
 			return;
 		}
@@ -209,9 +215,16 @@
 				(shared?.totalSeconds ?? 0) - (shared?.elapsed ?? 0),
 			),
 			label: shared?.workoutName || 'Session ride',
+			block: hudBlock(roster.block),
 			fault,
 			// Slot 1's own readout, so the two never part (#3639).
 			road: roster.block?.road,
+			speedKph: roster.ridden
+				? roster.ridden.mps * 3.6
+				: you.watts > 0
+					? recording.live.speedKph
+					: 0,
+			map: roster.ridden ? hudMap(roster.ridden) : undefined,
 		});
 	});
 

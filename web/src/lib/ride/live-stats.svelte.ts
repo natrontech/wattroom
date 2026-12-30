@@ -1,6 +1,12 @@
 import { zoneOf } from '#lib/components/zones.ts';
 import { toleranceBand } from '#lib/workout/guards.ts';
-import { NormPowerMinSeconds } from '#lib/protocol.ts';
+import {
+	BikeKg,
+	NormPowerMinSeconds,
+	PaceDefaultCdA,
+	ReferenceRiderKg,
+} from '#lib/protocol.ts';
+import { createPace } from '#lib/road/pace.ts';
 
 /**
  * The ride's numbers while it happens — one module for every riding surface
@@ -25,6 +31,8 @@ export interface LiveSecond {
 	 * scored: the second counts toward the block's average, never its execution.
 	 */
 	target?: number;
+	/** The dot's speed on a road, m/s. Absent off one: the watts say it, on the flat. */
+	mps?: number;
 }
 
 export interface LiveStats {
@@ -43,6 +51,13 @@ export interface LiveStats {
 	/** Seconds per zone, index 1–7 (0 unused), as stats.ts's zoneSeconds. */
 	zoneSeconds: number[];
 	blockAverage: number;
+	/**
+	 * The dot's speed on a road; off one, what these watts hold on the flat at
+	 * your weight, by the road's own pace model. Never the trainer's speed.
+	 */
+	speedKph: number;
+	/** Kilometres at that speed. */
+	km: number;
 	/** The block's scored seconds inside the band; null until one is scored. */
 	blockExecution: number | null;
 }
@@ -61,13 +76,21 @@ const EMPTY: LiveStats = {
 	kj: 0,
 	zoneSeconds: [0, 0, 0, 0, 0, 0, 0, 0],
 	blockAverage: 0,
+	speedKph: 0,
+	km: 0,
 	blockExecution: null,
 };
 
-export function createLiveStats(ftp: () => number) {
+export function createLiveStats(
+	ftp: () => number,
+	/** The rider's weight; the reference rider's while there is none. */
+	kg: () => number,
+) {
 	let current = $state.raw<LiveStats>(EMPTY);
 	// The last WINDOW seconds, by second modulo WINDOW.
 	const ring = new Array<number>(WINDOW).fill(0);
+	let pace = createPace();
+	let metres = 0;
 	let seconds = 0;
 	let total = 0;
 	let sum3 = 0;
@@ -95,6 +118,8 @@ export function createLiveStats(ftp: () => number) {
 		zones = [...EMPTY.zoneSeconds];
 		block = undefined;
 		blockSum = blockSeconds = blockScored = blockInside = 0;
+		pace = createPace();
+		metres = 0;
 		current = EMPTY;
 	}
 
@@ -127,6 +152,17 @@ export function createLiveStats(ftp: () => number) {
 				blockInside++;
 		}
 
+		if (second.mps === undefined)
+			pace.step(
+				watts,
+				0,
+				(kg() || ReferenceRiderKg) + BikeKg,
+				PaceDefaultCdA,
+				0,
+			);
+		const mps = second.mps ?? pace.speed;
+		metres += mps;
+
 		const normPower =
 			seconds < NormPowerMinSeconds
 				? Math.round(total / seconds)
@@ -143,6 +179,8 @@ export function createLiveStats(ftp: () => number) {
 			kj: Math.round(total / 1000),
 			zoneSeconds: [...zones],
 			blockAverage: Math.round(blockSum / blockSeconds),
+			speedKph: mps * 3.6,
+			km: metres / 1000,
 			blockExecution: blockScored > 0 ? blockInside / blockScored : null,
 		};
 	}
