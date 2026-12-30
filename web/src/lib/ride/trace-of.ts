@@ -90,7 +90,7 @@ export function graphTop(
 	return Math.min(ceiling, top * 1.05);
 }
 
-const TICK_MINUTES = [1, 5, 10, 15, 30, 60];
+const TICK_MINUTES = [1, 5, 10, 15, 30, 60, 120, 240];
 /** What a phone's width holds without two labels touching. */
 const MAX_TICKS = 7;
 

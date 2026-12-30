@@ -26,6 +26,7 @@ import (
 	"github.com/natrontech/wattroom/server/internal/store"
 	"github.com/natrontech/wattroom/server/internal/store/db"
 	"github.com/natrontech/wattroom/server/internal/store/storetest"
+	"github.com/natrontech/wattroom/server/internal/workout"
 )
 
 type harness struct {
@@ -260,9 +261,38 @@ func TestSoloRideScoresByTheWorkoutClock(t *testing.T) {
 	}
 
 	// A workout second outside any workout is refused at the boundary.
-	out := strings.ReplaceAll(body, `"clock":29`, `"clock":-1`)
-	if status, got := call(t, h.mux, "alice", http.MethodPost, "/api/rides", out); status != http.StatusBadRequest {
-		t.Fatalf("clock out of range: %d %v", status, got)
+	for _, clock := range []int{-1, workout.MaxSeconds + 1} {
+		out := strings.ReplaceAll(body, `"clock":29`, fmt.Sprintf(`"clock":%d`, clock))
+		if status, got := call(t, h.mux, "alice", http.MethodPost, "/api/rides", out); status != http.StatusBadRequest {
+			t.Fatalf("clock %d out of range: %d %v", clock, status, got)
+		}
+	}
+}
+
+// Skip moves the workout second on, so two minutes ridden can end late in a
+// long workout: the ride is two minutes, not seven hours, and it saves (#4842).
+func TestSoloRideSkippedPastSixHoursSaves(t *testing.T) {
+	h := setup(t)
+
+	samples := make([]string, 120)
+	for i := range samples {
+		watts, clock := 200, i
+		if i >= 60 {
+			watts, clock = 100, 7*60*60+i
+		}
+		samples[i] = fmt.Sprintf(`{"watts":%d,"cadence":90,"clock":%d}`, watts, clock)
+	}
+	body := fmt.Sprintf(
+		`{"workoutName":"Long","workoutJson":"{\"name\":\"Long\",\"steps\":[{\"type\":\"steady\",\"seconds\":12600,\"target\":0.8},{\"type\":\"steady\",\"seconds\":12600,\"target\":0.6},{\"type\":\"steady\",\"seconds\":3600,\"target\":0.4}]}","startedAt":%q,"samples":[%s]}`,
+		nextStart().Format(time.RFC3339),
+		strings.Join(samples, ","))
+
+	status, got := call(t, h.mux, "alice", http.MethodPost, "/api/rides", body)
+	if status != http.StatusCreated {
+		t.Fatalf("create: %d %v", status, got)
+	}
+	if execution, _ := got["execution"].(float64); execution < 0.99 {
+		t.Fatalf("a ride that skipped to its last block and hit every target scored %v, not 100 %%: %v", got["execution"], got)
 	}
 }
 
