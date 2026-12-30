@@ -341,6 +341,7 @@
 		{/snippet}
 	</CountdownScreen>
 {:else}
+	{#snippet miniMapView()}{#if map}<RoadMap mini view={map} />{/if}{/snippet}
 	{#snippet roadMapView()}{#if map}<RoadMap view={map} />{/if}{/snippet}
 	{#snippet glance()}
 		<RideRail
@@ -352,7 +353,11 @@
 			stats={session.live}
 			block={open ? null : block}
 			road={session.road?.readout}
-			speedKph={session.road ? session.road.mps * 3.6 : undefined}
+			speedKph={session.state === 'autopaused'
+				? 0
+				: session.road
+					? session.road.mps * 3.6
+					: undefined}
 			cadence={session.sample?.cadence ?? 0}
 			hr={session.sample?.heartRate ?? 0}
 			elapsed={session.live.seconds}
@@ -363,6 +368,7 @@
 	{/snippet}
 	<RidingSurface
 		roadMap={map ? roadMapView : undefined}
+		miniMap={map ? miniMapView : undefined}
 		clean={inWorld && cleanView.on && !signalLost && !noCrashSafety}
 		onshow={cleanView.toggle}
 		cleanLine={block?.road && roadRidden ? roadLine(block.road) : undefined}

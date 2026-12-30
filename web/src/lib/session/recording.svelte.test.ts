@@ -6,7 +6,7 @@ import { createRecording } from './recording.svelte';
 // that notifies twice a second must not ride twice as far.
 describe('createRecording', () => {
 	it('admits one sample per timeline second', () => {
-		const recording = createRecording({ ftp: () => 200 });
+		const recording = createRecording({ ftp: () => 200, kg: () => 75 });
 		for (let i = 0; i < 10; i++) recording.record(5, 200 + i);
 		expect(recording.samples.length).toBe(1);
 		recording.record(6, 210);
@@ -22,7 +22,7 @@ describe('createRecording', () => {
 	// (#4316): a short silence is a line between its two readings, a long one
 	// stays a gap.
 	it('draws a short silence between its two readings', () => {
-		const recording = createRecording({ ftp: () => 200 });
+		const recording = createRecording({ ftp: () => 200, kg: () => 75 });
 		recording.record(0, 150);
 		recording.record(2, 200);
 		expect(recording.samples).toEqual([
@@ -39,7 +39,7 @@ describe('createRecording', () => {
 	// reads (#3068): a double-notifying trainer must not count twice there
 	// either, and a new session starts them over with the samples.
 	it('feeds the live numbers the seconds it admits', () => {
-		const recording = createRecording({ ftp: () => 200 });
+		const recording = createRecording({ ftp: () => 200, kg: () => 75 });
 		recording.record(0, 100);
 		recording.record(0.5, 900);
 		recording.record(1, 200, { block: 1, target: 200 });
@@ -55,7 +55,7 @@ describe('createRecording', () => {
 	// scrolling it: past 15 minutes the graph, the TV mode and the summary all
 	// began at t = elapsed − 899 (#2017).
 	it('keeps the whole ride, not the last quarter-hour', () => {
-		const recording = createRecording({ ftp: () => 200 });
+		const recording = createRecording({ ftp: () => 200, kg: () => 75 });
 		// An hour, well past the 898 the trace used to keep.
 		for (let t = 0; t < 3600; t++) recording.record(t, 150 + (t % 50));
 		expect(recording.trace.length).toBe(3600);
@@ -66,7 +66,7 @@ describe('createRecording', () => {
 	// The graph's heart line (#4426) reads the trace: a second carries the
 	// strap's bpm, a bridged one only when both neighbours had one.
 	it('keeps the heart rate beside the watts', () => {
-		const recording = createRecording({ ftp: () => 200 });
+		const recording = createRecording({ ftp: () => 200, kg: () => 75 });
 		recording.record(0, 150, {}, 120);
 		recording.record(2, 200, {}, 130);
 		recording.record(3, 210);
@@ -88,7 +88,7 @@ function ride(recording: ReturnType<typeof createRecording>, seconds: number) {
 
 describe('the recording belongs to one session (#1535)', () => {
 	it('clears on the edge into a session, on every client', () => {
-		const recording = createRecording({ ftp: () => 200 });
+		const recording = createRecording({ ftp: () => 200, kg: () => 75 });
 		recording.follow('idle');
 		recording.follow('countdown');
 		recording.follow('running');
@@ -105,7 +105,7 @@ describe('the recording belongs to one session (#1535)', () => {
 	});
 
 	it('clears when a session starts without a countdown seen', () => {
-		const recording = createRecording({ ftp: () => 200 });
+		const recording = createRecording({ ftp: () => 200, kg: () => 75 });
 		ride(recording, 10);
 		recording.follow('running');
 		expect(recording.samples).toEqual([]);

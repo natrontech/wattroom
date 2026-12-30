@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { mapView } from '#lib/ride/map-view.ts';
 	import { createSessionSetup } from '#lib/session/session-setup.svelte.ts';
 	import type { PickerIntent } from '#lib/channel/context.ts';
 	import type { ControlRoute } from '#lib/protocol.ts';
@@ -296,6 +297,8 @@
 			workoutName={shared?.workoutName ?? ''}
 			sprint={live.tick?.sprint ?? connection.ride.blockSprint}
 			stats={connection.recording.live}
+			road={roster.block?.road ?? roster.roadReadout ?? undefined}
+			map={mapView(roster.ridden)}
 			lthr={connection.profile.current.lthr}
 			game={live.tick?.game ?? null}
 			countdown={phase === 'countdown'

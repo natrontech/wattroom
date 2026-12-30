@@ -425,12 +425,18 @@
 			{channel.shared?.countdownRemaining}
 		</span>
 	{/snippet}
+	{#snippet miniMapView()}{#if map}<RoadMap
+				mini
+				view={map}
+				mates={racers}
+			/>{/if}{/snippet}
 	{#snippet roadMapView()}{#if map}<RoadMap
 				view={map}
 				mates={racers}
 			/>{/if}{/snippet}
 	<RidingSurface
 		roadMap={map ? roadMapView : undefined}
+		miniMap={map ? miniMapView : undefined}
 		class="h-full"
 		world={inWorld && !inRoom ? road : undefined}
 		room={inRoom ? roomSlot : undefined}

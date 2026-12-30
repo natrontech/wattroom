@@ -36,7 +36,7 @@ it('rides a joined road block at the shared felt grade and returns to ERG', asyn
 		profile: {
 			current: { ftp: 250, shareHr: false, singleSpeed: false, sprintGrade: 5 },
 		},
-		recording: createRecording({ ftp: () => 250 }),
+		recording: createRecording({ ftp: () => 250, kg: () => 75 }),
 		myId: () => 'me',
 		shared: () => ({ phase: 'running', elapsed }),
 		joined: () => joined,

@@ -22,6 +22,8 @@ export function createRideHud(ride: {
 	now: () => number;
 	/** Where on its road, for a ride on one (#3639). */
 	road?: () => RoadReadout | undefined;
+	speedKph?: () => number;
+	map?: () => HudSnapshot['map'] | null;
 }) {
 	return function publish() {
 		const state = ride.state();
@@ -37,6 +39,8 @@ export function createRideHud(ride: {
 			label: ride.label,
 			block: ride.block?.(),
 			road: ride.road?.(),
+			speedKph: state === 'autopaused' ? 0 : ride.speedKph?.(),
+			map: ride.map?.() ?? undefined,
 			// The rule both riding pages draw their banner from (#2158) — the
 			// HUD used to need a first sample, so the rider who alt-tabbed
 			// away from a trainer that never sends watts had the one surface

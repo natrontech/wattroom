@@ -1,15 +1,13 @@
 <script lang="ts">
 	/**
-	 * The ride's glance (the ride HUD): one row of numbers on the world, no
-	 * panel, read left to right in the same order on every ride. The lead
-	 * stands left: the watts, the target and a workout's time left with what is
-	 * next, or a road's grade. The rest stands right: speed and distance on a
-	 * road, and cadence, heart and the ride's time always. The rail's chevron
-	 * (the riding surface's) adds its second row, the power details.
+	 * The ride's glance (the ride HUD): the numbers on the world, no panel, in
+	 * the same places on every ride. How hard: the watts over their target or
+	 * zone. How long, in a workout: the block's time left over its name and
+	 * what is next; off one, how fast. Then two rows of one size: speed,
+	 * distance and time over cadence, heart and grade. The road's map stands at
+	 * the right (the riding surface's), and its chevron adds the power details.
 	 *
-	 * Every number stands on one baseline with its label under it, so the eye
-	 * finds a number by its place. Three sizes and one label: the watts, the
-	 * one number beside them, and every other number. Sized in vh, the TV's
+	 * Three sizes: the watts, the one number beside them, and every other. Sized in vh, the TV's
 	 * column, and capped by the rail's own width, so a sidebar or a player
 	 * beside it makes the row smaller instead of breaking it
 	 * (docs/spec/riding.md).
@@ -19,11 +17,10 @@
 	import { formatClock, wkg } from '#lib/format.ts';
 	import { pulse } from '#lib/motion/transitions.ts';
 	import type { LiveStats } from '#lib/ride/live-stats.svelte.ts';
-	import { aheadLine } from '#lib/ride/road-readout.ts';
 	import type { RoadReadout } from '#lib/road/readout.ts';
 	import { computerShown } from '#lib/session/computer-shown.svelte.ts';
 	import PowerTrack from '#lib/session/PowerTrack.svelte';
-	import { nextFor, ridesTheRoad, type Block } from '#lib/workout/block.ts';
+	import { ridesTheRoad, type Block } from '#lib/workout/block.ts';
 
 	let {
 		watts,
@@ -62,7 +59,7 @@
 		road?: RoadReadout;
 		/** Off a road, the grade the rider set (a free ride's − and +). */
 		grade?: number;
-		/** The dot's speed on a road, in km/h. */
+		/** The dot's speed on a road, in km/h; off one the stats say it. */
 		speedKph?: number;
 		cadence: number;
 		hr: number;
@@ -85,7 +82,6 @@
 	const dash = (v: string) => (stale ? '—' : v);
 	// v2-erg's window round the target, as the head draws it.
 	const round5 = (w: number) => Math.round(w / 5) * 5;
-	const ahead = $derived(road ? aheadLine(road) : null);
 	const hasGrade = $derived(!!road || grade !== undefined);
 	// The last three seconds of a block light its clock (v2-erg's 3-2-1).
 	const counting = $derived(!!block && block.secondsLeft <= 3);
@@ -102,6 +98,8 @@
 				? { label: 'To go', m: (road.totalKm - road.km) * 1000 }
 				: null,
 	);
+	// Off a road the stats' own, on the flat; a rider who stopped stands still.
+	const kph = $derived(speedKph ?? (stats && (watts > 0 ? stats.speedKph : 0)));
 	const km = (m: number) =>
 		m < 1000
 			? { value: `${Math.round(m / 100) * 100}`, unit: 'm' }
@@ -133,11 +131,14 @@
 	const TWO =
 		'text-[min(max(3.25rem,9vh),12vw)] max-[22.4rem]:text-[10vw] md:text-[max(3.25rem,min(9vh,6cqw))]';
 	const SEC =
-		'text-[min(max(1.5rem,5vh),7.5vw)] md:text-[max(1.5rem,min(5vh,max(2.25rem,3cqw)))]';
+		'text-[min(max(1.5rem,5vh),7.5vw)] md:text-[max(1.5rem,min(5vh,max(2.25rem,3.8cqw)))]';
 	const WORDS = 'text-[min(max(0.875rem,3vh),5vw)] leading-tight';
 	// Words where a number stands, on its baseline: `truncate` would clip a
 	// descender the cap-box leaves outside.
 	const NAME = `${WORDS} cap-box text-ink overflow-x-clip font-semibold text-ellipsis whitespace-nowrap`;
+	/** What comes next: a word to read, where a phone has the room only for a label. */
+	const NEXT =
+		'text-ink/75 max-w-full truncate text-[max(13px,1.9vh)] leading-tight font-medium md:text-[max(0.875rem,min(3vh,2cqw))]';
 	const LABEL =
 		'text-ink/75 max-w-full truncate text-[max(13px,1.9vh)] leading-tight font-medium';
 	// Ink, not muted: over the world a muted grey is the sky's own colour.
@@ -145,13 +146,17 @@
 	// The figures' own box, no line around it: the baseline is the box's foot,
 	// so a label stands as far under a big number as under a small one.
 	const NUM = 'font-display cap-box font-bold tabular-nums whitespace-nowrap';
+	/** The line under a lead number: what it is measured against. */
+	const SUB = `${WORDS} md:text-[max(0.875rem,min(3vh,2.6cqw))] text-ink max-w-full truncate font-semibold`;
 	const BAR = 'mt-[0.5vh] h-[max(6px,0.9vh)]';
 	// Both tracks, edged: on the light theme their ground alone is lost.
 	const TRACK = `${BAR} ring-ink/20 rounded-full ring-1`;
 	// One cell: its number over its label, the same on every cell.
 	const CELL = 'flex min-w-0 flex-col gap-[max(6px,1.2vh)]';
 	const GAP = 'gap-x-[max(1.25rem,2cqw)]';
-	// The rest, one grid on a phone, one row on a desk: short of room beside
+	/** Which of the two rows a number stands in, where the rail has them. */
+	const ROWS = ['', '@[44rem]:row-start-1', '@[44rem]:row-start-2'];
+	// The details, one grid on a phone, one row on a desk: short of room beside
 	// the lead it moves under it whole, and wraps only where that is too narrow.
 	// A phone's grid runs on under the chevron (`--rail-edge`, the surface's),
 	// so three numbers with their units keep to their own columns.
@@ -159,27 +164,18 @@
 		'max-md:-mr-(--rail-edge,0px) grid grid-cols-3 items-baseline gap-x-4 gap-y-[2vh] md:flex md:flex-wrap md:gap-x-[max(1.25rem,2cqw)]';
 </script>
 
-{#snippet cell(label: string, value: string, unit = '', testid?: string)}
-	<div class={CELL} data-cell={label}>
+{#snippet cell(
+	label: string,
+	value: string,
+	unit = '',
+	row: 0 | 1 | 2 = 0,
+	testid?: string,
+)}
+	<div class="{CELL} {ROWS[row]}" data-cell={label}>
 		<span data-testid={testid} class="{NUM} {SEC} text-ink min-w-[2.6ch]">
 			{value}{#if unit}<span class={UNIT}>{unit}</span>{/if}
 		</span>
 		<span class={LABEL}>{label}</span>
-	</div>
-{/snippet}
-
-{#snippet gradeCell(size: string)}
-	<div class={CELL} data-cell="Grade">
-		<span data-testid="rail-grade" class="{NUM} {size} text-ink min-w-[3.4ch]">
-			{(road?.grade ?? grade ?? 0).toFixed(1)}<span class={UNIT}>%</span>
-		</span>
-		<!-- What the road does ahead, where it changes: in ink, on the grade. -->
-		<span class={LABEL}>
-			Grade{#if ahead && !block}{' '}·
-				<span data-testid="rail-ahead" class="text-ink font-semibold">
-					{ahead}
-				</span>{/if}
-		</span>
 	</div>
 {/snippet}
 
@@ -191,10 +187,12 @@
 		<div class="[&:not(:has(*))]:hidden">{@render status()}</div>
 	{/if}
 	<div
-		class="flex flex-col gap-y-[max(12px,2vh)] md:flex-row md:flex-wrap md:items-baseline md:justify-between {GAP}"
+		class="flex flex-col gap-y-[max(16px,2.4vh)] @[44rem]:flex-row @[44rem]:items-start {GAP}"
 	>
-		<!-- The lead: the watts and the one number a rider reads beside them. -->
-		<div class="flex min-w-0 items-baseline justify-between {GAP}">
+		<!-- The lead: how hard, and how long or how fast. -->
+		<div
+			class="flex min-w-0 items-baseline justify-between md:justify-start {GAP}"
+		>
 			<div class="{CELL} shrink-0" data-cell="Watts">
 				<span
 					data-testid="rail-watts"
@@ -204,10 +202,12 @@
 				>
 					{dash(`${Math.round(watts)}`)}
 				</span>
-				<span class={LABEL}>
-					Watts{#if target <= 0 && zone}{' '}· Z{zone}
-						<!-- A phone's grade stands beside it: the bar below names it. -->
-						<span class="max-md:sr-only">{ZONE_NAMES[zone]}</span>{/if}
+				<!-- What the block asks is said once, under what you give. -->
+				<span data-testid="rail-target" class={SUB}>
+					{#if target > 0}<span class="sr-only">Watts, </span>Target {target} W
+					{:else if zone}<span class="sr-only">Watts, </span>Z{zone}
+						{ZONE_NAMES[zone]}
+					{:else}Watts{/if}
 				</span>
 				{#if target > 0}
 					<PowerTrack
@@ -237,15 +237,8 @@
 					</div>
 				{/if}
 			</div>
-			<!-- What the block asks, beside what you give. A phone has no room for
-			     it here and draws it first in the row below. -->
-			{#if target > 0}
-				<div class="hidden shrink-0 md:block">
-					{@render cell('Target', `${target}`, 'W')}
-				</div>
-			{/if}
 			{#if block}
-				<div class="{CELL} shrink-0" data-cell="Time left">
+				<div class="{CELL} min-w-0" data-cell="Time left">
 					<span
 						bind:this={leftNode}
 						data-testid="rail-left"
@@ -255,60 +248,59 @@
 					>
 						{formatClock(block.secondsLeft)}
 					</span>
-					<span class={LABEL}>
-						{block.place ??
-							`${block.label || 'Block'} · ${block.index} of ${block.count}`}
+					<span class={SUB}>
+						{block.place ?? (block.label || 'Block')}
+						<span class="sr-only">left</span>
 					</span>
-					{#if block.done !== undefined}
-						<!-- How far through the block, under its clock as the track is
-						     under the watts. -->
-						<div
-							data-testid="rail-done"
-							aria-hidden="true"
-							class="bg-surface-raised overflow-hidden forced-colors:border {TRACK}"
-						>
-							<div
-								class="bg-ink h-full w-full origin-left rounded-full forced-colors:bg-[CanvasText]"
-								style="transform:scaleX({block.done})"
-							></div>
-						</div>
+					{#if block.next}
+						<span data-testid="rail-next" class={NEXT}>
+							Next: {block.next.label}{#if block.next.watts > 0}{' '}{block.next
+									.watts} W{/if}
+						</span>
 					{/if}
 				</div>
-			{:else if hasGrade}
-				{@render gradeCell(TWO)}
-			{/if}
-			{#if block?.next}
-				<div class="hidden min-w-0 lg:block">
-					{@render nextCell(block.next)}
+			{:else if kph !== undefined}
+				<div class="{CELL} shrink-0" data-cell="Speed">
+					<span class="{NUM} {TWO} text-ink min-w-[3.4ch]">
+						{dash(kph.toFixed(1))}
+					</span>
+					<span class={SUB}>km/h</span>
 				</div>
 			{/if}
 		</div>
-		<div class={ROW}>
-			{#if target > 0}
-				<div class="md:hidden">{@render cell('Target', `${target}`, 'W')}</div>
+		<!-- The rest, two rows of one size, each number always in its place:
+		     how the ride goes over how you do. A phone has them three to a row. -->
+		<div
+			class="@[44rem]:border-ink/15 max-@[44rem]:-mr-(--rail-edge,0px) grid grid-cols-3 items-baseline gap-x-4 gap-y-[max(14px,2.4vh)] md:grid-cols-[repeat(3,max-content)] md:gap-x-10 @[44rem]:auto-cols-max @[44rem]:grid-flow-col-dense @[44rem]:grid-cols-none @[44rem]:grid-rows-2 @[44rem]:gap-x-[max(1.25rem,2.2cqw)] @[44rem]:border-l @[44rem]:pl-[max(1.25rem,2.2cqw)]"
+		>
+			{#if block && kph !== undefined}
+				{@render cell('Speed', dash(kph.toFixed(1)), 'km/h', 1)}
 			{/if}
-			{#if block?.next}
-				<div class="{target > 0 ? 'col-span-2' : 'col-span-3'} lg:hidden">
-					{@render nextCell(block.next)}
-				</div>
+			{#if road && stats}
+				{@render cell('Distance', stats.km.toFixed(1), 'km', 1)}
 			{/if}
-			<!-- In a workout the grade shows only where the trainer rides it
-			     (#4426): in ERG the watts are the work. -->
-			{#if block && hasGrade && ridesTheRoad(block)}{@render gradeCell(
-					SEC,
-				)}{/if}
-			{#if speedKph !== undefined && !block}
-				{@render cell('Speed', dash(speedKph.toFixed(1)), 'km/h')}
-			{/if}
+			{@render cell('Ride time', formatClock(elapsed), '', 1, 'ride-clock')}
 			{#if left && !block}
 				{@const d = km(left.m)}
-				{@render cell(left.label, d.value, d.unit)}
+				{@render cell(left.label, d.value, d.unit, 1)}
 			{/if}
-			{@render cell('Cadence', dash(`${cadence}`), 'rpm')}
-			{#if hr > 0}{@render cell('Heart', dash(`${hr}`), 'bpm')}{/if}
-			{@render cell('Time', formatClock(elapsed), '', 'ride-clock')}
+			{@render cell('Cadence', dash(`${cadence}`), 'rpm', 2)}
+			{#if hr > 0}{@render cell('Heart', dash(`${hr}`), 'bpm', 2)}{/if}
+			<!-- In a workout the grade shows only where the trainer rides it
+			     (#4426): in ERG the watts are the work. -->
+			{#if hasGrade && (!block || ridesTheRoad(block))}
+				<div class="{CELL} @[44rem]:row-start-2" data-cell="Grade">
+					<span
+						data-testid="rail-grade"
+						class="{NUM} {SEC} text-ink min-w-[2.6ch]"
+					>
+						{(road?.grade ?? grade ?? 0).toFixed(1)}<span class={UNIT}>%</span>
+					</span>
+					<span class={LABEL}>Grade</span>
+				</div>
+			{/if}
 			{#if gear}
-				<div class={CELL} data-cell="Gear">
+				<div class="{CELL} @[44rem]:row-start-2" data-cell="Gear">
 					<span
 						bind:this={gearNode}
 						aria-live="polite"
@@ -358,12 +350,3 @@
 		</div>
 	{/if}
 </div>
-
-{#snippet nextCell(next: NonNullable<Block['next']>)}
-	<div class={CELL} data-cell="Next">
-		<span data-testid="rail-next" class={NAME}>
-			{next.label}{#if next.watts > 0}{' '}{next.watts} W{/if}
-		</span>
-		<span class={LABEL}>Next · {nextFor(next.seconds)}</span>
-	</div>
-{/snippet}

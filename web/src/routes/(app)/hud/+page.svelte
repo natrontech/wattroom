@@ -4,6 +4,8 @@
 	import { isStale, subscribeHud, type HudSnapshot } from '#lib/hud/feed.ts';
 	import { account } from '#lib/account.svelte.ts';
 	import ZoneDot from '#lib/components/ZoneDot.svelte';
+	import { bestTurn } from '#lib/ride/map-view.ts';
+	import { planPoints, walk } from '#lib/road/draw.ts';
 	import { ZONE_BG, ZONE_NAMES, ZONE_VAR } from '#lib/components/zones.ts';
 	import { GRADE_FILL, gradeStep } from '#lib/road/skyline.ts';
 	import { toleranceBand } from '#lib/workout/guards.ts';
@@ -55,6 +57,20 @@
 			? `--zone:${ZONE_VAR[snapshot.zone]}`
 			: '',
 	);
+	// The road from above, turned to fill its box. The shape is the same every
+	// second and only the dot moves, so it is fitted again only when it changes.
+	const MAP = { w: 120, h: 50, pad: 6 };
+	const shapeKey = $derived(
+		snapshot?.map && JSON.stringify([snapshot.map.x, snapshot.map.z]),
+	);
+	const mapLine = $derived.by(() => {
+		if (!shapeKey) return null;
+		const [x, z] = JSON.parse(shapeKey) as [number[], number[]];
+		if (x.length < 2) return null;
+		const fit = bestTurn(x, z, MAP.w, MAP.h, MAP.pad);
+		return walk(planPoints(fit.x, fit.z, MAP.w, MAP.h, MAP.pad));
+	});
+	const mapAt = $derived(snapshot?.map?.at ?? 0);
 	const zoneWords = $derived(
 		snapshot?.zone
 			? `Zone ${snapshot.zone}, ${ZONE_NAMES[snapshot.zone]}`
@@ -88,9 +104,10 @@
 	testid: string,
 	tone = 'text-ink',
 	zone = 0,
+	digits = 0,
 )}
 	<p class="flex flex-col items-end gap-[0.375em]" data-testid={testid}>
-		<span class="stat num cap-box {tone}">{Math.round(value)}</span>
+		<span class="stat num cap-box {tone}">{value.toFixed(digits)}</span>
 		<span class="word text-ink/75 flex items-center gap-[0.25em]">
 			{#if zone}<ZoneDot {zone} class="size-[0.5em]" />{/if}{word}
 		</span>
@@ -196,18 +213,35 @@
 					>
 						{Math.round(snapshot.watts)}
 					</span>
-					<span class="word text-ink/75">Watts</span>
+					<!-- What the block asks, else your zone, as on the ride's rail. -->
+					<span
+						class="word {onTarget && !snapshot.fault
+							? 'text-ok'
+							: 'text-ink/75'}"
+						data-testid="hud-target"
+					>
+						{#if snapshot.target > 0}<span class="sr-only">Watts,</span>
+							Target {Math.round(snapshot.target)} W
+						{:else if snapshot.zone && !snapshot.fault}<span class="sr-only">
+								Watts,
+							</span>
+							Z{snapshot.zone}
+							{ZONE_NAMES[snapshot.zone]}
+						{:else}Watts{/if}
+					</span>
 				</p>
 				<div
 					class="flex items-baseline gap-[0.75em]"
 					data-testid="hud-secondary"
 				>
-					{#if snapshot.target > 0}
+					{#if snapshot.speedKph !== undefined}
 						{@render stat(
-							snapshot.target,
-							'Target',
-							'hud-target',
-							onTarget ? 'text-ok' : 'text-ink',
+							snapshot.speedKph,
+							'km/h',
+							'hud-speed',
+							'text-ink',
+							0,
+							1,
 						)}
 					{/if}
 					{#if snapshot.cadence !== undefined}
@@ -234,45 +268,84 @@
 						: 'Channel connection lost — reconnecting'}
 				</p>
 			{/if}
-			{#if road}
-				<!-- On a road (#3092, #3060's readout): the grade under the rider
-				     and, on a classed climb, how far to its top. Numbers in the
-				     display face, units in the word size. -->
-				<p class="road text-ink mt-[0.625em]" data-testid="hud-road">
-					<span class="num">{road.grade.toFixed(1)}</span>
-					<span class="word text-ink/75">%</span>
-					{#if road.toTopM !== undefined}
-						<span class="word text-ink/75">· top in</span>
-						<span class="num">{formatKm(road.toTopM)}</span>
-						<span class="word text-ink/75">km</span>
-					{/if}
-				</p>
-				{#if road.ahead}
-					<!-- The next 2 km in 100 m bars, in the Skyline's grade ramp:
-					     steeper is stronger and taller. -->
-					<svg
-						viewBox="0 0 20 5"
-						preserveAspectRatio="none"
-						width="100%"
-						class="mt-[0.25em] block h-[0.75em]"
-						role="img"
-						aria-label="The grade over the next 2 km"
-						data-testid="hud-ahead"
-					>
-						{#each road.ahead as grade, i (i)}
-							{@const step = gradeStep(grade)}
-							<rect
-								x={i + 0.1}
-								y={4 - step}
-								width="0.8"
-								height={step + 1}
-								class="{GRADE_FILL[step]} forced-colors:fill-[GrayText]"
+			{#if road && !snapshot.fault}
+				<!-- On a road: the road from above with you on it, the grade, and how
+				     far to the top or the end, over the next 2 km's grades. It takes
+				     the zone strip's row; the ground and the word above say the zone. -->
+				<div class="mt-[0.75em] flex items-center gap-[0.75em]">
+					{#if mapLine}
+						{@const [x, y] = mapLine.point(mapAt)}
+						<svg
+							viewBox="0 0 {MAP.w} {MAP.h}"
+							class="h-[2.25em] w-[5.4em] shrink-0"
+							role="img"
+							aria-label="the road from above, and where you are on it"
+							data-testid="hud-map"
+						>
+							<g
+								fill="none"
+								stroke-width="4"
+								stroke-linejoin="round"
+								stroke-linecap="round"
+							>
+								<path
+									d={mapLine.between(0, 1)}
+									class="stroke-ink/35 forced-colors:stroke-[GrayText]"
+								/>
+								{#if mapAt > 0}<path
+										d={mapLine.between(0, mapAt)}
+										class="stroke-ink forced-colors:stroke-[CanvasText]"
+									/>{/if}
+							</g>
+							<circle
+								cx={x}
+								cy={y}
+								r="6"
+								stroke-width="3"
+								class="fill-ink stroke-surface forced-colors:fill-[Highlight]"
 							/>
-						{/each}
-					</svg>
-				{/if}
+						</svg>
+					{/if}
+					<div class="min-w-0 flex-1">
+						<p class="road text-ink" data-testid="hud-road">
+							<span class="num">{road.grade.toFixed(1)}</span>
+							<span class="word text-ink/75">
+								% · {road.toTopM === undefined ? 'to go' : 'top in'}
+							</span>
+							<span class="num">
+								{formatKm(road.toTopM ?? (road.totalKm - road.km) * 1000)}
+							</span>
+							<span class="word text-ink/75">km</span>
+						</p>
+						{#if road.ahead}
+							<!-- The next 2 km in 100 m bars, in the Skyline's grade ramp:
+							     steeper is stronger and taller. -->
+							<svg
+								viewBox="0 0 20 5"
+								preserveAspectRatio="none"
+								width="100%"
+								class="mt-[0.25em] block h-[0.75em]"
+								role="img"
+								aria-label="The grade over the next 2 km"
+								data-testid="hud-ahead"
+							>
+								{#each road.ahead as grade, i (i)}
+									{@const step = gradeStep(grade)}
+									<rect
+										x={i + 0.1}
+										y={4 - step}
+										width="0.8"
+										height={step + 1}
+										class="{GRADE_FILL[step]} forced-colors:fill-[GrayText]"
+									/>
+								{/each}
+							</svg>
+						{/if}
+					</div>
+				</div>
+			{:else}
+				{@render zones()}
 			{/if}
-			{@render zones()}
 		{/if}
 	</div>
 </main>

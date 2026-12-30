@@ -304,6 +304,7 @@ export function createRide(deps: RideDeps) {
 							{
 								block: at.segmentIndex,
 								target: scored ? aim.target : undefined,
+								mps: deps.road?.()?.mps,
 							},
 							metrics.heartRate ?? 0,
 						);

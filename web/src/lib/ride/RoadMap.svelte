@@ -30,10 +30,13 @@
 	let {
 		view,
 		mates = [],
+		mini = false,
 	}: {
 		view: MapView;
 		/** The riders around you on this road (#4536): metres along the road as you ride it, and names. */
 		mates?: { m: number; label: string }[];
+		/** The rail's small map: the same drawing without its words, no button of its own. */
+		mini?: boolean;
 	} = $props();
 
 	// ponytail: the road in 160 even pieces, each its grade; finer if a short
@@ -90,7 +93,9 @@
 	}
 
 	const PIECES = 160;
-	const PAD = 28;
+	const PAD = $derived(mini ? 14 : 28);
+	/** Every stroke and dot, against the full map's. */
+	const s = $derived(mini ? 0.5 : 1);
 	let w = $state(0);
 	let h = $state(0);
 	const shape = $derived(shapeOf(view.road));
@@ -137,7 +142,7 @@
 </script>
 
 <div
-	data-testid="road-map"
+	data-testid={mini ? 'mini-map' : 'road-map'}
 	class="relative h-full w-full"
 	bind:clientWidth={w}
 	bind:clientHeight={h}
@@ -153,9 +158,12 @@
 				you="ink"
 				{toGo}
 				view={box}
+				{mini}
 			/>
 		{/snippet}
-		{#if loopView}
+		{#if mini}
+			{@render drawn(loopView)}
+		{:else if loopView}
 			<!-- The whole map is the target: one tap turns it, a sound and the
 			     map gliding there say so, and the corner says what a tap does. -->
 			<button
@@ -196,14 +204,14 @@
 				d={line.between(0, 1)}
 				fill="none"
 				class="stroke-muted-dim/60 forced-colors:stroke-[CanvasText]"
-				stroke-width="16"
+				stroke-width={16 * s}
 				{...ROUND}
 			/>
 			<path
 				d={line.between(0, 1)}
 				fill="none"
 				class="stroke-paper forced-colors:stroke-[Canvas]"
-				stroke-width="12"
+				stroke-width={12 * s}
 				{...ROUND}
 			/>
 			<!-- Ridden: a thin muted line. -->
@@ -212,7 +220,7 @@
 					d={line.between(0, at)}
 					fill="none"
 					class="stroke-muted-dim forced-colors:stroke-[GrayText]"
-					stroke-width="3"
+					stroke-width={3 * s}
 					{...ROUND}
 				/>
 			{/if}
@@ -224,7 +232,7 @@
 						d={line.between(Math.max(p.a, at), p.b)}
 						fill="none"
 						class="{GRADE_STROKE[p.step]} forced-colors:stroke-[CanvasText]"
-						stroke-width={6 + p.step * 3}
+						stroke-width={(6 + p.step * 3) * s}
 						stroke-linecap="butt"
 						stroke-linejoin="round"
 					/>
@@ -236,7 +244,7 @@
 					data-testid="map-mate"
 					cx={mate.p[0]}
 					cy={mate.p[1]}
-					r="8"
+					r={8 * s}
 					class="fill-ink stroke-surface forced-colors:fill-[CanvasText]"
 					stroke-width="3"
 				/>
@@ -245,7 +253,7 @@
 			<circle
 				cx={dot[0]}
 				cy={dot[1]}
-				r="15"
+				r={mini ? 9 : 15}
 				fill="none"
 				class="stroke-ink forced-colors:stroke-[Highlight]"
 				stroke-width="3"
@@ -254,41 +262,43 @@
 				data-testid="map-dot"
 				cx={dot[0]}
 				cy={dot[1]}
-				r="7"
+				r={mini ? 5 : 7}
 				class="fill-ink forced-colors:fill-[Highlight]"
 			/>
 		</svg>
-		{#each tops as top, i (i)}
-			<span
-				class="border-neon bg-surface text-ink absolute -translate-x-1/2 -translate-y-[160%] rounded border px-[0.4em] text-[max(16px,2.4vh)] leading-snug font-bold"
-				style:left="{top.p[0]}px"
-				style:top="{top.p[1]}px"
-			>
-				{top.cls}
-			</span>
-		{/each}
-		{#each around as mate, i (i)}
-			<span
-				data-testid="map-mate-label"
-				class="bg-surface/85 text-ink absolute translate-x-3 -translate-y-1/2 rounded px-1.5 text-[max(15px,2vh)] leading-snug font-semibold whitespace-nowrap"
-				style:left="{mate.p[0]}px"
-				style:top="{mate.p[1]}px"
-			>
-				{mate.label}
-			</span>
-		{/each}
-		{#if end}
-			<!-- The road's end, and how far there is to go to it. -->
-			<span
-				data-testid="map-to-go"
-				class="border-frame bg-surface text-ink absolute flex -translate-x-1/2 translate-y-3 items-center gap-1 rounded border px-[0.4em] text-[max(16px,2.4vh)] leading-snug font-bold whitespace-nowrap"
-				style:left="{end[0]}px"
-				style:top="{end[1]}px"
-			>
-				<Flag aria-hidden="true" class="size-[0.9em]" /><span class="num">
-					{toGo.toFixed(1)} km
+		{#if !mini}
+			{#each tops as top, i (i)}
+				<span
+					class="border-neon bg-surface text-ink absolute -translate-x-1/2 -translate-y-[160%] rounded border px-[0.4em] text-[max(16px,2.4vh)] leading-snug font-bold"
+					style:left="{top.p[0]}px"
+					style:top="{top.p[1]}px"
+				>
+					{top.cls}
 				</span>
-			</span>
+			{/each}
+			{#each around as mate, i (i)}
+				<span
+					data-testid="map-mate-label"
+					class="bg-surface/85 text-ink absolute translate-x-3 -translate-y-1/2 rounded px-1.5 text-[max(15px,2vh)] leading-snug font-semibold whitespace-nowrap"
+					style:left="{mate.p[0]}px"
+					style:top="{mate.p[1]}px"
+				>
+					{mate.label}
+				</span>
+			{/each}
+			{#if end}
+				<!-- The road's end, and how far there is to go to it. -->
+				<span
+					data-testid="map-to-go"
+					class="border-frame bg-surface text-ink absolute flex -translate-x-1/2 translate-y-3 items-center gap-1 rounded border px-[0.4em] text-[max(16px,2.4vh)] leading-snug font-bold whitespace-nowrap"
+					style:left="{end[0]}px"
+					style:top="{end[1]}px"
+				>
+					<Flag aria-hidden="true" class="size-[0.9em]" /><span class="num">
+						{toGo.toFixed(1)} km
+					</span>
+				</span>
+			{/if}
 		{/if}
 	{/if}
 </div>

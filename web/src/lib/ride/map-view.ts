@@ -1,5 +1,6 @@
 import { riddenOf, climbsOnRoad } from '#lib/ride/climb-view.ts';
 import { classedOf, type ClassedClimb } from '#lib/road/climbs.ts';
+import type { HudSnapshot } from '#lib/hud/feed.ts';
 import type { Road } from '#lib/road/road.ts';
 import type { SkylineView } from '#lib/road/skyline.ts';
 import { PARTS, walk } from '#lib/world/place/stroke.ts';
@@ -41,6 +42,26 @@ export function shapeOf(road: Road): { x: number[]; z: number[] } {
 		shapes.set(road, shape);
 	}
 	return shape;
+}
+
+/** The most points the HUD's map carries: it is a few hundred pixels wide. */
+const HUD_POINTS = 160;
+const thumbs = new WeakMap<Road, { x: number[]; z: number[] }>();
+
+/** The road's shape and the dot on it, small enough to publish every second. */
+export function hudMap(
+	view: Pick<SkylineView, 'road' | 'm' | 'reverse'>,
+): NonNullable<HudSnapshot['map']> {
+	const { road, m } = riddenOf(view);
+	let thumb = thumbs.get(road);
+	if (!thumb) {
+		const { x, z } = shapeOf(road);
+		const step = Math.max(1, Math.ceil(x.length / HUD_POINTS));
+		const keep = (_: number, i: number) => i % step === 0 || i === x.length - 1;
+		thumb = { x: x.filter(keep), z: z.filter(keep) };
+		thumbs.set(road, thumb);
+	}
+	return { ...thumb, at: Math.min(1, Math.max(0, m / (road.length || 1))) };
 }
 
 /**

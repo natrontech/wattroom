@@ -7,6 +7,7 @@
 	 */
 	import type { LiveRider } from '#lib/channel/types.ts';
 	import type { FreeRide } from '#lib/ride/free-ride.svelte.ts';
+	import { mapView } from '#lib/ride/map-view.ts';
 	import TvOverlay from '#lib/session/TvOverlay.svelte';
 	import { skylineOf } from '#lib/workout/road-workout.ts';
 
@@ -23,22 +24,29 @@
 		placeName: string;
 		onExit: () => void;
 	} = $props();
+
+	const skyline = $derived(
+		free.road
+			? skylineOf(
+					{
+						road: free.road.profile,
+						along: free.road.m,
+						mps: free.road.virtualMps,
+						reverse: free.road.reverse,
+						startM: 0,
+					},
+					[],
+					ftp,
+				)
+			: null,
+	);
 </script>
 
 <TvOverlay
 	stats={free.live}
-	skyline={free.road
-		? skylineOf(
-				{
-					road: free.road.profile,
-					along: free.road.m,
-					mps: free.road.virtualMps,
-					startM: 0,
-				},
-				[],
-				ftp,
-			)
-		: null}
+	{skyline}
+	road={free.road?.readout}
+	map={mapView(skyline)}
 	riders={[rider]}
 	segments={[]}
 	total={0}

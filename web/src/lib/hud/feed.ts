@@ -49,6 +49,10 @@ export interface HudSnapshot {
 	 * say it from. Absent off a road, and ignored by a HUD older than it.
 	 */
 	road?: RoadReadout;
+	/** km/h: the dot's on a road, else what the watts hold on the flat. */
+	speedKph?: number;
+	/** The road from above, no coordinates (ADR-0063), and how far along it, 0–1. */
+	map?: { x: number[]; z: number[]; at: number };
 }
 
 const CHANNEL = 'wattroom.hud';

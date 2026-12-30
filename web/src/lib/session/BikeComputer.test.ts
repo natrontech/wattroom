@@ -8,6 +8,8 @@ const stats: LiveStats = {
 	power3: 251,
 	power10: 248,
 	power30: 240,
+	speedKph: 33,
+	km: 12,
 	normPower: 236,
 	intensity: 0.94,
 	load: 1.5,

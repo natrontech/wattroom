@@ -63,7 +63,7 @@
 				? 'ride-label'
 				: 'text-muted text-[13px] leading-4 font-medium'}
 		>
-			bias
+			target
 		</span>
 	</span>
 	<button

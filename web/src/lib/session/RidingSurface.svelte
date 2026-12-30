@@ -22,7 +22,7 @@
 	import { shifterSlot } from '#lib/ble/controller-slot.svelte.ts';
 	import { bindNavKeys } from '#lib/ride/keys.ts';
 	import { board } from '#lib/board/clips.svelte.ts';
-	import { railPress } from '#lib/session/computer-pages.ts';
+	import { railPress, toggleMap } from '#lib/session/computer-pages.ts';
 	import { computerShown } from '#lib/session/computer-shown.svelte.ts';
 	import {
 		CORRIDOR,
@@ -43,6 +43,7 @@
 		header,
 		rail,
 		roadMap,
+		miniMap,
 		focus,
 		numbers,
 		crew,
@@ -72,6 +73,8 @@
 		 * takes the ground between the rail and the Skyline, no panel.
 		 */
 		roadMap?: Snippet;
+		/** The same road, small beside the rail on every view but Map: a tap opens that. */
+		miniMap?: Snippet;
 		focus: Snippet;
 		numbers?: Snippet;
 		crew?: Snippet;
@@ -202,6 +205,10 @@
 	$effect(() => bindNavKeys((k) => !!board.onKey(k)));
 	// Flat, the ground runs from under the rail to the foot's top, so neither
 	// hides any of the graph.
+	// A rail the screen or the player's seat cuts short has the small map
+	// under its numbers instead of beside them.
+	const MAP_BESIDE_PX = 1000;
+	const mapUnder = $derived(!!seat || width < MAP_BESIDE_PX);
 	let railH = $state(0);
 	let footH = $state(0);
 	const foot = $derived(phone || (width > 0 && width < SIDE_MIN_CANVAS_PX));
@@ -246,6 +253,23 @@
 	<!-- Rendered here, so the controls keep this tree's context; shown there. -->
 	<div class="contents" {@attach intoBar(rideBar.target)}>{@render bar()}</div>
 {/if}
+
+{#snippet mini()}
+	{#if miniMap && !clean && !mapShown}
+		<button
+			type="button"
+			data-dock="mini-map"
+			onclick={() => toggleMap()}
+			aria-label="Open the map"
+			title="Open the map (M)"
+			class="map-land border-ink/20 hover:border-ink/45 h-[max(6.5rem,17vh)] shrink-0 overflow-hidden rounded-2xl border transition-colors {phone
+				? 'w-[42%] self-end'
+				: 'aspect-[8/5]'}"
+		>
+			{@render miniMap()}
+		</button>
+	{/if}
+{/snippet}
 
 <div
 	class="relative min-h-0 overflow-hidden {extra}"
@@ -327,6 +351,7 @@
 				bind:offsetHeight={railH}
 			>
 				<div class="min-w-0 flex-1">{@render rail()}</div>
+				{#if !mapUnder}{@render mini()}{/if}
 				<button
 					type="button"
 					data-testid="rail-toggle"
@@ -345,6 +370,7 @@
 					/>
 				</button>
 			</div>
+			{#if mapUnder}{@render mini()}{/if}
 		{/if}
 		{#if numbers}
 			<div

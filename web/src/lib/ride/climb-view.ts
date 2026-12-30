@@ -61,7 +61,10 @@ function once<T>(cache: WeakMap<Road, T>, road: Road, make: () => T): T {
 }
 
 /** The road as this lap rides it, and the dot's metre on it. */
-export function riddenOf(view: SkylineView): { road: Road; m: number } {
+export function riddenOf(view: Pick<SkylineView, 'road' | 'm' | 'reverse'>): {
+	road: Road;
+	m: number;
+} {
 	return {
 		road: view.reverse
 			? once(turnedOnce, view.road, () => turnedRound(view.road))

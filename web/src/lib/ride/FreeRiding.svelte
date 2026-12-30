@@ -593,12 +593,18 @@
 
 <RideNarrator {view} {watts} {ftp} {stale} />
 
+{#snippet miniMapView()}{#if map}<RoadMap
+			mini
+			view={map}
+			mates={around.map((mate) => ({ m: mate.ridden, label: mate.label }))}
+		/>{/if}{/snippet}
 {#snippet roadMapView()}{#if map}<RoadMap
 			view={map}
 			mates={around.map((mate) => ({ m: mate.ridden, label: mate.label }))}
 		/>{/if}{/snippet}
 <RidingSurface
 	roadMap={map ? roadMapView : undefined}
+	miniMap={map ? miniMapView : undefined}
 	class="flex-1 {worldClass} {extra}"
 	world={inWorld && !inRoom ? worldSlot : undefined}
 	room={inRoom ? roomSlot : undefined}
