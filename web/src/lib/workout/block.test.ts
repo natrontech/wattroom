@@ -29,6 +29,13 @@ describe('describeBlock under a trim', () => {
 		}
 	});
 
+	it('says how much of the block is behind the rider', () => {
+		const at = (t: number) =>
+			describeBlock(targetAt(segments, ftp, t), segments, workout, ftp).done;
+		expect(at(60)).toBe(0);
+		expect(at(75)).toBe(0.25);
+	});
+
 	it('trims a block given in absolute watts too, as targetAt does', () => {
 		const now = targetAt(segments, ftp, 70, { bias: 0.9 });
 		expect(describeBlock(now, segments, workout, ftp).next?.watts).toBe(270);

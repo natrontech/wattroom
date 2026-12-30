@@ -180,6 +180,14 @@
 		}),
 	);
 
+	// On the ride the block under you stands out, and what is ridden steps back.
+	const rideTone = (block: (typeof blocks)[number]) =>
+		elapsed >= block.startSeconds + block.seconds
+			? 'opacity-35'
+			: elapsed >= block.startSeconds
+				? 'opacity-90'
+				: 'opacity-60';
+
 	// --- Shaping on the graph (#1006). None of this runs unless `editable`.
 
 	/** Client pixels → viewBox units. The SVG stretches, so both axes scale. */
@@ -393,7 +401,9 @@
 						? 'opacity-80'
 						: block.sprint
 							? 'opacity-30'
-							: 'opacity-45'} {onSelect
+							: ride
+								? rideTone(block)
+								: 'opacity-45'} {onSelect
 					? 'cursor-pointer outline-none hover:opacity-70 focus-visible:outline-2 focus-visible:outline-current'
 					: ''}"
 				fill="currentColor"
@@ -431,7 +441,7 @@
 				/>
 			{/each}
 		{/if}
-		{#if past}
+		{#if past || ride}
 			<!-- The blocks sink into the page, so the lines read over any zone. -->
 			<linearGradient id="{uid}-haze" x1="0" y1="0" x2="0" y2="1">
 				<stop
@@ -517,11 +527,11 @@
 		<span
 			class="text-muted pointer-events-none absolute right-1.5 -translate-y-full {tv ||
 			ride
-				? 'font-mono tracking-widest'
+				? 'leading-none font-medium'
 				: 'num'} {tv
-				? 'text-[3vh] leading-none'
+				? 'text-[3vh]'
 				: ride
-					? 'text-2xl leading-none'
+					? 'pb-1 text-[max(13px,1.9vh)]'
 					: 'text-xs'}"
 			style="top: {(y(1) / H) * 100}%"
 		>
@@ -532,9 +542,9 @@
 		<!-- What the second line is, at its head: the unit, in its colour. -->
 		<span
 			class="text-watt pointer-events-none absolute -translate-y-full pl-1 {tv
-				? 'font-mono text-[2.4vh] leading-none tracking-widest'
+				? 'text-[2.4vh] leading-none font-medium'
 				: ride
-					? 'font-mono text-base leading-none tracking-widest'
+					? 'text-[max(13px,1.9vh)] leading-none font-medium'
 					: 'text-xs'}"
 			style="left: {Math.min(
 				94,
@@ -561,7 +571,7 @@
 			<p
 				data-testid="block-words"
 				data-now={now}
-				class="num text-label text-ink pointer-events-none absolute flex h-[1lh] -translate-y-1/2 flex-wrap justify-center overflow-hidden px-1 leading-tight tracking-wide whitespace-nowrap data-[now=false]:font-medium data-[now=false]:opacity-80 data-[now=true]:font-bold"
+				class="num text-ink pointer-events-none absolute flex h-[1lh] -translate-y-1/2 flex-wrap justify-center overflow-hidden px-1 text-[max(13px,1.9vh)] leading-tight tracking-wide whitespace-nowrap data-[now=false]:font-medium data-[now=false]:opacity-80 data-[now=true]:font-bold"
 				style="left:{(block.x0 / W) * 100}%;width:{((block.x1 - block.x0) / W) *
 					100}%;top:{((Math.max(block.yFrom, block.yTo) + BASE) / 2 / H) *
 					100}%"

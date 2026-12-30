@@ -38,6 +38,8 @@ export interface Block {
 	label: string;
 	watts: number;
 	secondsLeft: number;
+	/** How much of it is behind the rider, 0–1. */
+	done?: number;
 	/** Optional cadence band for this block (#66) — display-only. */
 	cadenceLow?: number;
 	cadenceHigh?: number;
@@ -254,6 +256,9 @@ export function describeBlock(
 				? lastBlock(segments[info.segmentIndex - 1], trace, ftp, info.bias)
 				: null,
 		secondsLeft: Math.round(info.secondsRemainingInSegment),
+		done:
+			info.secondsIntoSegment /
+			(info.secondsIntoSegment + info.secondsRemainingInSegment || 1),
 		trainer:
 			info.segment.kind === 'road'
 				? {

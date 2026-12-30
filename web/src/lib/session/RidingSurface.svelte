@@ -322,7 +322,7 @@
 			     edge opens its second row, and stays put either way. -->
 			<div
 				data-dock="rail"
-				class="flex w-full items-start gap-3 [--rail-edge:calc(max(2.75rem,7vh)+0.75rem)] {dockClass}"
+				class="flex w-full items-start gap-3 [--rail-edge:calc(max(2.75rem,5.5vh)+0.75rem)] {dockClass}"
 				style={dock(0, '0', '-40px')}
 				bind:offsetHeight={railH}
 			>
@@ -335,13 +335,11 @@
 					aria-controls="rail-details"
 					aria-label={details ? 'Hide ride details' : 'Show ride details'}
 					title={details ? 'Hide ride details' : 'Show ride details'}
-					class="icon-btn border-neon/60 text-neon hover:bg-neon/10 size-[max(2.75rem,7vh)] border {details
-						? 'bg-neon/10'
-						: 'bg-surface/85'}"
+					class="icon-btn text-ink/75 hover:text-ink hover:bg-ink/14 bg-ink/8 size-[max(2.75rem,5.5vh)]"
 				>
 					<ChevronDown
 						aria-hidden="true"
-						class="size-[60%] motion-safe:transition-transform {details
+						class="size-[55%] motion-safe:transition-transform {details
 							? 'rotate-180'
 							: ''}"
 					/>

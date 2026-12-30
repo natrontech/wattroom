@@ -912,7 +912,7 @@ select.input {
 /* A riding surface's label (TARGETS G4): SPEC's label row (`--text-label`);
  * the kit's 10 px eyebrow is for desk pages only. */
 @utility ride-label {
-	@apply text-muted text-label leading-7 font-semibold tracking-[0.08em] uppercase;
+	@apply text-muted text-label leading-7 font-medium;
 }
 /* A word on a riding surface that is not a label: a button's, a status
  * line's, a name (TARGETS G4). text-2xl from `sm`, SPEC's word row under the
@@ -943,7 +943,7 @@ select.input {
 	--text-7xl: 3.25rem;
 	--text-8xl: 4rem;
 	--text-watts: 4.75rem;
-	--text-label: 0.6875rem;
+	--text-label: 0.8125rem;
 }
 
 /* The voice channel's stage while a ride runs (TARGETS G1, #3890): the Lounge

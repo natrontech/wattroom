@@ -260,7 +260,7 @@
 				? 'mb-2'
 				: ''}"
 		>
-			<span class="tracking-[0.2em]">
+			<span>
 				{shown === 'climb' && ctx.climb
 					? climbHeader(ctx.climb)
 					: PAGE_NAMES[shown]}

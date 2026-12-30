@@ -169,7 +169,7 @@
 						held.fault === 'reconnecting' ||
 						pending ||
 						roadless}
-					class="btn btn-primary btn-lg max-sm:w-full"
+					class="btn btn-primary btn-lg min-h-14 w-full text-base"
 				>
 					{startLabel}
 				</button>

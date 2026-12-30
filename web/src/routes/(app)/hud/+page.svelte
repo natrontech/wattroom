@@ -60,47 +60,23 @@
      (#3678), so a browser tab on a second screen reads from the saddle. -->
 {#snippet clockText()}
 	{#if clock}<span class="num">{clock.time}</span>
-		<span class="unit">{clock.word}</span>{/if}
+		<span class="word">{clock.word}</span>{/if}
 {/snippet}
-<!-- The Apple Watch workout view's structure (#4099): the watts dominate,
-     the other readings stack beside them, each with its unit, and a reading
-     with nothing behind it is not drawn (errors.md). -->
-{#snippet secondary()}
-	{#if snapshot}
-		<div
-			class="secondary ml-auto flex shrink-0 flex-col items-end leading-[1.15]"
-			data-testid="hud-secondary"
-		>
-			{#if snapshot.target > 0}
-				<p
-					class="text-muted tabular-nums {onTarget ? 'text-ink' : ''}"
-					data-testid="hud-target"
-				>
-					<span class="num">{Math.round(snapshot.target)}</span>
-					<span class="unit">target</span>
-				</p>
-			{/if}
-			{#if snapshot.cadence !== undefined}
-				<p class="text-ink" data-testid="hud-cadence">
-					<span class="num">{Math.round(snapshot.cadence)}</span>
-					<span class="unit text-muted">rpm</span>
-				</p>
-			{/if}
-			{#if snapshot.heartRate}
-				<p
-					class="text-ink flex items-center gap-[0.25em]"
-					data-testid="hud-heart"
-				>
-					{#if snapshot.heartZone}<ZoneDot
-							zone={snapshot.heartZone}
-							class="size-[0.4em]"
-						/>{/if}
-					<span class="num">{Math.round(snapshot.heartRate)}</span>
-					<span class="unit text-muted">bpm</span>
-				</p>
-			{/if}
-		</div>
-	{/if}
+<!-- The rail's cells (docs/spec/riding.md): the number over its word, all on
+     the watts' baseline. A reading with nothing behind it is not drawn. -->
+{#snippet stat(
+	value: number,
+	word: string,
+	testid: string,
+	tone = 'text-ink',
+	zone = 0,
+)}
+	<p class="flex flex-col items-end gap-[0.375em]" data-testid={testid}>
+		<span class="stat num cap-box {tone}">{Math.round(value)}</span>
+		<span class="word text-muted flex items-center gap-[0.25em]">
+			{#if zone}<ZoneDot {zone} class="size-[0.5em]" />{/if}{word}
+		</span>
+	</p>
 {/snippet}
 <!-- Seven segments in the zone ramp, the current one lit, and how long
      it has been held. The ramp marks; the time is written in ink. A fault
@@ -108,7 +84,7 @@
 {#snippet zones()}
 	{#if snapshot?.zone !== undefined && !snapshot.fault}
 		<div
-			class="mt-[0.375em] flex items-center gap-[0.5em]"
+			class="mt-[0.625em] flex items-center gap-[0.5em]"
 			data-testid="hud-zones"
 		>
 			<div class="flex flex-1 gap-[0.125em]" role="img" aria-label={zoneWords}>
@@ -124,7 +100,7 @@
 			</div>
 			{#if snapshot.zone > 0}
 				<p class="zone-time text-ink shrink-0" data-testid="hud-zone-time">
-					<span class="unit text-muted">Z{snapshot.zone}</span>
+					<span class="word text-muted">Z{snapshot.zone}</span>
 					<span class="num">{formatClock(snapshot.zoneSeconds ?? 0)}</span>
 				</p>
 			{/if}
@@ -150,7 +126,7 @@
 		{#if account.loaded && !account.me}
 			<!-- #1667: the layout's gate would open the sign-in page in this
 			     320 px box, and the shell cannot complete one anyway (ADR-0040). -->
-			<p class="label">wattroom</p>
+			<p class="label">WattRoom</p>
 			<p
 				class="text-muted mt-[0.25em] text-[0.875em]"
 				data-testid="hud-signed-out"
@@ -158,7 +134,7 @@
 				Sign in on the main window.
 			</p>
 		{:else if quiet || !snapshot}
-			<p class="label">wattroom</p>
+			<p class="label">WattRoom</p>
 			<p class="text-muted mt-[0.25em] text-[0.875em]" data-testid="hud-quiet">
 				Waiting for a ride…
 			</p>
@@ -176,17 +152,41 @@
 					{@render clockText()}
 				</p>
 			</div>
-			<div class="mt-[0.25em] flex items-center gap-[0.75em]">
-				<p class="flex items-baseline gap-[0.25em]">
+			<div class="mt-[0.75em] flex items-baseline justify-between gap-[0.75em]">
+				<p class="flex flex-col gap-[0.375em]">
 					<span
-						class="font-display text-watt glow-text text-[3em] leading-none font-bold tabular-nums"
+						class="font-display text-watt glow-text cap-box text-[3.25em] font-bold tracking-[-0.03em] tabular-nums"
 						data-testid="hud-watts"
 					>
 						{Math.round(snapshot.watts)}
 					</span>
-					<span class="text-muted text-[0.875em]">w</span>
+					<span class="word text-muted">Watts</span>
 				</p>
-				{@render secondary()}
+				<div
+					class="flex items-baseline gap-[0.75em]"
+					data-testid="hud-secondary"
+				>
+					{#if snapshot.target > 0}
+						{@render stat(
+							snapshot.target,
+							'Target',
+							'hud-target',
+							onTarget ? 'text-ok' : 'text-ink',
+						)}
+					{/if}
+					{#if snapshot.cadence !== undefined}
+						{@render stat(snapshot.cadence, 'rpm', 'hud-cadence')}
+					{/if}
+					{#if snapshot.heartRate}
+						{@render stat(
+							snapshot.heartRate,
+							'bpm',
+							'hud-heart',
+							'text-ink',
+							snapshot.heartZone,
+						)}
+					{/if}
+				</div>
 			</div>
 			{#if snapshot.fault}
 				<p
@@ -201,14 +201,14 @@
 			{#if road}
 				<!-- On a road (#3092, #3060's readout): the grade under the rider
 				     and, on a classed climb, how far to its top. Numbers in the
-				     display face, units at half their size (TARGETS G4). -->
-				<p class="text-ink mt-[0.25em] text-[0.75em]" data-testid="hud-road">
+				     display face, units in the word size. -->
+				<p class="road text-ink mt-[0.625em]" data-testid="hud-road">
 					<span class="num">{road.grade.toFixed(1)}</span>
-					<span class="unit text-muted">%</span>
+					<span class="word text-muted">%</span>
 					{#if road.toTopM !== undefined}
-						<span class="unit text-muted">· top</span>
+						<span class="word text-muted">· top in</span>
 						<span class="num">{formatKm(road.toTopM)}</span>
-						<span class="unit text-muted">km</span>
+						<span class="word text-muted">km</span>
 					{/if}
 				</p>
 				{#if road.ahead}
@@ -246,7 +246,8 @@
 	   size inside is in em, and the font size is whatever fits that block
 	   into the window, never less than the shell's. */
 	.hud {
-		font-size: max(16px, min(100cqw / 20, 100cqh / 9.5));
+		--em: max(16px, min(100cqw / 20, 100cqh / 9.5));
+		font-size: var(--em);
 		box-sizing: border-box;
 		width: 20em;
 		height: 9.5em;
@@ -254,65 +255,47 @@
 		max-height: 100cqh;
 		padding: 0.75em 1.25em;
 	}
-	/* The kit's eyebrow, in em so it scales with the block. */
 	.label {
 		color: var(--color-muted);
-		font-size: 0.625em;
-		/* Tighter than the kit's 0.2em, so “Free ride · <road>” fits beside
-		   the clock in the shell's 320 px. */
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
+		font-size: 0.8125em;
+		font-weight: 500;
+	}
+	.stat {
+		font-size: 1.125em;
+		font-weight: 700;
 	}
 	.clock,
-	.secondary,
+	.road,
 	.zone-time {
-		font-size: 0.75em;
+		font-size: 0.875em;
 	}
-	.unit {
-		font-size: 0.5em;
+	/* A word is a word: 11 px in the shell's window, never half a small number. */
+	.word {
+		font-size: calc(0.6875 * var(--em));
+		line-height: 1;
 	}
-	/* A larger window (#3857) scales the same rows from the window's height:
-	   at 11cqh the watts' numerals stand about a quarter of it tall and every
-	   word meets SPEC's HUD column (docs/SPEC.md, "The bike computer"). The
-	   shell's 2.4 : 1 proportion would bind on the width of any ordinary
-	   screen, so here the block is as wide as its numbers, at least 12em, and
-	   the cave centres it as one unit; every state shares that left edge.
-	   14em holds the widest row (four-digit watts beside a four-digit
-	   target), so a narrower window shrinks the block whole, never clips it. */
+	/* A larger window (#3857) scales the same rows: 18em holds the widest, a
+	   four-digit sprint beside a target, a cadence and a heart rate, so a
+	   narrower window shrinks the block whole, never clips it. */
 	@container (min-width: 480px) and (min-height: 200px) {
 		.hud {
-			font-size: min(11cqh, 100cqw / 14);
-			width: auto;
-			min-width: 12em;
+			--em: min(9cqh, 100cqw / 18);
+			width: 16em;
 			height: auto;
 			padding: 0;
 		}
-		/* Leading of one: the clock's line box would otherwise carry its
-		   half-leading above the label, and the block would sit low. */
-		.rows {
-			line-height: 1;
+		/* SPEC's time-left floor, kept when the width binds the block. */
+		.clock {
+			font-size: max(0.875em, 9cqh);
 		}
-		/* A word at SPEC's size rather than the shell's share: the eyebrow
-		   keeps the block's width for the numbers, and a road's name too long
-		   for one line wraps onto a second rather than vanish into an
-		   ellipsis. */
+		/* A road's name too long for one line wraps onto a second. */
 		.label {
-			font-size: max(0.375em, 3cqh);
 			line-height: 1.25;
+			white-space: normal;
 			display: -webkit-box;
 			-webkit-box-orient: vertical;
 			-webkit-line-clamp: 2;
 			line-clamp: 2;
-			white-space: normal;
-		}
-		/* SPEC's time-left floor, kept when the width binds the block. */
-		.clock {
-			font-size: max(0.75em, 9cqh);
-		}
-		/* And its secondary numbers' (SPEC, "The bike computer"). */
-		.secondary,
-		.zone-time {
-			font-size: max(0.75em, 5cqh);
 		}
 	}
 </style>

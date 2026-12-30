@@ -36,15 +36,18 @@
 	const off = $derived(hint ?? NO_TRAINER);
 </script>
 
-<div data-ride-control="trim" class="flex shrink-0 items-center gap-2">
+<div
+	data-ride-control="trim"
+	class="flex shrink-0 items-center {ride ? 'gap-2' : 'bg-ink/8 rounded-lg'}"
+>
 	<button
 		onclick={() => onBias?.(-0.01)}
 		disabled={!onBias}
 		{@attach tooltip('Ease the target by one percent', onBias ? null : off)}
-		class="border-muted/25 hover:border-muted/60 grid h-11 w-11 place-items-center rounded-full border disabled:opacity-40"
+		class="hover:bg-ink/14 active:bg-ink/20 grid h-11 w-11 place-items-center rounded-lg transition-colors disabled:opacity-40"
 		aria-label="ease the target by one percent"
 	>
-		<Minus size={16} />
+		<Minus size={20} />
 	</button>
 	<span class="text-center">
 		<!-- Wide enough for 100 %: at 99 % the buttons after it moved. -->
@@ -55,15 +58,21 @@
 		>
 			{Math.round(bias * 100)}%
 		</span>
-		<span class={ride ? 'ride-label' : 'eyebrow'}>bias</span>
+		<span
+			class={ride
+				? 'ride-label'
+				: 'text-muted text-[13px] leading-4 font-medium'}
+		>
+			bias
+		</span>
 	</span>
 	<button
 		onclick={() => onBias?.(0.01)}
 		disabled={!onBias}
 		{@attach tooltip('Raise the target by one percent', onBias ? null : off)}
-		class="border-muted/25 hover:border-muted/60 grid h-11 w-11 place-items-center rounded-full border disabled:opacity-40"
+		class="hover:bg-ink/14 active:bg-ink/20 grid h-11 w-11 place-items-center rounded-lg transition-colors disabled:opacity-40"
 		aria-label="raise the target by one percent"
 	>
-		<Plus size={16} />
+		<Plus size={20} />
 	</button>
 </div>
