@@ -17,6 +17,7 @@
 	import { channelConnection } from '#lib/channel/connection.svelte.ts';
 	import { statusOfRider } from '#lib/status.ts';
 	import { device } from '#lib/device.svelte.ts';
+	import { theRide } from '#lib/ride/the-ride.svelte.ts';
 	import { myDevices } from '#lib/session/my-devices.svelte.ts';
 	import { devicesLine, pairTone } from '#lib/session/device-chip.ts';
 	import Bike from '@lucide/svelte/icons/bike';
@@ -110,7 +111,7 @@
 				class="flex h-11 shrink-0 items-center gap-1 rounded px-1.5 md:h-7 {onDevices
 					? 'bg-ink/10'
 					: 'hover:bg-ink/5'}"
-				title="{devices}. Pair in Devices"
+				title="{devices}{theRide.live ? '' : '. Pair in Devices'}"
 				aria-label="Devices: {devices}"
 				data-testid="you-devices"
 			>

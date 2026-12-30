@@ -27,6 +27,7 @@
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import { crewLive } from '#lib/nav/crew-live.svelte.ts';
 	import RideDoors from '#lib/ride/RideDoors.svelte';
+	import { theRide } from '#lib/ride/the-ride.svelte.ts';
 	import { myDevices } from '#lib/session/my-devices.svelte.ts';
 	import { doorsFor } from '#lib/crew-lounge.ts';
 	import { goto } from '$app/navigation';
@@ -332,8 +333,9 @@
 				</button>
 			{/if}
 			<!-- Where a missing trainer stops the ride: said under Ride, one
-			     click from pairing, before the rider finds out on /ride. -->
-			{#if myDevices.canPair && (myDevices.trainer === 'idle' || myDevices.trainer === 'failed')}
+			     click from pairing, before the rider finds out on /ride. Not
+			     mid-ride: Devices pairs none then, the ride itself does. -->
+			{#if myDevices.canPair && !theRide.live && (myDevices.trainer === 'idle' || myDevices.trainer === 'failed')}
 				<p class="text-muted" data-testid="home-pair">
 					No trainer paired.
 					<a

@@ -15,6 +15,7 @@
 	import { canSimulate } from '#lib/ble/can-simulate.ts';
 	import { INTRO_ROAD_ID } from '#lib/ride/roads.ts';
 	import FtpAsk from '#lib/home/FtpAsk.svelte';
+	import { theRide } from '#lib/ride/the-ride.svelte.ts';
 	import { myDevices } from '#lib/session/my-devices.svelte.ts';
 	import type { CrewRef } from '#lib/crew-types.ts';
 	import Check from '@lucide/svelte/icons/check';
@@ -86,7 +87,9 @@
 		myDevices.canPair
 			? [
 					{
-						done: ridden || myDevices.trainer === 'connected',
+						// Riding is paired, also while the trainer drops out: Devices
+						// pairs none mid-ride.
+						done: ridden || theRide.live || myDevices.trainer === 'connected',
 						label: 'Pair your trainer',
 						hint: 'Over Bluetooth, on the Devices page',
 						href: '/settings/equipment',
