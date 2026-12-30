@@ -599,8 +599,8 @@
 									onclick={() => !unit.on && unit.use(step)}
 									aria-pressed={unit.on}
 									aria-label={unit.name}
-									class="min-w-9 rounded px-2 py-2 text-sm pointer-coarse:min-h-11 pointer-coarse:min-w-11 {unit.on
-										? 'bg-ink/10 text-ink font-medium'
+									class="min-w-9 rounded px-2 py-2 text-sm font-medium pointer-coarse:min-h-11 pointer-coarse:min-w-11 {unit.on
+										? 'bg-ink/10 text-ink'
 										: 'text-muted hover:text-ink'}"
 								>
 									{unit.word}

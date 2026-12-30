@@ -445,9 +445,9 @@
 							role="tab"
 							aria-selected={tab === t.id}
 							onclick={() => (tab = t.id)}
-							class="-mb-px flex min-w-0 flex-1 flex-col items-center gap-0.5 border-b-2 px-1 py-1.5 text-xs md:flex-none md:flex-row md:gap-1.5 md:px-3 md:py-2 md:text-sm pointer-coarse:min-h-11 {tab ===
+							class="-mb-px flex min-w-0 flex-1 flex-col items-center gap-0.5 border-b-2 px-1 py-1.5 text-xs font-medium md:flex-none md:flex-row md:gap-1.5 md:px-3 md:py-2 md:text-sm pointer-coarse:min-h-11 {tab ===
 							t.id
-								? 'border-ink text-ink font-medium'
+								? 'border-ink text-ink'
 								: 'text-muted hover:text-ink border-transparent'}"
 						>
 							<t.icon size={16} />

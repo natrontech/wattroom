@@ -34,7 +34,7 @@
 		<MarkIcon {icon} size={Math.round(size * 0.55)} />
 	{:else}
 		<span
-			class="font-display font-bold"
+			class="cap-box font-display font-bold"
 			style="font-size:{Math.round(size * 0.5)}px"
 		>
 			{name.slice(0, 1).toUpperCase()}

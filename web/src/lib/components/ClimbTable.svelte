@@ -27,7 +27,8 @@
 </script>
 
 {#if rows.length > 0}
-	<div class="overflow-x-auto">
+	<!-- `relative` holds the hidden header: loose, it made the window scroll. -->
+	<div class="relative overflow-x-auto">
 		<table
 			class="w-full {head
 				? 'min-w-[17rem] text-[13px]'

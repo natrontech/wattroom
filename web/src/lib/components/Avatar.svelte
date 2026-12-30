@@ -114,7 +114,7 @@
 			/>
 		{:else}
 			<span
-				class="font-semibold select-none"
+				class="cap-box font-semibold select-none"
 				style="font-size:{Math.round(size * 0.38)}px"
 			>
 				{name.charAt(0).toUpperCase()}
@@ -157,7 +157,7 @@
 				Math.round(chip * 0.52),
 			)}px;padding:0 3px"
 		>
-			{level}
+			<span class="cap-box">{level}</span>
 		</span>
 	{/if}
 	{#if status === 'riding' || status === 'away'}

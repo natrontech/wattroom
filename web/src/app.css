@@ -568,6 +568,14 @@
 	font-variant-numeric: tabular-nums;
 }
 
+/* A letter, a number or a code centred in a small box. A line box leaves room
+ * under the baseline and rounds to whole pixels, so an initial stood up to a
+ * pixel off its circle's middle; this box is the capitals alone. Older
+ * browsers keep the line box. */
+@utility cap-box {
+	text-box: trim-both cap alphabetic;
+}
+
 /*
  * Glow scale. Driven by currentColor so a zone-coloured element glows in its own hue.
  * Restraint rule: glow marks live data — chrome stays flat however neon the palette gets.
@@ -1429,6 +1437,13 @@ input[type='number']::-webkit-outer-spin-button {
 	scrollbar-width: thin;
 	scrollbar-color: color-mix(in oklab, var(--color-neon) 45%, transparent)
 		transparent;
+}
+/* A page keeps the scrollbar's space whether it scrolls or not. Without it a
+ * long page (Workouts) was 10 px narrower than a short one (Home), and every
+ * button on the right jumped between them. Only `page`s: the lounge, a chat and
+ * a ride fill the frame and scroll inside it. */
+#page-body:has(> .page) {
+	scrollbar-gutter: stable;
 }
 ::-webkit-scrollbar {
 	width: 10px;

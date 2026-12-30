@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Minus from '@lucide/svelte/icons/minus';
+	import Plus from '@lucide/svelte/icons/plus';
 	import { formatClock } from '#lib/format.ts';
 	import type { Block } from '#lib/workout/block.ts';
 	import { blockBands, nextText, trainerChip } from '#lib/workout/block.ts';
@@ -159,10 +161,10 @@
 			<div class="border-ink/10 flex items-center gap-1 border-l pl-4">
 				<button
 					onclick={() => onBias(-0.01)}
-					class="border-muted/25 hover:border-muted/60 h-9 w-9 rounded border text-sm"
+					class="border-muted/25 hover:border-muted/60 grid h-9 w-9 place-items-center rounded border"
 					aria-label="Lower intensity"
 				>
-					−
+					<Minus size={14} />
 				</button>
 				<div class="w-14 text-center">
 					<div class="font-display text-sm leading-none font-bold tabular-nums">
@@ -172,10 +174,10 @@
 				</div>
 				<button
 					onclick={() => onBias(0.01)}
-					class="border-muted/25 hover:border-muted/60 h-9 w-9 rounded border text-sm"
+					class="border-muted/25 hover:border-muted/60 grid h-9 w-9 place-items-center rounded border"
 					aria-label="Raise intensity"
 				>
-					+
+					<Plus size={14} />
 				</button>
 			</div>
 		{/if}
