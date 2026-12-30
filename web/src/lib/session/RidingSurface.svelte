@@ -207,7 +207,7 @@
 	// hides any of the graph.
 	// A rail the screen or the player's seat cuts short has the small map
 	// under its numbers instead of beside them.
-	const MAP_BESIDE_PX = 1000;
+	const MAP_BESIDE_PX = 1150;
 	const mapUnder = $derived(!!seat || width < MAP_BESIDE_PX);
 	let railH = $state(0);
 	let footH = $state(0);

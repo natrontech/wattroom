@@ -418,20 +418,22 @@
 						stroke-width={2.5 * k}
 						{...PX}
 					/>
-					<text
-						data-testid="map-mate-label"
-						x={mate.x + 130 * u}
-						y={mate.z + 65 * u}
-						font-size={T.village}
-						font-weight="600"
-						fill="var(--color-ink)"
-						stroke="var(--color-surface)"
-						stroke-width={T.village * 0.25}
-						paint-order="stroke"
-						stroke-linejoin="round"
-					>
-						{mate.label}
-					</text>
+					{#if !mini}
+						<text
+							data-testid="map-mate-label"
+							x={mate.x + 130 * u}
+							y={mate.z + 65 * u}
+							font-size={T.village}
+							font-weight="600"
+							fill="var(--color-ink)"
+							stroke="var(--color-surface)"
+							stroke-width={T.village * 0.25}
+							paint-order="stroke"
+							stroke-linejoin="round"
+						>
+							{mate.label}
+						</text>
+					{/if}
 				{/each}
 			</g>
 			<!-- Where you are: in watt, the one thing on the map that glows. -->

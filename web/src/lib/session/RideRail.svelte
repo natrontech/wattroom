@@ -14,7 +14,7 @@
 	 */
 	import { untrack, type Snippet } from 'svelte';
 	import { ZONE_BG, ZONE_NAMES, zoneOf } from '#lib/components/zones.ts';
-	import { formatClock, wkg } from '#lib/format.ts';
+	import { formatClock, formatClockLong, wkg } from '#lib/format.ts';
 	import { pulse } from '#lib/motion/transitions.ts';
 	import type { LiveStats } from '#lib/ride/live-stats.svelte.ts';
 	import type { RoadReadout } from '#lib/road/readout.ts';
@@ -131,7 +131,7 @@
 	const TWO =
 		'text-[min(max(3.25rem,9vh),12vw)] max-[22.4rem]:text-[10vw] md:text-[max(3.25rem,min(9vh,6cqw))]';
 	const SEC =
-		'text-[min(max(1.5rem,5vh),7.5vw)] md:text-[max(1.5rem,min(5vh,max(2.25rem,3.8cqw)))]';
+		'text-[min(max(1.5rem,5vh),6.8vw)] md:text-[max(1.5rem,min(5vh,max(min(2.25rem,4.1cqw),3.8cqw)))]';
 	const WORDS = 'text-[min(max(0.875rem,3vh),5vw)] leading-tight';
 	// Words where a number stands, on its baseline: `truncate` would clip a
 	// descender the cap-box leaves outside.
@@ -238,7 +238,7 @@
 				{/if}
 			</div>
 			{#if block}
-				<div class="{CELL} min-w-0" data-cell="Time left">
+				<div class="{CELL} min-w-[9.5rem] max-md:min-w-0" data-cell="Time left">
 					<span
 						bind:this={leftNode}
 						data-testid="rail-left"
@@ -254,8 +254,9 @@
 					</span>
 					{#if block.next}
 						<span data-testid="rail-next" class={NEXT}>
-							Next: {block.next.label}{#if block.next.watts > 0}{' '}{block.next
-									.watts} W{/if}
+							<!-- The watts first: a narrow rail cuts the name, never them. -->
+							Next: {#if block.next.watts > 0}{block.next.watts} W ·{' '}{/if}{block
+								.next.label}
 						</span>
 					{/if}
 				</div>
@@ -271,7 +272,7 @@
 		<!-- The rest, two rows of one size, each number always in its place:
 		     how the ride goes over how you do. A phone has them three to a row. -->
 		<div
-			class="@[44rem]:border-ink/15 max-@[44rem]:-mr-(--rail-edge,0px) grid grid-cols-3 items-baseline gap-x-4 gap-y-[max(14px,2.4vh)] md:grid-cols-[repeat(3,max-content)] md:gap-x-10 @[44rem]:auto-cols-max @[44rem]:grid-flow-col-dense @[44rem]:grid-cols-none @[44rem]:grid-rows-2 @[44rem]:gap-x-[max(1.25rem,2.2cqw)] @[44rem]:border-l @[44rem]:pl-[max(1.25rem,2.2cqw)]"
+			class="@[44rem]:border-ink/15 max-@[44rem]:-mr-(--rail-edge,0px) grid grid-cols-[repeat(3,auto)] items-baseline gap-x-3 gap-y-[max(14px,2.4vh)] md:grid-cols-[repeat(3,max-content)] md:gap-x-10 @[44rem]:auto-cols-max @[44rem]:grid-flow-col-dense @[44rem]:grid-cols-none @[44rem]:grid-rows-2 @[44rem]:gap-x-[max(1.25rem,2.2cqw)] @[44rem]:border-l @[44rem]:pl-[max(1.25rem,2.2cqw)]"
 		>
 			{#if block && kph !== undefined}
 				{@render cell('Speed', dash(kph.toFixed(1)), 'km/h', 1)}
@@ -279,7 +280,13 @@
 			{#if road && stats}
 				{@render cell('Distance', stats.km.toFixed(1), 'km', 1)}
 			{/if}
-			{@render cell('Ride time', formatClock(elapsed), '', 1, 'ride-clock')}
+			{@render cell(
+				'Ride time',
+				elapsed >= 3600 ? formatClockLong(elapsed) : formatClock(elapsed),
+				'',
+				1,
+				'ride-clock',
+			)}
 			{#if left && !block}
 				{@const d = km(left.m)}
 				{@render cell(left.label, d.value, d.unit, 1)}
