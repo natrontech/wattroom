@@ -22,6 +22,8 @@
 	import { buildRampTest, RAMP, RAMP_TAKES } from '#lib/workout/ramp.ts';
 
 	let error = $state<string | null>(null);
+	// An unfinished ride's, drawn beside its card: Start's stands far above it.
+	let recoverError = $state<string | null>(null);
 
 	// Paired before the test, not by starting it (#611): the paired-devices
 	// grid owns the trainer until Start hands it to the ride.
@@ -110,7 +112,40 @@
 					unit="%"
 				/>
 			</dl>
+			<!-- Beside the test it starts, not under the devices: there it stood
+			     below the fold on a phone and at the very edge of a laptop. -->
+			<div
+				class="border-frame flex flex-wrap items-center gap-x-4 gap-y-2 border-t p-4 sm:px-6"
+			>
+				<!-- Never render a button that will fail (errors.md): with no
+			     trainer there is no step to hold. -->
+				<button
+					onclick={() => {
+						const trainer = solo.handOff();
+						if (trainer) void begin(trainer);
+					}}
+					disabled={!held.paired || held.fault === 'reconnecting'}
+					class="btn btn-primary btn-lg max-sm:w-full"
+				>
+					Start ramp test
+				</button>
+				<p class="text-muted text-sm empty:hidden">
+					{#if held.fault === 'reconnecting'}
+						Waiting for the trainer to come back.
+					{:else if device.spectator}
+						<!-- The list below is hidden on a spectator device, so the disabled
+					     button needs its own reason (errors.md). -->
+						This browser has no Web Bluetooth, so it can't reach a trainer. Use a
+						desktop, or Chrome on Android.
+					{:else if !held.paired}
+						Pair your trainer to start.
+					{/if}
+				</p>
+			</div>
 		</div>
+		{#if error}
+			<div class="mt-4"><Banner tone="error">{error}</Banner></div>
+		{/if}
 
 		<!-- The same paired-devices list a voice channel's Training place draws
 		     (#611). A ramp is the one test whose number you keep, so seeing the
@@ -140,36 +175,9 @@
 			/>
 		</div>
 
-		{#if error}
-			<div class="mt-4"><Banner tone="error">{error}</Banner></div>
+		{#if recoverError}
+			<div class="mt-4"><Banner tone="error">{recoverError}</Banner></div>
 		{/if}
-		<RecoveredRides onError={(message) => (error = message)} />
-
-		<div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
-			<!-- Never render a button that will fail (errors.md): with no
-			     trainer there is no step to hold. -->
-			<button
-				onclick={() => {
-					const trainer = solo.handOff();
-					if (trainer) void begin(trainer);
-				}}
-				disabled={!held.paired || held.fault === 'reconnecting'}
-				class="btn btn-primary btn-lg"
-			>
-				Start ramp test
-			</button>
-			<p class="text-muted text-sm">
-				{#if held.fault === 'reconnecting'}
-					Waiting for the trainer to come back.
-				{:else if device.spectator}
-					<!-- The list above is hidden on a spectator device, so the disabled
-					     button needs its own reason (errors.md). -->
-					This browser has no Web Bluetooth, so it can't reach a trainer. Use a desktop,
-					or Chrome on Android.
-				{:else if !held.paired}
-					Pair your trainer to start.
-				{/if}
-			</p>
-		</div>
+		<RecoveredRides onError={(message) => (recoverError = message)} />
 	{/if}
 </main>

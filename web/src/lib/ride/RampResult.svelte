@@ -98,7 +98,7 @@
 	}
 </script>
 
-<div class="panel panel-lg mt-6">
+<div class="panel panel-lg mt-6 max-w-3xl">
 	<h2 class="section-title">Your new FTP</h2>
 	<div class="mt-2 flex items-baseline gap-2">
 		<span
@@ -158,7 +158,8 @@
 				</p>
 			{:else}
 				<p class="text-muted num max-w-prose text-sm">
-					Your heart rate peaked at {maxHr} bpm, so your LTHR is roughly
+					Your heart rate peaked at {maxHr} bpm, so your threshold heart rate (LTHR)
+					is roughly
 					{suggestedLthr} bpm{profile.current.lthr
 						? ` (now ${profile.current.lthr})`
 						: ''}. For a measured one, ride 30 minutes solo, all out.
