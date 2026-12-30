@@ -387,9 +387,9 @@
 					<button
 						onclick={() => (tab = t.id)}
 						aria-pressed={tab === t.id}
-						class="rounded px-3 py-1.5 text-sm max-md:flex-1 pointer-coarse:min-h-11 {tab ===
+						class="rounded px-3 py-1.5 text-sm font-medium max-md:flex-1 pointer-coarse:min-h-11 {tab ===
 						t.id
-							? 'bg-ink/10 text-ink font-medium'
+							? 'bg-ink/10 text-ink'
 							: 'text-muted hover:bg-ink/5 hover:text-ink'}"
 					>
 						{t.label}

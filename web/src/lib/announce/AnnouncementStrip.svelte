@@ -47,8 +47,9 @@
 {#if announcement && !ranOut}
 	<!-- Neon, not watt: ADR-0005 keeps the glow and the magenta for live data,
 	     and a notice is chrome however much it matters. -->
+	<!-- Opaque: in the lounge it hangs over the pixel room. -->
 	<div
-		class="border-neon/40 bg-neon/5 mb-4 flex items-start gap-3 rounded-lg border px-4 py-3"
+		class="border-neon/40 mb-4 flex items-start gap-3 rounded-lg border bg-[color-mix(in_oklab,var(--color-neon)_5%,var(--color-surface))] px-4 py-3"
 	>
 		<Megaphone size={16} class="text-muted mt-0.5 shrink-0" />
 		<div class="min-w-0 flex-1">

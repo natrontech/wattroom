@@ -104,7 +104,7 @@
 		}),
 	);
 	const chip = (on: boolean) =>
-		`rounded px-3 py-1.5 text-sm pointer-coarse:min-h-11 ${on ? 'bg-ink/10 text-ink font-medium' : 'text-muted hover:bg-ink/5 hover:text-ink'}`;
+		`rounded px-3 py-1.5 text-sm font-medium pointer-coarse:min-h-11 ${on ? 'bg-ink/10 text-ink' : 'text-muted hover:bg-ink/5 hover:text-ink'}`;
 </script>
 
 <div class="flex flex-col gap-5">

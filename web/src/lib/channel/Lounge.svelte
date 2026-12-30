@@ -208,6 +208,22 @@
 		channel.phase === 'lounge' && !!channel.address.channel && !!tick,
 	);
 	const inRoom = $derived(roomOffered && !tilesPicked);
+	/**
+	 * What a scrollbar takes off the place's width: Tiles can be taller than
+	 * the window and the room never is, so its toolbar gives that much back
+	 * out of its own inset and the view switch stays put. 0 where scrollbars
+	 * float over the page.
+	 */
+	let scrollbar = $state(0);
+	function besideScrollbar(row: HTMLElement) {
+		const place = row.closest<HTMLElement>('[data-testid="place-body"]');
+		if (!place) return;
+		const watch = new ResizeObserver(() => {
+			scrollbar = place.offsetWidth - place.clientWidth;
+		});
+		watch.observe(row);
+		return () => watch.disconnect();
+	}
 	/** Stage above, riders below — the shape both Stage and Sidebar draw. */
 	const stacked = $derived(layout !== 'split');
 	const wrap = $derived(
@@ -348,76 +364,86 @@
 			<MarkedIn
 				crewId={channel.address.crew}
 				announcement={channel.announcement}
-				class="-mt-2 mb-4"
+				class={inRoom
+					? 'bg-surface/95 self-start rounded px-2 py-1'
+					: '-mt-2 mb-4'}
 			/>
 		{/if}
 	{/if}
 {/snippet}
 
 {#snippet controls()}
-	<!-- Away moved to the you-panel (#807): it is a statement about you,
+	<!-- One box for both views, so a press on Lounge or Tiles leaves the switch
+	     under the pointer: the same inset, the same order, right-aligned. Each
+	     view only puts it in a `p-3 sm:px-4` row at the top of the page. -->
+	<div
+		class="pointer-events-auto ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1 rounded-xl p-1 max-sm:max-w-full max-sm:shrink {inRoom
+			? 'bg-surface/95 shadow-lg'
+			: ''}"
+	>
+		<!-- Away moved to the you-panel (#807): it is a statement about you,
 	     like the mic and the camera, and those are pinned bottom-left in
 	     every place rather than only in the Lounge's header. -->
-	<!-- Your tile shows the call your bpm whenever the trainer is paired
+		<!-- Your tile shows the call your bpm whenever the trainer is paired
 	     (ADR-0008, #2804). -->
-	<HrShare />
-	{#if roomOffered}
-		<div
-			class="{inRoom ? '' : 'bg-ink/6'} ml-auto flex gap-0.5 rounded-lg p-0.5"
-			role="group"
-			aria-label="view"
-		>
-			{#each [{ tiles: false, label: 'Lounge', icon: Armchair }, { tiles: true, label: 'Tiles', icon: LayoutGrid }] as option (option.label)}
-				<button
-					onclick={() => pickView(option.tiles)}
-					aria-pressed={tilesPicked === option.tiles}
-					class="btn btn-ghost btn-xs ride-stage:min-h-11 ride-stage:ride-word max-sm:min-h-11 max-sm:min-w-11 {tilesPicked ===
-					option.tiles
-						? 'bg-ink/15 text-ink'
-						: 'text-muted hover:text-ink'}"
+		<HrShare />
+		{#if channel.stageSources.length > 0 && !inRoom}
+			<!-- Only Tiles has it, so it stands left of the view switch, and under it
+		     on a phone: coming and going, it moves neither the switch nor TV. -->
+			<div class="flex justify-end max-sm:order-last max-sm:basis-full">
+				<div
+					class="bg-ink/6 flex gap-0.5 rounded-lg p-0.5"
+					role="group"
+					aria-label="layout"
 				>
-					<option.icon size={13} />
-					{option.label}
-				</button>
-			{/each}
-		</div>
-	{/if}
-	{#if channel.stageSources.length > 0 && !inRoom}
-		<div
-			class="bg-ink/6 {roomOffered
-				? ''
-				: 'ml-auto'} flex gap-0.5 rounded-lg p-0.5"
-			role="group"
-			aria-label="layout"
+					<!-- 28 px, the kit's (#2179): p-1 around a 13 px icon was 21,
+				     the same shape the jukebox rail's transport had before
+				     #1899, and these are pressed mid-ride. -->
+					{#each options as option (option.id)}
+						<button
+							onclick={() => setLayout(option.id)}
+							aria-pressed={layout === option.id}
+							title="{option.label}: {option.hint}"
+							aria-label="{option.label} layout"
+							class="icon-btn icon-btn-sm ride-stage:icon-btn-lg max-sm:icon-btn-lg {layout ===
+							option.id
+								? 'bg-ink/15 text-ink'
+								: 'text-muted hover:text-ink'}"
+						>
+							<option.icon size={13} />
+						</button>
+					{/each}
+				</div>
+			</div>
+		{/if}
+		{#if roomOffered}
+			<div
+				class="{inRoom ? '' : 'bg-ink/6'} flex gap-0.5 rounded-lg p-0.5"
+				role="group"
+				aria-label="view"
+			>
+				{#each [{ tiles: false, label: 'Lounge', icon: Armchair }, { tiles: true, label: 'Tiles', icon: LayoutGrid }] as option (option.label)}
+					<button
+						onclick={() => pickView(option.tiles)}
+						aria-pressed={tilesPicked === option.tiles}
+						class="btn btn-ghost btn-xs ride-stage:min-h-11 ride-stage:ride-word max-sm:min-h-11 max-sm:min-w-11 {tilesPicked ===
+						option.tiles
+							? 'bg-ink/15 text-ink'
+							: 'text-muted hover:text-ink'}"
+					>
+						<option.icon size={13} />
+						{option.label}
+					</button>
+				{/each}
+			</div>
+		{/if}
+		<button
+			onclick={() => channel.openTv()}
+			class="btn btn-ghost btn-xs ride-stage:min-h-11 ride-stage:ride-word max-sm:min-h-11 max-sm:min-w-11"
 		>
-			<!-- 28 px, the kit's (#2179): p-1 around a 13 px icon was 21,
-			     the same shape the jukebox rail's transport had before
-			     #1899, and these are pressed mid-ride. -->
-			{#each options as option (option.id)}
-				<button
-					onclick={() => setLayout(option.id)}
-					aria-pressed={layout === option.id}
-					title="{option.label}: {option.hint}"
-					aria-label="{option.label} layout"
-					class="icon-btn icon-btn-sm ride-stage:icon-btn-lg max-sm:icon-btn-lg {layout ===
-					option.id
-						? 'bg-ink/15 text-ink'
-						: 'text-muted hover:text-ink'}"
-				>
-					<option.icon size={13} />
-				</button>
-			{/each}
-		</div>
-	{/if}
-	<button
-		onclick={() => channel.openTv()}
-		class="btn btn-ghost btn-xs ride-stage:min-h-11 ride-stage:ride-word max-sm:min-h-11 max-sm:min-w-11 {roomOffered ||
-		channel.stageSources.length
-			? ''
-			: 'ml-auto'}"
-	>
-		<MonitorUp size={13} /> TV
-	</button>
+			<MonitorUp size={13} /> TV
+		</button>
+	</div>
 {/snippet}
 
 {#snippet tile(rider: (typeof channel.riders)[number])}
@@ -440,21 +466,19 @@
 	     they stand above the room, so nothing is ever drawn over the player
 	     (RMF). -->
 	<div class="relative flex h-full flex-col">
-		<div
-			class="pointer-events-none {onStage
-				? 'bg-surface order-first'
-				: 'absolute inset-x-0 top-0 z-10'} flex items-start gap-2 p-3 max-sm:flex-col-reverse sm:px-4"
-		>
+		<div class="contents" data-ride-stage={riding || undefined}>
 			<div
-				class="pointer-events-auto flex max-w-md min-w-0 flex-col max-sm:max-w-full sm:flex-1 [&>*]:mb-2 [&>*]:max-w-full [&>*]:shadow-lg"
+				class="pointer-events-none {onStage
+					? 'bg-surface order-first'
+					: 'absolute inset-x-0 top-0 z-10'} flex items-start gap-2 p-3 max-sm:flex-col-reverse sm:px-4"
 			>
-				{@render notices()}
-				{@render startLine()}
-				<PlanCard compact />
-			</div>
-			<div
-				class="bg-surface/95 pointer-events-auto ml-auto flex shrink-0 flex-wrap items-center gap-1 rounded-xl p-1 shadow-lg"
-			>
+				<div
+					class="pointer-events-auto flex max-w-md min-w-0 flex-col max-sm:max-w-full sm:flex-1 [&>*]:mb-2 [&>*]:max-w-full [&>*]:shadow-lg"
+				>
+					{@render notices()}
+					{@render startLine()}
+					<PlanCard compact />
+				</div>
 				{@render controls()}
 			</div>
 		</div>
@@ -471,166 +495,174 @@
 		{/if}
 	</div>
 {:else}
-	<!-- `page`, like every other place (#1623): px-8 left 311 px for a stage
-     floored at 320, and the Lounge scrolled sideways on a
-     phone the moment anything was on stage. The bottom clears the drawer
-     and people buttons floating in the corners (#1627). -->
-	<div
-		class="page flex h-full flex-col pb-20 xl:pb-8"
-		data-ride-stage={riding || undefined}
-	>
-		{@render notices()}
+	<div class="flex h-full flex-col" data-ride-stage={riding || undefined}>
 		<!-- No page header: the sidebar says which channel this is and the people
-	     column says who is in it. What is left is what the lounge can DO. -->
-		<div class="mb-4 flex flex-wrap items-center gap-2">
+	     column says who is in it. What is left is what the lounge can DO. It
+	     stands first, where the room has it, so a notice pushes it nowhere. -->
+		<div
+			class="flex p-3 pr-[calc(--spacing(3)-var(--scrollbar))] sm:pr-[calc(--spacing(4)-var(--scrollbar))] sm:pl-4"
+			style:--scrollbar="{scrollbar}px"
+			{@attach besideScrollbar}
+		>
 			{@render controls()}
 		</div>
 
-		<div class={wrap}>
-			{#if onStage}
-				<!-- The stage (#280): many people may share at once, so the picker
+		<!-- In line with the toolbar's own box: 16 px on a phone, 20 from `sm`.
+	     px-8 left 311 px for a stage floored at 320, and the Lounge scrolled
+	     sideways on a phone the moment anything was on stage (#1623). The
+	     bottom clears the drawer and people buttons floating in the corners
+	     (#1627). -->
+		<div class="flex flex-1 flex-col px-4 pb-20 sm:px-5 xl:pb-8">
+			<div class="flex flex-col [&>*]:mb-4">{@render notices()}</div>
+			<div class={wrap}>
+				{#if onStage}
+					<!-- The stage (#280): many people may share at once, so the picker
 			     chooses; the frame zooms and pans. Stacked it takes the height
 			     the divider below sets and centres itself at the picture's own
 			     shape; side by side it simply fills its column (#427). -->
-				<div class="min-w-0 shrink-0">
-					<Stage
-						{sources}
-						activeKey={onStage.key}
-						trackKey={pictureKey(onStage)}
-						height={stacked
-							? clampSize(stageH, STAGE_H_MIN, tallest())
-							: undefined}
-						onFit={(max) => (stageFit = max)}
-						onPick={(key) => channel.pickStage(key)}
-						attach={(node) => channel.attachStage(node, onStage!.key)}
-					/>
-				</div>
-				{#if stacked}
-					<!-- The one way the picture is resized (#427): the seam between it
+					<div class="min-w-0 shrink-0">
+						<Stage
+							{sources}
+							activeKey={onStage.key}
+							trackKey={pictureKey(onStage)}
+							height={stacked
+								? clampSize(stageH, STAGE_H_MIN, tallest())
+								: undefined}
+							onFit={(max) => (stageFit = max)}
+							onPick={(key) => channel.pickStage(key)}
+							attach={(node) => channel.attachStage(node, onStage!.key)}
+						/>
+					</div>
+					{#if stacked}
+						<!-- The one way the picture is resized (#427): the seam between it
 				     and the crew, dragged. There is no grip on the frame itself —
 				     a corner of diagonal lines nobody could find, and one that
 				     RMF would not let us draw over the player anyway. -->
-					<div
-						{@attach stageDivider}
-						class="group mb-3 flex h-4 w-full cursor-row-resize touch-none items-center justify-center"
-						role="separator"
-						aria-orientation="horizontal"
-						aria-label="resize the stage"
-						title="drag to resize the picture"
-					>
-						<!-- The strip is the target; the pill is what says so. Chrome, so
+						<div
+							{@attach stageDivider}
+							class="group mb-3 flex h-4 w-full cursor-row-resize touch-none items-center justify-center"
+							role="separator"
+							aria-orientation="horizontal"
+							aria-label="resize the stage"
+							title="drag to resize the picture"
+						>
+							<!-- The strip is the target; the pill is what says so. Chrome, so
 					     it takes the structural accent and never glows (ADR-0005). -->
-						<span
-							class="bg-muted/30 group-hover:bg-neon group-active:bg-neon h-1 w-16 rounded-full transition-colors"
-						></span>
-					</div>
-				{/if}
-			{/if}
-			<div class="min-w-0">
-				{#if focused}
-					<!-- Focus narrows what you are looking at; it does not empty the
-				     grid, so everyone else stays beside them. -->
-					<div
-						class="grid min-h-0 shrink-0 gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]"
-					>
-						<div>
-							<button
-								onclick={() => channel.setFocus(null)}
-								class="block w-full text-left"
-								title="tap to unfocus"
-							>
-								{@render tile(focused)}
-							</button>
-							<p class="text-muted ride-stage:ride-word mt-2 text-xs">
-								Tap to let go of
-								<span class="text-ink font-medium">{focused.name}</span>
-							</p>
+							<span
+								class="bg-muted/30 group-hover:bg-neon group-active:bg-neon h-1 w-16 rounded-full transition-colors"
+							></span>
 						</div>
-						<div class="grid grid-cols-3 gap-2 lg:grid-cols-1">
-							{#each others as rider (rider.id)}
+					{/if}
+				{/if}
+				<div class="min-w-0">
+					{#if focused}
+						<!-- Focus narrows what you are looking at; it does not empty the
+				     grid, so everyone else stays beside them. -->
+						<div
+							class="grid min-h-0 shrink-0 gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]"
+						>
+							<div>
 								<button
-									onclick={() => channel.setFocus(rider.id)}
-									class="block text-left"
-									title="focus {rider.name}"
+									onclick={() => channel.setFocus(null)}
+									class="block w-full text-left"
+									title="tap to unfocus"
 								>
-									{@render tile(rider)}
+									{@render tile(focused)}
 								</button>
+								<p class="text-muted ride-stage:ride-word mt-2 text-xs">
+									Tap to let go of
+									<span class="text-ink font-medium">{focused.name}</span>
+								</p>
+							</div>
+							<div class="grid grid-cols-3 gap-2 lg:grid-cols-1">
+								{#each others as rider (rider.id)}
+									<button
+										onclick={() => channel.setFocus(rider.id)}
+										class="block text-left"
+										title="focus {rider.name}"
+									>
+										{@render tile(rider)}
+									</button>
+								{/each}
+							</div>
+						</div>
+					{:else}
+						<div
+							class="grid shrink-0 {(onStage && !stacked) || pictureless
+								? 'grid-cols-2 gap-3 2xl:grid-cols-3'
+								: 'gap-3 sm:grid-cols-2 2xl:grid-cols-3'}"
+						>
+							{#each tiles as rider (rider.id)}
+								{#if focusable}
+									<button
+										onclick={() => channel.setFocus(rider.id)}
+										class="block text-left"
+										title="focus {rider.name}"
+									>
+										{@render tile(rider)}
+									</button>
+								{:else}
+									<div>{@render tile(rider)}</div>
+								{/if}
 							{/each}
 						</div>
-					</div>
-				{:else}
-					<div
-						class="grid shrink-0 {(onStage && !stacked) || pictureless
-							? 'grid-cols-2 gap-3 2xl:grid-cols-3'
-							: 'gap-3 sm:grid-cols-2 2xl:grid-cols-3'}"
-					>
-						{#each tiles as rider (rider.id)}
-							{#if focusable}
-								<button
-									onclick={() => channel.setFocus(rider.id)}
-									class="block text-left"
-									title="focus {rider.name}"
-								>
-									{@render tile(rider)}
-								</button>
-							{:else}
-								<div>{@render tile(rider)}</div>
-							{/if}
-						{/each}
-					</div>
-				{/if}
+					{/if}
+				</div>
 			</div>
-		</div>
 
-		{#if channel.sprint || channel.game || channel.phase !== 'lounge'}
-			<!-- Loaded the first time any of it shows (lounge-session.ts). -->
-			{#await import('#lib/channel/lounge-session.ts') then { CountdownScreen, GamePanel, LoungeSession, SprintMoment }}
-				{#if channel.sprint}
-					<!-- The sprint's visual half on the Lounge (#1589): the cues reach
+			{#if channel.sprint || channel.game || channel.phase !== 'lounge'}
+				<!-- Loaded the first time any of it shows (lounge-session.ts). -->
+				{#await import('#lib/channel/lounge-session.ts') then { CountdownScreen, GamePanel, LoungeSession, SprintMoment }}
+					{#if channel.sprint}
+						<!-- The sprint's visual half on the Lounge (#1589): the cues reach
 				     every place from the shell, so a rider here heard a klaxon and a
 				     fanfare with nothing to look at. Compact — the Training place
 				     draws the roster. -->
-					<div class="mt-4">
-						<SprintMoment sprint={channel.sprint} myWatts={channel.you.watts} />
-					</div>
-				{/if}
-				{#if channel.game}
-					<div class="mt-4">
-						<GamePanel
-							game={channel.game}
-							roster={channelConnection.call?.live.tick?.roster ?? []}
-							canControl={channel.canDrive}
-							end={() => void endGame(channel)}
-							me={account.me?.id}
-						>
-							{#snippet roadside()}<RoadsideDeck
-									to={bottleFor(channel.riders, channel.focusId)}
-								/>{/snippet}
-						</GamePanel>
-					</div>
-				{/if}
-				{#if channel.phase === 'countdown'}
-					<!-- The count-in for whoever stayed here (#2599): the cues play on
+						<div class="mt-4">
+							<SprintMoment
+								sprint={channel.sprint}
+								myWatts={channel.you.watts}
+							/>
+						</div>
+					{/if}
+					{#if channel.game}
+						<div class="mt-4">
+							<GamePanel
+								game={channel.game}
+								roster={channelConnection.call?.live.tick?.roster ?? []}
+								canControl={channel.canDrive}
+								end={() => void endGame(channel)}
+								me={account.me?.id}
+							>
+								{#snippet roadside()}<RoadsideDeck
+										to={bottleFor(channel.riders, channel.focusId)}
+									/>{/snippet}
+							</GamePanel>
+						</div>
+					{/if}
+					{#if channel.phase === 'countdown'}
+						<!-- The count-in for whoever stayed here (#2599): the cues play on
 				     every page, and the digit they count belongs beside them. -->
-					<div class="mt-4">
-						<CountdownScreen
-							compact
-							remaining={channel.shared?.countdownRemaining ?? 0}
-							title={channel.shared?.workoutName ?? ''}
-						/>
-					</div>
-				{/if}
-				{#if channel.phase !== 'lounge'}
-					<LoungeSession {freeRide} />
-				{/if}
-			{/await}
-		{/if}
-		{#if channel.phase === 'lounge'}
-			<!-- Between sessions the stage is the call: Ride and Start a session
+						<div class="mt-4">
+							<CountdownScreen
+								compact
+								remaining={channel.shared?.countdownRemaining ?? 0}
+								title={channel.shared?.workoutName ?? ''}
+							/>
+						</div>
+					{/if}
+					{#if channel.phase !== 'lounge'}
+						<LoungeSession {freeRide} />
+					{/if}
+				{/await}
+			{/if}
+			{#if channel.phase === 'lounge'}
+				<!-- Between sessions the stage is the call: Ride and Start a session
 		     are the now bar's. A session picked on a road waits on its start
 		     line (#3228). -->
-			{@render startLine()}
-			<PlanCard />
-		{/if}
+				{@render startLine()}
+				<PlanCard />
+			{/if}
+		</div>
 	</div>
 {/if}

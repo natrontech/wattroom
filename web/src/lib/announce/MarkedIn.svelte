@@ -20,7 +20,7 @@
 	Marked in
 	<a
 		href={textChannelPath(crewId, announcement.channelId)}
-		class="btn-link inline-flex items-center gap-1 align-bottom"
+		class="btn-link ml-0.5 inline-flex items-center gap-1 align-bottom"
 	>
 		<MessageCircle size={12} />{announcement.channelName}
 	</a>

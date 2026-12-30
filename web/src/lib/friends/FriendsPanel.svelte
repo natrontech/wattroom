@@ -171,7 +171,7 @@
 					class="bg-ink/6 hover:bg-ink/10 mt-1.5 flex h-11 w-full items-center justify-between gap-3 rounded px-3.5 transition-colors"
 					title="Copy your friend code"
 				>
-					<span class="font-mono text-lg font-semibold tracking-wider">
+					<span class="cap-box font-mono text-lg font-semibold tracking-wider">
 						{friends.code}
 					</span>
 					<Copy size={16} class="text-muted shrink-0" />
