@@ -6,6 +6,7 @@ import {
 	feed,
 	gild,
 	goldOn,
+	newPlate,
 	newPolaroid,
 	takeBite,
 } from '#lib/lounge/today.ts';
@@ -38,5 +39,13 @@ describe('what this screen did in the lounge today', () => {
 		expect(newPolaroid('crew', 5)).toBe(true);
 		expect(newPolaroid('crew', 5)).toBe(false);
 		expect(newPolaroid('other', 9)).toBe(false);
+	});
+
+	it('celebrates a plate on the km stone once, and never on a first look', () => {
+		expect(newPlate('crew', 1)).toBe(false);
+		expect(newPlate('crew', 1)).toBe(false);
+		expect(newPlate('crew', 2)).toBe(true);
+		expect(newPlate('crew', 2)).toBe(false);
+		expect(newPlate('other', 3)).toBe(false);
 	});
 });
