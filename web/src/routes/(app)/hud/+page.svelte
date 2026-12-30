@@ -4,7 +4,7 @@
 	import { isStale, subscribeHud, type HudSnapshot } from '#lib/hud/feed.ts';
 	import { account } from '#lib/account.svelte.ts';
 	import ZoneDot from '#lib/components/ZoneDot.svelte';
-	import { ZONE_BG, ZONE_NAMES } from '#lib/components/zones.ts';
+	import { ZONE_BG, ZONE_NAMES, ZONE_VAR } from '#lib/components/zones.ts';
 	import { GRADE_FILL, gradeStep } from '#lib/road/skyline.ts';
 	import { toleranceBand } from '#lib/workout/guards.ts';
 
@@ -28,15 +28,33 @@
 	// The band the riding screen uses, not a fourth copy of it (#2159): this
 	// one dropped docs/SPEC.md's ±10 W floor, so under a 200 W target the HUD
 	// read "off target" while the instrument it mirrors read "on target".
-	// The ride's clock: time left, or ridden on a ride with no end.
+	// The clock that matters now: the block's time left; off a workout the
+	// ride's, or the time ridden on a ride with no end.
+	const block = $derived(snapshot?.block);
 	const clock = $derived(
 		!snapshot
 			? null
-			: snapshot.elapsed === undefined
-				? { time: formatClock(snapshot.remaining), word: 'left' }
-				: { time: formatClock(snapshot.elapsed), word: 'ridden' },
+			: block
+				? { time: formatClock(block.left), word: 'left' }
+				: snapshot.elapsed === undefined
+					? { time: formatClock(snapshot.remaining), word: 'left' }
+					: { time: formatClock(snapshot.elapsed), word: 'ridden' },
+	);
+	/** What comes is worth a glance from here on; before it, where you are. */
+	const NEXT_SECONDS = 20;
+	const label = $derived(
+		block?.next && block.left <= NEXT_SECONDS
+			? `Next: ${block.next}`
+			: (block?.label ?? snapshot?.label ?? ''),
 	);
 	const road = $derived(snapshot?.road);
+	// The window's ground takes your zone's colour, so a glance from across the
+	// room says how hard you are riding before any number does.
+	const tint = $derived(
+		snapshot?.zone && !snapshot.fault && !quiet
+			? `--zone:${ZONE_VAR[snapshot.zone]}`
+			: '',
+	);
 	const zoneWords = $derived(
 		snapshot?.zone
 			? `Zone ${snapshot.zone}, ${ZONE_NAMES[snapshot.zone]}`
@@ -73,7 +91,7 @@
 )}
 	<p class="flex flex-col items-end gap-[0.375em]" data-testid={testid}>
 		<span class="stat num cap-box {tone}">{Math.round(value)}</span>
-		<span class="word text-muted flex items-center gap-[0.25em]">
+		<span class="word text-ink/75 flex items-center gap-[0.25em]">
 			{#if zone}<ZoneDot {zone} class="size-[0.5em]" />{/if}{word}
 		</span>
 	</p>
@@ -100,7 +118,7 @@
 			</div>
 			{#if snapshot.zone > 0}
 				<p class="zone-time text-ink shrink-0" data-testid="hud-zone-time">
-					<span class="word text-muted">Z{snapshot.zone}</span>
+					<span class="word text-ink/75">Z{snapshot.zone}</span>
 					<span class="num">{formatClock(snapshot.zoneSeconds ?? 0)}</span>
 				</p>
 			{/if}
@@ -109,9 +127,22 @@
 {/snippet}
 
 <main
-	class="cave bg-surface text-ink safe-frame [container-type:size] relative grid h-dvh place-items-center overflow-hidden select-none"
-	style="-webkit-app-region: drag"
+	class="cave ground bg-surface text-ink safe-frame [container-type:size] relative grid h-dvh place-items-center overflow-hidden select-none"
+	style="-webkit-app-region:drag;{tint}"
 >
+	{#if block && !quiet}
+		<!-- How far through the block, along the window's whole foot. -->
+		<div
+			class="bg-ink/15 absolute inset-x-0 bottom-0 h-[max(4px,2cqh)]"
+			data-testid="hud-block"
+			aria-hidden="true"
+		>
+			<div
+				class="bg-ink h-full origin-left motion-safe:transition-transform motion-safe:duration-1000 motion-safe:ease-linear forced-colors:bg-[CanvasText]"
+				style="transform:scaleX({block.done})"
+			></div>
+		</div>
+	{/if}
 	{#if shell?.hud}
 		<button
 			onclick={() => shell.hud?.(false)}
@@ -146,21 +177,26 @@
 					class="label min-w-0 flex-1 truncate [contain:inline-size]"
 					data-testid="hud-label"
 				>
-					{snapshot.label}
+					{label}
 				</p>
-				<p class="clock text-muted" data-testid="hud-remaining">
+				<p
+					class="clock {block ? 'block-clock' : 'text-ink/75'}"
+					data-testid="hud-remaining"
+				>
 					{@render clockText()}
 				</p>
 			</div>
 			<div class="mt-[0.75em] flex items-baseline justify-between gap-[0.75em]">
 				<p class="flex flex-col gap-[0.375em]">
 					<span
-						class="font-display text-watt glow-text cap-box text-[3.25em] font-bold tracking-[-0.03em] tabular-nums"
+						class="font-display cap-box text-[3.25em] font-bold tracking-[-0.03em] tabular-nums {snapshot.fault
+							? 'text-muted'
+							: 'text-watt glow-text'}"
 						data-testid="hud-watts"
 					>
 						{Math.round(snapshot.watts)}
 					</span>
-					<span class="word text-muted">Watts</span>
+					<span class="word text-ink/75">Watts</span>
 				</p>
 				<div
 					class="flex items-baseline gap-[0.75em]"
@@ -204,11 +240,11 @@
 				     display face, units in the word size. -->
 				<p class="road text-ink mt-[0.625em]" data-testid="hud-road">
 					<span class="num">{road.grade.toFixed(1)}</span>
-					<span class="word text-muted">%</span>
+					<span class="word text-ink/75">%</span>
 					{#if road.toTopM !== undefined}
-						<span class="word text-muted">· top in</span>
+						<span class="word text-ink/75">· top in</span>
 						<span class="num">{formatKm(road.toTopM)}</span>
-						<span class="word text-muted">km</span>
+						<span class="word text-ink/75">km</span>
 					{/if}
 				</p>
 				{#if road.ahead}
@@ -242,6 +278,14 @@
 </main>
 
 <style>
+	/* Solid mixes, not a glow: only your watts glow. */
+	.ground {
+		background-image: linear-gradient(
+			to top,
+			color-mix(in oklab, var(--zone, transparent) 28%, var(--color-surface)),
+			color-mix(in oklab, var(--zone, transparent) 8%, var(--color-surface))
+		);
+	}
 	/* The shell's 320×152 window at 16 px is the design (ADR-0041): every
 	   size inside is in em, and the font size is whatever fits that block
 	   into the window, never less than the shell's. */
@@ -256,7 +300,7 @@
 		padding: 0.75em 1.25em;
 	}
 	.label {
-		color: var(--color-muted);
+		color: color-mix(in oklab, var(--color-ink) 75%, transparent);
 		font-size: 0.8125em;
 		font-weight: 500;
 	}
@@ -268,6 +312,11 @@
 	.road,
 	.zone-time {
 		font-size: 0.875em;
+	}
+	/* The block's time left is the second number you ride by. */
+	.block-clock {
+		font-size: 1.125em;
+		font-weight: 700;
 	}
 	/* A word is a word: 11 px in the shell's window, never half a small number. */
 	.word {

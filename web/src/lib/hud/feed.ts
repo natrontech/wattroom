@@ -23,6 +23,8 @@ export interface HudSnapshot {
 	elapsed?: number;
 	/** The workout's name, solo or in a session. */
 	label: string;
+	/** The block the rider is in. Absent off a workout, and from an older feed. */
+	block?: { label: string; left: number; done: number; next?: string };
 	/** rpm. Absent from a HUD older than it, and drawn only when sent. */
 	cadence?: number;
 	/** bpm, only with a heart-rate source. */

@@ -7,6 +7,7 @@
 	import Skyline from '#lib/ride/Skyline.svelte';
 	import type { SkylineView } from '#lib/road/skyline.ts';
 	import { TV_LABEL } from '#lib/session/computer-pages.ts';
+	import Ridges from '#lib/components/Ridges.svelte';
 	import RideRail from '#lib/session/RideRail.svelte';
 
 	let {
@@ -65,7 +66,14 @@
 	holds at 3 m on any panel.
 -->
 
-<div class="bg-surface flex h-full flex-col p-[3vh]">
+<!-- A workout's TV stands before the range the riding screen does; the road's
+     Skyline draws its own ground. -->
+<div class="bg-surface relative isolate flex h-full flex-col p-[3vh]">
+	{#if live && you && !skyline}
+		<div class="flat-sky absolute inset-0 -z-10 forced-colors:bg-[Canvas]">
+			<div class="absolute inset-x-0 top-[16%] bottom-0"><Ridges /></div>
+		</div>
+	{/if}
 	{#if status}
 		<div
 			class="shrink-0 pb-[1.5vh] {seated

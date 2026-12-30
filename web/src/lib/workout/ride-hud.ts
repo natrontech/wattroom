@@ -1,5 +1,5 @@
 import type { TrainerSample } from '#lib/ble/trainer.ts';
-import { publishHud } from '#lib/hud/feed.ts';
+import { publishHud, type HudSnapshot } from '#lib/hud/feed.ts';
 import type { RoadReadout } from '#lib/road/readout.ts';
 import { signalLost, type RideState } from './ride-state';
 
@@ -16,6 +16,8 @@ export function createRideHud(ride: {
 	remaining: () => number;
 	/** Seconds ridden, for a ride with no end to count down to (#4277). */
 	elapsed?: () => number | undefined;
+	/** The block they are in, for a ride on a workout. */
+	block?: () => HudSnapshot['block'];
 	ridingSince: () => number | undefined;
 	now: () => number;
 	/** Where on its road, for a ride on one (#3639). */
@@ -33,6 +35,7 @@ export function createRideHud(ride: {
 			remaining: Math.max(0, ride.remaining()),
 			elapsed: ride.elapsed?.(),
 			label: ride.label,
+			block: ride.block?.(),
 			road: ride.road?.(),
 			// The rule both riding pages draw their banner from (#2158) — the
 			// HUD used to need a first sample, so the rider who alt-tabbed

@@ -327,6 +327,7 @@
 	     rider who is climbing back onto the bike, not the one still walking
 	     to it. A session's own count-in screen (ADR-0046). -->
 	<CountdownScreen
+		class="-mx-4 -my-5 sm:-mx-6"
 		remaining={countIn.remaining}
 		title={workout.name}
 		note={block && !open

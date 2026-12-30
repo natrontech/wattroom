@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import Ridges from '#lib/components/Ridges.svelte';
 
 	/**
 	 * The count-in, on every riding surface (ADR-0046's parity rule, #1800).
@@ -8,7 +9,7 @@
 	 * same whether ten people are waiting or nobody is.
 	 *
 	 * Read at three metres by someone already clipped in — one digit, nothing
-	 * else moving. The digit is a count to the start, not a measured reading,
+	 * else moving, before the same still range the ride then stands in. The digit is a count to the start, not a measured reading,
 	 * so it is drawn in ink and does not glow (G2, ADR-0005: watt marks live
 	 * data and is the only thing that glows).
 	 */
@@ -24,8 +25,17 @@
 		/** One line, for a page that is not the ride (#2599): the voice
 		 *  channel's lobby, where riders who stayed get the count-in too. */
 		compact?: boolean;
+		/** How it fills its page: a riding page undoes its own padding. */
+		class?: string;
 	}
-	let { remaining, title, note, controls, compact = false }: Props = $props();
+	let {
+		remaining,
+		title,
+		note,
+		controls,
+		compact = false,
+		class: extra = 'rounded-2xl',
+	}: Props = $props();
 </script>
 
 {#if compact}
@@ -50,15 +60,18 @@
 	<!-- `flex-1` so the count-in fills the ride page's column, where the
      surrounding main is a flex-col and a bare `h-full` collapses to the
      digit's own height; ignored by the Training place's grid parent. -->
-	<div class="grid h-full min-h-0 flex-1 place-items-center">
+	<div
+		class="flat-sky relative grid h-full min-h-0 flex-1 place-items-center overflow-hidden forced-colors:bg-[Canvas] {extra}"
+	>
+		<Ridges />
 		<!-- Announced once (#1970): the start is the biggest state change in the
 	     product, and a reader heard only the cue. The ticking digit is hidden
 	     from it, or the whole block re-reads every second. -->
 		<p class="sr-only" role="status">
 			Starting {title || 'the session'} in a moment
 		</p>
-		<div class="px-4 text-center">
-			<p class="text-muted text-lg">Starting</p>
+		<div class="relative px-4 py-8 text-center">
+			<p class="text-ink/75 text-lg">Starting</p>
 			<p
 				aria-hidden="true"
 				data-testid="count-in"
@@ -68,7 +81,7 @@
 			</p>
 			<p class="mt-4 text-2xl font-bold text-balance break-words">{title}</p>
 			{#if note}
-				<p class="text-muted num mt-1 text-base">{note}</p>
+				<p class="text-ink/75 num mt-1 text-base">{note}</p>
 			{/if}
 			{#if controls}
 				<div class="mt-4 flex justify-center">{@render controls()}</div>

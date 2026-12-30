@@ -1,5 +1,6 @@
 import { feltGrade } from '#lib/ride/ride-grade.ts';
 import { ZONE_NAMES, zoneOf } from '#lib/components/zones.ts';
+import type { HudSnapshot } from '#lib/hud/feed.ts';
 import type { RoadReadout } from '#lib/road/readout.ts';
 import type { TracePoint } from '#lib/components/trace.ts';
 import { toleranceBand } from '#lib/workout/guards.ts';
@@ -331,4 +332,20 @@ export function blockWords(
 		(seg.watts ?? (seg.toFraction ?? seg.fromFraction ?? 0) * ftp) * bias,
 	);
 	return [from === to ? `${from} W` : `${from}–${to} W`, length];
+}
+
+/** A riding surface's block, as the HUD is sent it. */
+export function hudBlock(
+	block: Block | null | undefined,
+): HudSnapshot['block'] {
+	if (!block) return undefined;
+	const { label, secondsLeft, done = 0, next } = block;
+	return {
+		label,
+		left: secondsLeft,
+		done,
+		next: next
+			? `${next.label}${next.watts > 0 ? ` ${next.watts} W` : ''}`
+			: undefined,
+	};
 }

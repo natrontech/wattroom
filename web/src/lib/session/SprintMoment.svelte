@@ -16,7 +16,8 @@
 		roster = [],
 	}: {
 		sprint: SprintState;
-		myWatts: number;
+		/** Absent where the rail beside it already shows your watts. */
+		myWatts?: number;
 		/** The session's riders, for the live standings — absent riding alone. */
 		roster?: LiveRider[];
 	} = $props();
@@ -77,20 +78,33 @@
 {:else if phase === 'live'}
 	<div class="grid h-full min-h-0 grid-rows-[auto_1fr] gap-4">
 		<div class="flex items-end gap-6">
-			<div>
-				<p class="eyebrow">All out</p>
+			{#if myWatts !== undefined}
+				<div>
+					<p class="eyebrow">All out</p>
+					<p
+						class="font-display text-watt glow-text-strong text-8xl leading-none font-bold tabular-nums"
+					>
+						{myWatts}
+					</p>
+				</div>
+				<div class="ml-auto pb-2 text-right">
+					<p class="eyebrow">Left</p>
+					<p class="font-display text-5xl leading-none font-bold tabular-nums">
+						{remaining.toFixed(1)}
+					</p>
+				</div>
+			{:else}
+				<p class="text-3xl font-bold">All out</p>
 				<p
-					class="font-display text-watt glow-text-strong text-8xl leading-none font-bold tabular-nums"
+					class="font-display ml-auto text-6xl leading-none font-bold tabular-nums"
 				>
-					{myWatts}
+					{remaining.toFixed(1)}<span
+						class="text-ink/75 ml-1 text-2xl font-semibold"
+					>
+						s
+					</span>
 				</p>
-			</div>
-			<div class="ml-auto pb-2 text-right">
-				<p class="eyebrow">Left</p>
-				<p class="font-display text-5xl leading-none font-bold tabular-nums">
-					{remaining.toFixed(1)}
-				</p>
-			</div>
+			{/if}
 		</div>
 
 		{#if ranked.length > 0}
