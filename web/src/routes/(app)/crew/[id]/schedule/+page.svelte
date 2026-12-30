@@ -326,7 +326,11 @@
 
 {#snippet moveForm(entry: CrewPlan)}
 	{#if movingId === entry.id}
-		<div class="mt-4">
+		<!-- Opened from the row's menu, so it can land below a phone's fold. -->
+		<div
+			class="mt-4 scroll-mb-4"
+			{@attach (form) => form.scrollIntoView({ block: 'nearest' })}
+		>
 			<WhenPicker bind:value={moveAt} timeSet />
 			{#if moveRefused?.id === entry.id && moveRefused.at === moveAt}
 				<p class="text-danger mt-2 text-sm" role="alert">
@@ -462,12 +466,12 @@
 										</p>
 										<div class="min-w-0">
 											<h3
-												class="truncate leading-6 font-semibold"
+												class="line-clamp-2 leading-6 font-semibold break-words"
 												title={entry.workoutName}
 											>
 												{entry.workoutName}
 											</h3>
-											<p class="text-muted truncate text-sm">
+											<p class="text-muted text-sm break-words">
 												{@render meta(entry)}
 											</p>
 										</div>
