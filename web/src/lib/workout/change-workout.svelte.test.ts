@@ -15,6 +15,7 @@ import { COUNTDOWN_SECONDS } from './ride-state';
 import { withProfile } from './road-workout';
 import { createRideSession } from './session.svelte';
 import type { Workout } from './types';
+import { LIMITS, validateWorkout } from './validate';
 
 const sweetSpot = byId('sweet-spot-2x20')!.workout;
 const recovery = byId('recovery-spin')!.workout;
@@ -270,5 +271,49 @@ describe('cutting a workout where it was left', () => {
 		]).name;
 		expect(name.length).toBe(80);
 		expect(name.endsWith('…')).toBe(true);
+	});
+
+	// Each workout may have 200 blocks, and so may the one a ride saves: the
+	// server refuses a longer one, and with it the whole ride.
+	it('joins no more blocks than the server saves', () => {
+		// Fifty passes a repeat, the most one may have.
+		const micro = (passes: number): Workout => ({
+			name: 'Micro',
+			steps: [50, passes - 50]
+				.filter((times) => times > 0)
+				.map((times) => ({
+					type: 'repeat',
+					times: Math.min(times, passes),
+					steps: [
+						{ type: 'steady', seconds: 10, target: 1.2 },
+						{ type: 'steady', seconds: 5, target: 0.5 },
+					],
+				})),
+		});
+		const joined = (first: number, second: number) =>
+			riddenWorkout(
+				[first, second].map((passes) => ({
+					workout: micro(passes),
+					reached: passes * 15,
+				})),
+			);
+
+		const fits = joined(60, 40);
+		expect(flatten(fits)).toHaveLength(LIMITS.maxSteps);
+		expect(flatten(fits).at(-1)!.kind).toBe('steady');
+
+		const over = flatten(joined(90, 40));
+		expect(over).toHaveLength(LIMITS.maxSteps);
+		// Every block kept is where it was ridden; the rest asks for nothing
+		// and ends when the ride did, so the recorded seconds still fit.
+		const whole = [...flatten(micro(90)), ...flatten(micro(40))];
+		expect(over.slice(0, -1).map((x) => [x.seconds, x.fromFraction])).toEqual(
+			whole
+				.slice(0, LIMITS.maxSteps - 1)
+				.map((x) => [x.seconds, x.fromFraction]),
+		);
+		expect(over.at(-1)!.kind).toBe('road');
+		expect(durationSeconds(joined(90, 40))).toBe(130 * 15);
+		expect(validateWorkout(joined(90, 40)).ok).toBe(true);
 	});
 });

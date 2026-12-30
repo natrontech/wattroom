@@ -1,7 +1,8 @@
 import { MaxRideSamples, MaxWorkoutNameChars } from '#lib/protocol.ts';
 import { FREE_RIDE_NAME } from '#lib/ride/free-ride.svelte.ts';
-import { durationSeconds } from './engine';
+import { durationSeconds, flatten, segmentsDuration } from './engine';
 import type { Workout, WorkoutRoad, WorkoutStep } from './types';
+import { LIMITS } from './validate';
 
 /** One workout of a ride, and the furthest workout second ridden on it. */
 export interface RiddenPart {
@@ -65,6 +66,22 @@ export function cutSteps(
 }
 
 /**
+ * `steps` within the blocks one workout may have: the server refuses a ride
+ * whose workout has more, and each of its workouts may have that many.
+ * shortcut: the blocks past the ceiling become one that asks for nothing, so
+ * they go unscored; fold less when a real ride gets there.
+ */
+function withinBlocks(steps: WorkoutStep[]): WorkoutStep[] {
+	const blocks = flatten({ name: '', steps });
+	if (blocks.length <= LIMITS.maxSteps) return steps;
+	const at = blocks[LIMITS.maxSteps - 1].startSeconds;
+	return [
+		...cutSteps(steps, at),
+		{ type: 'road', seconds: segmentsDuration(blocks) - at },
+	];
+}
+
+/**
  * A ride's workouts as the one it saves (#4257): each cut where the rider
  * left it, one after another, under all their names. The recorded clock
  * already runs on across them (ride-record), so the server scores and draws
@@ -74,7 +91,9 @@ export function riddenWorkout(parts: readonly RiddenPart[]): Workout {
 	if (parts.length === 1) return parts[0].workout;
 	const name = parts.map((p) => p.workout.name).join(' + ');
 	const road = parts[0].workout.road;
-	const steps = parts.flatMap((p) => cutSteps(p.workout.steps, p.reached));
+	const steps = withinBlocks(
+		parts.flatMap((p) => cutSteps(p.workout.steps, p.reached)),
+	);
 	return {
 		name:
 			name.length > MaxWorkoutNameChars
