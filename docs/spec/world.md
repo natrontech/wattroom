@@ -161,9 +161,16 @@ What dresses the road beside the budgets of "The world" above.
 | Ambience    | at most **6** voices; **−12 dB** under music; at most **8** one-shots a minute                                                                                                                                                                                              |
 | Fog sea     | September to April, its top at **700–1,000 m**, clamped so the climb crosses it                                                                                                                                                                                             |
 | Rain        | at most **3,000** streaks                                                                                                                                                                                                                                                   |
-| Crowds      | solo: **0–1** locals per km; a session: about **20** at the summit                                                                                                                                                                                                          |
+| Crowds      | solo: **0–1** locals per km, and about **20** at every arch; a session: about **20** at the summit                                                                                                                                                                          |
 | Postbus     | at most once per **20 min**                                                                                                                                                                                                                                                 |
 | Weather     | lookups cached **1 h** per **0.1°** cell                                                                                                                                                                                                                                    |
+
+**Arches** stand at the START, the FINISH and each climb's top, each over its
+line: chequers at a start or finish, a white strip with red dots at a KOM. The
+crowd stands within **42 m** of one and waves as you pass within **26 m**.
+Riding up to a FINISH, a lap's end (loops of **3 km** and more) or a KOM you
+climbed to sets the line off ([motion.md](motion.md)); one you come back down
+through does not.
 
 **Ambience** (#3186; defaults — tune in alpha) plays on the cues bus: under
 the cue fader, ducking under a voice with the cues, and no mixer channel of

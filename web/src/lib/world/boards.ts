@@ -1,20 +1,12 @@
 import * as THREE from 'three';
 import type { Route } from '#lib/road/route.ts';
-import {
-	ARCH_BANNER,
-	ARCH_PAINT,
-	ARCH_POSTS,
-	paintArch,
-	paintedTexture,
-	paintSign,
-	type Painting,
-} from './furniture';
+import { paintedTexture, paintSign, type Painting } from './furniture';
 import { yOf } from './geometry';
-import type { Arch, Sign } from './setpieces';
+import type { Sign } from './setpieces';
 import type { Style } from './styles';
 
 /**
- * The ride's signs and KOM arches as the GPU draws them (#3642): every post,
+ * The ride's signs as the GPU draws them (#3642): every post,
  * leg and frame one BatchedMesh tinted per instance, every painted face a
  * slot of an atlas page drawn as one more. A tile's boards come and go with
  * its props (stage.ts).
@@ -22,7 +14,7 @@ import type { Style } from './styles';
 
 /**
  * A face's slot: each face is painted at its own size, stretched into one, and
- * stretched back onto its board; 1024 wide keeps the arch's banner whole.
+ * stretched back onto its board.
  * ponytail: a tile's faces re-upload their whole 8 MB page; per-slot uploads if a tile's arrival stalls a ride.
  */
 const SLOT_W = 1024;
@@ -182,8 +174,8 @@ export function batchBoards(route: Route, style: Style) {
 	return {
 		/** Every frame and atlas page: one group for the stage to hold. */
 		root,
-		/** Stands a tile's signs and arches. */
-		add(id: string, signs: readonly Sign[], arches: readonly Arch[]) {
+		/** Stands a tile's signs. */
+		add(id: string, signs: readonly Sign[]) {
 			const out: Member[] = [];
 			for (const s of signs) {
 				const look = style.signs[s.look];
@@ -225,29 +217,6 @@ export function batchBoards(route: Route, style: Style) {
 					[[[0, y, 0.03 + LIFT], 0]],
 					s.w,
 					s.h,
-				);
-			}
-			for (const a of arches) {
-				place(
-					a.x,
-					yOf(route, a.y) + 0.1,
-					a.z,
-					Math.atan2(a.turn[1], a.turn[0]) + Math.PI,
-				);
-				for (const [p, s] of [...ARCH_POSTS, ARCH_BANNER])
-					frame(out, box, p, s, style.arch.chrome);
-				const [[bx, by], [bw, bh, bd]] = ARCH_BANNER;
-				const off = bd / 2 + LIFT;
-				face(
-					out,
-					ARCH_PAINT,
-					(x) => paintArch(x, a.label, style),
-					[
-						[[bx, by, off], 0],
-						[[bx, by, -off], Math.PI],
-					],
-					bw,
-					bh,
 				);
 			}
 			if (out.length > 0) tiles.set(id, out);

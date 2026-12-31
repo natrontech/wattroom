@@ -91,6 +91,13 @@ Reduced motion: the slots stand in place from the first frame.
   Steady carries no confetti. Reduced motion keeps every cue and holds each
   stamp.
 
+**A line in the world** (`world/lines.ts`, `world/finale.ts`): a FINISH, a lap's end or a
+climb's top goes off **1.4 s** before you reach it, held between **4** and **18 m**, so the
+paper hangs in the air you ride through. Cue `finale`, whose roar crests on the crossing.
+Paper from both posts in two volleys **0.55 s** apart, **7 s** from shot to gone; the crowd
+within **26 m** jumps while it flies. Set down on a line, or standing, nothing goes off.
+Steady and reduced motion: the cue alone, no paper and no jumping.
+
 **Desk chrome** (`lib/motion/transitions.ts`): a toast rises **8 px** from its stack's edge
 (up on a desk, down on a phone) on `enter`, leaves on `exit`, and the others `reorder`. A
 page change cross-fades the page body over `--dur-quick` (View Transitions), never during a

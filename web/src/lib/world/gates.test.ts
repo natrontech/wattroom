@@ -115,14 +115,14 @@ describe('the next blocks painted on the road (#3101)', () => {
 		expect(BANNER_M).toBe(1000);
 		expect(arch.userData.words).toBe('SPRINT');
 		expect(arch.userData.family).toBe('dressing');
-		// The KOM arch's chrome and banner (furniture.arch), and nothing on it glows.
+		// The KOM arch's frame and banner faces (furniture.arch), and nothing on it glows.
 		arch.traverse((o) => {
 			const mats = [
 				(o as THREE.Mesh).material ?? [],
 			].flat() as THREE.MeshLambertMaterial[];
 			for (const mat of mats) expect(mat.emissive.getHex()).toBe(0);
 		});
-		expect(arch.children).toHaveLength(3);
+		expect(arch.children).toHaveLength(2);
 		const p = at(route, sprint.m);
 		expect(arch.position.x).toBeCloseTo(p.x, 3);
 		expect(arch.position.z).toBeCloseTo(p.z, 3);

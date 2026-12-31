@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { HOME_ROADS } from '#lib/ride/home-roads.ts';
 import type { Road } from '#lib/road/road.ts';
+import { at } from '#lib/road/along.ts';
 import { toRoute, type Route } from '#lib/road/route.ts';
 import { Biome } from './biome';
 import { yOf } from './geometry';
@@ -19,6 +20,7 @@ import {
 	type Spot,
 } from './roadside-place';
 import { syntheticPoints } from './synthetic';
+import { linesOf } from './lines';
 import { FORMATION } from './terrain/road-profile';
 import { generate, type World } from './world';
 import { BUILD_MS, longLoopPoints } from './world.test-helper';
@@ -143,12 +145,14 @@ function roadDistance(world: World, x: number, z: number, r: number): number {
 	return best;
 }
 
+const linesAt = (c: Case) => linesOf(c.route, c.world.arches, true);
+
 /** Every case's spots, placed once: placing is deterministic (the last test holds it to that). */
 const placed = new WeakMap<Case, Spot[][]>();
 const all = (c: Case) => {
 	let spots = placed.get(c);
 	if (!spots) {
-		const placer = roadsidePlacer(c.route, c.world);
+		const placer = roadsidePlacer(c.route, c.world, linesAt(c));
 		spots = c.stretches.map((b) => placer.spots(b));
 		placed.set(c, spots);
 	}
@@ -174,6 +178,22 @@ beforeAll(async () => {
 }, BUILD_MS * 4);
 
 describe('where the roadside stands', () => {
+	it('turns a crowd out at every finish and every top', () => {
+		for (const c of cases) {
+			const people = all(c)
+				.flat()
+				.filter((s) => ART[s.art].name === 'person');
+			for (const l of linesAt(c)) {
+				if (!c.stretches.includes(Math.floor((l.m - 1) / BLOCK_M))) continue;
+				const p = at(c.route, l.m);
+				const near = people.filter(
+					(s) => Math.hypot(s.x - p.x, s.z - p.z) < 50,
+				).length;
+				expect(near, `${c.name} at ${l.kind} ${l.m}`).toBeGreaterThan(4);
+			}
+		}
+	}, 120_000);
+
 	it('keeps every thing its half width off every road, round hairpins and where a road comes back by itself', () => {
 		for (const c of cases) {
 			const worst = all(c)
@@ -329,7 +349,7 @@ describe('where the roadside stands', () => {
 	it('stands the same things in the same places whichever stretch is built first, on every screen', () => {
 		for (const c of cases) {
 			const forward = all(c);
-			const fresh = roadsidePlacer(c.route, generate(c.route));
+			const fresh = roadsidePlacer(c.route, generate(c.route), linesAt(c));
 			const backward = [...c.stretches]
 				.reverse()
 				.map((b) => fresh.spots(b))

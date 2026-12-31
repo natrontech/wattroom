@@ -10,6 +10,8 @@ import { CHEER_S, cheerLook } from './cheer';
 import { makeChalk, type ChalkLayer } from './chalk';
 import { makeGates, type GatesLayer } from './gates';
 import type { PaintedGate } from '#lib/road/gates.ts';
+import { makeFinale } from './finale';
+import { linesOf, watchLines } from './lines';
 import { makeGameRoad, type GameRoad } from './game-road';
 import { roadsideSound } from '#lib/roadside.ts';
 import {
@@ -140,8 +142,8 @@ export type MountOptions = {
 	 * slow stretch. Absent, the world draws at the top rung (Light's L1).
 	 */
 	onRung?: (rung: Rung, why: 'probe' | 'slow') => void;
-	/** A sound the road makes (#3114): the cowbell, as the bunch rides past someone a game put out. */
-	onCue?: (cue: 'cowbell') => void;
+	/** A sound the road makes: the cowbell, as the bunch rides past someone a game put out (#3114), and the crowd at a line you ride up to (lines.ts). */
+	onCue?: (cue: 'cowbell' | 'finale') => void;
 	/** Where the streamed ground's chunks come from: the page's copy, then the build worker (#3606). */
 	grids?: (got: GotGrid) => Grids;
 	/**
@@ -253,6 +255,10 @@ export function compose(opts: MountOptions, dom: HTMLElement | null) {
 	/** What stands close by the road, Diorama 3D only (roadside.ts). */
 	let roadside: ReturnType<typeof makeRoadside> | null = null;
 	let game: GameRoad | null = null;
+	/** The lines you ride over: the finish, a lap's end, the top of a climb. */
+	const lines = linesOf(route, world.arches, !opts.loop);
+	const nears = watchLines(route, lines);
+	let finale: ReturnType<typeof makeFinale> | null = null;
 	let tags: Tags | null = null;
 	let ghosts: Ghosts | null = null;
 	// Each ghost eases onto its metre as your figure does (#3663).
@@ -321,6 +327,7 @@ export function compose(opts: MountOptions, dom: HTMLElement | null) {
 			ghosts?.group,
 			gates?.group,
 			roadside?.group,
+			finale?.group,
 		]) {
 			if (!old) continue;
 			scene.remove(old);
@@ -332,9 +339,11 @@ export function compose(opts: MountOptions, dom: HTMLElement | null) {
 		crew = makeCrew(style, neon, opts.loungeLook);
 		game = makeGameRoad(route, world, style);
 		tags = makeTags(style);
-		scene.add(stage.group, crew.group, game.group, tags.group);
+		finale?.dispose();
+		finale = makeFinale(route, style);
+		scene.add(stage.group, crew.group, game.group, tags.group, finale.group);
 		const diorama = DIORAMA.value > 0;
-		roadside = diorama ? makeRoadside(route, world) : null;
+		roadside = diorama ? makeRoadside(route, world, lines) : null;
 		roadside?.update(you.d, true);
 		if (roadside) scene.add(roadside.group);
 		if (opts.ghosts) {
@@ -454,6 +463,14 @@ export function compose(opts: MountOptions, dom: HTMLElement | null) {
 		crew.drive(route, car, mode === 'orbit');
 		ghosts?.update(route, ghostsNow(real), dt, mode === 'orbit');
 		roadside?.update(you.d);
+		finale?.step(real);
+		const line = moment ? null : nears(you.d, you.v);
+		if (line) {
+			opts.onCue?.('finale');
+			// No paper on the steady camera or under reduced motion (docs/spec/motion.md).
+			if (!(opts.steady?.() ?? false)) finale?.fire(line, you.v);
+		}
+		roadside?.cheer(me, finale?.flying ?? false);
 		if (controls) {
 			// The look camera goes where you go, as it stood to you: a place sought is the place looked at.
 			if (mode === 'look') {
@@ -658,7 +675,7 @@ export function compose(opts: MountOptions, dom: HTMLElement | null) {
 			progress = p;
 			light();
 		},
-		/** Nothing moves: a held moment, or you have stopped pedalling, every rider stands, nobody turns the model, no cheer blinks and every rider's sprite sheet is drawn. */
+		/** Nothing moves: a held moment, or you have stopped pedalling, every rider stands, nobody turns the model, no cheer blinks, no paper is in the air and every rider's sprite sheet is drawn. */
 		idle: () =>
 			!!moment ||
 			(!recut &&
@@ -669,6 +686,7 @@ export function compose(opts: MountOptions, dom: HTMLElement | null) {
 				!(opts.countIn?.() && !opts.steady?.()) &&
 				you.watts === 0 &&
 				!controls &&
+				!finale?.flying &&
 				cheered.size === 0 &&
 				riders.every((r) => r.v < 0.05) &&
 				!sheetsPending()),
@@ -756,6 +774,7 @@ export function compose(opts: MountOptions, dom: HTMLElement | null) {
 		},
 		dispose() {
 			controls?.dispose();
+			finale?.dispose();
 			stream.dispose();
 			disposeTree(scene);
 		},

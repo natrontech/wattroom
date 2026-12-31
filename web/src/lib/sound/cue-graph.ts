@@ -86,6 +86,7 @@ export function scheduleVoices(
 		if (voice.type === 'noise') {
 			const click = context.createBufferSource();
 			click.buffer = noise();
+			click.loop = true; // a second of it: a swell is longer
 			source = click;
 		} else {
 			const osc = context.createOscillator();
@@ -124,8 +125,14 @@ export function scheduleVoices(
 		const peak = voice.gain ?? 0.3;
 		// Short attack keeps it percussive; exponential release never reaches 0, so floor it.
 		env.gain.setValueAtTime(0.0001, start);
-		env.gain.exponentialRampToValueAtTime(peak, start + 0.008);
-		env.gain.exponentialRampToValueAtTime(0.0001, end);
+		if (voice.rise) {
+			// A swell comes and goes evenly: a crowd's does not ring off.
+			env.gain.linearRampToValueAtTime(peak, start + voice.rise);
+			env.gain.linearRampToValueAtTime(0.0001, end);
+		} else {
+			env.gain.exponentialRampToValueAtTime(peak, start + 0.008);
+			env.gain.exponentialRampToValueAtTime(0.0001, end);
+		}
 		node.connect(env);
 		env.connect(out);
 

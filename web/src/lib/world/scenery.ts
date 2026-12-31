@@ -36,7 +36,7 @@ const STOP_SIGN = {
 /** Metres back from a side road's end its stop markings are looked for, at the most. */
 const MOUTH_REACH_M = 30;
 /** Paint lies this far over the road it is painted on. */
-const PAINT_LIFT = 0.015;
+export const PAINT_LIFT = 0.015;
 
 /**
  * A side road's mouths that are given a stop (stops): none onto a

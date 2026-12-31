@@ -3,6 +3,7 @@
 // batched draw. Proportions are chunky on purpose: a prop is a handful of
 // faces that reads at 30 m from a chase camera. The trees are trees.ts's.
 import * as THREE from 'three';
+import { cloth } from './materials';
 import { box, cyl, facets, merge, tint } from './model';
 import type { PropColors } from './styles';
 
@@ -352,7 +353,7 @@ export function fence(c: PropColors) {
 export function flagpole(c: PropColors, flag: string) {
 	return merge([
 		tint(cyl(0.05, 0.06, 8, 6).translate(0, 4, 0), c.pole),
-		tint(box(1.6, 1.0, 0.02).translate(0.85, 7.3, 0), flag),
+		cloth(0.05, 7.8, 1.6, 1.0, flag),
 	]);
 }
 

@@ -56,7 +56,7 @@ const SHIFTS = [0, 15, -15, 30, -30, 45, -45, 60, -60];
 /** A stretch this steep over STEEP_M gets the danger sign (#4240): Swiss roads sign steep grades from about 8 %. */
 const STEEP = 0.08;
 const STEEP_M = 200;
-/** Metres from the road's centre to each of a KOM arch's posts (furniture.ts ARCH_POSTS). */
+/** Metres from the road's centre to each of a KOM arch's posts (furniture.ts POST_M). */
 const ARCH_POST_M = 4.4;
 /** Where a sign is tried along the road from where it was planned, nearest first, sooner for its own traffic first. */
 const SIGN_SHIFTS = [0, 10, -10, 20, -20, 30, -30];

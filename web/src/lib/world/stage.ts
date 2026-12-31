@@ -14,7 +14,9 @@ import {
 } from './props/batch';
 import { TILE_M, tileCentre, tileKey, tileOf } from './props/tiles';
 import { batchBoards } from './boards';
-import { archOnRoad } from './furniture';
+import { arch, archOnRoad } from './furniture';
+import { paintLines } from './finale';
+import { linesOf } from './lines';
 import { Biome } from './biome';
 import { roundaboutsOf, sceneOf } from './designed';
 import { climateOf } from './land';
@@ -556,7 +558,7 @@ export function buildStage(
 		fade: true,
 		snow: { lo: c.spruce, hi: c.spruceTip },
 	});
-	const houseMat = flat(sight, { fade: true });
+	const houseMat = flat(sight, { fade: true, cloth: true });
 	const plain = flat(sight);
 	const props = batchProps(route, c, {
 		trees: treeMat,
@@ -568,7 +570,7 @@ export function buildStage(
 	const starField = style.stars ? stars(style.stars) : null;
 	if (starField) group.add(tag('sky', starField));
 
-	// Each tile's signs and arch, stood with its tile and let go with it.
+	// Each tile's signs, stood with its tile and let go with it.
 	const boards = batchBoards(route, style);
 	group.add(tag('dressing', boards.root));
 	// The count-in's reveal lands here (#3087): its digit hangs on this banner.
@@ -577,15 +579,41 @@ export function buildStage(
 	group.add(
 		tag(
 			'dressing',
-			archOnRoad(route, 0, home ? 'START / FINISH' : 'START', style),
+			archOnRoad(route, 0, home ? 'START / FINISH' : 'START', style, sight),
 			'arch',
 		),
 	);
 	// The road's end (#3623): the world's route is the road the way it is ridden, so the finish is its last metre. A loop has none.
 	if (finish && !route.loop && !home)
 		group.add(
-			tag('dressing', archOnRoad(route, route.length, 'FINISH', style), 'arch'),
+			tag(
+				'dressing',
+				archOnRoad(route, route.length, 'FINISH', style, sight),
+				'arch',
+			),
 		);
+	// Every climb's top has its own, in reach of the dressing (`update`), and every arch its line on the asphalt.
+	const koms = world.arches.map((a) =>
+		tag('dressing', arch(route, a, style, sight), 'kom'),
+	);
+	for (const a of koms) group.add(a);
+	const lines = paintMaterial();
+	lines.userData.softLight = true;
+	group.add(
+		tag(
+			'road',
+			new THREE.Mesh(
+				paintLines(
+					route,
+					linesOf(route, world.arches, finish).filter(
+						(l) => l.kind !== 'finish' || !home,
+					),
+					style,
+				),
+				lines,
+			),
+		),
+	);
 	// Each tile's lamps: where its pool falls under the head (xy) and where the lamp stands (zw).
 	const pools = new Map<string, THREE.Vector4[]>();
 	const poolsOf = (pieces: readonly Piece[]) =>
@@ -625,7 +653,7 @@ export function buildStage(
 				? t.props.filter((p) => !spriteOwns(world, p.kind, p.x, p.z))
 				: t.props;
 		props.add(id, tileCentre(ti, tj), [...own, ...t.pieces.map(drawn)], eye);
-		boards.add(id, t.signs, t.arches);
+		boards.add(id, t.signs);
 	}
 	function undraw(id: string) {
 		pools.delete(id);
@@ -715,6 +743,10 @@ export function buildStage(
 			// The sky stands round the eye, so its band clears the ridges as this eye sees them.
 			sky.position.copy(eye);
 			ridges.skyline.from(eye);
+			for (const a of koms)
+				a.visible =
+					orbit ||
+					Math.hypot(a.position.x - eye.x, a.position.z - eye.z) < DRESS_M;
 			// The diorama holds still: only the rings move with a camera that orbits it.
 			if (orbit) props.update(eye);
 			else {
