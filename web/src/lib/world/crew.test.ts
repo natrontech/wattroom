@@ -210,3 +210,18 @@ describe('a silent trainer (#3766)', () => {
 		expect(back.trail.visible).toBe(true);
 	});
 });
+
+it('stands a rider on the road on every lap of it, not at its start’s height', () => {
+	expect(route.loop).toBe(true);
+	const crew = makeCrew(style, new THREE.Color());
+	const r = rider(0, 0, true);
+	const height = (d: number) => {
+		r.d = d;
+		crew.update(route, [r], pedal, 0.1, 0.1, false);
+		return crew.at(r).y;
+	};
+	// Up the pass, well over the start line.
+	expect(height(3000) - height(0)).toBeGreaterThan(3);
+	for (const d of [500, 3000])
+		expect(height(d + 2 * route.length)).toBeCloseTo(height(d), 6);
+});

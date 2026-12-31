@@ -5,14 +5,14 @@
 import * as THREE from 'three';
 import type { Chalk } from '#lib/channel/bunch-view.ts';
 import type { RoadsideStamp } from '#lib/protocol.ts';
-import { at, curvature, leftOf, sampleAt } from '#lib/road/along.ts';
+import { at, leftOf } from '#lib/road/along.ts';
 import { type Route } from '#lib/road/route.ts';
 import { disposeTree } from './dispose';
 import { tag } from './family';
 import { FONT, paintedTexture } from './furniture';
-import { ROAD_LIFT, yOf } from './geometry';
+import { surfaceOf } from './road-surface';
 import type { Style } from './styles';
-import { across, bankOf, ROAD_W } from './terrain/road-profile';
+import { ROAD_W } from './terrain/road-profile';
 
 // ponytail: a look, not a rule — chalk on the road's left half, beside the
 // riders' line as v2-erg paints its road words: a bunch rides centred and a
@@ -84,7 +84,8 @@ function draw(
 function stampMesh(route: Route, c: Chalk, chalk: string): THREE.Mesh {
 	const p = at(route, c.u);
 	const { lx, lz } = leftOf(p.heading);
-	const bank = bankOf(curvature(route, sampleAt(route, c.u)));
+	const surface = surfaceOf(route);
+	const bank = Math.atan(surface(c.u, 0).y - surface(c.u, 1).y);
 	const mesh = new THREE.Mesh(
 		new THREE.PlaneGeometry(ACROSS, ALONG).rotateX(-Math.PI / 2),
 		// The road's paint is Lambert (roadMaterial): the same light, the same tone.
@@ -98,10 +99,10 @@ function stampMesh(route: Route, c: Chalk, chalk: string): THREE.Mesh {
 			polygonOffsetFactor: -2,
 		}),
 	);
-	// On the asphalt where it crosses, banked as the ribbon is, a hair above it.
+	// On the asphalt where it lies, a hair above it.
 	mesh.position.set(
 		p.x + lx * BESIDE,
-		yOf(route, p.ele) + ROAD_LIFT + across(BESIDE, bank) + 0.03,
+		surface(c.u, BESIDE).y + 0.03,
 		p.z + lz * BESIDE,
 	);
 	// The texture's top points up the road (heading is atan2(dx, dz)), so it

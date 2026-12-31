@@ -17,7 +17,7 @@ import { at } from '#lib/road/along.ts';
 import type { Route } from '#lib/road/route.ts';
 import { smoothstep } from './rand';
 import { sharedAt } from './shared-road';
-import { banksOf } from './terrain/road-frame';
+import { BANK_SPAN_M, banksOf } from './terrain/road-frame';
 import { FORMATION, ribbonRows } from './terrain/road-profile';
 
 export const EXAG = 1.2; // vertical exaggeration; the Alps read flat from a chase cam otherwise
@@ -70,8 +70,13 @@ const banked = new WeakMap<Route, Float64Array | null>();
 function carriageway(route: Route, lift: number) {
 	const banks = banked.has(route) ? banked.get(route)! : banksAlong(route);
 	banked.set(route, banks);
-	return (d: number, u: number) => {
-		const p = at(route, Math.min(Math.max(d, 0), route.length));
+	const L = route.length;
+	return (metre: number, u: number) => {
+		// A lapped road's metres run on, lap after lap: held to its length, every later lap lay at the start's height.
+		const d = route.loop
+			? ((metre % L) + L) % L
+			: Math.min(Math.max(metre, 0), L);
+		const p = at(route, d);
 		const k = banks
 			? Math.min(banks.length - 1, Math.max(0, Math.round(d / 2)))
 			: 0;
@@ -96,15 +101,18 @@ export const flatAt = (route: Route, d: number) =>
 /** A road's bank at each of its ribbon's rows, as road() banks them; none on a level road. */
 function banksAlong(route: Route): Float64Array | null {
 	if (route.level) return null;
-	const rows = ribbonRows(route, 2);
+	// The ribbon is drawn on the road, not on its laps: where a lapped road's ends lie apart, its last row is its end, never its start.
+	const rows = ribbonRows({ ...route, loop: false }, 2);
 	const cx: number[] = [];
 	const cz: number[] = [];
-	for (let k = 0; k < rows.count; k++) {
+	// A road that goes round banks through its start line: read with the rows round it, as the ribbon is.
+	const round = rows.ring ? BANK_SPAN_M : 0;
+	for (let k = -round; k < rows.count + round; k++) {
 		const p = rows.row(k);
 		cx.push(p.x);
 		cz.push(p.z);
 	}
-	return banksOf(cx, cz);
+	return banksOf(cx, cz).subarray(round, round + rows.count);
 }
 
 /**
