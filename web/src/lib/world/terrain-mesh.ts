@@ -26,6 +26,8 @@ export type TerrainMesh = {
 	biome: Uint8Array;
 	shade: Float32Array;
 	forest: Float32Array;
+	/** Each vertex's steepness, as Grid.slope. */
+	slope: Uint8Array;
 	/** BLEND biomes a vertex round a far chunk's vertices (Grid.blend); 255 where the vertex is its own. */
 	blend: Uint8Array;
 	index: Uint32Array;
@@ -225,6 +227,7 @@ export function meshOf(
 	const biome = new Uint8Array(verts);
 	const shade = new Float32Array(verts);
 	const forest = new Float32Array(verts);
+	const slope = new Uint8Array(verts);
 	const blend = new Uint8Array(verts * BLEND).fill(255);
 	const index = new Uint32Array(tris * 3);
 	let v = 0;
@@ -241,6 +244,7 @@ export function meshOf(
 		biome.set(b.biome, v);
 		shade.set(b.shade, v);
 		forest.set(b.forest, v);
+		slope.set(b.slope, v);
 		if (b.blend) blend.set(b.blend, v * BLEND);
 		for (let j = 0; j < row - 1; j++)
 			for (let i = 0; i < row - 1; i++) {
@@ -255,7 +259,7 @@ export function meshOf(
 			}
 		v += row * row;
 	}
-	return { pos, biome, shade, forest, blend, index };
+	return { pos, biome, shade, forest, slope, blend, index };
 }
 
 export function createTerrain(

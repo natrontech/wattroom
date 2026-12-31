@@ -65,6 +65,23 @@ describe('the same place stands the same set pieces (#3226)', () => {
 		expect(A.signs.some((g) => g.look === 'climb')).toBe(true);
 	});
 
+	it('draws each climb on its board, foot to top, and counts a long one down in stones', () => {
+		const boards = A.signs.filter((g) => g.look === 'climb');
+		for (const b of boards) {
+			const h = b.heights!;
+			const m = Number.parseFloat(b.lines[0]) * 1000;
+			const pct = Number.parseFloat(b.lines[1]);
+			expect(Math.abs((h.at(-1)! - h[0]) / m - pct / 100)).toBeLessThan(0.01);
+		}
+		const stones = A.signs.filter((g) => g.look === 'stone');
+		const long = boards.filter((b) => Number.parseFloat(b.lines[0]) > 3.2);
+		expect(long.length).toBeGreaterThan(0);
+		// Down to the last kilometre before each long climb's top; one whose foot has no room for its board still counts down.
+		expect(
+			stones.filter((g) => g.lines[0] === '1 km').length,
+		).toBeGreaterThanOrEqual(long.length);
+	});
+
 	it('matches every piece, sign and arch within 1 cm, facing the same way, whichever route asks', () => {
 		const a = things(A);
 		expect(unmatched(a, B)).toBe(0);

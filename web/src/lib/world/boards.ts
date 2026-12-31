@@ -1,7 +1,13 @@
 import * as THREE from 'three';
 import type { Route } from '#lib/road/route.ts';
-import { paintedTexture, paintSign, type Painting } from './furniture';
-import { yOf } from './geometry';
+import {
+	boardMaterial,
+	paintedTexture,
+	paintSign,
+	type Painting,
+} from './furniture';
+import { sceneOf } from './designed';
+import { snowBankAt, yOf } from './geometry';
 import type { Sign } from './setpieces';
 import type { Style } from './styles';
 
@@ -71,7 +77,7 @@ export function batchBoards(route: Route, style: Style) {
 			2 * COLS * ROWS,
 			4 * COLS * ROWS,
 			6 * COLS * ROWS,
-			new THREE.MeshLambertMaterial({ map: tex }),
+			boardMaterial(tex),
 		);
 		mesh.frustumCulled = false;
 		mesh.sortObjects = false;
@@ -179,12 +185,40 @@ export function batchBoards(route: Route, style: Style) {
 			const out: Member[] = [];
 			for (const s of signs) {
 				const look = style.signs[s.look];
+				// A stone stands just past the formation: in the ploughed snow, not behind it.
+				const snow =
+					s.look === 'stone'
+						? snowBankAt(sceneOf(route.scene)?.climate.snowline, s.y)
+						: 0;
 				place(
 					s.x,
-					yOf(route, s.y) - 0.1,
+					yOf(route, s.y) - 0.1 + snow / 2,
 					s.z,
 					Math.atan2(s.turn[1], s.turn[0]),
 				);
+				// A stone is a block standing in the ground, no board on legs.
+				if (s.look === 'stone') {
+					frame(
+						out,
+						box,
+						[0, s.h / 2 - LEG_FOOT / 2, -0.15],
+						[s.w, s.h + LEG_FOOT, 0.3],
+						look.bg,
+					);
+					face(
+						out,
+						[512, 672],
+						(x) => paintSign(x, s, look, 512, 672, style.arch.stripe),
+						// Read from above too: how far the top is behind.
+						[
+							[[0, s.h / 2, LIFT], 0],
+							[[0, s.h / 2, -0.3 - LIFT], Math.PI],
+						],
+						s.w,
+						s.h,
+					);
+					continue;
+				}
 				const legH = s.look === 'hairpin' ? 1.0 : 1.4;
 				const y = legH + s.h / 2;
 				frame(out, box, [0, y, 0], [s.w, s.h, 0.06], look.post);
@@ -213,7 +247,7 @@ export function batchBoards(route: Route, style: Style) {
 				face(
 					out,
 					[W, H],
-					(x) => paintSign(x, s, look, W, H),
+					(x) => paintSign(x, s, look, W, H, style.arch.stripe),
 					[[[0, y, 0.03 + LIFT], 0]],
 					s.w,
 					s.h,

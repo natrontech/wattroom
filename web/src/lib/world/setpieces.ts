@@ -61,7 +61,8 @@ export type Piece = {
 	turn: Turn;
 	flag?: number;
 };
-export type SignLook = 'pass' | 'climb' | 'hairpin' | 'village';
+export type SignLook =
+	'pass' | 'climb' | 'hairpin' | 'village' | 'stone' | 'distance';
 export type Sign = {
 	x: number;
 	y: number;
@@ -69,6 +70,8 @@ export type Sign = {
 	turn: Turn;
 	lines: string[];
 	look: SignLook;
+	/** The climb it stands at the foot of, its heights at even steps from foot to top: drawn on the board. */
+	heights?: readonly number[];
 	w: number;
 	h: number;
 };
@@ -96,6 +99,15 @@ export type Ctx = {
 /** The tiles a place's set pieces are named by: one name set per 5 km. */
 const TILE_M = 5000;
 
+/** A sign as a stroke plans it, before the ground it stands on is read. */
+export type PlannedSign = {
+	sign: Omit<Sign, 'y'>;
+	/** The road's height at it, for one that stands no lower than the road. */
+	road: number;
+	line: number;
+	pass: Passing;
+};
+
 export function setPieces(c: Ctx) {
 	const { salt, ground, heightAt } = c;
 	const origin = c.origin ?? [0, 0];
@@ -114,7 +126,7 @@ export function setPieces(c: Ctx) {
 	let names: Names | null = null;
 	/** Each group of pieces, by the tile it was planned in. */
 	const groups = new Map<string, Group[]>();
-	const signs: { sign: Omit<Sign, 'y'>; line: number; pass: Passing }[] = [];
+	const signs: PlannedSign[] = [];
 	const arches: Omit<Arch, 'y'>[] = [];
 	const plan = {
 		c,
@@ -161,7 +173,14 @@ export function setPieces(c: Ctx) {
 			const out = {
 				signs: signs
 					.filter((g) => mine(g.sign.x, g.sign.z))
-					.map((g) => ({ ...g.sign, y: heightAt(g.sign.x, g.sign.z) })),
+					.map((g) => {
+						const y = heightAt(g.sign.x, g.sign.z);
+						// A stone is short: down a bank its words were under the road's edge.
+						return {
+							...g.sign,
+							y: g.sign.look === 'stone' ? Math.max(y, g.road) : y,
+						};
+					}),
 				arches: arches
 					.filter((a) => mine(a.x, a.z))
 					.map((a) => ({ ...a, y: heightAt(a.x, a.z) })),

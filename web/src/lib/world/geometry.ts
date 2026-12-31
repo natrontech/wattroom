@@ -39,6 +39,12 @@ export { EXAG, ROAD_LIFT, surfaceOf, yOf } from './road-surface';
 /** A ploughed bank's height over the asphalt at the formation's edge, and the metres of height either side of the snowline over which the snow comes in. */
 const SNOW_BANK_M = 0.9;
 const SNOW_EASE_M = 12;
+/** How high the ploughed bank stands at `ele` metres above the sea, in a scene whose snow lies from `snowline` up. */
+export const snowBankAt = (snowline: number | undefined, ele: number) =>
+	snowline === undefined
+		? 0
+		: SNOW_BANK_M *
+			smoothstep(snowline - SNOW_EASE_M, snowline + SNOW_EASE_M, ele);
 
 /** A road's galleries and tunnels in metres along it (designed.ts), found once a road: under a roof no bank is ploughed up. */
 const roofs = new WeakMap<Route, [number, number][]>();
@@ -154,6 +160,7 @@ export function terrain(
 	g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 	g.setAttribute('ao', new THREE.BufferAttribute(ao, 1));
 	g.setAttribute('cover', new THREE.BufferAttribute(cover, 4, true));
+	g.setAttribute('slope', new THREE.BufferAttribute(mesh.slope, 1));
 	g.setIndex(new THREE.BufferAttribute(index, 1));
 	g.computeBoundingSphere();
 	return g;
@@ -244,6 +251,8 @@ export function road(
 		rows?: readonly [from: number, to: number];
 		/** Whether its first end and its last are rounded off: a side road's that ends at another road's edge is cut square (side-roads.ts). */
 		caps?: readonly [boolean, boolean];
+		/** The colour of what grows on its verge at (x, z): roadMaterial draws the verge in it. */
+		grass?: (x: number, z: number) => THREE.Color;
 	} = {},
 ): THREE.BufferGeometry {
 	const half = (opts.width ?? ROAD_W) / 2;
@@ -304,11 +313,9 @@ export function road(
 		const tx = Math.sin(p.heading);
 		const tz = Math.cos(p.heading);
 		// In a designed road's snow the plough has thrown a bank up along both edges.
-		const banked =
-			snowline === undefined || roofed.some(([a, b]) => d >= a && d <= b)
-				? 0
-				: SNOW_BANK_M *
-					smoothstep(snowline - SNOW_EASE_M, snowline + SNOW_EASE_M, p.ele);
+		const banked = roofed.some(([a, b]) => d >= a && d <= b)
+			? 0
+			: snowBankAt(snowline, p.ele);
 		const wide = route.widen?.(d) ?? 1;
 		for (let c = 0; c < cols; c++) {
 			// Its paint is laid by its own width (uv), so a road drawn wider carries its edge lines out with it.
@@ -382,6 +389,21 @@ export function road(
 	const g = strip(out.pos, out.uv, cols, out.hidden, cuts);
 	g.setAttribute('bare', new THREE.Float32BufferAttribute(out.bare, 2));
 	g.setAttribute('normal', new THREE.Float32BufferAttribute(out.normal, 3));
+	if (opts.grass) {
+		const grass: number[] = [];
+		for (let i = 0; i < out.pos.length / 3; i++) {
+			// Either half of the ribbon takes its own side's, read out past its edge.
+			const c = i % cols;
+			const mid = (cols - 1) / 2;
+			const at = (i - c + (c < mid ? 0 : cols - 1)) * 3;
+			const from = (i - c + mid) * 3;
+			const [x, z] = [0, 2].map(
+				(k) => out.pos[from + k] + 1.5 * (out.pos[at + k] - out.pos[from + k]),
+			);
+			grass.push(...opts.grass(x, z).toArray());
+		}
+		g.setAttribute('grass', new THREE.Float32BufferAttribute(grass, 3));
+	}
 	g.computeBoundingSphere();
 	return g;
 }
@@ -627,20 +649,18 @@ export function roadMaterial(
 			value: new THREE.Color(gravel ? (c.shoulder ?? c.verge) : c.asphalt),
 		};
 		s.uniforms.uLine = { value: new THREE.Color(c.line) };
-		s.uniforms.uVerge = { value: new THREE.Color(c.verge) };
-		s.uniforms.uShoulder = {
-			value: new THREE.Color(gravel ? c.verge : (c.shoulder ?? c.verge)),
-		};
+		s.uniforms.uShoulder = { value: new THREE.Color(c.shoulder ?? c.verge) };
 		s.vertexShader = s.vertexShader
 			.replace(
 				'#include <common>',
-				'#include <common>\nattribute vec2 bare;\nvarying vec2 vBare;\nvarying vec2 vRoad;\nvarying vec3 vLampAt;',
+				'#include <common>\nattribute vec2 bare;\nattribute vec3 grass;\nvarying vec3 vGrass;\nvarying vec2 vBare;\nvarying vec2 vRoad;\nvarying vec3 vLampAt;',
 			)
 			.replace(
 				'#include <begin_vertex>',
 				`#include <begin_vertex>
 				vRoad = uv;
 				vBare = bare;
+				vGrass = grass;
 				vec4 lampAt = vec4(transformed, 1.0);
 				#ifdef USE_BATCHING
 					lampAt = batchingMatrix * lampAt;
@@ -653,9 +673,10 @@ export function roadMaterial(
 				`#include <common>
 				varying vec2 vRoad;
 				varying vec2 vBare;
+				varying vec3 vGrass;
 				varying vec3 vLampAt;
 				${POOL}
-				uniform vec3 uAsphalt; uniform vec3 uLine; uniform vec3 uVerge; uniform vec3 uShoulder;
+				uniform vec3 uAsphalt; uniform vec3 uLine; uniform vec3 uShoulder;
 				uniform float uSnowY; uniform vec3 uSnow;
 				// A stripe of half width h at distance d, one pixel fw wide at least, at the share of it the stripe covers.
 				float paint(float d, float h, float fw) {
@@ -698,14 +719,14 @@ export function roadMaterial(
 				edge *= mix(1.0, mouthDash, joined * mouth);
 				// Its formation takes my lines and its shoulder my verge, its asphalt everything; the pass joined keeps its paint, and gives only its shoulder.
 				float line = max(edge, centre) * (1.0 - theirEdge * (1.0 - joined));
-				vec3 col = mix(uAsphalt, uShoulder, shoulder);
+				vec3 col = mix(uAsphalt, ${gravel ? 'vGrass' : 'uShoulder'}, shoulder);
 				col = mix(col, uLine, line * (1.0 - shoulder));
 				// And no verge of mine on its formation: a green wedge on its shoulder at each corner of a junction.
 				float theirForm = 1.0 - smoothstep(${FORMATION.toFixed(2)} - 0.5 * fo, ${FORMATION.toFixed(2)} + 0.5 * fo, o);
-				col = mix(col, uVerge, verge * (1.0 - theirEdge));
+				col = mix(col, vGrass, verge * (1.0 - theirEdge));
 				// At a junction the two shoulders meet where the higher lies, and each verge runs on to the other's: one L round the corner, nothing to recolour.
 				float atMouth = step(1.5, abs(vBare.y));
-				col = mix(col, uShoulder, verge * theirForm * (1.0 - theirEdge) * (1.0 - atMouth));
+				col = mix(col, ${gravel ? 'vGrass' : 'uShoulder'}, verge * theirForm * (1.0 - theirEdge) * (1.0 - atMouth));
 				col = mix(col, uSnow, shoulder * smoothstep(uSnowY - ${SNOW_EASE_M.toFixed(1)}, uSnowY + ${SNOW_EASE_M.toFixed(1)}, vLampAt.y));
 				col = mix(col, uAsphalt, theirs * mix(1.0, shoulder, joined));
 				vec4 diffuseColor = vec4(col, opacity);`,

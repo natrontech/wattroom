@@ -146,7 +146,7 @@ describe('a 29 km loop, its route-wide work', () => {
 	it(
 		'stands the same things around the start, and along the whole loop',
 		() => {
-			expect(aroundStart(route, world)).toBe('cbd455ab');
+			expect(aroundStart(route, world)).toBe('72f96a46');
 			const all = world.everything;
 			expect(
 				digestOf([
@@ -156,7 +156,7 @@ describe('a 29 km loop, its route-wide work', () => {
 					all.arches,
 					all.placements,
 				]),
-			).toBe('a0b2bcf0');
+			).toBe('522bb7fd');
 		},
 		BUILD_MS,
 	);
@@ -178,6 +178,6 @@ describe('a 124 km loop, its route-wide work', () => {
 
 	// Its start meets its end: the pieces planned before the finish are decided too.
 	it('stands the same things around the start', () => {
-		expect(aroundStart(route, world)).toBe('dfc68a30');
+		expect(aroundStart(route, world)).toBe('30c473f2');
 	});
 });

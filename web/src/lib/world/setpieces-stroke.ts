@@ -18,7 +18,7 @@ import type {
 	Ctx,
 	Piece,
 	PieceKind,
-	Sign,
+	PlannedSign,
 	SignLook,
 	Standing,
 } from './setpieces';
@@ -56,6 +56,11 @@ const SHIFTS = [0, 15, -15, 30, -30, 45, -45, 60, -60];
 /** A stretch this steep over STEEP_M gets the danger sign (#4240): Swiss roads sign steep grades from about 8 %. */
 const STEEP = 0.08;
 const STEEP_M = 200;
+/** Bars in the profile on a climb's board. */
+const PROFILE_BARS = 24;
+/** A climb this long counts its kilometres down on stones, and how far from the road's centre they stand: behind the parapet or guard stones at its formation's edge. */
+const STONES_M = 3000;
+const STONE_OFF = 6.1;
 /** Metres from the road's centre to each of a KOM arch's posts (furniture.ts POST_M). */
 const ARCH_POST_M = 4.4;
 /** Where a sign is tried along the road from where it was planned, nearest first, sooner for its own traffic first. */
@@ -140,7 +145,7 @@ export type Plan = {
 	key: (a: number, b: number, d: number) => number;
 	tileNames: (x: number, z: number) => Names;
 	groups: Map<string, Group[]>;
-	signs: { sign: Omit<Sign, 'y'>; line: number; pass: Passing }[];
+	signs: PlannedSign[];
 	arches: Omit<Arch, 'y'>[];
 	named: (names: Names) => void;
 	/** Whether stroke k may stand something reaching `reach` metres at (x, z): clear of every other road (setpieces.ts offOthers). */
@@ -395,6 +400,7 @@ export function planStroke(line: Line, k: number, plan: Plan) {
 		lines: string[],
 		sw: number,
 		sh: number,
+		heights?: readonly number[],
 	) {
 		// The profile's length is rounded to the centimetre: a foot at the stroke's end may read past it by that much.
 		if (s < 0 || s > r.length + 0.01) return;
@@ -411,7 +417,8 @@ export function planStroke(line: Line, k: number, plan: Plan) {
 		const z = p.z - p.lz * off * dir;
 		const turn = dir > 0 ? turnBy(p.along, deg(180)) : p.along;
 		signs.push({
-			sign: { x, z, turn, lines, look, w: sw, h: sh },
+			sign: { x, z, turn, lines, look, w: sw, h: sh, heights },
+			road: p.h,
 			line: k,
 			// A sign's face is seen by its own traffic only: its words and its direction are its identity.
 			pass: {
@@ -682,11 +689,30 @@ export function planStroke(line: Line, k: number, plan: Plan) {
 				'climb',
 				[
 					`${(len / 1000).toFixed(1)} km`,
-					`${((cl.gainM / len) * 100).toFixed(1)} % avg`,
+					`${((cl.gainM / len) * 100).toFixed(1)} %`,
 				],
-				1.8,
-				1.0,
+				2.6,
+				1.7,
+				Array.from(
+					{ length: PROFILE_BARS + 1 },
+					(_, i) => w.at(foot + (dir * len * i) / PROFILE_BARS).h,
+				),
 			);
+			// A stone each kilometre from the top down: how far still, and how steep the next one is.
+			if (len >= STONES_M)
+				for (let km = 1; km * 1000 < len - 200; km++) {
+					const m = top - dir * km * 1000;
+					const next = (w.at(m + dir * 1000).h - w.at(m).h) / 10;
+					sign(
+						m,
+						dir,
+						STONE_OFF,
+						'stone',
+						[`${km} km`, `${Math.max(0, next).toFixed(0)} %`],
+						1,
+						1.3,
+					);
+				}
 			const inside = pins
 				.filter((d) => (d - foot) * dir > 0 && (top - d) * dir > 0)
 				.sort((a, b) => (a - b) * dir);

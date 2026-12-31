@@ -301,6 +301,13 @@ export function rideLook(
 				post: w('sign-chrome-post'),
 			},
 			hairpin: { bg: w('sign-white'), fg: w('sign-ink'), post: w('sign-post') },
+			// A col's kilometre stone: white, its cap the yellow of a mountain road's.
+			stone: { bg: w('sign-white'), fg: w('sign-ink'), post: w('flag-4') },
+			distance: {
+				bg: w('sign-chrome'),
+				fg: w('sign-white'),
+				post: w('sign-chrome-post'),
+			},
 		},
 		arch: {
 			chrome: w('arch-chrome'),

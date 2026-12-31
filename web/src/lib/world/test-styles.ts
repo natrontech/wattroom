@@ -61,6 +61,8 @@ const SIGNS: Style['signs'] = {
 	village: { bg: '#1f4f9a', fg: '#ffffff', post: '#8a8a92' },
 	climb: { bg: '#1a1320', fg: '#ffffff', post: '#3a3040' }, // the app's chrome, never glowing
 	hairpin: { bg: '#ffffff', fg: '#1b1b1f', post: '#8a8a92' },
+	stone: { bg: '#ffffff', fg: '#1b1b1f', post: '#8a8a92' },
+	distance: { bg: '#ffffff', fg: '#1b1b1f', post: '#8a8a92' },
 };
 const ARCH: Style['arch'] = {
 	chrome: '#241a33',

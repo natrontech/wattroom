@@ -12,6 +12,7 @@ import { Biome } from './biome';
 import { sunDir, type Light } from './light';
 import { lightsUniforms, POOL, type Lights } from './lights';
 import { DIORAMA } from './pixel';
+import { EXAG } from './road-surface';
 import { BORE_BOXES, TUBE } from './structure-sizes';
 import type { SignLook } from './setpieces';
 
@@ -283,6 +284,12 @@ export const PIXEL_LAND = /* glsl */ `
 		float capped = smoothstep(0.6 - fc, 0.6 + fc, cap) * (1.0 - smoothstep(200.0, 400.0, dist));
 		return mix(c, mix(stone, c, capped * 0.8), rock) * tint;
 	}
+	// How much of the ground at pos is rock, where this share of it is (0..1): whole outcrops, never a tint.
+	float landCrag(vec3 pos, float share) {
+		float n = 0.12 + 0.76 * (0.65 * landNoise((pos.xz + pos.y * 0.6) / 11.0) + 0.35 * landNoise((pos.xz - pos.y * 0.4) / 3.7 + 17.0));
+		float f = fwidth(n) + 0.03;
+		return smoothstep(n - f, n + f, share);
+	}
 	// Rock: a cliff in strata, a darker band every few metres of its height; at its foot, scree.
 	vec3 rockLand(vec3 c, vec3 pos, float dist, float up, float bare) {
 		float s = pos.y / 3.4 + landNoise(pos.xz / 18.0) * 1.6;
@@ -394,9 +401,10 @@ export function terrainMaterial(
 		vertexShader: /* glsl */ `
 			attribute float ao;
 			attribute vec4 cover;
-			varying vec3 vColor; varying vec3 vPos; varying float vAo; varying vec4 vCover;
+			attribute float slope; // the ground's rise over its run, in 64ths (terrain-grid.ts); what is laid on the land has none
+			varying vec3 vColor; varying vec3 vPos; varying float vAo; varying vec4 vCover; varying float vSlope;
 			void main() {
-				vColor = color; vAo = ao; vCover = cover;
+				vColor = color; vAo = ao; vCover = cover; vSlope = slope * ${(EXAG / 64).toFixed(5)};
 				vec4 world = modelMatrix * vec4(position, 1.0);
 				vPos = world.xyz;
 				gl_Position = projectionMatrix * viewMatrix * world;
@@ -405,7 +413,7 @@ export function terrainMaterial(
 			uniform vec3 uSun, uFrom, uKey, uShade, uSkyTop, uHorizon, uSunward, uWarm, uGridColor, uContour, uIndex, uValley, uPeak, uRock;
 			uniform float uFogK, uBands, uSkyFill, uGridSize, uGridAlpha, uContourStep, uImhof, uDusk, uDiorama;
 			uniform vec4 uBoreA[${BORE_BOXES}]; uniform vec4 uBoreB[${BORE_BOXES}]; uniform int uBores; uniform vec4 uBoreBox;
-			varying vec3 vColor; varying vec3 vPos; varying float vAo; varying vec4 vCover;
+			varying vec3 vColor; varying vec3 vPos; varying float vAo; varying vec4 vCover; varying float vSlope;
 			${POOL}
 			${PIXEL_LAND}
 			void main() {
@@ -425,6 +433,12 @@ export function terrainMaterial(
 				// One colour per face (ADR-0092): its land's, or rock on a face from about 30 degrees up,
 				// solid rock by the earthworks' 45 (n.y 0.71), never the ground's colour smeared down a vertical.
 				float steep = smoothstep(0.86, 0.66, n.y);
+				// Diorama 3D, near: rock by the ground's own slope, smooth from face to face, in outcrops that run on over their edges.
+				// By the face alone each big one stood out as a bare triangle in a green slope; one from about 55 degrees is still all rock.
+				if (uDiorama > 0.5 && dist < 500.0) {
+					float near = landCrag(vPos, smoothstep(0.86, 0.66, inversesqrt(1.0 + vSlope * vSlope)));
+					steep = mix(max(near, smoothstep(0.62, 0.52, n.y)), steep, smoothstep(250.0, 500.0, dist));
+				}
 				vec3 base = mix(vColor, mix(uRock, vColor, 0.18), steep);
 				// A crest: the ground standing over its neighbours (land.ts shadeOf, carried as vAo), where the wind leaves rock bare.
 				float crest = smoothstep(0.8, 0.97, vAo);
