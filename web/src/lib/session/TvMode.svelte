@@ -161,7 +161,7 @@
 			</div>
 			{#if map && !seated}
 				<div
-					class="map-land border-ink/20 mt-2 aspect-[8/5] h-[17vh] shrink-0 overflow-hidden rounded-2xl border"
+					class="map-land border-ink/20 mt-2 aspect-[7/5] h-[23vh] shrink-0 overflow-hidden rounded-2xl border"
 				>
 					<RoadMap mini view={map} />
 				</div>

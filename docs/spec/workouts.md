@@ -59,8 +59,13 @@ the protocol do not change.
 
 **Cadence bands (#66, shipped)**: `steady` steps may carry `cadenceLow` and/or
 `cadenceHigh` (rpm) — "under 60" is `{ "cadenceHigh": 60 }`, "over 100" is
-`{ "cadenceLow": 100 }`. Display-only: the player shows the band next to the
-power target, coloured in/out of band; the execution score stays power-based.
+`{ "cadenceLow": 100 }`. Every riding surface shows the band
+on your cadence, coloured in or out of it at once; the execution score stays
+power-based. **The cue (defaults — tune in alpha)**: after **10 s** out of the
+band, or into a new block, an arrow and the lead-in tick, lower for too fast,
+say which way back, and the same tick at its own pitch says you are back. At
+most once a **minute**: riders of other apps ask to turn theirs off. A trainer
+that reports no cadence is never told off.
 Bounds 30–150 rpm; a `cadenceLow` at or under the spiral guard's 50 rpm trip
 is refused at validation — a workout must not fight a safety feature.
 

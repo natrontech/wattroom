@@ -34,6 +34,35 @@ function quiet(over: Partial<RideSoundDeps> = {}): RideSoundDeps {
 // covered through createSessionSounds; this is the solo composition's own —
 // the end, and the guard as the session's state names it.
 describe('createRideSounds', () => {
+	it('calls a cadence off its band after ten seconds, at most once a minute, and its return', async () => {
+		vi.useFakeTimers();
+		heard.cues.length = 0;
+		let side = $state<-1 | 0 | 1>(0);
+		const stop = $effect.root(() => {
+			createRideSounds(quiet({ cadenceSide: () => side }));
+		});
+		const now = async (next: -1 | 0 | 1, ms: number) => {
+			side = next;
+			await tick();
+			vi.advanceTimersByTime(ms);
+			await tick();
+		};
+		await now(-1, 9000);
+		expect(heard.cues).toEqual([]);
+		await now(-1, 1000);
+		expect(heard.cues).toEqual(['lead-in']);
+		await now(0, 1000);
+		expect(heard.cues).toEqual(['lead-in', 'lead-in']);
+		// Off again inside the minute: neither the call nor its answer.
+		await now(1, 11_000);
+		await now(0, 60_000);
+		expect(heard.cues).toHaveLength(2);
+		await now(1, 10_000);
+		expect(heard.cues).toHaveLength(3);
+		stop();
+		vi.useRealTimers();
+	});
+
 	it('says the end of a ride once', async () => {
 		heard.cues.length = 0;
 		let over = $state(false);

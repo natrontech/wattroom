@@ -4,7 +4,9 @@
 	 * the same places on every ride. How hard: the watts over their target or
 	 * zone. How long, in a workout: the block's time left over its name and
 	 * what is next; off one, how fast. Then two rows of one size: speed,
-	 * distance and time over cadence, heart and grade. The road's map stands at
+	 * distance and time over cadence, heart and grade. A block that asks for a
+	 * cadence or a heart rate says so on that number, and one that holds your
+	 * heart rate gives it the watts' place. The road's map stands at
 	 * the right (the riding surface's), and its chevron adds the power details.
 	 *
 	 * Three sizes: the watts, the one number beside them, and every other. Sized in vh, the TV's
@@ -20,7 +22,18 @@
 	import type { RoadReadout } from '#lib/road/readout.ts';
 	import { computerShown } from '#lib/session/computer-shown.svelte.ts';
 	import PowerTrack from '#lib/session/PowerTrack.svelte';
-	import { ridesTheRoad, type Block } from '#lib/workout/block.ts';
+	import BandTrack from '#lib/session/BandTrack.svelte';
+	import GradeWedge from '#lib/road/GradeWedge.svelte';
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import { createBandOff } from '#lib/workout/band-off.svelte.ts';
+	import {
+		cadenceBand,
+		heartBand,
+		nextFor,
+		type Band,
+		type Block,
+	} from '#lib/workout/block.ts';
 
 	let {
 		watts,
@@ -110,6 +123,20 @@
 		stale || watts <= 0 || ftp <= 0 ? 0 : zoneOf(watts, ftp),
 	);
 
+	// What the block asks of your legs and heart (#66, #67), and whether you
+	// have been off it long enough to be told.
+	const legs = $derived(cadenceBand(block, stale ? 0 : cadence));
+	const heart = $derived(heartBand(block, hr));
+	const hold = $derived(block?.hold ? heart : null);
+	const legsOff = createBandOff(
+		() => legs?.side,
+		() => block?.index,
+	);
+	const heartOff = createBandOff(
+		() => heart?.side,
+		() => block?.index,
+	);
+
 	// The gear pulses once when it changes (ADR-0084), never on arrival.
 	let gearNode = $state<HTMLElement>();
 	let gearSeen = untrack(() => gear);
@@ -179,6 +206,43 @@
 	</div>
 {/snippet}
 
+<!-- A number the block has a target for: the same cell, the target in its
+     label and its track under it, and an arrow for the way back into it. -->
+{#snippet aimed(
+	label: string,
+	value: string,
+	band: Band,
+	off: -1 | 0 | 1,
+	faster: string,
+	slower: string,
+)}
+	<div class="{CELL} {ROWS[2]}" data-cell={label}>
+		<span
+			class="{NUM} {SEC} min-w-[2.6ch] {band.side
+				? 'text-warn'
+				: band.inBand
+					? 'text-ok'
+					: 'text-ink'}"
+		>
+			{value}<span class={UNIT}>{band.unit}</span>
+		</span>
+		<span class="{LABEL} flex items-center gap-1" data-testid="rail-aim">
+			{label}
+			<span class="text-ink font-semibold">
+				{band.text.replace(` ${band.unit}`, '')}
+			</span>
+			<span class="text-warn size-[1.1em] shrink-0">
+				{#if off}
+					{@const Way = off < 0 ? ArrowUp : ArrowDown}
+					<Way aria-hidden="true" class="size-full" strokeWidth={3} />
+					<span class="sr-only">{off < 0 ? faster : slower}</span>
+				{/if}
+			</span>
+		</span>
+		<BandTrack {band} value={Number(value) || 0} class="h-[max(5px,0.8vh)]" />
+	</div>
+{/snippet}
+
 <div
 	data-testid="ride-rail"
 	class="@container flex flex-col gap-[max(12px,2vh)] py-2"
@@ -193,50 +257,72 @@
 		<div
 			class="flex min-w-0 items-baseline justify-between md:justify-start {GAP}"
 		>
-			<div class="{CELL} shrink-0" data-cell="Watts">
-				<span
-					data-testid="rail-watts"
-					class="{NUM} {hero} min-w-[2.6ch] tracking-[-0.03em] {stale
-						? 'text-muted'
-						: 'text-watt glow-text'}"
-				>
-					{dash(`${Math.round(watts)}`)}
-				</span>
-				<!-- What the block asks is said once, under what you give. -->
-				<span data-testid="rail-target" class={SUB}>
-					{#if target > 0}<span class="sr-only">Watts, </span>Target {target} W
-					{:else if zone}<span class="sr-only">Watts, </span>Z{zone}
-						{ZONE_NAMES[zone]}
-					{:else}Watts{/if}
-				</span>
-				{#if target > 0}
-					<PowerTrack
-						watts={stale ? 0 : watts}
-						{target}
-						{ftp}
-						from={round5(target * 0.8)}
-						fullScale={round5(target * 1.2)}
-						needle={!stale}
-						class={TRACK}
-					/>
-				{:else if ftp > 0}
-					<!-- The seven zones in a row, yours lit (Zwift's power bar). -->
-					<div
-						data-testid="rail-zones"
-						role="img"
-						aria-label={zone ? `zone ${zone}, ${ZONE_NAMES[zone]}` : 'no zone'}
-						class="flex gap-[3px] {BAR}"
+			{#if hold}
+				<div class="{CELL} shrink-0" data-cell="Heart">
+					<span
+						data-testid="rail-heart"
+						class="{NUM} {hero} min-w-[2.6ch] tracking-[-0.03em] {hr > 0
+							? 'text-watt glow-text'
+							: 'text-muted'}"
 					>
-						{#each [1, 2, 3, 4, 5, 6, 7] as z (z)}
-							<span
-								class="{ZONE_BG[z]} flex-1 rounded-full {z === zone
-									? ''
-									: 'opacity-25'}"
-							></span>
-						{/each}
-					</div>
-				{/if}
-			</div>
+						{hr > 0 ? hr : '—'}
+					</span>
+					<span data-testid="rail-heart-target" class={SUB}>
+						<span class="sr-only">Heart rate, </span>Target {hold.text}
+						{#if heartOff.side}<span class="text-warn">
+								{heartOff.side < 0 ? '↑' : '↓'}
+							</span>{/if}
+					</span>
+					<BandTrack band={hold} value={hr} class="{BAR} min-w-[8rem]" />
+				</div>
+			{:else}
+				<div class="{CELL} shrink-0" data-cell="Watts">
+					<span
+						data-testid="rail-watts"
+						class="{NUM} {hero} min-w-[2.6ch] tracking-[-0.03em] {stale
+							? 'text-muted'
+							: 'text-watt glow-text'}"
+					>
+						{dash(`${Math.round(watts)}`)}
+					</span>
+					<!-- What the block asks is said once, under what you give. -->
+					<span data-testid="rail-target" class={SUB}>
+						{#if target > 0}<span class="sr-only">Watts, </span>Target {target} W
+						{:else if zone}<span class="sr-only">Watts, </span>Z{zone}
+							{ZONE_NAMES[zone]}
+						{:else}Watts{/if}
+					</span>
+					{#if target > 0}
+						<PowerTrack
+							watts={stale ? 0 : watts}
+							{target}
+							{ftp}
+							from={round5(target * 0.8)}
+							fullScale={round5(target * 1.2)}
+							needle={!stale}
+							class={TRACK}
+						/>
+					{:else if ftp > 0}
+						<!-- The seven zones in a row, yours lit (Zwift's power bar). -->
+						<div
+							data-testid="rail-zones"
+							role="img"
+							aria-label={zone
+								? `zone ${zone}, ${ZONE_NAMES[zone]}`
+								: 'no zone'}
+							class="flex gap-[3px] {BAR}"
+						>
+							{#each [1, 2, 3, 4, 5, 6, 7] as z (z)}
+								<span
+									class="{ZONE_BG[z]} flex-1 rounded-full {z === zone
+										? ''
+										: 'opacity-25'}"
+								></span>
+							{/each}
+						</div>
+					{/if}
+				</div>
+			{/if}
 			{#if block}
 				<div class="{CELL} min-w-[9.5rem] max-md:min-w-0" data-cell="Time left">
 					<span
@@ -254,9 +340,12 @@
 					</span>
 					{#if block.next}
 						<span data-testid="rail-next" class={NEXT}>
-							<!-- The watts first: a narrow rail cuts the name, never them. -->
-							Next: {#if block.next.watts > 0}{block.next.watts} W ·{' '}{/if}{block
-								.next.label}
+							<!-- How long first: a narrow rail cuts the name, never that. -->
+							Next:
+							<span class="text-ink font-bold">
+								{nextFor(block.next.seconds)}
+							</span>{#if block.next.watts > 0}&nbsp;· {block.next.watts} W{/if}
+							· {block.next.label}
 						</span>
 					{/if}
 				</div>
@@ -291,17 +380,39 @@
 				{@const d = km(left.m)}
 				{@render cell(left.label, d.value, d.unit, 1)}
 			{/if}
-			{@render cell('Cadence', dash(`${cadence}`), 'rpm', 2)}
-			{#if hr > 0}{@render cell('Heart', dash(`${hr}`), 'bpm', 2)}{/if}
-			<!-- In a workout the grade shows only where the trainer rides it
-			     (#4426): in ERG the watts are the work. -->
-			{#if hasGrade && (!block || ridesTheRoad(block))}
+			{#if legs}
+				{@render aimed(
+					'Cadence',
+					dash(`${cadence}`),
+					legs,
+					legsOff.side,
+					'pedal faster',
+					'pedal slower',
+				)}
+			{:else}{@render cell('Cadence', dash(`${cadence}`), 'rpm', 2)}{/if}
+			{#if hold}
+				{@render cell('Power', dash(`${Math.round(watts)}`), 'W', 2)}
+			{:else if heart}
+				{@render aimed(
+					'Heart',
+					hr > 0 ? `${hr}` : '—',
+					heart,
+					heartOff.side,
+					'raise your heart rate',
+					'lower your heart rate',
+				)}
+			{:else if hr > 0}{@render cell('Heart', dash(`${hr}`), 'bpm', 2)}{/if}
+			{#if hasGrade}
+				{@const slope = road?.grade ?? grade ?? 0}
 				<div class="{CELL} @[44rem]:row-start-2" data-cell="Grade">
 					<span
 						data-testid="rail-grade"
 						class="{NUM} {SEC} text-ink min-w-[2.6ch]"
 					>
-						{(road?.grade ?? grade ?? 0).toFixed(1)}<span class={UNIT}>%</span>
+						<GradeWedge
+							grade={slope}
+							class="mr-[0.15em] h-[0.72em]"
+						/>{slope.toFixed(1)}<span class={UNIT}>%</span>
 					</span>
 					<span class={LABEL}>Grade</span>
 				</div>

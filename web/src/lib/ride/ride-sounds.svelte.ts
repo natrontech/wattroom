@@ -4,6 +4,9 @@ import { changes } from '#lib/sound/changes.ts';
 import { play, playCountdownTick, playLeadInTick } from '#lib/sound/cues.ts';
 import type { GuardPhase } from '#lib/workout/guards.ts';
 import type { RideState } from '#lib/workout/ride-state.ts';
+import { createBandOff } from '#lib/workout/band-off.svelte.ts';
+import { cadenceBand } from '#lib/workout/block.ts';
+import type { Segment } from '#lib/workout/types.ts';
 
 /**
  * What a ride says out loud to the rider on it: a block change, their own
@@ -35,6 +38,11 @@ export interface RideSoundDeps {
 	 * `0` when none is near, `undefined` while the clock stands.
 	 */
 	leadIn?: () => number | undefined;
+	/**
+	 * Which side of the block's cadence band the legs are on (#66), while the
+	 * clock runs: said once the rider has been off it for `BAND_GRACE_MS`.
+	 */
+	cadenceSide?: () => -1 | 0 | 1 | undefined;
 	/**
 	 * The count-in into the start, in seconds left — `0` the moment it hands
 	 * over to the running clock, `undefined` when nothing is counting in
@@ -69,7 +77,8 @@ export interface SoloSession {
 	spiralActive?: boolean;
 	trainerGone?: boolean;
 	leadIn?: number;
-	info: { segmentIndex: number };
+	info: { segmentIndex: number; segment?: Segment };
+	sample?: { cadence?: number } | null;
 	countdownRemaining: number;
 }
 
@@ -100,6 +109,12 @@ export function soloRideSounds(
 				: undefined;
 		},
 		leadIn: () => session()?.leadIn,
+		cadenceSide: () => {
+			const s = session();
+			return s?.state === 'running'
+				? cadenceBand(s.info.segment, s.sample?.cadence ?? 0)?.side
+				: undefined;
+		},
 		countdown: () => {
 			const s = session();
 			return s?.state === 'countdown'
@@ -111,6 +126,9 @@ export function soloRideSounds(
 		ended: () => session()?.state === 'done',
 	};
 }
+
+/** The cadence cue says it at most this often (docs/spec/workouts.md). */
+const CADENCE_CALL_MS = 60_000;
 
 export function createRideSounds(deps: RideSoundDeps) {
 	// The start is the biggest state change in the product, so it is counted
@@ -160,6 +178,29 @@ export function createRideSounds(deps: RideSoundDeps) {
 		heardLeadIn = left;
 		if (left > 0) playLeadInTick(left);
 	});
+
+	// Off the cadence the block asks for, and back on it: a rider spinning at
+	// the wrong rpm is looking at the road, not at the number.
+	// At most one call a minute, and its answer: more is nagging.
+	const cadence = createBandOff(() => deps.cadenceSide?.(), deps.block);
+	let cadenceCalled = -Infinity;
+	let calling = false;
+	const heardCadence = changes<number>((side) => {
+		if (side) {
+			calling = Date.now() - cadenceCalled >= CADENCE_CALL_MS;
+			if (calling) cadenceCalled = Date.now();
+		}
+		if (!calling) return;
+		// The band went with its block, or the ride paused: no answer to give.
+		if (!side && deps.cadenceSide?.() === undefined) return;
+		play('lead-in', {
+			semitones: side * -5,
+			say: side
+				? `Cadence: pedal ${side < 0 ? 'faster' : 'slower'}`
+				: 'Cadence on target',
+		});
+	});
+	$effect(() => heardCadence(cadence.side));
 
 	// The spiral release (docs/SPEC.md): the target drops on purpose, and
 	// comes back — said the way auto-pause is, since it feels the same.
