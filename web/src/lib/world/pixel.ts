@@ -25,6 +25,10 @@ export const BAYER = /* glsl */ `
 export const STEPS = /* glsl */ `
 	float pixelStep(float l) {
 		return l < 0.38 ? 0.0 : l < 0.62 ? 1.0 / 3.0 : l < 0.84 ? 2.0 / 3.0 : 1.0;
+	}
+	// The same four steps run into one another, for the road and its paint: level ground under a low sun lies right by an edge, and the hard step drew a line across the asphalt where a bend's bank crossed it.
+	float pixelSoft(float l) {
+		return (smoothstep(0.3, 0.46, l) + smoothstep(0.58, 0.74, l) + smoothstep(0.76, 0.92, l)) / 3.0;
 	}`;
 
 const DIRECT =
@@ -52,7 +56,8 @@ const patched = new WeakSet<THREE.Material>();
  * Gives a Lambert or toon material the ramp: its sun in four flat steps,
  * the sky's in quarters. Once per material; the steps show while DIORAMA
  * is on. A ramped program defines PIXEL_RAMP, so a material's own chunks can
- * step too (figure/material.ts).
+ * step too (figure/material.ts). `userData.softLight` runs its steps into one
+ * another: the road's.
  */
 function ramp(m: THREE.Material) {
 	if (
@@ -79,10 +84,16 @@ function ramp(m: THREE.Material) {
 				`#include <common>\n#define PIXEL_RAMP\nuniform float uDiorama;\n${STEPS}`,
 			)
 			.replace('#include <lights_pars_begin>', HEMI)
-			.replace('#include <lights_lambert_pars_fragment>', LAMBERT)
+			.replace(
+				'#include <lights_lambert_pars_fragment>',
+				m.userData.softLight
+					? LAMBERT.replace('pixelStep(', 'pixelSoft(')
+					: LAMBERT,
+			)
 			.replace('#include <gradientmap_pars_fragment>', TOON);
 	};
-	m.customProgramCacheKey = () => `pixel|${own()}`;
+	m.customProgramCacheKey = () =>
+		`pixel|${m.userData.softLight ? 'soft|' : ''}${own()}`;
 	m.needsUpdate = true;
 }
 

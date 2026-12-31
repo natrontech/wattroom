@@ -169,6 +169,8 @@ export function setPieces(c: Ctx) {
 			shown.set(id, out);
 			return out;
 		},
+		/** Every arch of the plan, standing on its ground: no tile to settle for them. */
+		arches: (): Arch[] => arches.map((a) => ({ ...a, y: heightAt(a.x, a.z) })),
 		/** What a rider passes along each stroke, as #3221's O9 reads it, of what stood: furniture aside, a herd as one. */
 		streams(stood: readonly Standing[]): Passing[][] {
 			const out: Passing[][] = ground.lines.map(() => []);

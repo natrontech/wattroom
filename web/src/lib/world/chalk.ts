@@ -92,6 +92,7 @@ function stampMesh(route: Route, c: Chalk, chalk: string): THREE.Mesh {
 			map: paintedTexture(W, H, (x) => draw(x, c.stamp, c.letter, chalk)),
 			transparent: true,
 			depthWrite: false,
+			userData: { softLight: true },
 			// Laid on the asphalt, never fighting it for the same depth.
 			polygonOffset: true,
 			polygonOffsetFactor: -2,

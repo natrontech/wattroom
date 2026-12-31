@@ -1034,7 +1034,8 @@ export function galleries(
 				f.pt(uHill, top),
 				f.pt(off, Math.min(top, end(off))),
 				...bank,
-				f.pt(uHill, h - 0.6),
+				// At a mouth under the ground there too: over it, the end face fanned from here stood out of the hill as a fin.
+				f.pt(uHill, Math.min(h - 0.6, end(uHill))),
 			];
 		};
 		// Its foot well into the ground: beside a cutting's ditch the ground at its face lies more than a metre under the road.
