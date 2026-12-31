@@ -62,6 +62,8 @@ const ARCH_POST_M = 4.4;
 const SIGN_SHIFTS = [0, 10, -10, 20, -20, 30, -30];
 /** Where a danger sign or a mirror stands: just past the edge line, inside furniture's clearance. */
 const SIGN_OFF = 4.6;
+/** Where a pass's sign stands: its near leg past the guard stones and parapets at the formation's edge (structures.ts roadEdges). */
+const PASS_SIGN_OFF = 6.9;
 /** Road furniture is planned in stretches this long, each worked out as one. */
 const STRETCH_M = 200;
 /** Street lamps through a village: this far each way from its middle, this far apart, on the fountain's side. */
@@ -768,8 +770,8 @@ export function planStroke(line: Line, k: number, plan: Plan) {
 				at('flag', 'kit', -14 + f * 5, -1, 11, 10, sub(3e6, 3 + f), {
 					flag: f,
 				});
-			sign(s - 30, 1, 5.2, 'pass', [here.pass, top], 2.6, 1.1);
-			sign(s + 30, -1, 5.2, 'pass', [here.pass, top], 2.6, 1.1);
+			sign(s - 30, 1, PASS_SIGN_OFF, 'pass', [here.pass, top], 2.6, 1.1);
+			sign(s + 30, -1, PASS_SIGN_OFF, 'pass', [here.pass, top], 2.6, 1.1);
 			if (posts(gate))
 				arches.push({
 					x: q.x,

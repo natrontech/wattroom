@@ -98,6 +98,8 @@ function leafy(g: Ctx, c: Cell, seed: number) {
 		[r, -c.h + r * 3, r],
 		[-r * 0.4, -c.h + r * 4, r + 1],
 		[r * 0.6, -c.h + r * 4.2, r - 1],
+		// Its heart: the round of clumps left a hole there, the sky seen through it.
+		[0, -c.h + r * 3, r],
 	];
 	for (const [dx, dy, rr] of clumps)
 		disc(
@@ -123,6 +125,8 @@ function leafy(g: Ctx, c: Cell, seed: number) {
 			Math.round(rr * 0.32),
 			C.leafLight,
 		);
+	// Leaves catching the light, on the crown only: past its edge they hung in the air beside it.
+	g.globalCompositeOperation = 'source-atop';
 	for (let i = 0; i < 14; i++)
 		rect(
 			g,
@@ -132,6 +136,7 @@ function leafy(g: Ctx, c: Cell, seed: number) {
 			1,
 			C.leafLight,
 		);
+	g.globalCompositeOperation = 'source-over';
 	ink(g, c);
 }
 

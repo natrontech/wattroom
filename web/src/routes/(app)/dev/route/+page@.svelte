@@ -9,7 +9,7 @@
 	import { parseRoute, type TrackPoint } from '#lib/road/parse.ts';
 	import { toRoute, type Route } from '#lib/road/route.ts';
 	import { crossingsOf, type Crossing } from '#lib/world/crossings.ts';
-	import type { CameraMode } from '#lib/world/scene.ts';
+	import type { CameraMode, WorldScene } from '#lib/world/scene.ts';
 	import type { World } from '#lib/world/world.ts';
 	import MapOverview from '#lib/world/MapOverview.svelte';
 	import Skyline from '#lib/ride/Skyline.svelte';
@@ -66,7 +66,7 @@
 	let copied = $state(false);
 	let points: ReturnType<typeof parseRoute>['points'] | null = null;
 	let sought = 0;
-	let scene: { dispose(): void; setCamera(mode: CameraMode): void } | undefined;
+	let scene: WorldScene | undefined;
 
 	async function build() {
 		if (!points) return;
@@ -404,6 +404,8 @@
 			setCamera,
 			crossings: () => crossings,
 			length: () => route?.length ?? 0,
+			// Chunks of ground still to come in round the eye: a script's shot waits for none.
+			pending: () => scene?.probe().ground.pending ?? -1,
 			// Where a side road meets a road within 60 m of the road ridden, as metres along the ridden one: what a check of every junction and roundabout stands at.
 			junctions: () =>
 				(land?.sides ?? []).flatMap((s) =>

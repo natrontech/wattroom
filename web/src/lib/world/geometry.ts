@@ -615,6 +615,7 @@ export function roadMaterial(
 	gravel = false,
 ): THREE.MeshLambertMaterial {
 	const m = new THREE.MeshLambertMaterial();
+	m.userData.softLight = true;
 	/** Half the surface's width: the edge of the asphalt, or of the gravel. */
 	const half = (gravel ? GRAVEL_W : ROAD_W) / 2;
 	const edgeAt = gravel ? half : ROAD_W / 2 + 0.9;

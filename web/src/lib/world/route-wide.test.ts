@@ -156,7 +156,7 @@ describe('a 29 km loop, its route-wide work', () => {
 					all.arches,
 					all.placements,
 				]),
-			).toBe('e47e1603');
+			).toBe('a0b2bcf0');
 		},
 		BUILD_MS,
 	);

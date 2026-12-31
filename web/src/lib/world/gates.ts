@@ -87,6 +87,7 @@ export function makeGates(route: Route, style: Style) {
 	const flat = (o: THREE.MeshLambertMaterialParameters) =>
 		new THREE.MeshLambertMaterial({
 			depthWrite: false,
+			userData: { softLight: true },
 			polygonOffset: true,
 			polygonOffsetFactor: -2,
 			...o,

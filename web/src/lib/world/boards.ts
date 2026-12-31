@@ -35,6 +35,8 @@ const INSET = 4;
 const ROOM = 128;
 /** A face stands this far off its frame, so the two never fight for depth. */
 const LIFT = 0.01;
+/** A sign's legs reach this far into the ground. */
+const LEG_FOOT = 1.2;
 
 type Paint = (x: NonNullable<Painting['x']>) => void;
 type Page = {
@@ -204,9 +206,16 @@ export function batchBoards(route: Route, style: Style) {
 							[s.w * 0.9, 0.07, 0.06],
 							look.post,
 						);
-				const leg = legH + s.h * 0.6;
+				// Run on into the ground: on a slope its outer leg hung in the air.
+				const leg = legH + s.h * 0.6 + LEG_FOOT;
 				for (const x of s.look === 'hairpin' ? [0] : [-s.w * 0.38, s.w * 0.38])
-					frame(out, post, [x, leg / 2, -0.05], [0.04, leg, 0.04], look.post);
+					frame(
+						out,
+						post,
+						[x, leg / 2 - LEG_FOOT, -0.05],
+						[0.04, leg, 0.04],
+						look.post,
+					);
 				const W = 512;
 				const H = Math.round((W * s.h) / s.w);
 				face(

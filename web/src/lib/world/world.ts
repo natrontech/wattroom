@@ -687,7 +687,7 @@ export function generate(
 			return everything().signs;
 		},
 		get arches() {
-			return everything().arches;
+			return set.arches().filter((a) => !roofedAt(a.x, a.z, 0));
 		},
 		get props() {
 			return everything().props;

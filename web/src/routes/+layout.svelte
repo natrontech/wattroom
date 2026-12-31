@@ -20,7 +20,10 @@
 	// [data-site]). On every navigation: /enter sends a stale session to the
 	// landing without the shell drawing anything.
 	$effect(() => {
-		if (!page.route.id?.startsWith('/(app)')) bootDone();
+		const id = page.route.id;
+		// The dev pages that reset their layout (+page@) stand in (app) without its shell.
+		if (!id?.startsWith('/(app)') || /^\/\(app\)\/dev\/(route|perf)/.test(id))
+			bootDone();
 	});
 </script>
 

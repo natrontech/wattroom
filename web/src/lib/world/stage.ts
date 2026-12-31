@@ -375,6 +375,9 @@ export function buildStage(
 		// A gallery's earth and snow, drawn as the land is: its colour, cover and light at each point, the slope going on over the roof.
 		const dressing = new Pieces();
 		if (world.scene !== undefined) {
+			// The drawn ground is the exact one on a 10 m lattice, up to a metre under it on a slope: a gallery's bank laid on the exact one ended in a fin over the drawn.
+			const lower = (x: number, z: number) =>
+				Math.min(world.groundAt(x, z), world.heightAt(x, z));
 			bridges(
 				works,
 				'route',
@@ -405,7 +408,7 @@ export function buildStage(
 					works,
 					`side${j}`,
 					s.route,
-					world.groundAt,
+					lower,
 					s.galleries,
 					snowline,
 					colors,
@@ -417,7 +420,7 @@ export function buildStage(
 				works,
 				'route',
 				route,
-				world.groundAt,
+				lower,
 				world.galleries,
 				snowline,
 				colors,
