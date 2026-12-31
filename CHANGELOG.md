@@ -17,6 +17,27 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2026.12.18] - 2026-12-31
+
+### Added
+
+- Every ranked climb now ends under a KOM arch with a crowd and confetti, hairpins are drawn as smooth curves, tunnels have cut-stone portals, and the pass road's stones stand clear of the snow. (#4872)
+- The world is alive: hot-air balloons hang over the valleys, kites circle above the road, and flocks of birds take off from the verge as you ride up to them. (#4866)
+- The road shines in the rain and puddles stand in its ruts, and it no longer rains inside tunnels and galleries. Tunnels have a sign with their name and length, trees no longer hide road signs, and the moors have proper pools. (#4865)
+- Tunnels hum and drip, rain is heard on the road, and the crowd at a finish or a summit grows louder as you come up to it. In a banked bend your zone ring lies on the road instead of sinking into it. (#4864)
+- Rain and snow look like rain and snow now, with white trees and roofs when it snows. Tunnels glow in the light of their lamps, and trees, houses and churches keep their colours when you ride into the sun. (#4862)
+- Rides without a route now reach Strava with speed and distance, worked out from your watts and weight. Rides on routes you imported get their real map too, without the first and last kilometre. Turn that off with "Show my route's map on Strava" in your profile. (#4857)
+- Climbs read like real cols now: the sign at the foot draws the whole climb in its grades, and stones count down every kilometre to the top. Boards announce a finish, trees look fuller, and hillsides lost their hard purple triangles. (#4860)
+- Finishes and climb tops in the 3D world are now worth the effort: a crowd lines the last metres, flags wave on the arch, there are chequers or KOM dots on the road, and as you ride through, confetti flies and the crowd roars. The arch's sign also stays sharp as you come up to it. (#4859)
+- The workout library more than doubles, from 20 minutes to 3 hours. Every workout, yours too, shows how hard it is from Easy to Very hard, and you can filter by effort and by the week of a training plan. New heart rate workouts keep you in a heart zone and move the watts for you; set your threshold heart rate in your profile to get them. Any library workout can go straight onto a day of your plan, and after a ride you see how long you kept the cadence or heart rate it asked for. (#4856)
+- The ride HUD now shows the cadence a block asks for and tells you when to spin faster or slower, the slope and the next 2 km on every road, and how long the next block is. (#4855)
+
+### Fixed
+
+- On a phone the small map says "Next 2 km" in full, and a kilometre at the edge of the road stays whole on every screen. Under "…", Camera and Photo now say in full why they wait: "Camera and Photo need 3D." (#4861)
+- In the 3D world the road keeps one even colour through bends, trees have full crowns, and pass signs stand clear of the stones at the roadside. (#4858)
+- A Points Race no longer pays the zone point to a rider who is not pedalling (#4854)
+
 ## [2026.12.17] - 2026-12-31
 
 ### Added
@@ -4924,7 +4945,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.17...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.18...HEAD
+[2026.12.18]: https://github.com/natrontech/wattroom/compare/2026.12.17...2026.12.18
 [2026.12.17]: https://github.com/natrontech/wattroom/compare/2026.12.16...2026.12.17
 [2026.12.16]: https://github.com/natrontech/wattroom/compare/2026.12.15...2026.12.16
 [2026.12.15]: https://github.com/natrontech/wattroom/compare/2026.12.14...2026.12.15
