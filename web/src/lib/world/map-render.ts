@@ -492,7 +492,11 @@ export function mapData(world: World, route: Route, land: Land): MapData {
 		for (const [from, to] of s.bridges)
 			bridges.push(pointsOf(s.route, from, to));
 	const scene = sceneOf(route.scene)!;
-	const onLoops = ([a, b]: (typeof scene.galleries)[number]) => {
+	const onLoops = ([a, b]: readonly [
+		[number, number],
+		[number, number],
+		string?,
+	]) => {
 		for (const l of loops) {
 			const ia = nearestOn(l, a[0], a[1]);
 			const ib = nearestOn(l, b[0], b[1]);

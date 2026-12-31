@@ -260,7 +260,10 @@ export function buildStage(
 	const mown = new THREE.Color(style.road.verge);
 	const wild = {
 		dry: new THREE.Color(style.palette[Biome.Dry]),
-		moor: new THREE.Color(style.palette[Biome.Moor]),
+		// As moorLand paints it on the whole (styles.ts): olive and rust, not the map's grey.
+		moor: new THREE.Color(style.palette[Biome.Moor]).multiply(
+			new THREE.Color(1.45, 1.35, 0.85),
+		),
 	};
 	const grass = (x: number, z: number) => {
 		const laid = scene?.coverAt(x, z);

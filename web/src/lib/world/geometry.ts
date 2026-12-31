@@ -267,7 +267,8 @@ export function road(
 		shoulder > 0 ? [-SHOULDER_DROP, 0, 0, 0, -SHOULDER_DROP] : [0, 0, 0];
 	const cols = offs.length;
 	const snowline = sceneOf(route.scene)?.climate.snowline;
-	const roofed = snowline === undefined ? [] : roofedOf(route);
+	const roofed = snowline === undefined && !opts.grass ? [] : roofedOf(route);
+	const underRoof = (d: number) => roofed.some(([a, b]) => d >= a && d <= b);
 	const [from, to] = opts.rows ?? [0, Infinity];
 	// A road that goes round is one strip round (#4534): rows before its first and past its last wrap, so its start line is lit, banked and walked as any other row.
 	const rows = ribbonRows(route, step);
@@ -313,9 +314,7 @@ export function road(
 		const tx = Math.sin(p.heading);
 		const tz = Math.cos(p.heading);
 		// In a designed road's snow the plough has thrown a bank up along both edges.
-		const banked = roofed.some(([a, b]) => d >= a && d <= b)
-			? 0
-			: snowBankAt(snowline, p.ele);
+		const banked = underRoof(d) ? 0 : snowBankAt(snowline, p.ele);
 		const wide = route.widen?.(d) ?? 1;
 		for (let c = 0; c < cols; c++) {
 			// Its paint is laid by its own width (uv), so a road drawn wider carries its edge lines out with it.
@@ -400,9 +399,13 @@ export function road(
 			const [x, z] = [0, 2].map(
 				(k) => out.pos[from + k] + 1.5 * (out.pos[at + k] - out.pos[from + k]),
 			);
-			grass.push(...opts.grass(x, z).toArray());
+			// And whether rain falls on it: a road under a roof is dry.
+			grass.push(
+				...opts.grass(x, z).toArray(),
+				underRoof(out.uv[i * 2 + 1]) ? 0 : 1,
+			);
 		}
-		g.setAttribute('grass', new THREE.Float32BufferAttribute(grass, 3));
+		g.setAttribute('grass', new THREE.Float32BufferAttribute(grass, 4));
 	}
 	g.computeBoundingSphere();
 	return g;
@@ -620,6 +623,32 @@ const MOUTH_EVERY_M = 2;
 const MOUTH_WITHIN_M = ROAD_W / 2 - 0.6;
 
 /**
+ * A road in the rain: darker, the sky in it the flatter you look along it,
+ * whole in the puddles that stand in the wheel ruts and at the edges.
+ */
+const WET = /* glsl */ `
+	uniform vec3 uWet;
+	float wetHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+	float wetNoise(vec2 p) {
+		vec2 i = floor(p), f = fract(p);
+		f = f * f * (3.0 - 2.0 * f);
+		return mix(mix(wetHash(i), wetHash(i + vec2(1.0, 0.0)), f.x), mix(wetHash(i + vec2(0.0, 1.0)), wetHash(i + vec2(1.0, 1.0)), f.x), f.y);
+	}
+	// road: metres across and along it; here: how much of it is asphalt.
+	vec3 wetRoad(vec3 c, vec2 road, vec3 at, float here) {
+		vec3 look = cameraPosition - at;
+		float far = length(look);
+		float glance = 1.0 - clamp(look.y / far, 0.0, 1.0);
+		float rut = 1.0 - smoothstep(0.2, 0.8, abs(abs(abs(road.x) - ${(ROAD_W / 4).toFixed(2)}) - 0.8));
+		float n = wetNoise(vec2(road.x / 1.1, road.y / 5.5)) + 0.16 * rut + 0.1 * smoothstep(${(ROAD_W / 2 - 1).toFixed(2)}, ${(ROAD_W / 2).toFixed(2)}, abs(road.x));
+		float f = fwidth(n) + 1e-4;
+		float puddle = smoothstep(0.86 - f, 0.86 + f, n) * (1.0 - smoothstep(90.0, 180.0, far));
+		float film = 0.06 + 0.5 * glance * glance * glance * glance;
+		return mix(c, mix(c * 0.74, uWet, mix(film * 0.5, film + 0.16, puddle)), here);
+	}
+`;
+
+/**
  * The road as paint on the ribbon (#3674, ADR-0092): flat asphalt, flat
  * off-white lines, a gravel shoulder outside each edge line, then the verge.
  * Lit by the sky like everything else, never glowing (ADR-0072). Every edge
@@ -650,10 +679,11 @@ export function roadMaterial(
 		};
 		s.uniforms.uLine = { value: new THREE.Color(c.line) };
 		s.uniforms.uShoulder = { value: new THREE.Color(c.shoulder ?? c.verge) };
+		s.uniforms.uWet = { value: new THREE.Color(c.wet ?? '#000') };
 		s.vertexShader = s.vertexShader
 			.replace(
 				'#include <common>',
-				'#include <common>\nattribute vec2 bare;\nattribute vec3 grass;\nvarying vec3 vGrass;\nvarying vec2 vBare;\nvarying vec2 vRoad;\nvarying vec3 vLampAt;',
+				'#include <common>\nattribute vec2 bare;\nattribute vec4 grass;\nvarying vec4 vGrass;\nvarying vec2 vBare;\nvarying vec2 vRoad;\nvarying vec3 vLampAt;',
 			)
 			.replace(
 				'#include <begin_vertex>',
@@ -673,7 +703,7 @@ export function roadMaterial(
 				`#include <common>
 				varying vec2 vRoad;
 				varying vec2 vBare;
-				varying vec3 vGrass;
+				varying vec4 vGrass;
 				varying vec3 vLampAt;
 				${POOL}
 				uniform vec3 uAsphalt; uniform vec3 uLine; uniform vec3 uShoulder;
@@ -682,7 +712,8 @@ export function roadMaterial(
 				float paint(float d, float h, float fw) {
 					float w = max(h, 0.5 * fw);
 					return (1.0 - smoothstep(w - 0.5 * fw, w + 0.5 * fw, d)) * h / w;
-				}`,
+				}
+				${c.wet && !gravel ? WET : ''}`,
 			)
 			.replace(
 				'vec4 diffuseColor = vec4( diffuse, opacity );',
@@ -719,21 +750,22 @@ export function roadMaterial(
 				edge *= mix(1.0, mouthDash, joined * mouth);
 				// Its formation takes my lines and its shoulder my verge, its asphalt everything; the pass joined keeps its paint, and gives only its shoulder.
 				float line = max(edge, centre) * (1.0 - theirEdge * (1.0 - joined));
-				vec3 col = mix(uAsphalt, ${gravel ? 'vGrass' : 'uShoulder'}, shoulder);
+				vec3 col = mix(uAsphalt, ${gravel ? 'vGrass.rgb' : 'uShoulder'}, shoulder);
 				col = mix(col, uLine, line * (1.0 - shoulder));
 				// And no verge of mine on its formation: a green wedge on its shoulder at each corner of a junction.
 				float theirForm = 1.0 - smoothstep(${FORMATION.toFixed(2)} - 0.5 * fo, ${FORMATION.toFixed(2)} + 0.5 * fo, o);
-				col = mix(col, vGrass, verge * (1.0 - theirEdge));
+				col = mix(col, vGrass.rgb, verge * (1.0 - theirEdge));
 				// At a junction the two shoulders meet where the higher lies, and each verge runs on to the other's: one L round the corner, nothing to recolour.
 				float atMouth = step(1.5, abs(vBare.y));
-				col = mix(col, ${gravel ? 'vGrass' : 'uShoulder'}, verge * theirForm * (1.0 - theirEdge) * (1.0 - atMouth));
+				col = mix(col, ${gravel ? 'vGrass.rgb' : 'uShoulder'}, verge * theirForm * (1.0 - theirEdge) * (1.0 - atMouth));
 				col = mix(col, uSnow, shoulder * smoothstep(uSnowY - ${SNOW_EASE_M.toFixed(1)}, uSnowY + ${SNOW_EASE_M.toFixed(1)}, vLampAt.y));
 				col = mix(col, uAsphalt, theirs * mix(1.0, shoulder, joined));
 				vec4 diffuseColor = vec4(col, opacity);`,
 			)
 			.replace(
 				'#include <opaque_fragment>',
-				`float pool = lampPool(vLampAt); // a third of the way to amber, the lounge's pool
+				`${c.wet && !gravel ? 'outgoingLight = wetRoad(outgoingLight, vRoad, vLampAt, (1.0 - theirs) * (1.0 - shoulder) * vGrass.a);' : ''}
+				float pool = lampPool(vLampAt); // a third of the way to amber, the lounge's pool
 				outgoingLight = mix(outgoingLight, uAmber, pool / 3.0);
 				#include <opaque_fragment>`,
 			)
@@ -746,7 +778,7 @@ export function roadMaterial(
 			);
 	};
 	m.customProgramCacheKey = () =>
-		`road-${c.asphalt}-${c.line}-${c.verge}-${c.shoulder}-${snow?.y}-${snow?.color}-${gravel}`;
+		`road-${c.asphalt}-${c.line}-${c.verge}-${c.shoulder}-${c.wet}-${snow?.y}-${snow?.color}-${gravel}`;
 	return m;
 }
 

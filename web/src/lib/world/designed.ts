@@ -86,7 +86,7 @@ export type Scene = {
 	/** Its galleries, each from one spot on the road to another, in the world's frame: the road roofed over against the mountain, open to the valley between pillars. */
 	galleries: [from: [number, number], to: [number, number]][];
 	/** Its tunnels, each from one portal on the road to the other, in the world's frame: the road through the hill, the ground left closed over it. */
-	tunnels: [from: [number, number], to: [number, number]][];
+	tunnels: [from: [number, number], to: [number, number], name: string][];
 	waters: Water[];
 	/** Whether (x, z) lies in a stream's channel, its bed and the level ground beside it: under a bridge the road's fill gives way to it (terrain/ground.ts). */
 	channelAt?(x: number, z: number): boolean;
@@ -200,7 +200,7 @@ export type Designed = {
 	/** Galleries: each from one spot on the road to another. */
 	galleries?: readonly (readonly [Spot, Spot])[];
 	/** Tunnels: each from one portal on a loop's road to the other. */
-	tunnels?: readonly (readonly [Spot, Spot])[];
+	tunnels?: readonly (readonly [Spot, Spot, name: string])[];
 };
 
 /**
@@ -942,10 +942,9 @@ function build(d: Designed): Built {
 	const galleries = (d.galleries ?? []).map(
 		([a, b]): Scene['galleries'][number] => [world(a), world(b)],
 	);
-	const tunnels = (d.tunnels ?? []).map(([a, b]): Scene['tunnels'][number] => [
-		world(a),
-		world(b),
-	]);
+	const tunnels = (d.tunnels ?? []).map(
+		([a, b, name]): Scene['tunnels'][number] => [world(a), world(b), name],
+	);
 	const bare = sceneFrom(parts, covers, climate, names, galleries, tunnels);
 	// A harbour's terrace: the bank cut down to a level shelf a little over its lake, where its boathouse stands and its jetty starts (harbour.ts).
 	const terraces = (names.hamlets ?? []).flatMap((h) => {

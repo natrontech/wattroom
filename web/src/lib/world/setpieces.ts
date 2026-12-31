@@ -62,7 +62,7 @@ export type Piece = {
 	flag?: number;
 };
 export type SignLook =
-	'pass' | 'climb' | 'hairpin' | 'village' | 'stone' | 'distance';
+	'pass' | 'climb' | 'hairpin' | 'village' | 'tunnel' | 'stone' | 'distance';
 export type Sign = {
 	x: number;
 	y: number;

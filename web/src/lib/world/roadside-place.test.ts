@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { HOME_ROADS } from '#lib/ride/home-roads.ts';
 import type { Road } from '#lib/road/road.ts';
-import { at } from '#lib/road/along.ts';
+import { at, leftOf } from '#lib/road/along.ts';
 import { toRoute, type Route } from '#lib/road/route.ts';
 import { Biome } from './biome';
 import { yOf } from './geometry';
@@ -205,6 +205,42 @@ describe('where the roadside stands', () => {
 				.reduce((a, b) => Math.min(a, b), Infinity);
 			expect(worst, c.name).toBeGreaterThanOrEqual(-0.05);
 		}
+	}, 120_000);
+
+	it('stands no tree between a sign and the rider coming up a straight to it', () => {
+		let read = 0;
+		for (const c of cases) {
+			const trees = all(c)
+				.flat()
+				.filter((s) => /spruce|leafy/.test(ART[s.art].name));
+			for (const d of c.stretches.flatMap((b) =>
+				Array.from({ length: 24 }, (_, k) => b * BLOCK_M + 60 + k * 10),
+			)) {
+				if (d > c.route.length) continue;
+				const [far, near] = [at(c.route, d - 40), at(c.route, d)];
+				if (Math.abs(far.heading - near.heading) > 0.05) continue;
+				const right = leftOf(far.heading);
+				const [ex, ez] = [far.x - 1.75 * right.lx, far.z - 1.75 * right.lz];
+				for (const s of c.world.tile(...tileOf(near.x, near.z)).signs) {
+					const [dx, dz] = [s.x - ex, s.z - ez];
+					// Beside this row, and facing this way.
+					if (Math.hypot(s.x - near.x, s.z - near.z) > 9) continue;
+					if (s.turn[1] * dx + s.turn[0] * dz > 0) continue;
+					read++;
+					const hidden = trees.filter((t) => {
+						const k = ((t.x - ex) * dx + (t.z - ez) * dz) / (dx * dx + dz * dz);
+						return (
+							k > 0 &&
+							k < 1 &&
+							Math.hypot(t.x - ex - dx * k, t.z - ez - dz * k) <
+								reach(t.art) * 0.8
+						);
+					});
+					expect(hidden, `${c.name}: ${s.lines} at ${d} m`).toEqual([]);
+				}
+			}
+		}
+		expect(read).toBeGreaterThan(10);
 	}, 120_000);
 
 	it('stands nothing in anything else', () => {

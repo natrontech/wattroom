@@ -185,6 +185,7 @@ function weathered(
 			...look.road,
 			verge: snowy(look.road.verge),
 			shoulder: look.road.shoulder && snowy(look.road.shoulder),
+			wet: weather === 'rain' ? grey(look.sky.top, 0.55) : undefined,
 		},
 	};
 }
@@ -298,6 +299,11 @@ export function rideLook(
 		signs: {
 			pass: { bg: w('sign-blue'), fg: w('sign-white'), post: w('sign-post') },
 			village: {
+				bg: w('sign-blue'),
+				fg: w('sign-white'),
+				post: w('sign-post'),
+			},
+			tunnel: {
 				bg: w('sign-blue'),
 				fg: w('sign-white'),
 				post: w('sign-post'),
