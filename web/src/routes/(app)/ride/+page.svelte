@@ -4,7 +4,7 @@
 	import { soloTrainer } from '#lib/ride/solo-trainer.svelte.ts';
 	import { SimulatedTrainer } from '#lib/ble/simulated.ts';
 	import type { Trainer } from '#lib/ble/trainer.ts';
-	import { byId } from '#lib/workout/library.ts';
+	import { byId, isHeartWorkout } from '#lib/workout/library.ts';
 	import { customWorkouts } from '#lib/workout/custom.svelte.ts';
 	import { pushProfile } from '#lib/profile-sync.svelte.ts';
 	import { createProfileStore } from '#lib/profile.svelte.ts';
@@ -57,6 +57,9 @@
 	})();
 	const profile = createProfileStore();
 	const ftp = $derived(profile.current.ftp);
+	// The account's, not this store's copy: that one is read once, before the
+	// account has answered in a browser new to it.
+	const lthr = $derived(account.me?.lthr);
 	// What this device rode alone last (#3671): the Ride card opens on it.
 	const remembered = lastRoad();
 	const rememberedWorkout = lastWorkout();
@@ -65,7 +68,7 @@
 	// empty, and every custom ride silently fell back to the default.
 	const saved = $derived(custom.byId(pick));
 	const selected = $derived(
-		byId(pick) ??
+		byId(pick, lthr) ??
 			(saved
 				? {
 						id: saved.id,
@@ -78,7 +81,7 @@
 	// “Last: <workout>”, whichever workout the card shows.
 	const lastName = $derived(
 		rememberedWorkout
-			? (byId(rememberedWorkout)?.workout.name ??
+			? (byId(rememberedWorkout, lthr)?.workout.name ??
 					custom.byId(rememberedWorkout)?.workout.name)
 			: undefined,
 	);
@@ -137,7 +140,7 @@
 	// shelf that failed or does not hold it is said — the fallback used to
 	// ride Sweet Spot 2×20 under a different name with no word (audit
 	// 2026-09-09).
-	const wanted = $derived(!!requested && !byId(requested));
+	const wanted = $derived(!!requested && !byId(requested, lthr));
 	const shelfPending = $derived(wanted && !custom.loaded);
 	const shelfMissing = $derived(wanted && custom.loaded && !saved);
 
@@ -294,6 +297,15 @@
 		{#if shelfPending}
 			<Skeleton class="h-8 w-56" />
 			<Skeleton class="mt-6 h-48" />
+		{:else if shelfMissing && isHeartWorkout(requested)}
+			<!-- Its zones are the rider's own: without an LTHR there are none. -->
+			<Banner tone="error">
+				This workout follows your heart rate zones. Set your threshold heart
+				rate to ride it.
+				{#snippet action()}
+					<a href="/settings/profile#lthr" class="btn-link text-xs">Set it</a>
+				{/snippet}
+			</Banner>
 		{:else if shelfMissing}
 			<Banner tone="error">
 				{custom.error ?? 'That workout is not on your shelf any more.'}

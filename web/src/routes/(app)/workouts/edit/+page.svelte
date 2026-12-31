@@ -63,7 +63,9 @@
 	const requestedId = page.url.searchParams.get('w');
 	let editingId = $state(requestedId);
 	const fromId = page.url.searchParams.get('from') ?? '';
-	const source = requestedId ? undefined : byId(fromId)?.workout;
+	const source = requestedId
+		? undefined
+		: byId(fromId, account.me?.lthr)?.workout;
 	// Opened from a session picker (#4082): Save and Discard go back to it.
 	const back = backFrom(page.url);
 

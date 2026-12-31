@@ -8,6 +8,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import { account } from '#lib/account.svelte.ts';
 	import Banner from '#lib/components/Banner.svelte';
+	import EffortMark from '#lib/components/EffortMark.svelte';
 	import WorkoutShape from '#lib/components/WorkoutShape.svelte';
 	import { formatDuration } from '#lib/format.ts';
 	import { rideClick } from '#lib/nav/ask-ride.ts';
@@ -59,6 +60,7 @@
 </script>
 
 {#snippet planned(ride: PlannedRide, day: string)}
+	{@const saved = shelf.byId(ride.workoutId)}
 	<div class="flex min-w-0 items-center gap-4">
 		<WorkoutShape
 			segments={shapeOf(ride)}
@@ -72,14 +74,19 @@
 			>
 				{ride.workoutName}
 			</p>
-			<p class="text-muted num mt-0.5 text-[13px] break-words">
-				{[
-					!whole && dayLabel(day, now),
-					ride.minutes && formatDuration(ride.minutes * 60),
-					ride.coach && `from ${ride.coach}`,
-				]
-					.filter(Boolean)
-					.join(' · ')}
+			<p
+				class="text-muted num mt-0.5 flex flex-wrap gap-x-2.5 text-[13px] break-words"
+			>
+				<span>
+					{[
+						!whole && dayLabel(day, now),
+						ride.minutes && formatDuration(ride.minutes * 60),
+						ride.coach && `from ${ride.coach}`,
+					]
+						.filter(Boolean)
+						.join(' · ')}
+				</span>
+				{#if saved}<EffortMark workout={saved.workout} {ftp} />{/if}
 			</p>
 		</div>
 		<div class="flex shrink-0 items-center gap-1">
@@ -117,7 +124,7 @@
 		</div>
 	{:else if plan.loaded && !any && !whole}
 		<p class="text-muted mt-1 text-sm">
-			Nothing planned. Open one of your workouts to put it on a day.
+			Nothing planned. Open a workout to put it on a day.
 		</p>
 	{:else if any && !whole}
 		<ol

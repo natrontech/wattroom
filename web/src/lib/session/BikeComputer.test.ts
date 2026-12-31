@@ -17,6 +17,8 @@ const stats: LiveStats = {
 	zoneSeconds: [0, 0, 10, 20, 30, 0, 0, 0],
 	blockAverage: 238,
 	blockExecution: null,
+	onCadence: null,
+	onHeart: null,
 };
 
 const draw = (props: Record<string, unknown> = {}) =>

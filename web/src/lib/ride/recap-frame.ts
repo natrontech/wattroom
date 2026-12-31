@@ -21,6 +21,9 @@ export interface RecapNumbers {
 	normWatts?: number;
 	/** 0–1; absent when nothing scorable was ridden (#1454). */
 	execution?: number;
+	/** 0–1: the ride's time inside its cadence and heart-rate bands, where it asked for any. */
+	onCadence?: number | null;
+	onHeart?: number | null;
 	xp?: number;
 	/** The ride page's own, where the ride carried a strap or a cadence. */
 	avgHr?: number;
@@ -51,6 +54,16 @@ export function recapTiles(ride: RecapNumbers): RecapTile[] {
 		ride.execution !== undefined && {
 			label: 'execution',
 			value: String(Math.round(ride.execution * 100)),
+			unit: '%',
+		},
+		typeof ride.onCadence === 'number' && {
+			label: 'cadence on target',
+			value: String(Math.round(ride.onCadence * 100)),
+			unit: '%',
+		},
+		typeof ride.onHeart === 'number' && {
+			label: 'heart rate on target',
+			value: String(Math.round(ride.onHeart * 100)),
 			unit: '%',
 		},
 		ride.xp !== undefined && {
@@ -87,7 +100,8 @@ const SHORT: Record<string, string> = {
 
 /**
  * The same numbers as both pages set them: the one it leads with, which
- * is how much of the ride was on target and else its length, the length and
+ * is how much of the ride was on target, by the watts or else by the heart a
+ * hold followed, and else its length, the length and
  * the average beside it, and the rest in their order.
  */
 export function rideFigures(ride: RecapNumbers): {
@@ -99,7 +113,10 @@ export function rideFigures(ride: RecapNumbers): {
 		...tile,
 		label: SHORT[tile.label] ?? tile.label,
 	}));
-	const lead = tiles.find((t) => t.label === 'on target') ?? tiles[0];
+	const lead =
+		tiles.find((t) => t.label === 'on target') ??
+		tiles.find((t) => t.label === 'heart rate on target') ??
+		tiles[0];
 	const beside = tiles.filter(
 		(t) => t !== lead && ['duration', 'average'].includes(t.label),
 	);

@@ -3,6 +3,7 @@
 	import FileUp from '@lucide/svelte/icons/file-up';
 	import Banner from '#lib/components/Banner.svelte';
 	import TimeSelect from '#lib/components/TimeSelect.svelte';
+	import HeartPulse from '@lucide/svelte/icons/heart-pulse';
 	import Gauge from '@lucide/svelte/icons/gauge';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Play from '@lucide/svelte/icons/play';
@@ -26,10 +27,17 @@
 	import {
 		byFocus,
 		focuses,
-		library,
+		libraryFor,
+		PHASES,
 		type Focus,
 		type LibraryWorkout,
+		type Phase,
 	} from '#lib/workout/library.ts';
+	import {
+		EFFORT_WORDS,
+		effortOf,
+		type EffortLevel,
+	} from '#lib/workout/effort.ts';
 	import {
 		customWorkouts,
 		type CustomWorkout,
@@ -52,12 +60,17 @@
 	// The same FTP the editor draws with (#1003), so one workout is not two
 	// different pictures; 265 only covers the flicker before `me` lands.
 	const previewFtp = $derived(account.me?.ftpWatts || 265);
+	// The heart-rate workouts are written in this rider's own zones.
+	const lthr = $derived(account.me?.lthr);
 
 	const custom = customWorkouts();
 	// Opening Workouts reads the shelf again (#4614): it may have been
 	// written from outside the app since it was read.
 	void custom.fresh();
 	let active = $state<Focus | 'All'>('All');
+	// How hard, and the week of a plan it is for; null for any.
+	let effort = $state<EffortLevel | null>(null);
+	let phase = $state<Phase | null>(null);
 
 	// SPEC's "suggested for today" (#222): a badge with its one-clause why —
 	// hidden through the cold start (the server withholds it), never a gate.
@@ -90,6 +103,7 @@
 		workout: Workout;
 		focus?: string;
 		summary?: string;
+		phases?: Phase[];
 		menu: () => MenuEntry[];
 	} | null>(null);
 
@@ -141,6 +155,16 @@
 	const libraryMenu = (id: string, workout: Workout): MenuEntry[] => [
 		rideItem(id, workout),
 		...routeItems(id, workout),
+		// Planning one puts a copy on the shelf, which a full one refuses.
+		...(custom.loaded && !custom.full
+			? [
+					{
+						label: 'Plan it on a day',
+						icon: CalendarPlus,
+						onSelect: () => (planFor = { workout }),
+					},
+				]
+			: []),
 		{
 			label: 'Save a copy',
 			icon: Copy,
@@ -153,7 +177,8 @@
 		{
 			label: 'Plan it on a day',
 			icon: CalendarPlus,
-			onSelect: () => (planFor = { id: entry.id, name: entry.workout.name }),
+			onSelect: () =>
+				(planFor = { workoutId: entry.id, workout: entry.workout }),
 		},
 		{
 			label: 'Edit',
@@ -169,7 +194,10 @@
 		},
 	];
 	// The workout being put on a day of the rider's own week (#4615).
-	let planFor = $state<{ id: string; name: string } | null>(null);
+	let planFor = $state<{
+		workoutId?: string;
+		workout: Workout;
+	} | null>(null);
 	// Find it by name or by what it trains — the picker had this and the
 	// page did not (#1713): your own shelf is the one list with no ceiling.
 	let query = $state('');
@@ -178,13 +206,19 @@
 	// Back returns to the same place on this page, so it needs the same list.
 	snapshot({
 		id: 'workouts-found',
-		capture: () => ({ active, query, limit }),
-		restore: (found) => ({ active, query, limit } = found),
+		capture: () => ({ active, effort, phase, query, limit }),
+		restore: (found) =>
+			({ active, effort = null, phase = null, query, limit } = found),
 	});
-	const inLibrary = (focus: Focus | 'All', within: TimeLimit) => {
-		const found = (focus === 'All' ? library : byFocus(focus)).filter(
+	const inLibrary = (focus: Focus | 'All', within: TimeLimit, rated = true) => {
+		const found = (
+			focus === 'All' ? libraryFor(lthr) : byFocus(focus, lthr)
+		).filter(
 			(e) =>
 				workoutFound(query, e.workout.name, e.focus, e.summary) &&
+				(!rated ||
+					((effort === null || effortOf(e.workout, previewFtp) === effort) &&
+						(phase === null || e.phases.includes(phase)))) &&
 				fitsIn(durationSeconds(e.workout), within),
 		);
 		// With a time set, the one that fills it leads.
@@ -199,7 +233,7 @@
 	const shown = $derived(inLibrary(active, limit));
 	// What suits today leads the library, one row of it; the rest stay in place.
 	const lead = $derived(
-		active === 'All' && !query.trim()
+		active === 'All' && !query.trim() && effort === null && phase === null
 			? shown.filter((e) => suggested.includes(e.focus)).slice(0, 4)
 			: [],
 	);
@@ -219,6 +253,23 @@
 		]
 			.filter(Boolean)
 			.join(' and '),
+	);
+	// The same for the library's own selects.
+	const picked = $derived(
+		[
+			active !== 'All' && `in ${active}`,
+			effort !== null && `rated ${EFFORT_WORDS[effort - 1].toLowerCase()}`,
+			phase !== null && `for ${phase} weeks`,
+		]
+			.filter(Boolean)
+			.join(', '),
+	);
+	// Without an LTHR there are no heart-rate workouts to list, only the way to them.
+	const heartless = $derived(
+		!!account.me &&
+			!lthr &&
+			(active === 'All' || active === 'Heart rate') &&
+			workoutFound(query, 'Heart rate zone workouts'),
 	);
 	// A search is for a workout: what is not one steps aside, or on a phone it
 	// stands between the field and the answers.
@@ -379,22 +430,50 @@
 	<section class="mt-10">
 		<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
 			<h2 class="section-title">Library</h2>
-			<select bind:value={active} aria-label="Focus" class="input">
-				<option value="All">Any focus</option>
-				{#each focuses as focus (focus)}
-					<option value={focus}>{focus}</option>
-				{/each}
-			</select>
+			<!-- What it trains, how hard, and the week of a plan it is for. -->
+			<div class="grid grid-cols-2 gap-2 max-sm:w-full sm:flex">
+				<select
+					bind:value={active}
+					aria-label="Focus"
+					class="input min-w-0 max-sm:col-span-2"
+				>
+					<option value="All">Any focus</option>
+					{#each focuses as focus (focus)}
+						<option value={focus}>{focus}</option>
+					{/each}
+				</select>
+				<select bind:value={effort} aria-label="Effort" class="input min-w-0">
+					<option value={null}>Any effort</option>
+					{#each EFFORT_WORDS as word, i (word)}
+						<option value={i + 1}>{word}</option>
+					{/each}
+				</select>
+				<select
+					bind:value={phase}
+					aria-label="Week of a plan"
+					class="input min-w-0"
+				>
+					<option value={null}>Any week</option>
+					{#each PHASES as week (week)}
+						<option value={week}>
+							{week[0].toUpperCase() + week.slice(1)} week
+						</option>
+					{/each}
+				</select>
+			</div>
 		</div>
-		{#if shown.length === 0}
+		{#if shown.length === 0 && !(heartless && active === 'Heart rate')}
 			<p class="text-muted mt-3 text-sm">
-				No library workout {active === 'All' ? '' : `in ${active} `}{asked}.
+				No library workout {[picked, asked].filter(Boolean).join(' ')}.
 				{#if limit !== null && inLibrary(active, null).length > 0}
 					{@render anyTime()}
 				{/if}
-				{#if active !== 'All' && inLibrary('All', limit).length > 0}
+				{#if picked && inLibrary('All', limit, false).length > 0}
 					<button
-						onclick={() => (active = 'All')}
+						onclick={() => {
+							active = 'All';
+							effort = phase = null;
+						}}
 						class="btn-link pointer-coarse:min-h-11"
 					>
 						Look in all of them
@@ -403,6 +482,26 @@
 			</p>
 		{/if}
 		{@render shelf(rest)}
+		{#if heartless}
+			<div
+				class="border-frame mt-4 flex items-center gap-3 border-t pt-4 sm:gap-4"
+			>
+				<HeartPulse size={20} class="text-muted shrink-0" />
+				<div class="min-w-0 flex-1">
+					<p class="text-[15px] font-semibold">Heart rate workouts</p>
+					<p class="text-muted text-[13px]">
+						The trainer keeps you in a heart zone, whatever the watts. They need
+						your threshold heart rate.
+					</p>
+				</div>
+				<a
+					href="/settings/profile#lthr"
+					class="btn btn-secondary btn-xs shrink-0"
+				>
+					Set it
+				</a>
+			</div>
+		{/if}
 
 		<!-- /ramp retires here (ADR-0020): a ramp test is a workout you start, not
 		     a destination. It keeps its own ride screen, because it writes your
@@ -422,11 +521,12 @@
 	</section>
 
 	{#if opened}
-		{@const { id, workout, menu, focus, summary } = opened}
+		{@const { id, workout, menu, focus, summary, phases } = opened}
 		<WorkoutDetail
 			{workout}
 			{focus}
 			{summary}
+			{phases}
 			ftp={previewFtp}
 			items={menu().filter(
 				(item): item is MenuItem =>
@@ -449,11 +549,7 @@
 		/>
 	{/if}
 	{#if planFor}
-		<PlanOnDay
-			workoutId={planFor.id}
-			name={planFor.name}
-			onclose={() => (planFor = null)}
-		/>
+		<PlanOnDay {...planFor} onclose={() => (planFor = null)} />
 	{/if}
 </main>
 

@@ -427,6 +427,7 @@
 				samples={card.samples}
 				ftp={card.ftp}
 				execution={card.execution}
+				stats={card.stats}
 				medal={summary.medal}
 				savedXp={summary.rideXp}
 				batzen={summary.rideBatzen}

@@ -67,6 +67,20 @@ describe('rideFigures', () => {
 		]);
 	});
 
+	it('leads with the heart on a ride that held it, and says a cadence kept', () => {
+		const { lead, rest } = rideFigures({
+			...ride,
+			onCadence: 0.5,
+			onHeart: 0.812,
+		});
+		expect(lead).toEqual({
+			label: 'heart rate on target',
+			value: '81',
+			unit: '%',
+		});
+		expect(labels(rest)).toContain('cadence on target');
+	});
+
 	it('leads with the length of a ride that was not scored, and says it once', () => {
 		const { lead, beside, rest } = rideFigures(ride);
 		expect(lead?.label).toBe('duration');

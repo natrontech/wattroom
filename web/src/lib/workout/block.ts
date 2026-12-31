@@ -124,6 +124,20 @@ export const heartBand = (
 	bpm: number,
 ) => (block ? bandText(block.hrLow, block.hrHigh, 'bpm', bpm) : null);
 
+/** Whether this second is inside each band, for the live stats: absent where none is asked or measured. */
+export function bandHits(
+	segment: Pick<Block, 'cadenceLow' | 'cadenceHigh' | 'hrLow' | 'hrHigh'>,
+	rpm: number,
+	bpm: number,
+): { inCadence?: boolean; inHeart?: boolean } {
+	const legs = rpm > 0 ? cadenceBand(segment, rpm) : null;
+	const heart = bpm > 0 ? heartBand(segment, bpm) : null;
+	return {
+		...(legs && { inCadence: legs.inBand }),
+		...(heart && { inHeart: heart.inBand }),
+	};
+}
+
 export function blockBands(
 	block: Pick<Block, 'cadenceLow' | 'cadenceHigh' | 'hrLow' | 'hrHigh'> | null,
 	cadence: number,

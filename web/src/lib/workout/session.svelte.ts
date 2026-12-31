@@ -2,7 +2,7 @@ import { arbitrate } from '#lib/ble/arbitrate.ts';
 import { DEFAULT_PROFILE } from '#lib/profile.svelte.ts';
 import type { TrainerSample } from '#lib/ble/trainer.ts';
 import { createActuator } from '#lib/ride/actuation.svelte.ts';
-import { describeBlock, hudBlock, leadIn } from './block';
+import { bandHits, describeBlock, hudBlock, leadIn } from './block';
 import { createRiderGuards } from './rider-guards.svelte';
 import { wireSoloGuards } from './solo-guards';
 import { createHrHold } from './hr-hold.svelte';
@@ -218,6 +218,7 @@ export function createRideSession({
 			watts: next.watts,
 			block: blocksBefore + clock.info.segmentIndex,
 			target: scored ? target : undefined,
+			...bandHits(clock.info.segment, next.cadence, next.heartRate ?? 0),
 			mps: dot.here?.virtualMps,
 		});
 		if (scored) record.score(next.watts, target, aim.bias);

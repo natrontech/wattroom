@@ -49,7 +49,7 @@
 	const profile = createProfileStore();
 	const ftp = $derived(profile.current.ftp);
 	const custom = customWorkouts();
-	const shelf = $derived(buildShelf(custom.all));
+	const shelf = $derived(buildShelf(custom.all, account.me?.lthr));
 	const flags = theRide.flags;
 
 	const session = $derived(theRide.session);
@@ -279,6 +279,7 @@
 			samples={session.recording}
 			{ftp}
 			execution={session.scored ? session.execution : undefined}
+			stats={session.live}
 		>
 			{#snippet actions()}
 				<!-- The end links forward (#1331): the ride's own page first, the

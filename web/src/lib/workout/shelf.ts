@@ -1,5 +1,5 @@
 import type { CustomWorkout } from './custom.svelte';
-import { library } from './library';
+import { libraryFor } from './library';
 import type { Workout } from './types';
 
 /**
@@ -18,9 +18,16 @@ export interface ShelfEntry {
 	workout: Workout;
 }
 
-export function buildShelf(custom: CustomWorkout[]): ShelfEntry[] {
+/**
+ * `lthr` puts the heart-rate workouts on it. They ride alone, so only a surface
+ * that rides alone hands it in.
+ */
+export function buildShelf(
+	custom: CustomWorkout[],
+	lthr?: number,
+): ShelfEntry[] {
 	return [
 		...custom.map((entry) => ({ ...entry, yours: true })),
-		...library.map((entry) => ({ ...entry, yours: false })),
+		...libraryFor(lthr).map((entry) => ({ ...entry, yours: false })),
 	];
 }

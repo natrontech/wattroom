@@ -31,6 +31,9 @@ export interface LiveSecond {
 	 * scored: the second counts toward the block's average, never its execution.
 	 */
 	target?: number;
+	/** Inside the block's cadence and heart-rate band; absent where it asks none or none is measured. */
+	inCadence?: boolean;
+	inHeart?: boolean;
 	/** The dot's speed on a road, m/s. Absent off one: the watts say it, on the flat. */
 	mps?: number;
 }
@@ -60,6 +63,9 @@ export interface LiveStats {
 	km: number;
 	/** The block's scored seconds inside the band; null until one is scored. */
 	blockExecution: number | null;
+	/** The ride's seconds inside the bands its blocks asked for; null until one asks. */
+	onCadence: number | null;
+	onHeart: number | null;
 }
 
 /** NormPower's rolling window, and the longest rolling power shown. */
@@ -79,6 +85,8 @@ const EMPTY: LiveStats = {
 	speedKph: 0,
 	km: 0,
 	blockExecution: null,
+	onCadence: null,
+	onHeart: null,
 };
 
 export function createLiveStats(
@@ -104,6 +112,16 @@ export function createLiveStats(
 	let blockSeconds = 0;
 	let blockScored = 0;
 	let blockInside = 0;
+	// Seconds asked for, and seconds inside.
+	let legs = [0, 0];
+	let heart = [0, 0];
+	const count = (tally: number[], inside: boolean | undefined) => {
+		if (inside === undefined) return;
+		tally[0]++;
+		if (inside) tally[1]++;
+	};
+	const share = ([asked, inside]: number[]) =>
+		asked > 0 ? inside / asked : null;
 
 	/** Slide a k-second sum on by one: the second leaving it is still in the ring. */
 	function slide(sum: number, k: number, watts: number): number {
@@ -118,6 +136,8 @@ export function createLiveStats(
 		zones = [...EMPTY.zoneSeconds];
 		block = undefined;
 		blockSum = blockSeconds = blockScored = blockInside = 0;
+		legs = [0, 0];
+		heart = [0, 0];
 		pace = createPace();
 		metres = 0;
 		current = EMPTY;
@@ -152,6 +172,9 @@ export function createLiveStats(
 				blockInside++;
 		}
 
+		count(legs, second.inCadence);
+		count(heart, second.inHeart);
+
 		if (second.mps === undefined)
 			pace.step(
 				watts,
@@ -182,6 +205,8 @@ export function createLiveStats(
 			speedKph: mps * 3.6,
 			km: metres / 1000,
 			blockExecution: blockScored > 0 ? blockInside / blockScored : null,
+			onCadence: share(legs),
+			onHeart: share(heart),
 		};
 	}
 
