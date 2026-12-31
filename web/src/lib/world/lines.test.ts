@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Route } from '#lib/road/route.ts';
 import { linesOf, watchLines } from './lines';
+import { lonelyTops } from './world';
 
 /** A straight road of `ele`, a sample every 10 m along x. */
 const road = (ele: number[], loop = false) =>
@@ -124,5 +125,28 @@ describe('the lines a ride crosses', () => {
 		expect(linesOf(road(pass.slice(0, 40), true), [], false)[0].won).toBe(
 			false,
 		);
+	});
+});
+
+describe('a climb that is no pass', () => {
+	const hill = {
+		...road(pass),
+		climbs: [{ startM: 0, topM: 2000, gainM: 200, cls: 'III' }],
+	} as unknown as Route;
+	const free = () => true;
+
+	it('gets an arch of its own over its top, won as it is climbed', () => {
+		const arches = lonelyTops(hill, [], free);
+		expect(arches.map((a) => a.label)).toEqual(['KOM · 2.0 KM']);
+		expect(linesOf(hill, arches, false).slice(1)).toEqual([
+			{ m: 2000, kind: 'kom', won: true },
+		]);
+	});
+
+	it('gets none by a pass, off the ranks, or where another road runs at its posts', () => {
+		expect(lonelyTops(hill, [{ x: 2100, z: 0 }], free)).toEqual([]);
+		expect(lonelyTops(hill, [], () => false)).toEqual([]);
+		const small = { ...hill, climbs: [{ ...hill.climbs[0], cls: null }] };
+		expect(lonelyTops(small, [], free)).toEqual([]);
 	});
 });

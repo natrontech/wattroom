@@ -16,6 +16,7 @@ import { CHUNK_M } from './place/lattice';
 import { keyer, type Salt } from './place/keyed';
 import { forest } from './props/forest';
 import { hashSeed, smoothstep } from './rand';
+import { at, leftOf, wrapAngle } from '#lib/road/along.ts';
 import type { Route } from '#lib/road/route.ts';
 import type { Names } from './names';
 import { setPieces, type Arch, type Piece, type Sign } from './setpieces';
@@ -606,6 +607,7 @@ export function generate(
 			);
 		});
 	};
+	let arches: Arch[] | null = null;
 	let whole: { mesh: TerrainMesh; rim: number[] } | null = null;
 	const diorama = () =>
 		(whole ??= {
@@ -690,7 +692,13 @@ export function generate(
 			return everything().signs;
 		},
 		get arches() {
-			return set.arches().filter((a) => !roofedAt(a.x, a.z, 0));
+			return (arches ??= [
+				...set.arches(),
+				...lonelyTops(route, set.arches(), ground.clearOf).map((a) => ({
+					...a,
+					y: heightAt(a.x, a.z),
+				})),
+			].filter((a) => !roofedAt(a.x, a.z, 0)));
 		},
 		get props() {
 			return everything().props;
@@ -961,6 +969,53 @@ export function culvertsOf(
 				]);
 			}
 		}
+	}
+	return out;
+}
+
+/** Metres an arch for a climb that is no pass keeps from any other, and from the road's two ends. */
+const LONELY_M = 800;
+
+/**
+ * The KOM arches of the climbs ridden that no pass tops (setpieces-stroke.ts):
+ * the far side of the Valley loop's only climb falls too gently to be one from
+ * there, and its top had nothing at it. By the climb's length, as it has no name.
+ */
+export function lonelyTops(
+	route: Route,
+	passes: readonly { x: number; z: number }[],
+	clearOf: (x: number, z: number, by: number) => boolean,
+): Omit<Arch, 'y'>[] {
+	const out: Omit<Arch, 'y'>[] = [];
+	for (const { startM, topM, cls } of route.climbs) {
+		if (!cls || topM < LONELY_M || topM > route.length - LONELY_M) continue;
+		const top = at(route, topM);
+		if (
+			[...passes, ...out].some(
+				(a) => Math.hypot(a.x - top.x, a.z - top.z) < LONELY_M,
+			)
+		)
+			continue;
+		// Across a straight with no other road at its posts, at the top or just past it.
+		const m = [0, 20, 40, 60, 80, -20, -40]
+			.map((by) => topM + by)
+			.find((d) => {
+				const [a, b] = [at(route, d - 10), at(route, d + 10)];
+				const { lx, lz } = leftOf(at(route, d).heading);
+				const p = at(route, d);
+				return (
+					Math.abs(wrapAngle(b.heading - a.heading)) < 0.03 &&
+					[-10, 10].every((u) => clearOf(p.x + lx * u, p.z + lz * u, FORMATION))
+				);
+			});
+		if (m === undefined) continue;
+		const { x, z, heading } = at(route, m);
+		out.push({
+			x,
+			z,
+			turn: [Math.cos(heading), Math.sin(heading)],
+			label: `KOM · ${((topM - startM) / 1000).toFixed(1)} KM`,
+		});
 	}
 	return out;
 }
