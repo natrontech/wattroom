@@ -35,6 +35,7 @@ select * from users where id = $1;
 -- for it, the commissaire's tap among them — moves the second.
 update users
 set display_name = $2, ftp_watts = $3, weight_kg = $4, strava_upload = $5,
+    strava_map = sqlc.arg('strava_map')::bool,
     notify_planned = $6, lthr = sqlc.narg('lthr')::smallint,
     ftp_source = $7, weight_source = $8,
     weight_changed_at = case when weight_kg <> $4 then now() else weight_changed_at end,

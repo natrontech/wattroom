@@ -539,6 +539,7 @@ type User struct {
 	FigureAskedAt      pgtype.Timestamptz
 	LoungeLook         *string
 	LastActiveAt       pgtype.Timestamptz
+	StravaMap          bool
 }
 
 type UserAvatar struct {

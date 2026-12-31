@@ -2,6 +2,7 @@ package routes
 
 import (
 	"math"
+	"sort"
 	"strings"
 
 	"github.com/natrontech/wattroom/server/internal/road"
@@ -16,13 +17,7 @@ import (
 // span is the part of a shape from `fromM` to `toM` of a road `lengthM` long,
 // its two ends interpolated onto the line; nil when the ends leave nothing.
 func span(points []road.LatLon, fromM, toM, lengthM float64) []road.LatLon {
-	along := make([]float64, len(points))
-	for i := 1; i < len(points); i++ {
-		along[i] = along[i-1] + metresBetween(points[i-1], points[i])
-	}
-	total := along[len(along)-1]
-	from := max(fromM/lengthM*total, fromM)
-	to := min(toM/lengthM*total, total-(lengthM-toM))
+	along, from, to := cut(points, fromM, toM, lengthM)
 	if to <= from {
 		return nil
 	}
@@ -35,19 +30,29 @@ func span(points []road.LatLon, fromM, toM, lengthM float64) []road.LatLon {
 	return append(out, at(points, along, to))
 }
 
+// cut is how far along the shape each of its points lies, and where on it the
+// stretch from `fromM` to `toM` of the road starts and ends.
+func cut(points []road.LatLon, fromM, toM, lengthM float64) (along []float64, from, to float64) {
+	along = make([]float64, len(points))
+	for i := 1; i < len(points); i++ {
+		along[i] = along[i-1] + metresBetween(points[i-1], points[i])
+	}
+	total := along[len(along)-1]
+	return along, max(fromM/lengthM*total, fromM), min(toM/lengthM*total, total-(lengthM-toM))
+}
+
 // at is the point `m` metres along the line.
 func at(points []road.LatLon, along []float64, m float64) road.LatLon {
-	for i := 1; i < len(points); i++ {
-		if along[i] >= m {
-			f := 0.0
-			if seg := along[i] - along[i-1]; seg > 0 {
-				f = (m - along[i-1]) / seg
-			}
-			a, b := points[i-1], points[i]
-			return road.LatLon{Lat: a.Lat + (b.Lat-a.Lat)*f, Lon: a.Lon + (b.Lon-a.Lon)*f}
-		}
+	i := max(sort.SearchFloat64s(along, m), 1)
+	if i >= len(points) {
+		return points[len(points)-1]
 	}
-	return points[len(points)-1]
+	f := 0.0
+	if seg := along[i] - along[i-1]; seg > 0 {
+		f = (m - along[i-1]) / seg
+	}
+	a, b := points[i-1], points[i]
+	return road.LatLon{Lat: a.Lat + (b.Lat-a.Lat)*f, Lon: a.Lon + (b.Lon-a.Lon)*f}
 }
 
 // metresBetween is the great-circle distance between two points.

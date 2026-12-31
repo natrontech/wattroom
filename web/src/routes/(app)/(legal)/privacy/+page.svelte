@@ -7,7 +7,7 @@
 </svelte:head>
 
 <h1 class="page-title">Privacy policy</h1>
-<p class="page-sub">Datenschutzerklärung · last updated 29 September 2026</p>
+<p class="page-sub">Datenschutzerklärung · last updated 31 December 2026</p>
 
 <p class="text-muted mt-6 text-[15px] leading-relaxed">
 	Privacy on WattRoom is architecture, not a settings page: live metrics stay
@@ -204,10 +204,11 @@
 			<strong class="text-ink font-medium">Strava upload.</strong> If your
 			account is connected to Strava, finished rides are uploaded to
 			<em>your own</em> Strava account — on by default, and you can switch it off
-			in your profile. We keep a small record of each delivery, so the ride page can
-			tell you whether it arrived: the state, how many times we tried, the error if
-			it failed, and the activity number Strava gave it. Nobody but you ever sees
-			it.
+			in your profile. The map of a route you imported goes with the ride, never its
+			first and last kilometre, and you can switch that off there too. We keep a small
+			record of each delivery, so the ride page can tell you whether it arrived: the
+			state, how many times we tried, the error if it failed, and the activity number
+			Strava gave it. Nobody but you ever sees it.
 		</li>
 		<li>
 			<strong class="text-ink font-medium">intervals.icu.</strong> If you press

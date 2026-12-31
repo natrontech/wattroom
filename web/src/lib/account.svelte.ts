@@ -76,6 +76,8 @@ export interface Me {
 	 * Absent, the push switches in Settings do not render. */
 	pushKey?: string;
 	stravaUpload?: boolean;
+	/** Rides on your own routes go to Strava with their map; on until turned off. */
+	stravaMap?: boolean;
 	/** Email notifications for planned sessions (#117); the section hides
 	 * entirely when the server cannot send (mailAvailable absent). */
 	email?: string | null;
@@ -267,6 +269,7 @@ function createAccountStore() {
 			/** Absent keeps the anchor; 0 clears it (#1571). */
 			lthr?: number;
 			stravaUpload?: boolean;
+			stravaMap?: boolean;
 			email?: string;
 			notifyPlanned?: boolean;
 		}): Promise<{ message: string; field?: string } | null> {
