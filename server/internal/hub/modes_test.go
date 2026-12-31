@@ -217,6 +217,36 @@ func TestPointsRaceAwards(t *testing.T) {
 	}
 }
 
+// Not pedalling read as Zone 1 and paid the zone streak every interval.
+func TestPointsRacePaysTheZoneStreakToWhoRodeIt(t *testing.T) {
+	for name, tc := range map[string]struct {
+		watts, atSixty int // atSixty is the reading in the interval's second 60
+		want           float64
+	}{
+		"held Zone 2":                    {130, 130, 1},
+		"soft-pedalled Zone 1":           {80, 80, 1},
+		"never pedalled":                 {0, 0, 0},
+		"left the zone for a second":     {130, 230, 0},
+		"stopped pedalling for a second": {80, 0, 0},
+		"started pedalling at sixty":     {0, 80, 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := newPointsRace(gat(0), fixedRng())
+			p.roulette.nextAt = gat(3600) // no sprint in the way
+			for sec := 1; sec <= 121; sec++ {
+				watts := tc.watts
+				if sec == 60 {
+					watts = tc.atSixty
+				}
+				p.advance(gat(sec), map[string]int{"a": watts}, backyardRoster())
+			}
+			if p.interval != 2 || p.points["a"] != tc.want {
+				t.Fatalf("interval %d, %v points; want interval 2, %v", p.interval, p.points["a"], tc.want)
+			}
+		})
+	}
+}
+
 func TestPointsRaceAwardsFinalSprint(t *testing.T) {
 	p := newPointsRace(gat(0), fixedRng())
 	p.roulette.sprintNo = rouletteSprints
