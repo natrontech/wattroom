@@ -4,6 +4,7 @@
 	// and games are explicit tabs — no guessing which one you're starting — and
 	// a workout answers the questions a coach actually has before committing the
 	// session to it: how long, which zones, any cadence/HR bands.
+	import EffortMark from '#lib/components/EffortMark.svelte';
 	import IntervalGraph from '#lib/components/IntervalGraph.svelte';
 	import TimeSelect from '#lib/components/TimeSelect.svelte';
 	import WhenPicker from '#lib/components/WhenPicker.svelte';
@@ -502,6 +503,7 @@
 									<span class="text-muted block truncate text-xs">
 										<span class="num">{lengthLabel(entry.workout)}</span>
 										· {entry.focus ?? (entry.yours ? 'Yours' : '')}
+										<EffortMark workout={entry.workout} {ftp} class="ml-2" />
 									</span>
 								</button>
 							</li>
@@ -573,6 +575,7 @@
 							class="text-muted mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] md:mt-3"
 						>
 							<span class="num text-ink">{formatClock(total)}</span>
+							<EffortMark workout={picked.workout} {ftp} />
 							{#each zones as chip (chip.zone)}
 								<span class="flex items-center gap-1.5">
 									<ZoneDot zone={chip.zone} />Z{chip.zone}

@@ -25,6 +25,8 @@ const stats: LiveStats = {
 	zoneSeconds: [0, 60, 120, 200, 150, 50, 15, 5],
 	blockAverage: 238,
 	blockExecution: 0.9,
+	onCadence: null,
+	onHeart: null,
 };
 
 const ride = (over: Partial<ComputerContext> = {}): ComputerContext => ({

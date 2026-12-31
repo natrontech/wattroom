@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	bandHits,
 	blockWords,
 	cadenceBand,
 	describeBlock,
@@ -303,5 +304,17 @@ describe('leadIn', () => {
 		expect(before(harder, 3, { unscored: true })).toBe(0);
 		expect(before(harder, 3, { byMetre: true })).toBe(0);
 		expect(before([steady(60, 0.5)])).toBe(0);
+	});
+});
+
+describe('bandHits', () => {
+	const block = { cadenceLow: 85, cadenceHigh: 95, hrHigh: 140 };
+	it('says in or out for each band asked, and nothing where none is measured', () => {
+		expect(bandHits(block, 90, 150)).toEqual({
+			inCadence: true,
+			inHeart: false,
+		});
+		expect(bandHits(block, 0, 0)).toEqual({});
+		expect(bandHits({}, 90, 150)).toEqual({});
 	});
 });

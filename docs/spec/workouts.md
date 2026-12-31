@@ -66,6 +66,14 @@ band, or into a new block, an arrow and the lead-in tick, lower for too fast,
 say which way back, and the same tick at its own pitch says you are back. At
 most once a **minute**: riders of other apps ask to turn theirs off. A trainer
 that reports no cadence is never told off.
+
+**Time on target**: the share of a ride's seconds inside the bands its blocks
+asked for, cadence and heart rate each its own, counting only seconds a sensor
+answered. It is shown to the rider alone, in the rail's details and on the
+closing card, where a heart-rate ride leads with it. It is no score: it feeds
+no execution, XP, medal or ranking (ADR-0008), and the saved ride does not keep
+it.
+
 Bounds 30–150 rpm; a `cadenceLow` at or under the spiral guard's 50 rpm trip
 is refused at validation — a workout must not fight a safety feature.
 
@@ -124,16 +132,62 @@ twice. The tick is a cue of its own (`lead-in`), in the block tone's voice and
 key and under its loudness: the start's sharper ticks stay a start's and a
 sprint's.
 
+## The library
+
+At least **50** workouts, from **20 min to 3 h**, at least three in every
+length the time select offers and in every week of a plan. Each says the weeks
+it is for: **base**, **build**, **peak**, **taper**, **recovery**, and a
+recovery week holds nothing over Light.
+
+A block carries a cadence only where it changes the workout: **55–65 rpm** on a
+torque block, **85–95** at sweet spot and threshold, **95–110** at VO₂ max,
+**100–120** on anaerobic efforts and on spin drills. Recovery and endurance
+riding is at the cadence the rider likes.
+
+**Heart-rate workouts** hold a heart zone ([stats.md](stats.md)) instead of
+watts (HR hold, above), written in bpm from the rider's own LTHR when they are
+listed. Zone 1 is a ceiling, the rest a band. Without an LTHR there are none:
+Workouts says so in one line that leads to the profile. They ride alone, so a
+session's picker does not list them. A saved or planned copy keeps the bpm of
+the day it was made.
+
+Planning a library workout on a day puts a copy on the rider's shelf first, or
+uses the same copy again: a plan names a shelf workout.
+
+## Effort (defaults — tune in alpha)
+
+How hard a workout is, **1 to 5**, read off its steps, so your own and an
+imported one are rated as the library is. Every place that lists workouts shows
+it as five steps and a word.
+
+`score = 100 × Σ hours × min(share of FTP, 1.4)⁵`
+
+| Level | Word      | Score from |
+| ----- | --------- | ---------- |
+| 1     | Easy      | 0          |
+| 2     | Light     | 8          |
+| 3     | Moderate  | 25         |
+| 4     | Hard      | 43         |
+| 5     | Very hard | 75         |
+
+Planned Load ([stats.md](stats.md)) stands beside it in a workout's details and
+says what the ride costs; it squares the intensity, which ranks three easy
+hours over twice as hard as five 3-minute efforts at 115 %. The 5th power, the
+cap (a sprint counts at it) and the edges are our own choice, set so the
+library ranks as a coach would rank it; no study stands behind the numbers. A
+workout with a `road` step has no watts to read and is not rated.
+`$lib/workout/effort.ts` holds them.
+
 ## Finding a workout by time (defaults — tune in alpha)
 
 One select beside the search, on Workouts and in the session picker: **Any
-time**, up to **45 min**, **1 h**, **90 min**. An "at most", as the Routes
+time**, up to **30 min**, **45 min**, **1 h**, **90 min**, **2 h**. An "at most", as the Routes
 view's chips are ([roads.md](roads.md)), on the workout's length to the nearest
 minute. On Workouts the curated list then runs longest first, so the workout
 that fills the time leads. A route ride has no length of its own and shows
 under Any time alone. The choice is not kept, except that Back to Workouts and
-a reload find its search, focus and time as they were. `$lib/workout/search.ts`
-holds the times; nothing shorter until the library has more under half an hour.
+a reload find its search, focus, effort, week and time as they were.
+`$lib/workout/search.ts` holds the times.
 
 ## Your plan
 

@@ -1,13 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import type { Workout } from './types';
 import { durationSeconds, flatten, targetAt } from './engine';
-import { byFocus, byId, focuses, library } from './library';
+import { effortOf } from './effort';
+import {
+	byFocus,
+	byId,
+	focuses,
+	isHeartWorkout,
+	library as watts,
+	libraryFor,
+	PHASES,
+} from './library';
+import { validateWorkout } from './validate';
 
 const FTP = 250;
+const LTHR = 170;
+// Everything a rider with an LTHR has: the heart-rate workouts too.
+const library = libraryFor(LTHR);
 
 describe('library', () => {
-	it('ships roughly the 25 workouts WATTROOM.md promises', () => {
-		expect(library.length).toBeGreaterThanOrEqual(25);
+	it('ships the 50 workouts and more docs/spec/workouts.md promises', () => {
+		expect(library.length).toBeGreaterThanOrEqual(50);
 	});
 
 	it('has unique ids', () => {
@@ -17,9 +30,10 @@ describe('library', () => {
 
 	it('covers every focus', () => {
 		for (const focus of focuses) {
-			expect(byFocus(focus).length, `${focus} has no workouts`).toBeGreaterThan(
-				0,
-			);
+			expect(
+				byFocus(focus, LTHR).length,
+				`${focus} has no workouts`,
+			).toBeGreaterThan(0);
 		}
 	});
 
@@ -48,6 +62,7 @@ describe('library', () => {
 			Threshold: 1.05,
 			'VO₂ max': 1.2,
 			Anaerobic: 1.5,
+			'Heart rate': 1,
 		};
 
 		for (const entry of library) {
@@ -92,6 +107,53 @@ describe('library', () => {
 				).toBeLessThanOrEqual(15);
 			}
 		}
+	});
+
+	it('passes its own validation, whatever the rider’s LTHR', () => {
+		for (const lthr of [100, LTHR, 210])
+			for (const { id, workout } of libraryFor(lthr))
+				expect(validateWorkout(workout), `${id} at ${lthr}`).toMatchObject({
+					ok: true,
+				});
+	});
+
+	it('has heart-rate workouts only for a rider with an LTHR, each one a hold', () => {
+		expect(libraryFor(undefined)).toEqual(watts);
+		expect(byId('heart-zone-2-60')).toBeUndefined();
+		expect(isHeartWorkout('heart-zone-2-60')).toBe(true);
+		for (const { id, workout } of byFocus('Heart rate', LTHR))
+			expect(
+				flatten(workout).some((seg) => seg.hrHold),
+				id,
+			).toBe(true);
+	});
+
+	it('fills every length from half an hour to three hours, and every week of a plan', () => {
+		const minutes = watts.map((e) => durationSeconds(e.workout) / 60);
+		for (const [from, to] of [
+			[0, 30],
+			[30, 45],
+			[45, 60],
+			[60, 90],
+			[90, 120],
+			[120, 180],
+		])
+			expect(
+				minutes.filter((m) => m > from && m <= to).length,
+				`${from}–${to} min`,
+			).toBeGreaterThanOrEqual(3);
+		for (const phase of PHASES)
+			expect(
+				watts.filter((e) => e.phases.includes(phase)).length,
+				phase,
+			).toBeGreaterThanOrEqual(3);
+	});
+
+	it('rates every workout, and keeps a recovery week off the hard ones', () => {
+		const levels = new Set(library.map((e) => effortOf(e.workout, FTP)));
+		expect([...levels].sort()).toEqual([1, 2, 3, 4, 5]);
+		for (const e of library.filter((x) => x.phases.includes('recovery')))
+			expect(effortOf(e.workout, FTP), e.id).toBeLessThanOrEqual(2);
 	});
 
 	it('finds workouts by id and misses cleanly', () => {

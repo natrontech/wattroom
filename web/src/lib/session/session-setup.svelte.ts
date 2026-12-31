@@ -1,4 +1,5 @@
 import type { PickerIntent } from '#lib/channel/context.ts';
+import { account } from '#lib/account.svelte.ts';
 import { api } from '#lib/api.ts';
 import { buildShelf } from '#lib/workout/shelf.ts';
 import { customWorkouts } from '#lib/workout/custom.svelte.ts';
@@ -32,7 +33,7 @@ export function createSessionSetup() {
 	});
 
 	const shelf = $derived(
-		buildShelf(custom.all)
+		buildShelf(custom.all, intent === 'ride' ? account.me?.lthr : undefined)
 			.map((entry) => ({ ...entry, recent: recency.has(entry.workout.name) }))
 			.sort(
 				(a, b) =>

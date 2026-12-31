@@ -8,7 +8,9 @@
 	import { formatClock } from '#lib/format.ts';
 	import type { CustomWorkout } from '#lib/workout/custom.svelte.ts';
 	import { durationSeconds, flatten } from '#lib/workout/engine.ts';
-	import { library } from '#lib/workout/library.ts';
+	import { account } from '#lib/account.svelte.ts';
+	import EffortMark from '#lib/components/EffortMark.svelte';
+	import { libraryFor } from '#lib/workout/library.ts';
 	import { workoutFound } from '#lib/workout/search.ts';
 	import type { Workout } from '#lib/workout/types.ts';
 
@@ -28,7 +30,11 @@
 	const rows = $derived(
 		[
 			...own.map((e) => ({ ...e, focus: 'Yours' })),
-			...library.map(({ id, workout, focus }) => ({ id, workout, focus })),
+			...libraryFor(account.me?.lthr).map(({ id, workout, focus }) => ({
+				id,
+				workout,
+				focus,
+			})),
 		].filter((e) => workoutFound(query, e.workout.name, e.focus)),
 	);
 </script>
@@ -65,6 +71,7 @@
 						</span>
 						<span class="text-muted num block text-[13px]">
 							{formatClock(durationSeconds(entry.workout))} · {entry.focus}
+							<EffortMark workout={entry.workout} {ftp} class="ml-2" />
 						</span>
 					</span>
 				</button>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Mountain from '@lucide/svelte/icons/mountain';
+	import EffortMark from '#lib/components/EffortMark.svelte';
 	import WorkoutShape from '#lib/components/WorkoutShape.svelte';
 	import {
 		contextMenu,
@@ -70,6 +71,9 @@
 			</button>
 			<p class="text-muted num mt-0.5 text-[13px]">
 				{workoutLength(workout)}{focus ? ` · ${focus}` : ''}
+			</p>
+			<p class="text-muted mt-1 text-[13px]">
+				<EffortMark {workout} {ftp} />
 			</p>
 		</div>
 		<div

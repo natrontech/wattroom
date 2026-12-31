@@ -452,6 +452,20 @@
 				{@render cell('NormPower', `${stats.normPower}`, 'W')}
 				{@render cell('Intensity', stats.intensity.toFixed(2))}
 				{@render cell('Work', `${stats.kj}`, 'kJ')}
+				{#if stats.onCadence !== null}
+					{@render cell(
+						'Cadence on target',
+						`${Math.round(stats.onCadence * 100)}`,
+						'%',
+					)}
+				{/if}
+				{#if stats.onHeart !== null}
+					{@render cell(
+						'Heart on target',
+						`${Math.round(stats.onHeart * 100)}`,
+						'%',
+					)}
+				{/if}
 			{/if}
 			{#if more}
 				<div class="col-span-3 flex items-end gap-4">

@@ -9,6 +9,7 @@
 	 * carry, then where on it to start. It owns the choosing; the page owns
 	 * what the choice starts, so it binds the three answers back.
 	 */
+	import EffortMark from '#lib/components/EffortMark.svelte';
 	import IntervalGraph from '#lib/components/IntervalGraph.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import { formatClock, formatKm } from '#lib/format.ts';
@@ -184,6 +185,9 @@
 						<h2 class="section-title break-words">{workout.name}</h2>
 						<p class="text-muted num mt-0.5 text-sm">
 							{formatClock(durationSeconds(workout))} · {summary}
+						</p>
+						<p class="text-muted mt-1 text-sm">
+							<EffortMark {workout} {ftp} />
 						</p>
 					</div>
 					<a href="/workouts" class="btn btn-secondary btn-lg shrink-0">

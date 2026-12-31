@@ -167,3 +167,22 @@ describe('speed and distance', () => {
 		expect(live.current.speedKph).toBeLessThan(10);
 	});
 });
+
+describe('time inside the bands', () => {
+	it('counts only the seconds a block asked and a sensor answered', () => {
+		const live = createLiveStats(
+			() => FTP,
+			() => 70,
+		);
+		live.push({ watts: 200 });
+		expect(live.current.onCadence).toBeNull();
+		live.push({ watts: 200, inCadence: true });
+		live.push({ watts: 200, inCadence: false, inHeart: true });
+		live.push({ watts: 200 });
+		expect(live.current.onCadence).toBe(0.5);
+		expect(live.current.onHeart).toBe(1);
+		live.reset();
+		live.push({ watts: 200 });
+		expect(live.current.onHeart).toBeNull();
+	});
+});

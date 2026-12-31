@@ -6,6 +6,7 @@
 	import Stat from '#lib/components/Stat.svelte';
 	import ZoneBar from '#lib/components/ZoneBar.svelte';
 	import { ZONE_BG, ZONE_VAR, zoneOf } from '#lib/components/zones.ts';
+	import type { LiveStats } from '#lib/ride/live-stats.svelte.ts';
 	import RecapHeader from '#lib/ride/RecapHeader.svelte';
 	import RoadRecap from '#lib/ride/RoadRecap.svelte';
 	import { BATZEN_DAY_CAP, type RideBatzen } from '#lib/ride/batzen.ts';
@@ -45,6 +46,7 @@
 		samples,
 		ftp,
 		execution,
+		stats,
 		medal,
 		placeName = 'WattRoom',
 		riders,
@@ -67,6 +69,8 @@
 		ftp: number;
 		/** Absent when nothing scorable was ridden: shown as a dash, no bonus (#1454). */
 		execution?: number;
+		/** The ride's live stats, for its time inside the cadence and heart-rate bands. */
+		stats?: Pick<LiveStats, 'onCadence' | 'onHeart'>;
 		medal?: Medal;
 		placeName?: string;
 		/**
@@ -175,6 +179,8 @@
 			avgWatts: averageWatts(samples),
 			normWatts: np,
 			execution,
+			onCadence: stats?.onCadence,
+			onHeart: stats?.onHeart,
 			xp: unsaved ? undefined : xp.total,
 		}),
 	);
