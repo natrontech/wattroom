@@ -32,7 +32,9 @@ import {
 	tunnels,
 	type WorksColors,
 } from './structures';
+import { at, leftOf } from '#lib/road/along.ts';
 import type { Piece } from './setpieces';
+import type { Turn } from './props/roads';
 import {
 	GRAVEL_EDGE,
 	asLand,
@@ -73,9 +75,12 @@ import {
 } from './styles';
 import { meshOf, REACH } from './terrain-mesh';
 import { liftOf } from './road-surface';
-import { endsMeet } from './terrain/road-profile';
+import { endsMeet, FORMATION } from './terrain/road-profile';
 import type { World } from './world';
 
+/** The boards before a finish, metres to go, and how far right of the road's centre they stand. */
+const TO_GO_M = [1000, 500, 200];
+const TO_GO_OFF = 6.4;
 /**
  * How far round the eye the dressing's tiles are drawn: the far ring and the
  * half diagonal and more a tile's centre moves while the eye stays in its own
@@ -245,11 +250,22 @@ export function buildStage(
 			ground.add(id, terrain(route, meshOf([{ ci, cj, grid }]), style.palette)),
 		drop: (id) => ground.drop(id),
 	});
-	const snowline = sceneOf(route.scene)?.climate.snowline;
+	const scene = sceneOf(route.scene);
+	const snowline = scene?.climate.snowline;
 	const snowy =
 		snowline === undefined
 			? undefined
 			: { y: yOf(route, snowline), color: style.palette[Biome.Snow] };
+	// The verge grows what the land beside it does (land.ts): mown grass, but through a bog or over dry ground, where a green strip ran along the road.
+	const mown = new THREE.Color(style.road.verge);
+	const wild = {
+		dry: new THREE.Color(style.palette[Biome.Dry]),
+		moor: new THREE.Color(style.palette[Biome.Moor]),
+	};
+	const grass = (x: number, z: number) => {
+		const laid = scene?.coverAt(x, z);
+		return laid === 'dry' || laid === 'moor' ? wild[laid] : mown;
+	};
 	const ribbon = piecePool(roadMaterial(style.road, lights, snowy), ROAD_ROOM);
 	group.add(tag('road', ribbon.mesh));
 	// The map's gravel lanes: their own surface, no paint on it.
@@ -293,6 +309,7 @@ export function buildStage(
 							rows: p.rows,
 							lift,
 							caps,
+							grass,
 						}),
 					);
 				else if (d > REACH.near * LEAVE) pool.drop(key);
@@ -573,6 +590,28 @@ export function buildStage(
 	// Each tile's signs, stood with its tile and let go with it.
 	const boards = batchBoards(route, style);
 	group.add(tag('dressing', boards.root));
+	// The last metres counted down to a finish, on the right where the road leaves them room.
+	if (finish)
+		boards.add(
+			'finish',
+			TO_GO_M.filter((m) => m < route.length / 2).flatMap((m) => {
+				const p = at(route, route.length - m);
+				const { lx, lz } = leftOf(p.heading);
+				const [x, z] = [p.x - lx * TO_GO_OFF, p.z - lz * TO_GO_OFF];
+				if (!world.clearOf(x, z, FORMATION) || world.roofedAt(x, z, 1))
+					return [];
+				return {
+					x,
+					z,
+					y: world.heightAt(x, z),
+					turn: [-Math.cos(p.heading), -Math.sin(p.heading)] as Turn,
+					lines: [`${m} m`],
+					look: 'distance' as const,
+					w: 1.7,
+					h: 0.8,
+				};
+			}),
+		);
 	// The count-in's reveal lands here (#3087): its digit hangs on this banner.
 	// A road that ends where it began has one arch for both: two stood in each other, their banners through one another.
 	const home = finish && !route.loop && endsMeet(route);

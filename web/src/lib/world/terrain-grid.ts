@@ -17,6 +17,8 @@ export type Grid = {
 	biome: Uint8Array;
 	shade: Float32Array;
 	forest: Float32Array;
+	/** How steep the ground is at each vertex, the rise over the run in 64ths: smooth over the triangles, where each one's own slope jumps at its edges. */
+	slope: Uint8Array;
 	/**
 	 * The far level's only (one quad a chunk): what grows at BLEND points
 	 * round each vertex, BLEND bytes a vertex, so its colour is the ground's
@@ -88,6 +90,7 @@ export function chunkVertices(
 	const biome = new Uint8Array(row * row);
 	const shade = new Float32Array(row * row);
 	const forest = new Float32Array(row * row);
+	const slope = new Uint8Array(row * row);
 	// The far level, one quad a chunk: each vertex 160 m from the next, wider than a field or an alp's patch.
 	const blend = step >= CHUNK_M ? new Uint8Array(row * row * BLEND) : undefined;
 	const hasHeight = new Uint8Array(row * row);
@@ -132,14 +135,10 @@ export function chunkVertices(
 		const r = groundAt(x + FINE_M, z);
 		const u = groundAt(x, z - FINE_M);
 		const dn = groundAt(x, z + FINE_M);
-		const c = land(
-			x,
-			z,
-			hk,
-			(r - l) / (2 * FINE_M),
-			(dn - u) / (2 * FINE_M),
-			ground.nearest(x, z, 2)?.d ?? Infinity,
-		);
+		const gx = (r - l) / (2 * FINE_M);
+		const gz = (dn - u) / (2 * FINE_M);
+		slope[k] = Math.min(255, Math.round(64 * Math.hypot(gx, gz)));
+		const c = land(x, z, hk, gx, gz, ground.nearest(x, z, 2)?.d ?? Infinity);
 		biome[k] = c.biome;
 		forest[k] = c.forest;
 		shade[k] = shadeOf(hk, l, r, u, dn, SHADE_M);
@@ -150,8 +149,8 @@ export function chunkVertices(
 					x + a * step,
 					z + b * step,
 					hk,
-					(r - l) / (2 * FINE_M),
-					(dn - u) / (2 * FINE_M),
+					gx,
+					gz,
 					Infinity,
 				).biome;
 			});
@@ -179,7 +178,16 @@ export function chunkVertices(
 		/** Every vertex worked out: the chunk's grid. */
 		grid(): Grid {
 			for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) cover(i, j);
-			return { step, row, h, biome, shade, forest, ...(blend && { blend }) };
+			return {
+				step,
+				row,
+				h,
+				biome,
+				shade,
+				forest,
+				slope,
+				...(blend && { blend }),
+			};
 		},
 	};
 }

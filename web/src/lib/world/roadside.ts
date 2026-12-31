@@ -22,6 +22,7 @@ import type { Line } from './lines';
 import { MOTION } from './pixel';
 import {
 	ART,
+	type ArtName,
 	REACH_M,
 	roadsidePlacer,
 	stretchesFor,
@@ -97,45 +98,45 @@ function leafy(g: Ctx, c: Cell, seed: number) {
 		[0, -c.h + r * 2 + 4, r + 2],
 		[-r, -c.h + r * 3 + 2, r],
 		[r, -c.h + r * 3, r],
-		[-r * 0.4, -c.h + r * 4, r + 1],
-		[r * 0.6, -c.h + r * 4.2, r - 1],
 		// Its heart: the round of clumps left a hole there, the sky seen through it.
 		[0, -c.h + r * 3, r],
+		[-r * 0.4, -c.h + r * 4, r + 1],
+		[r * 0.6, -c.h + r * 4.2, r - 1],
 	];
-	for (const [dx, dy, rr] of clumps)
-		disc(
-			g,
-			cx + Math.round(dx),
-			base + Math.round(dy),
-			Math.round(rr),
-			C.leafDark,
-		);
-	for (const [dx, dy, rr] of clumps)
-		disc(
-			g,
-			cx + Math.round(dx) + 2,
-			base + Math.round(dy) - 2,
-			Math.round(rr * 0.72),
-			C.leaf,
-		);
-	for (const [dx, dy, rr] of clumps)
-		disc(
-			g,
-			cx + Math.round(dx + rr * 0.35),
-			base + Math.round(dy - rr * 0.4),
-			Math.round(rr * 0.32),
-			C.leafLight,
-		);
-	// Leaves catching the light, on the crown only: past its edge they hung in the air beside it.
+	// Each clump over the ones behind it, its foot in shade and a rim of light along its shoulder: a light disc on each made the crown polka dots.
+	for (const [dx, dy, rr] of clumps) {
+		const ball = (ox: number, oy: number, k: number, tone: string) =>
+			disc(
+				g,
+				cx + Math.round(dx + rr * ox),
+				base + Math.round(dy + rr * oy),
+				Math.round(rr * k),
+				tone,
+			);
+		// Leafy round its edge, not a ball.
+		const tufts = (n: number, out: number, k: number, tone: string) => {
+			for (let i = 0; i < n; i++) {
+				const t = (i / n) * 2 * Math.PI + noise(seed + dx + i) * 0.5;
+				ball(0.06 + out * Math.cos(t), -0.08 + out * Math.sin(t), k, tone);
+			}
+		};
+		ball(0, 0, 0.92, C.leafDark);
+		tufts(9, 0.78, 0.3, C.leafDark);
+		ball(0.08, -0.12, 0.72, C.leaf);
+		tufts(8, 0.62, 0.24, C.leaf);
+		ball(0.2, -0.26, 0.56, C.leafLight);
+		ball(0.1, -0.14, 0.58, C.leaf);
+	}
+	// Leaves catching the light and leaves in shade, on the crown only: past its edge they hung in the air beside it.
 	g.globalCompositeOperation = 'source-atop';
-	for (let i = 0; i < 14; i++)
+	for (let i = 0; i < 34; i++)
 		rect(
 			g,
 			cx - r * 2 + Math.floor(noise(seed + i) * r * 4),
-			base - c.h + r + Math.floor(noise(seed + i * 3) * r * 3),
+			base - c.h + r + Math.floor(noise(seed + i * 3) * r * 3.4),
 			2,
 			1,
-			C.leafLight,
+			i % 3 ? C.leafDark : C.leafLight,
 		);
 	g.globalCompositeOperation = 'source-over';
 	ink(g, c);
@@ -262,10 +263,18 @@ function sheet() {
 }
 
 /** Each thing's quad stands where its instance does, at its size, facing the eye; the far ones are not drawn. */
+/** How far its green may stray from the sheet's, by what it is: a wood of spruces less than a leafy tree. */
+const GREENS: Partial<Record<ArtName, number>> = {
+	spruce: 0.5,
+	leafy: 1,
+	bush: 1,
+};
+
 const VERTEX = /* glsl */ `
 	attribute vec4 aCell;
 	attribute float aFlip;
 	attribute float aWave;
+	attribute float aTree;
 	uniform float uTime;
 	uniform float uCols;
 	uniform float uHalfH;
@@ -274,10 +283,15 @@ const VERTEX = /* glsl */ `
 	uniform float uCheer;
 	varying vec2 vUv;
 	varying float vDepth;
+	varying vec2 vShade;
 	${STEP_GLSL}
 	void main() {
 		vec4 mv = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
 		float depth = -mv.z;
+		// No two trees one green: each a little warmer and lighter, or cooler and deeper, by where it stands.
+		vec2 foot = instanceMatrix[3].xz;
+		float own = fract(sin(dot(foot, vec2(39.3468, 11.135))) * 24634.6345);
+		vShade = vec2(1.0 + aTree * 0.3 * (own - 0.5), aTree * 0.55 * max(0.0, own - 0.45));
 		float px = ${SPRITE_M.toFixed(3)} * projectionMatrix[1][1] * uHalfH / max(depth, 0.1);
 		float d = spriteStep(px);
 		mv.xy += (position.xy - vec2(0.5, 0.0)) * aCell.zw * ${SPRITE_M.toFixed(3)};
@@ -358,7 +372,13 @@ export function makeRoadside(
 			uFogK: SPRITE_LIGHT.fogK,
 		},
 		vertexShader: VERTEX,
-		fragmentShader: SPRITE_FRAGMENT,
+		fragmentShader: SPRITE_FRAGMENT.replace(
+			'varying float vDepth;',
+			'varying float vDepth;\n\tvarying vec2 vShade;',
+		).replace(
+			'rgb *= uLight;',
+			'rgb = (rgb * vShade.x + vec3(rgb.g * vShade.y, 0.0, 0.0)) * uLight;',
+		),
 		side: THREE.DoubleSide,
 	});
 	const shade = shadeMaterial();
@@ -381,11 +401,13 @@ export function makeRoadside(
 		const cells = new Float32Array(places.length * 4);
 		const flips = new Float32Array(places.length);
 		const waves = new Float32Array(places.length);
+		const trees = new Float32Array(places.length);
 		places.forEach((p, i) => {
 			const c = s.kinds[p.art].cell;
 			cells.set([c.x, c.y, c.w, c.h], i * 4);
 			flips[i] = p.flip ? 1 : 0;
 			waves[i] = s.kinds[p.art].wave;
+			trees[i] = GREENS[ART[p.art].name] ?? 0;
 		});
 		geometry.setAttribute(
 			'aCell',
@@ -398,6 +420,10 @@ export function makeRoadside(
 		geometry.setAttribute(
 			'aWave',
 			new THREE.InstancedBufferAttribute(waves, 1),
+		);
+		geometry.setAttribute(
+			'aTree',
+			new THREE.InstancedBufferAttribute(trees, 1),
 		);
 		const mesh = new THREE.InstancedMesh(geometry, material, places.length);
 		const m = new THREE.Matrix4();

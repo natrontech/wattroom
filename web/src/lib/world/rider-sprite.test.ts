@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { legible } from '#lib/lounge/draw-rider.ts';
-import { TURNS, halved, turnFrom } from './rider-sprite';
+import * as THREE from 'three';
+import { TURNS, halved, leanOf, turnFrom } from './rider-sprite';
 
 describe('which turn a camera sees', () => {
 	it('keeps one side straight behind and ahead, as the camera sways across', () => {
@@ -21,6 +22,27 @@ describe('which turn a camera sees', () => {
 		expect(a.turn).toBe(4);
 		expect(b.turn).toBe(4);
 		expect(a.flip).not.toBe(b.flip);
+	});
+});
+
+describe('how a slope tips a rider on the screen', () => {
+	const lean = (grade: number, x: number, z: number) => {
+		const rider = new THREE.Object3D();
+		rider.rotation.x = -Math.atan(grade); // riding +z
+		const camera = new THREE.PerspectiveCamera(50, 2, 1, 100);
+		camera.position.set(x, 0, z);
+		camera.lookAt(0, 0, 0);
+		camera.updateMatrixWorld();
+		return leanOf(rider, new THREE.Vector3(), camera);
+	};
+	it('stands both wheels on it from either side, and leaves them level on the flat', () => {
+		// Seen from +x the rider goes left on the screen: a climb tips them clockwise.
+		expect(lean(0.1, 8, 0)).toBeCloseTo(-Math.atan(0.1), 3);
+		expect(lean(0.1, -8, 0)).toBeCloseTo(Math.atan(0.1), 3);
+		expect(lean(0, 8, 0)).toBeCloseTo(0, 6);
+	});
+	it('tips nobody seen from behind', () => {
+		expect(lean(0.1, 0, -8)).toBeCloseTo(0, 6);
 	});
 });
 

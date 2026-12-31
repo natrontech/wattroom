@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { yOf } from './geometry';
 import { at } from '#lib/road/along.ts';
 import { type Route } from '#lib/road/route.ts';
+import { gradeStep } from '#lib/road/skyline.ts';
 import { cloth, flat, makeSight, type Sight } from './materials';
 import { merge, tint } from './model';
 import { MOTION } from './pixel';
@@ -43,6 +44,77 @@ export function paintedTexture(
 	return tex;
 }
 
+/** Bold words centred at (at, y), as large as `size` and no wider than `most`. */
+function words(
+	x: NonNullable<Painting['x']>,
+	text: string,
+	at: number,
+	y: number,
+	size: number,
+	most: number,
+) {
+	x.textAlign = 'center';
+	x.textBaseline = 'middle';
+	x.font = `bold ${size}px ${FONT}`;
+	const wide = x.measureText(text).width;
+	if (wide > most) x.font = `bold ${(size * most) / wide}px ${FONT}`;
+	x.fillText(text, at, y);
+}
+
+/** A climb's board: how long and how steep, over its profile, each bar in its grade's step as the Skyline draws it. */
+function paintClimb(
+	x: NonNullable<Painting['x']>,
+	sign: Sign,
+	heights: readonly number[],
+	stripe: string,
+	W: number,
+	H: number,
+) {
+	words(x, sign.lines[0], W * 0.27, H * 0.24, H * 0.24, W * 0.42);
+	words(x, sign.lines[1], W * 0.74, H * 0.24, H * 0.24, W * 0.4);
+	const bars = heights.length - 1;
+	const lo = Math.min(...heights);
+	const span = Math.max(...heights) - lo || 1;
+	const run = Number.parseFloat(sign.lines[0]) * 1000;
+	const [left, foot, wide, tall] = [W * 0.07, H * 0.9, W * 0.86, H * 0.46];
+	const up = (h: number) => foot - tall * (0.1 + (0.9 * (h - lo)) / span);
+	x.fillStyle = stripe;
+	for (let i = 0; i < bars; i++) {
+		const pct = ((heights[i + 1] - heights[i]) / (run / bars)) * 100;
+		x.globalAlpha = 0.28 + 0.18 * gradeStep(pct);
+		x.beginPath();
+		x.moveTo(left + (wide * i) / bars, foot);
+		x.lineTo(left + (wide * i) / bars, up(heights[i]));
+		x.lineTo(left + (wide * (i + 1)) / bars, up(heights[i + 1]));
+		x.lineTo(left + (wide * (i + 1)) / bars, foot);
+		x.fill();
+	}
+	x.globalAlpha = 1;
+	x.lineWidth = 6;
+	x.beginPath();
+	heights.forEach((h, i) => x.lineTo(left + (wide * i) / bars, up(h)));
+	x.stroke();
+}
+
+/**
+ * What a painted board is drawn in, words and arches: its face takes the sun
+ * whichever way it looks, as a road sign throws light back. Turned away from
+ * a low sun, white on blue went to blue on black.
+ */
+export function boardMaterial(map: THREE.Texture) {
+	const m = new THREE.MeshLambertMaterial({ map });
+	m.onBeforeCompile = (s) => {
+		s.fragmentShader = s.fragmentShader.replace(
+			'#include <normal_fragment_begin>',
+			`#include <normal_fragment_begin>
+			#if NUM_DIR_LIGHTS > 0
+				normal = directionalLights[0].direction;
+			#endif`,
+		);
+	};
+	return m;
+}
+
 /** A sign's face, painted at W × H, the board's own proportions at 512 wide. */
 export function paintSign(
 	x: NonNullable<Painting['x']>,
@@ -50,15 +122,34 @@ export function paintSign(
 	look: Style['signs'][Sign['look']],
 	W: number,
 	H: number,
+	stripe: string,
 ) {
 	x.fillStyle = look.bg;
 	x.fillRect(0, 0, W, H);
+	if (sign.look === 'stone') {
+		x.fillStyle = look.post;
+		x.fillRect(0, 0, W, H * 0.24);
+		x.fillStyle = look.fg;
+		words(x, sign.lines[0], W / 2, H * 0.46, H * 0.3, W * 0.88);
+		words(x, sign.lines[1], W / 2, H * 0.78, H * 0.24, W * 0.88);
+		return;
+	}
 	x.strokeStyle = look.fg;
 	x.lineWidth = 8;
 	x.strokeRect(10, 10, W - 20, H - 20);
 	x.fillStyle = look.fg;
+	if (sign.heights) return paintClimb(x, sign, sign.heights, stripe, W, H);
 	x.textAlign = 'center';
 	x.textBaseline = 'middle';
+	if (sign.look === 'distance') {
+		// The finish's own chequers either end: what the metres count down to.
+		const cell = H / 6;
+		for (const left of [0, W - 2 * cell])
+			for (let r = 0; r < 6; r++)
+				x.fillRect(left + (r % 2) * cell, r * cell, cell, cell);
+		words(x, sign.lines[0], W / 2, H / 2, H * 0.5, W - 5 * cell);
+		return;
+	}
 	const lh = H / (sign.lines.length + 0.6);
 	sign.lines.forEach((l, i) => {
 		const size = Math.min(lh * 0.72, (W * 1.6) / Math.max(4, l.length));
@@ -177,7 +268,7 @@ export function arch(
 	const front = new THREE.PlaneGeometry(BANNER.w, BANNER.h);
 	const back = front.clone().rotateY(Math.PI).translate(0, BANNER.y, -off);
 	const faces = merge([front.translate(0, BANNER.y, off), back]);
-	g.add(new THREE.Mesh(faces, new THREE.MeshLambertMaterial({ map: tex })));
+	g.add(new THREE.Mesh(faces, boardMaterial(tex)));
 	g.position.set(a.x, yOf(route, a.y) + 0.1, a.z);
 	g.rotation.y = Math.atan2(a.turn[1], a.turn[0]) + Math.PI;
 	return g;

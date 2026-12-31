@@ -23,7 +23,7 @@ import { outfitOf, type Outfit } from './outfit';
 import { collides, type Viewer } from '#lib/wardrobe/guard.ts';
 import { LOUNGE } from '#lib/lounge/palette.ts';
 import { DEFAULT_DARK_ID, themeById } from '#lib/themes.ts';
-import { yOf } from './geometry';
+import { EXAG, yOf } from './geometry';
 import { ROAD_W } from './terrain/road-profile';
 import { chevronGeometry, makeCar } from './team-car';
 import { heartGeometry } from './cheer';
@@ -162,7 +162,7 @@ const inputOf = (r: SimRider, route: Route): RideInput => ({
 
 /**
  * On the road `d` metres along it, facing the way it rides and `lane`
- * metres left of its middle as it faces, leaning with the grade.
+ * metres left of its middle as it faces, both wheels on the slope as it is drawn.
  */
 export function placeOn(
 	o: THREE.Object3D,
@@ -176,7 +176,7 @@ export function placeOn(
 	const grade = reverse ? -p.grade : p.grade;
 	const { lx, lz } = leftOf(heading);
 	o.position.set(p.x + lx * lane, yOf(route, p.ele) + 0.12, p.z + lz * lane);
-	o.rotation.set(-Math.atan(grade / 100) * 0.6, heading, 0, 'YXZ');
+	o.rotation.set(-Math.atan((grade / 100) * EXAG), heading, 0, 'YXZ');
 }
 
 /**
@@ -339,7 +339,8 @@ export function makeCrew(
 					)
 				: null;
 		if (avatar) g.add(tag('figures', avatar.mesh, 'avatar'));
-		shadow.visible &&= !avatar;
+		// Under a sprite it hugs the wheels, as the ring does.
+		if (avatar) shadow.scale.set(0.7, 1, 0.8);
 		group.add(g);
 		const view: View = {
 			group: g,
