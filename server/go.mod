@@ -3,7 +3,7 @@ module github.com/natrontech/wattroom/server
 go 1.27.0
 
 require (
-	github.com/coder/websocket v1.8.16
+	github.com/coder/websocket v1.8.17
 	github.com/dhowden/tag v0.0.0-20240417053706-3d75831295e8
 	github.com/go-webauthn/webauthn v0.18.2
 	github.com/google/uuid v1.6.0
