@@ -88,6 +88,7 @@ Privacy rules, not alpha defaults: loosening any of these takes an ADR.
 | An effort near a private end  | within **1,000 m** of the ride's ends: marked at save                                           |
 | An effort near a zone         | within **1,000 m** of any zone: hidden at read time                                             |
 | A crew member's cached copy   | IndexedDB, expires after **7 days**, capped at **50 MB**                                        |
+| The rider's own Strava upload  | the route's coordinates between its hidden ends, on every lap, unless the rider turned **Show my route's map on Strava** off (on by default): their own route, never one from Strava, another rider's or one of WattRoom's invented roads (decided by Jan, 2026-12-31) |
 | Generated name                | `Road · 52.9 km · 1,312 m` — distance and climbing — until the geo pack can name places outside every zone |
 
 ## The closing card on a road ([#4516](https://github.com/natrontech/wattroom/issues/4516), decided 2026-11-11)

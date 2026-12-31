@@ -613,7 +613,7 @@ func TestALappedRoadRideUploadsAtItsDistance(t *testing.T) {
 	}
 	_ = zw.Close()
 	distance := int32(1000)
-	data, err := (&Service{}).encode(db.GetRideForUploadRow{
+	data, err := (&Service{}).encode(t.Context(), db.GetRideForUploadRow{
 		StartedAt: pgtype.Timestamptz{Time: time.Date(2026, 10, 28, 18, 0, 0, 0, time.UTC), Valid: true},
 		Samples:   blob.Bytes(), DistanceM: &distance,
 	})

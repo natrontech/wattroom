@@ -14,24 +14,28 @@
 	import { LAST_WAY_IN, isLastWayIn } from '#lib/auth/last-way-in.ts';
 	import { shellVersion } from '#lib/desktop.ts';
 
+	type StravaSwitch = 'stravaUpload' | 'stravaMap';
+
 	let {
-		onUploadToggle,
+		onStravaToggle,
 	}: {
 		/** Resolves to the refusal's message, or null when it landed (#2181). */
-		onUploadToggle: (on: boolean) => Promise<string | null>;
+		onStravaToggle: (
+			change: Partial<Record<StravaSwitch, boolean>>,
+		) => Promise<string | null>;
 	} = $props();
 
 	// A self-saving checkbox owns its own refusal: the box goes back, and the
 	// reason lands beside it rather than in the profile form's banner at the
 	// top of a page the rider is not looking at (errors.md).
-	let uploadError = $state('');
-	async function toggleUpload(box: HTMLInputElement) {
+	const stravaErrors = $state({ stravaUpload: '', stravaMap: '' });
+	async function toggleStrava(which: StravaSwitch, box: HTMLInputElement) {
 		const on = box.checked;
-		uploadError = '';
-		const message = await onUploadToggle(on);
+		stravaErrors[which] = '';
+		const message = await onStravaToggle({ [which]: on });
 		if (message) {
 			box.checked = !on;
-			uploadError = message;
+			stravaErrors[which] = message;
 		}
 	}
 
@@ -165,16 +169,32 @@
 		label="Auto-upload rides to Strava"
 		hint="As Virtual Rides. Nothing is pulled back."
 		for="strava-upload"
-		error={uploadError}
+		error={stravaErrors.stravaUpload}
 	>
 		<input
 			id="strava-upload"
 			type="checkbox"
 			class="switch"
 			checked={account.me?.stravaUpload ?? true}
-			onchange={(e) => void toggleUpload(e.currentTarget)}
+			onchange={(e) => void toggleStrava('stravaUpload', e.currentTarget)}
 		/>
 	</SettingRow>
+	{#if account.me?.stravaUpload ?? true}
+		<SettingRow
+			label="Show my route’s map on Strava"
+			hint="For routes you imported, without their first and last km. Whoever can see the activity sees where the route is."
+			for="strava-map"
+			error={stravaErrors.stravaMap}
+		>
+			<input
+				id="strava-map"
+				type="checkbox"
+				class="switch"
+				checked={account.me?.stravaMap ?? true}
+				onchange={(e) => void toggleStrava('stravaMap', e.currentTarget)}
+			/>
+		</SettingRow>
+	{/if}
 {/if}
 
 {#if signIns.length > 0}

@@ -29,6 +29,7 @@ import (
 	"github.com/muktihari/fit/proto"
 
 	"github.com/natrontech/wattroom/server/internal/protocol"
+	"github.com/natrontech/wattroom/server/internal/road"
 )
 
 // FIT fields are fixed-width, so every summary has to narrow. These clamps are
@@ -79,6 +80,8 @@ type Sample struct {
 	// "not measured". A road ridden one way can give its metres along it.
 	Distance float64
 	Altitude float64
+	// Where in the world the second was ridden, nil when the file may not say.
+	Place *road.LatLon
 }
 
 // Ride is everything needed to produce an activity file.
@@ -91,9 +94,25 @@ type Ride struct {
 	StartedAt time.Time
 	Samples   []Sample
 	// Ridden on a road (ADR-0062): every record carries the distance ridden,
-	// the speed and the height. Never a position — the .fit has no place for
-	// the road to leave by (ADR-0063).
+	// the speed and the height. A position only where a sample was given its
+	// Place, which only the rider's own Strava upload does (docs/spec/roads.md,
+	// "A route's place").
 	Road bool
+	// Ridden on no road, with the distance OnTheFlat worked out: every record
+	// carries it and the speed, and no height.
+	Flat bool
+}
+
+// OnTheFlat gives a ride on no road the distance its watts hold on the flat,
+// by the road's own pace model from a standstill: the speed the ride's own
+// screen showed (live-stats.svelte.ts). massKg is the rider and the bike.
+func (r *Ride) OnTheFlat(massKg float64) {
+	pace := road.Pace{}
+	for i := range r.Samples {
+		pace.Step(float64(r.Samples[i].Watts), 0, massKg, protocol.PaceDefaultCdA, 0)
+		r.Samples[i].Distance = pace.Distance
+	}
+	r.Flat = true
 }
 
 // FromMetrics is a stored ride as the encoder takes it: one record a second,
@@ -187,8 +206,14 @@ func Encode(ride Ride) ([]byte, error) {
 		record := mesgdef.NewRecord(nil).
 			SetTimestamp(start.Add(time.Duration(s.Second) * time.Second)).
 			SetPower(s.Watts)
+		if ride.Road || ride.Flat {
+			setDistance(record, ride.Samples, i)
+		}
 		if ride.Road {
-			setRoad(record, ride.Samples, i)
+			record.SetEnhancedAltitude(narrowU32(int64(math.Round((s.Altitude + 500) * 5))))
+		}
+		if s.Place != nil {
+			record.SetPositionLatDegrees(s.Place.Lat).SetPositionLongDegrees(s.Place.Lon)
 		}
 
 		if s.Cadence > 0 {
@@ -273,7 +298,7 @@ func Encode(ride Ride) ([]byte, error) {
 		SetEvent(typedef.EventSession).
 		SetEventType(typedef.EventTypeStop)
 
-	if ride.Road {
+	if ride.Road || ride.Flat {
 		ridden := roadCm(ride.Samples[len(ride.Samples)-1].Distance - ride.Samples[0].Distance)
 		lap.SetTotalDistance(ridden)
 		session.SetTotalDistance(ridden)
@@ -318,11 +343,11 @@ func Encode(ride Ride) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// setRoad writes where on the road record i is, in the .fit's own scales:
-// distance ridden since the first record in centimetres, enhanced speed in
-// mm/s, enhanced altitude in fifths of a metre above −500 m. Rounded, where
-// the library's scaled setters truncate.
-func setRoad(record *mesgdef.Record, samples []Sample, i int) {
+// setDistance writes how far record i has gone since the first, in the .fit's
+// own scales: distance in centimetres, enhanced speed in mm/s. Rounded, as the
+// height is (fifths of a metre above −500 m), where the library's scaled
+// setters truncate.
+func setDistance(record *mesgdef.Record, samples []Sample, i int) {
 	s := samples[i]
 	record.SetDistance(roadCm(s.Distance - samples[0].Distance))
 	var speed float64
@@ -331,7 +356,6 @@ func setRoad(record *mesgdef.Record, samples []Sample, i int) {
 		speed = (s.Distance - prev.Distance) / float64(s.Second-prev.Second)
 	}
 	record.SetEnhancedSpeed(narrowU32(int64(math.Round(speed * 1000))))
-	record.SetEnhancedAltitude(narrowU32(int64(math.Round((s.Altitude + 500) * 5))))
 }
 
 func roadCm(m float64) uint32 { return narrowU32(int64(math.Round(m * 100))) }

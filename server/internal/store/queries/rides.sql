@@ -451,8 +451,11 @@ delete from users where id = $1;
 -- crew's name for the activity description (null for solo rides, #2443).
 -- A route ride's title is its numbers (#4154): route_key marks one the save
 -- placed, and outlives the route; on_road marks every one since. A workout
--- ridden over a road is titled by its own name instead.
+-- ridden over a road is titled by its own name instead. The weight is the
+-- ride's own day's, or the account's where the rider never set one: what the
+-- speed of a ride on no road is worked out at.
 select r.id, r.user_id, r.workout_name, r.started_at, r.samples, u.strava_upload,
+       u.strava_map, r.route_id, coalesce(r.weight_kg, u.weight_kg)::smallint as weight_kg,
        c.name as crew_name, r.route_key, r.distance_m, r.on_road, r.workout_own_name
 from rides r
 join users u on u.id = r.user_id

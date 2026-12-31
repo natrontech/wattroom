@@ -532,7 +532,7 @@
 			</SettingRow>
 		{/if}
 		<ProviderConnections
-			onUploadToggle={async (on) => {
+			onStravaToggle={async (change) => {
 				// The account's stored values, not the form's live ones,
 				// the way Notifications sends them (#2165): a checkbox
 				// commits a checkbox. It used to PATCH whatever was in
@@ -548,7 +548,7 @@
 					displayName: me.displayName,
 					ftpWatts: me.ftpWatts,
 					weightKg: me.weightKg,
-					stravaUpload: on,
+					...change,
 				});
 				return err?.message ?? null;
 			}}
