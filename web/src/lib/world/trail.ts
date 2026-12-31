@@ -2,17 +2,9 @@
 // from your wheel back TRAIL_M metres, additive and unfogged, fading out
 // along its length.
 import * as THREE from 'three';
-import { ROAD_LIFT, yOf } from './geometry';
-import { across, bankOf } from './terrain/road-profile';
+import { surfaceOf } from './road-surface';
 import { type Route } from '#lib/road/route.ts';
-import {
-	at,
-	closes,
-	curvature,
-	lapEnd,
-	leftOf,
-	sampleAt,
-} from '#lib/road/along.ts';
+import { at, closes, lapEnd, leftOf } from '#lib/road/along.ts';
 
 /**
  * The trail lies on this much road behind you and fades out along it
@@ -61,6 +53,7 @@ export function makeTrail(color: string) {
 		follow(route: Route, d: number, lane: number, reverse = false) {
 			// Off a road's start, or a lap's on a road whose ends lie apart, it starts afresh.
 			const round = closes(route);
+			const surface = surfaceOf(route);
 			const from = route.loop ? Math.floor(d / route.length) * route.length : 0;
 			const way = reverse ? -1 : 1;
 			// The lane as the road's middle has it: back down the road, your left is its right.
@@ -70,14 +63,13 @@ export function makeTrail(color: string) {
 				const held = reverse
 					? Math.min(lapEnd(route, d), back)
 					: Math.max(from, back);
-				const p = at(route, round ? back : held);
+				const m = round ? back : held;
+				const p = at(route, m);
 				const { lx, lz } = leftOf(p.heading);
 				const x = p.x + lx * side;
 				const z = p.z + lz * side;
-				// On the ribbon where your lane crosses it, banked as the ribbon is, a hair above it.
-				const k = curvature(route, sampleAt(route, back));
-				const y =
-					yOf(route, p.ele) + ROAD_LIFT + across(side, bankOf(k)) + 0.03;
+				// On the ribbon where your lane crosses it, a hair above it.
+				const y = surface(m, side).y + 0.03;
 				const w = TRAIL_W / 2;
 				attr.setXYZ(i * 2, x + lx * w, y, z + lz * w);
 				attr.setXYZ(i * 2 + 1, x - lx * w, y, z - lz * w);

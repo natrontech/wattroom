@@ -5,14 +5,14 @@
 // as the road's own paint is (ADR-0072), and nothing glows.
 import * as THREE from 'three';
 import { GATES, type PaintedGate } from '#lib/road/gates.ts';
-import { at, curvature, lapEnd, sampleAt } from '#lib/road/along.ts';
+import { at, lapEnd } from '#lib/road/along.ts';
 import { type Route } from '#lib/road/route.ts';
 import { disposeTree } from './dispose';
 import { tag } from './family';
 import { FONT, archOnRoad, paintedTexture } from './furniture';
-import { ROAD_LIFT, yOf } from './geometry';
+import { surfaceOf, yOf } from './road-surface';
 import type { Style } from './styles';
-import { bankOf, ROAD_W } from './terrain/road-profile';
+import { ROAD_W } from './terrain/road-profile';
 
 /** The issue's numbers: chevrons over a block's last 100 m, a sprint's banner from 1 km. */
 export const CHEVRONS_M = 100;
@@ -75,8 +75,10 @@ function lay(route: Route, o: THREE.Object3D, m: number, long: number) {
 	const p = at(route, m);
 	const far = Math.min(m + long, lapEnd(route, m));
 	const rise = yOf(route, at(route, far).ele) - yOf(route, p.ele);
-	const bank = bankOf(curvature(route, sampleAt(route, m)));
-	o.position.set(p.x, yOf(route, p.ele) + ROAD_LIFT + 0.03, p.z);
+	const surface = surfaceOf(route);
+	const { y } = surface(m, 0);
+	const bank = Math.atan(y - surface(m, 1).y);
+	o.position.set(p.x, y + 0.03, p.z);
 	o.rotation.set(Math.atan2(rise, long), p.heading + Math.PI, bank, 'YXZ');
 }
 

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Chalk } from '#lib/channel/bunch-view.ts';
-import { at, curvature, leftOf } from '#lib/road/along.ts';
+import { at, leftOf } from '#lib/road/along.ts';
 import { legsRoad, switchback } from '#lib/road/fixtures.ts';
 import { toRoute } from '#lib/road/route.ts';
 import { LANE } from './bunch';
@@ -11,7 +11,8 @@ import { BESIDE, makeChalk } from './chalk';
 import { ROAD_LIFT, roadMaterial, yOf } from './geometry';
 import { RIDE } from './look.test-helper';
 import { routeOfRoad } from './road-route';
-import { across, bankOf, ROAD_W } from './terrain/road-profile';
+import { banksOf } from './terrain/road-frame';
+import { across, drawnRows, ROAD_W } from './terrain/road-profile';
 
 const route = routeOfRoad(legsRoad([1000, 0], [2000, 6], [1000, 0]));
 const stamps = (layer: ReturnType<typeof makeChalk>) =>
@@ -88,7 +89,12 @@ describe('the roadside’s chalk (#3029)', () => {
 	it('banks with the ribbon through a hairpin: on the tilted asphalt at its offset, rolled as it is (#3222)', () => {
 		const bend = toRoute(switchback());
 		const u = 1014; // the 9 m hairpin's apex
-		const bank = bankOf(curvature(bend, Math.round(u / bend.step)));
+		// The bank the ribbon is drawn with there: its rows lie 2 m apart.
+		const rows = drawnRows(bend);
+		const bank = banksOf(
+			rows.map((p) => p.x),
+			rows.map((p) => p.z),
+		)[u / 2];
 		expect(Math.abs(bank)).toBeGreaterThan(0.05);
 		const layer = makeChalk(bend, RIDE);
 		layer.update([{ ...heart, u }]);
