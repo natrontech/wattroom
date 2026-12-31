@@ -224,6 +224,16 @@ describe('the ambience on the cues bus (#3186)', () => {
 		expect(gains.length - before).toBe(2);
 	});
 
+	it('beats a flock off the verge, once the ride sounds', async () => {
+		const { ambience } = await fresh();
+		ambience.flock();
+		expect(gains).toEqual([]);
+		ambience.hear(moving);
+		const before = gains.length;
+		ambience.flock();
+		expect(gains.length - before).toBe(3); // three wingbeats
+	});
+
 	it('ticks once as the legs stop, and not again until they turn', async () => {
 		const { ambience } = await fresh();
 		ambience.hear(moving);

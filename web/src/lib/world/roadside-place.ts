@@ -78,7 +78,8 @@ export function hidesSign(
 	const ex = sin * READ_M - cos * READ_ACROSS_M;
 	const ez = cos * READ_M + sin * READ_ACROSS_M;
 	const t = ((x - s.x) * ex + (z - s.z) * ez) / (ex * ex + ez * ez);
-	if (t < 0 || t > 1) return false;
+	// And a little way behind it: a bush there looks as if it grew out of the board.
+	if (t < -0.15 || t > 1) return false;
 	// Half the board's own width as well, narrowing to the eye.
 	return Math.hypot(x - s.x - ex * t, z - s.z - ez * t) < r + 1.3 * (1 - t);
 }
@@ -366,9 +367,8 @@ export function roadsidePlacer(
 			// Its foot on land and its crown over it: none leaning out over a stream it stands beside.
 			if (wetWithin(world.waterAt, c.x, c.z, reach(c.art))) return false;
 			if (!world.clearOf(c.x, c.z, FORMATION + reach(c.art))) return false;
-			// Nor between a sign and whoever rides up to it: a bush is lower than its board, and people move on.
+			// Nor between a sign and whoever rides up to it; people move on.
 			if (
-				name !== 'bush' &&
 				name !== 'person' &&
 				signs.some((s) => hidesSign(s, c.x, c.z, reach(c.art)))
 			)

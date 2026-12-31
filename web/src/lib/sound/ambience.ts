@@ -183,7 +183,6 @@ const SHOTS = {
 		{ type: 'sine', freq: 792, at: 0, dur: 1.8, gain: 0.05 },
 		{ type: 'sine', freq: 990, at: 0, dur: 2.2, gain: 0.04 },
 	],
-	// The pawls on the ratchet as the legs stop.
 	// The mouth of a tunnel going by: the open air shuts, or opens up again.
 	into: [
 		{
@@ -214,6 +213,16 @@ const SHOTS = {
 		dur: 0.07,
 		gain: 0.07 * 0.45 ** i,
 	})),
+	// Wings beating up off the verge: three beats, each softer.
+	flock: [0, 0.11, 0.21].map((at, i): NoiseVoice => ({
+		type: 'noise',
+		at,
+		dur: 0.09,
+		gain: 0.13 * 0.75 ** i,
+		rise: 0.03,
+		filter: { from: 800, to: 450, q: 0.9, type: 'bandpass' },
+	})),
+	// The pawls on the ratchet as the legs stop.
 	freewheel: [0, 0.07, 0.14].map((at): NoiseVoice => ({
 		type: 'noise',
 		at,
@@ -262,6 +271,8 @@ let village: number | null = null;
 let cowbellAt = 0;
 let dripAt = 0;
 let inTunnel = false;
+/** Beds sounding as of the last moment heard. */
+let beds = 0;
 
 function build(): Graph | null {
 	const cue = cueInput();
@@ -324,7 +335,7 @@ export const ambience = {
 		if (!g) return;
 		const now = g.ctx.currentTime;
 		const levels = bedLevels(h.mps, h.beside, h);
-		let beds = 0;
+		beds = 0;
 		for (const bed of Object.keys(levels) as Bed[]) {
 			glideTo(g.levels[bed].gain, levels[bed], now, AMBIENCE.fadeMs);
 			if (levels[bed] > 0) beds++;
@@ -374,6 +385,10 @@ export const ambience = {
 			shot(g, SHOTS.cowbells, beds);
 			cowbellAt = now + within(AMBIENCE.cowbellS);
 		}
+	},
+	/** A flock takes off beside you. */
+	flock(): void {
+		if (graph) shot(graph, SHOTS.flock, beds);
 	},
 	/** The world closed: the beds fade out and the graph goes. */
 	stop(): void {
