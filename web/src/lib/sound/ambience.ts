@@ -23,28 +23,53 @@ export const AMBIENCE = {
 	cowbellS: [10, 30],
 	pastureM: 1300,
 	villageM: 150,
+	crowdM: 120,
+	crowdDb: -18,
+	tunnelDb: -13,
+	dripS: [5, 12],
+	whooshMps: 3,
 } as const;
 
-export type Bed = 'wind' | 'forest' | 'meadow' | 'stream' | 'alpine';
+export type Bed =
+	| 'wind'
+	| 'forest'
+	| 'meadow'
+	| 'stream'
+	| 'alpine'
+	| 'rain'
+	| 'tunnel'
+	| 'crowd';
+/** What the road runs under: a tunnel's tube, a gallery open on the valley's side, or the sky. */
+export type Roof = 'tunnel' | 'gallery' | null;
 
 const BED_OF: Partial<Record<Biome, Bed>> = {
 	[Biome.Forest]: 'forest',
 	[Biome.Meadow]: 'meadow',
+	[Biome.Dry]: 'meadow',
 	[Biome.Water]: 'stream',
 	[Biome.Alpine]: 'alpine',
 	[Biome.Rock]: 'alpine',
 	[Biome.Snow]: 'alpine',
+	[Biome.Frost]: 'alpine',
+	[Biome.Moor]: 'alpine',
 };
 
 export const fromDb = (db: number) => 10 ** (db / 20);
 
-/** Where each bed sits at this speed, with this land either side of the road. */
+/** Where each bed sits at this speed, with this land either side of the road, and what is over and ahead of you. */
 export function bedLevels(
 	mps: number,
 	beside: readonly (Biome | null)[],
+	{
+		roof = null,
+		rain = false,
+		crowdM = Infinity,
+	}: { roof?: Roof; rain?: boolean; crowdM?: number } = {},
 ): Record<Bed, number> {
 	const top = fromDb(AMBIENCE.bedDb);
 	const kmh = Math.max(0, mps) * 3.6;
+	// An even hiss for as long as it rains: under the land's beds, or it tires.
+	const wet = 0.7 * top;
 	const levels: Record<Bed, number> = {
 		// #4368's in-the-wheel drop (docs/spec/races.md "Drafting": −4 dB, its
 		// band × 0.8 at ≥ 20 % shelter) lands on this gain and on WIND's band.
@@ -53,7 +78,17 @@ export function bedLevels(
 		meadow: 0,
 		stream: 0,
 		alpine: 0,
+		// Under a gallery it drums on the roof, half as loud; in a tunnel there is none.
+		rain: rain && roof !== 'tunnel' ? (roof ? wet / 2 : wet) : 0,
+		tunnel: roof
+			? fromDb(AMBIENCE.tunnelDb) * (roof === 'gallery' ? 0.4 : 1)
+			: 0,
+		// The people at a line, louder the nearer it is: heard before they are seen.
+		crowd:
+			fromDb(AMBIENCE.crowdDb) * Math.max(0, 1 - crowdM / AMBIENCE.crowdM) ** 2,
 	};
+	// Inside the hill no land is heard.
+	if (roof === 'tunnel') return levels;
 	for (const b of beside) {
 		const bed = b == null ? undefined : BED_OF[b];
 		if (bed) levels[bed] += top / beside.length;
@@ -110,9 +145,17 @@ const BEDS: Record<
 	stream: { type: 'bandpass', freq: 1800, q: 0.8, swell: 0.9, depth: 0.3 },
 	// High, open air: slow gusts.
 	alpine: { type: 'bandpass', freq: 450, q: 0.5, swell: 0.08, depth: 0.6 },
+	// Rain: a wide, even hiss.
+	rain: { type: 'bandpass', freq: 3400, q: 0.35, swell: 0.21, depth: 0.12 },
+	// A tube of air: a low hum round you.
+	tunnel: { type: 'lowpass', freq: 190, q: 2.2, swell: 0.13, depth: 0.25 },
+	// Many voices at once, none of them a word.
+	crowd: { type: 'bandpass', freq: 950, q: 0.9, swell: 2.7, depth: 0.3 },
 };
 /** The wind's band, standing to full speed. */
 const WIND_BAND = [300, 1200] as const;
+/** And its share of that in a tunnel: the tube holds the rush down. */
+const WIND_IN_TUNNEL = 0.55;
 
 /** The one-shots: softer and lower than the cue catalogue's, so a cowbell on the pasture never reads as one rung for you. */
 const SHOTS = {
@@ -141,6 +184,36 @@ const SHOTS = {
 		{ type: 'sine', freq: 990, at: 0, dur: 2.2, gain: 0.04 },
 	],
 	// The pawls on the ratchet as the legs stop.
+	// The mouth of a tunnel going by: the open air shuts, or opens up again.
+	into: [
+		{
+			type: 'noise',
+			at: 0,
+			dur: 0.8,
+			gain: 0.12,
+			rise: 0.12,
+			filter: { from: 1800, to: 220, q: 0.8, type: 'bandpass' },
+		},
+	],
+	out: [
+		{
+			type: 'noise',
+			at: 0,
+			dur: 0.8,
+			gain: 0.1,
+			rise: 0.3,
+			filter: { from: 260, to: 1900, q: 0.8, type: 'bandpass' },
+		},
+	],
+	// A drop off the vault, and the tube answering twice.
+	drip: [0, 0.21, 0.42].map((at, i): Voice => ({
+		type: 'sine',
+		freq: 1500,
+		to: 2300,
+		at,
+		dur: 0.07,
+		gain: 0.07 * 0.45 ** i,
+	})),
 	freewheel: [0, 0.07, 0.14].map((at): NoiseVoice => ({
 		type: 'noise',
 		at,
@@ -163,6 +236,12 @@ export type Heard = {
 	watts: number | null;
 	/** The village you are passing (its metre along the road), or null. */
 	village: number | null;
+	/** What is over the road here. */
+	roof: Roof;
+	/** It rains on this ride. */
+	rain: boolean;
+	/** Metres along the road to the nearest line a crowd stands at. */
+	crowdM: number;
 };
 
 type Graph = {
@@ -181,6 +260,8 @@ let gate = createGate();
 let coasting = false;
 let village: number | null = null;
 let cowbellAt = 0;
+let dripAt = 0;
+let inTunnel = false;
 
 function build(): Graph | null {
 	const cue = cueInput();
@@ -242,7 +323,7 @@ export const ambience = {
 		const g = graph;
 		if (!g) return;
 		const now = g.ctx.currentTime;
-		const levels = bedLevels(h.mps, h.beside);
+		const levels = bedLevels(h.mps, h.beside, h);
 		let beds = 0;
 		for (const bed of Object.keys(levels) as Bed[]) {
 			glideTo(g.levels[bed].gain, levels[bed], now, AMBIENCE.fadeMs);
@@ -252,9 +333,11 @@ export const ambience = {
 			1,
 			(Math.max(0, h.mps) * 3.6) / AMBIENCE.windFullKmh,
 		);
+		const tunnel = h.roof === 'tunnel';
 		glideTo(
 			g.windBand.frequency,
-			WIND_BAND[0] + (WIND_BAND[1] - WIND_BAND[0]) * speed,
+			(WIND_BAND[0] + (WIND_BAND[1] - WIND_BAND[0]) * speed) *
+				(tunnel ? WIND_IN_TUNNEL : 1),
 			now,
 			AMBIENCE.fadeMs,
 		);
@@ -268,24 +351,37 @@ export const ambience = {
 			shot(g, SHOTS.church, beds);
 		village = h.village;
 
-		const pasture = h.beside.some(
-			(b) =>
-				b === Biome.Alpine || (b === Biome.Meadow && h.ele > AMBIENCE.pastureM),
-		);
+		if (tunnel !== inTunnel && h.mps > AMBIENCE.whooshMps)
+			shot(g, tunnel ? SHOTS.into : SHOTS.out, beds);
+		inTunnel = tunnel;
+		if (!tunnel) dripAt = 0;
+		else if (!dripAt) dripAt = now + within(AMBIENCE.dripS);
+		else if (now >= dripAt) {
+			shot(g, SHOTS.drip, beds);
+			dripAt = now + within(AMBIENCE.dripS);
+		}
+
+		const pasture =
+			!tunnel &&
+			h.beside.some(
+				(b) =>
+					b === Biome.Alpine ||
+					(b === Biome.Meadow && h.ele > AMBIENCE.pastureM),
+			);
 		if (!pasture) cowbellAt = 0;
-		else if (!cowbellAt) cowbellAt = now + nextCowbell();
+		else if (!cowbellAt) cowbellAt = now + within(AMBIENCE.cowbellS);
 		else if (now >= cowbellAt) {
 			shot(g, SHOTS.cowbells, beds);
-			cowbellAt = now + nextCowbell();
+			cowbellAt = now + within(AMBIENCE.cowbellS);
 		}
 	},
 	/** The world closed: the beds fade out and the graph goes. */
 	stop(): void {
 		const g = graph;
 		graph = null;
-		started = coasting = false;
+		started = coasting = inTunnel = false;
 		village = null;
-		cowbellAt = 0;
+		cowbellAt = dripAt = 0;
 		gate = createGate();
 		if (!g) return;
 		const end = g.ctx.currentTime + AMBIENCE.fadeMs / 1000;
@@ -295,9 +391,8 @@ export const ambience = {
 	},
 };
 
-const nextCowbell = () =>
-	AMBIENCE.cowbellS[0] +
-	Math.random() * (AMBIENCE.cowbellS[1] - AMBIENCE.cowbellS[0]);
+const within = ([lo, hi]: readonly [number, number]) =>
+	lo + Math.random() * (hi - lo);
 
 /** The jukebox is playing to this rider: the ambience steps 12 dB down under it. */
 export function setMusic(on: boolean): void {
