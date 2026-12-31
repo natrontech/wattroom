@@ -687,9 +687,15 @@ export function waterMaterial(
 				vec2 across = normalize(vec2(-view.z, view.x) + 1e-5);
 				float a = abs(dot(p, across));
 				float b = abs(dot(p, vec2(across.y, -across.x)));
-				float thick = max(0.14, fwidth(b) * 1.2);
-				float glint = step(0.74, k) * step(life, 0.16) * step(a, 0.9 * sin(life / 0.16 * 3.1416)) * step(b, thick) * near
+				// Drawn out thin to its ends, and more of them on the sun's side.
+				float wide = 1.3 * sin(life / 0.16 * 3.1416);
+				float thick = max(0.13, fwidth(b) * 1.1) * (1.0 - pow(min(a / max(wide, 0.01), 1.0), 2.0));
+				float glint = step(0.86 - 0.3 * sunward, k) * step(life, 0.16) * (1.0 - smoothstep(thick * 0.5, thick, b)) * near
 					* step(speed, 0.0) * step(${B.shallow.toFixed(2)}, d);
+				// Cat's paws: long patches the breeze has ruffled, drifting, a shade paler than the still water.
+				float paws = vnoise(vec2(dot(vPos.xz, vec2(0.8, 0.6)) / 70.0 + uTime * 0.03, dot(vPos.xz, vec2(-0.6, 0.8)) / 16.0) + vnoise(vPos.xz / 30.0));
+				float fp = fwidth(paws) + 0.02;
+				col = mix(col, mix(uSkyTop, uHorizon, 0.3 + 0.7 * sunward), 0.16 * smoothstep(0.6 - fp, 0.6 + fp, paws) * step(speed, 0.0) * step(${B.shallow.toFixed(2)}, d) * (1.0 - smoothstep(500.0, 900.0, dist)));
 				col = mix(col, mix(uKey, vec3(1.0), 0.35), glint * (0.45 + 0.45 * sunward));
 				vec3 fogCol = mix(uHorizon, uSunward, pow(max(dot(view, uSun), 0.0), 8.0));
 				vec3 ext = exp(-dist * uFogK * vec3(1.3, 1.0, 0.75));

@@ -215,7 +215,10 @@
 				style: worldDiorama()
 					? look.dioramaLook(paint, {
 							night: params.get('night') === '1',
-							weather: 'clear',
+							weather:
+								(['rain', 'snow'] as const).find(
+									(w) => w === params.get('weather'),
+								) ?? 'clear',
 						})
 					: look.rideLook(paint),
 				// ?light=1: the World control's Light, the lowest rung.

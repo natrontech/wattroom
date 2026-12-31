@@ -357,10 +357,13 @@ export function flagpole(c: PropColors, flag: string) {
 	]);
 }
 
-// Snow poles: 2.5 m, the rhythm that says you are high up.
+// Snow poles: 2.5 m, the rhythm that says you are high up: orange, two white bands by the top.
 export function snowpole(c: PropColors) {
 	return merge([
-		tint(cyl(0.04, 0.04, 2.5, 5).translate(0, 1.25, 0), c.snowpole, c.band),
+		tint(cyl(0.065, 0.065, 2.5, 5).translate(0, 1.25, 0), c.snowpole),
+		...[1.75, 2.25].map((y) =>
+			tint(cyl(0.07, 0.07, 0.25, 5).translate(0, y, 0), c.post),
+		),
 	]);
 }
 

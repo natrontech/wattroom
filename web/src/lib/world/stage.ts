@@ -575,7 +575,9 @@ export function buildStage(
 		fade: true,
 		snow: { lo: c.spruce, hi: c.spruceTip },
 	});
+	treeMat.userData.sunFill = 0.45;
 	const houseMat = flat(sight, { fade: true, cloth: true });
+	houseMat.userData.sunFill = 0.35;
 	const plain = flat(sight);
 	const props = batchProps(route, c, {
 		trees: treeMat,

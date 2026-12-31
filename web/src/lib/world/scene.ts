@@ -171,6 +171,7 @@ export function mount(
 			.multiplyScalar(dusk);
 		SPRITE_LIGHT.fog.value.set(s.sky.horizon).multiplyScalar(dusk);
 		SPRITE_LIGHT.fogK.value = s.fogK;
+		SPRITE_LIGHT.snow.value = s.weather === 'snow' ? 1 : 0;
 	};
 	const dress = (next: Style) => {
 		style = next;

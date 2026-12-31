@@ -36,7 +36,7 @@ const DIRECT =
 const LAMBERT = THREE.ShaderChunk.lights_lambert_pars_fragment.replace(
 	DIRECT,
 	`${DIRECT}
-	if ( uDiorama > 0.5 ) dotNL = pixelStep( dot( geometryNormal, directLight.direction ) * 0.5 + 0.5 );`,
+	if ( uDiorama > 0.5 ) { dotNL = pixelStep( dot( geometryNormal, directLight.direction ) * 0.5 + 0.5 ); dotNL = mix( dotNL, 1.0, SUN_FILL ); }`,
 );
 // The sky's light in quarters of the way from the ground's: a vertical face keeps its half, a rounded back steps.
 const HEMI = THREE.ShaderChunk.lights_pars_begin.replace(
@@ -57,7 +57,8 @@ const patched = new WeakSet<THREE.Material>();
  * the sky's in quarters. Once per material; the steps show while DIORAMA
  * is on. A ramped program defines PIXEL_RAMP, so a material's own chunks can
  * step too (figure/material.ts). `userData.softLight` runs its steps into one
- * another: the road's.
+ * another: the road's. `userData.sunFill` is the share of the sun a face turned
+ * from it still takes: a tree against the light glows through, never a black cut-out.
  */
 function ramp(m: THREE.Material) {
 	if (
@@ -81,7 +82,7 @@ function ramp(m: THREE.Material) {
 		shader.fragmentShader = shader.fragmentShader
 			.replace(
 				'#include <common>',
-				`#include <common>\n#define PIXEL_RAMP\nuniform float uDiorama;\n${STEPS}`,
+				`#include <common>\n#define PIXEL_RAMP\n#define SUN_FILL ${(m.userData.sunFill ?? 0).toFixed(2)}\nuniform float uDiorama;\n${STEPS}`,
 			)
 			.replace('#include <lights_pars_begin>', HEMI)
 			.replace(
@@ -93,7 +94,7 @@ function ramp(m: THREE.Material) {
 			.replace('#include <gradientmap_pars_fragment>', TOON);
 	};
 	m.customProgramCacheKey = () =>
-		`pixel|${m.userData.softLight ? 'soft|' : ''}${own()}`;
+		`pixel|${m.userData.softLight ? 'soft|' : ''}${m.userData.sunFill ? `fill${m.userData.sunFill}|` : ''}${own()}`;
 	m.needsUpdate = true;
 }
 

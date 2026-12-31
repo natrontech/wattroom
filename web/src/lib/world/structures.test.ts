@@ -371,7 +371,7 @@ describe('Col de Berne', () => {
 			const u = (x - f.x) * f.lx + (z - f.z) * f.lz;
 			return { u, over: y - f.pt(u, 0).y };
 		};
-		const rib = new THREE.Color('#aaa').multiplyScalar(1 - 0.09 * 0.9);
+		const rib = new THREE.Color('#aaa').multiplyScalar(1 + 0.09 * 4.5);
 		const roofTop = GALLERY.clear + GALLERY.thick;
 		let earth = 0;
 		let ribs = 0;

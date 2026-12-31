@@ -247,7 +247,13 @@ export function flat(
 				#endif`
 						: ''
 				}
-				#include <opaque_fragment>`,
+				#include <opaque_fragment>
+				${
+					opts.lit
+						? `// A ceiling's own steps, a gallery's ribs, take no ink (diorama.ts): seen along it, a line broke up across the view.
+				if (toSky < -0.9) gl_FragColor.a = 0.25;`
+						: ''
+				}`,
 			);
 		if (!opts.wind && !opts.fade && !opts.cloth) return;
 		Object.assign(s.uniforms, sight);
