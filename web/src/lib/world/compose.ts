@@ -30,6 +30,7 @@ import {
 	type Ghosts,
 } from './ghosts';
 import { makeRoadside } from './roadside';
+import { makeSkylife } from './skylife';
 import { sheetsPending } from './rider-sprite';
 import { DIORAMA, MOTION } from './pixel';
 import { bunchLooks, type Loadout } from './loadout';
@@ -144,6 +145,8 @@ export type MountOptions = {
 	onRung?: (rung: Rung, why: 'probe' | 'slow') => void;
 	/** A sound the road makes: the cowbell, as the bunch rides past someone a game put out (#3114), and the crowd at a line you ride up to (lines.ts). */
 	onCue?: (cue: 'cowbell' | 'finale') => void;
+	/** A flock took off by the road (skylife.ts): its wings, part of the ambience. */
+	onFlock?: () => void;
 	/** Where the streamed ground's chunks come from: the page's copy, then the build worker (#3606). */
 	grids?: (got: GotGrid) => Grids;
 	/**
@@ -256,6 +259,8 @@ export function compose(opts: MountOptions, dom: HTMLElement | null) {
 	let crew: Crew | null = null;
 	/** What stands close by the road, Diorama 3D only (roadside.ts). */
 	let roadside: ReturnType<typeof makeRoadside> | null = null;
+	/** What lives over the road, Diorama 3D only (skylife.ts). */
+	let skylife: ReturnType<typeof makeSkylife> | null = null;
 	let game: GameRoad | null = null;
 	/** The lines you ride over: the finish, a lap's end, the top of a climb. */
 	const lines = linesOf(route, world.arches, !opts.loop);
@@ -329,6 +334,7 @@ export function compose(opts: MountOptions, dom: HTMLElement | null) {
 			ghosts?.group,
 			gates?.group,
 			roadside?.group,
+			skylife?.group,
 			finale?.group,
 		]) {
 			if (!old) continue;
@@ -348,6 +354,10 @@ export function compose(opts: MountOptions, dom: HTMLElement | null) {
 		roadside = diorama ? makeRoadside(route, world, lines) : null;
 		roadside?.update(you.d, true);
 		if (roadside) scene.add(roadside.group);
+		skylife = diorama
+			? makeSkylife(route, world, style, lines, opts.onFlock)
+			: null;
+		if (skylife) scene.add(skylife.group);
 		if (opts.ghosts) {
 			// Diorama's ghosts are your room sprite, as you are (crew.ts).
 			ghosts =
@@ -465,6 +475,7 @@ export function compose(opts: MountOptions, dom: HTMLElement | null) {
 		crew.drive(route, car, mode === 'orbit');
 		ghosts?.update(route, ghostsNow(real), dt, mode === 'orbit');
 		roadside?.update(you.d);
+		skylife?.update(you.d, you.v, real, opts.steady?.() ?? false);
 		finale?.step(real);
 		const line = moment ? null : nears(you.d, you.v);
 		if (line) {
@@ -697,6 +708,7 @@ export function compose(opts: MountOptions, dom: HTMLElement | null) {
 				you.watts === 0 &&
 				!controls &&
 				!finale?.flying &&
+				!skylife?.flying &&
 				cheered.size === 0 &&
 				riders.every((r) => r.v < 0.05) &&
 				!sheetsPending()),

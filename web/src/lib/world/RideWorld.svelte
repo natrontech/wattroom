@@ -264,6 +264,7 @@
 					light: look === 'light',
 					steady: () => prefersReducedMotion.current || look === 'steady',
 					onCue: play,
+					onFlock: ambience.flock,
 					// Your kit is keyed by who you are, solo or in a bunch: the crew sees the one you see.
 					youId: account.me?.id,
 					// In Diorama 3D everyone rides as they sit in the cozy room.
