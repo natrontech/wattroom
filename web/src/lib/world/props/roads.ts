@@ -54,6 +54,8 @@ export function walker(l: Line) {
 		const dx = (l.x[seg + 1] - l.x[seg]) / len;
 		const dz = (l.z[seg + 1] - l.z[seg]) / len;
 		return {
+			/** The line's vertex it is past. */
+			seg,
 			x: l.x[seg] + dx * f * len,
 			z: l.z[seg] + dz * f * len,
 			h: l.h[seg] + (l.h[seg + 1] - l.h[seg]) * f,

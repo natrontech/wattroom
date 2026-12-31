@@ -272,6 +272,9 @@ export const PIXEL_LAND = /* glsl */ `
 		vec3 stone = mix(uRock, vec3(0.92, 0.9, 0.94), length(d - sun * 0.03) < size * 0.72 ? 0.55 : 0.12);
 		return vec4(mix(uRock * 0.42, stone, in_), max(in_, shade * 0.7));
 	}
+	// How level the ground is (n.y): near, by its own slope, smooth from face to face; far off by the face.
+	// By the face alone a slope went from snow to rock triangle by triangle, its edge a saw's.
+	float landUp(vec3 n, float dist) { return mix(inversesqrt(1.0 + vSlope * vSlope), n.y, smoothstep(500.0, 900.0, dist)); }
 	// Snow: rock coming through it, more where it is steep and along the crests the wind scours,
 	// each outcrop in a ring of scoured, bluer snow and snow lying on its top; long drifts across
 	// the slope. A face turned to the sun warmer, one turned away cooler and lilac, in the sky's own
@@ -281,7 +284,7 @@ export const PIXEL_LAND = /* glsl */ `
 	// The land's sheet's share of a face at up (n.y): none on a crag, whole under 35° (LAND_SHEET).
 	float landSheet(float up) { return smoothstep(${LAND_SHEET.crag}, ${LAND_SHEET.closed}, up); }
 	vec3 snowLand(vec3 c, vec3 pos, float dist, vec3 n, float crest) {
-		float up = n.y;
+		float up = landUp(n, dist);
 		float bare = length(n.xz);
 		float lean = bare * mix(1.0, ${LAND_SHEET.lean}, landSheet(up));
 		float sunLean = length(uSun.xz);
@@ -366,7 +369,9 @@ export const PIXEL_LAND = /* glsl */ `
 		if (cover.z > 0.5) return sparseLand(c, pos, dist);
 		if (!landGreen(base, up)) return c;
 		c = landFields(base, pos, dist);
-		if (dist < 70.0) {
+		// None on a face the eye is hardly over: seen edge on, its flowers smeared to a dashed line.
+		float over = smoothstep(0.5, 1.3, dot(n, cameraPosition - pos));
+		if (dist < 70.0 && over > 0.0) {
 			vec2 q = pos.xz / 0.7;
 			float k = landHash(floor(q));
 			if (k > 0.86 && landNoise(floor(q) / 9.0) > 0.5) {
@@ -374,7 +379,7 @@ export const PIXEL_LAND = /* glsl */ `
 				vec3 petal = which < 0.5 ? vec3(0.97, 0.93, 0.86) : which < 0.8 ? vec3(0.98, 0.76, 0.28) : vec3(0.92, 0.6, 0.72);
 				float r = length(fract(q) - 0.5) * 0.7;
 				float fw = length(fwidth(q)) * 0.5; // the cell's own scale: r jumps at a cell's edge
-				c = mix(c, petal, (1.0 - smoothstep(0.07 - fw, 0.07 + fw, r)) * (1.0 - smoothstep(40.0, 70.0, dist)));
+				c = mix(c, petal, (1.0 - smoothstep(0.07 - fw, 0.07 + fw, r)) * (1.0 - smoothstep(40.0, 70.0, dist)) * over);
 			}
 		}
 		return c;
@@ -484,7 +489,7 @@ export function terrainMaterial(
 					col = mix(uValley, uPeak, hs) * (base / max(max(base.r, base.g), max(base.b, 0.001)) * 0.12 + 0.88);
 				} else {
 					// Diorama 3D's land: lit as one sheet, each face under a crag as if it leaned a third as far, in no steps (LAND_SHEET).
-					float sheet = uDiorama > 0.5 ? landSheet(n.y) : 0.0;
+					float sheet = uDiorama > 0.5 ? landSheet(landUp(n, dist)) : 0.0;
 					vec3 nl = normalize(vec3(n.x, n.y / mix(1.0, ${LAND_SHEET.lean}, sheet), n.z));
 					float lam = dot(nl, uFrom) * 0.5 + 0.5; // half-Lambert, from the sun or, once it has set, the zenith
 					if (uBands > 1.5 || uDiorama > 0.5) {

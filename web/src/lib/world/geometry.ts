@@ -2,7 +2,7 @@
 // materials, so one world can be drawn in any art style.
 import * as THREE from 'three';
 import { Biome } from './biome';
-import { type RoutePoint } from '#lib/road/along.ts';
+import { wrapAngle, type RoutePoint } from '#lib/road/along.ts';
 import { type Route } from '#lib/road/route.ts';
 import { lightsUniforms, POOL, type Lights } from './lights';
 import type { Palette, Style } from './styles';
@@ -407,6 +407,90 @@ export function road(
 		}
 		g.setAttribute('grass', new THREE.Float32BufferAttribute(grass, 4));
 	}
+	g.computeBoundingSphere();
+	return g;
+}
+
+/** The turn from one drawn row to the next past which a bend shows as corners, radians, and the steps each row's gap is then drawn in. */
+const CORNER = 0.06;
+const FINER = 3;
+const BATCH = 25;
+
+/**
+ * A stretch of road(), its hairpins round: rows 2 m apart turn up to 10° in
+ * one, and the edge line ran round it as a chain of straight bits. Rows of
+ * their own between, on the curve through the four round them, after the
+ * road's; heights stay on the straight between two rows, where everything
+ * that stands on the road reads them (road-surface.ts). Gaps are
+ * drawn finer by the BATCH, so its pieces come in a few sizes (piece-pool.ts).
+ */
+export function rounded(g: THREE.BufferGeometry, cols: number) {
+	const pos = g.attributes.position;
+	const index = g.index!.array;
+	const quads = 6 * (cols - 1);
+	const drawn = new Set<number>();
+	for (let i = 0; i < index.length; i += quads) drawn.add(index[i] / cols);
+	const mid = (cols - 1) / 2;
+	const way = (r: number) => {
+		const [a, b] = [r * cols + mid, (r + 1) * cols + mid];
+		return Math.atan2(pos.getX(b) - pos.getX(a), pos.getZ(b) - pos.getZ(a));
+	};
+	// The gaps either side of a corner; and more, straight ones, up to a whole number of BATCHes.
+	const bent = new Set<number>();
+	for (const r of drawn)
+		if (drawn.has(r - 1) && Math.abs(wrapAngle(way(r) - way(r - 1))) > CORNER)
+			bent.add(r - 1).add(r);
+	if (bent.size === 0) return g;
+	const room = Math.ceil(bent.size / BATCH) * BATCH;
+	for (const r of drawn) if (bent.size < room) bent.add(r);
+	const all = Object.entries(g.attributes).map(([name, a]) => ({
+		name,
+		size: a.itemSize,
+		from: a.array,
+		to: Array.from(a.array),
+	}));
+	const idx: number[] = [];
+	let rows = pos.count / cols;
+	for (const r of drawn) {
+		const [before, after] = [drawn.has(r - 1), drawn.has(r + 1)];
+		const parts = bent.has(r) ? FINER : 1;
+		let last = r;
+		for (let n = 1; n <= parts; n++) {
+			const next = n === parts ? r + 1 : rows++;
+			for (let c = 0; c < cols - 1; c++) {
+				const [a, b] = [last * cols + c, next * cols + c];
+				idx.push(a, a + 1, b, a + 1, b + 1, b);
+			}
+			last = next;
+			if (n === parts) break;
+			const t = n / FINER;
+			for (const { name, size, from, to } of all)
+				for (let i = 0; i < cols * size; i++) {
+					const b = from[r * cols * size + i];
+					const c = from[(r + 1) * cols * size + i];
+					if (name !== 'position' || i % 3 === 1 || b === c) {
+						to.push(b + (c - b) * t);
+						continue;
+					}
+					// Past the stretch's own end, on as it bends there.
+					let a = from[(r - 1) * cols * size + i];
+					let d = from[(r + 2) * cols * size + i];
+					if (!before) a = after ? 3 * b - 3 * c + d : 2 * b - c;
+					if (!after) d = 3 * c - 3 * b + a;
+					to.push(
+						b +
+							0.5 *
+								t *
+								(c -
+									a +
+									t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))),
+					);
+				}
+		}
+	}
+	for (const { name, size, to } of all)
+		g.setAttribute(name, new THREE.Float32BufferAttribute(to, size));
+	g.setIndex(idx);
 	g.computeBoundingSphere();
 	return g;
 }

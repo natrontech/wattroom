@@ -44,6 +44,8 @@ import {
 	road,
 	surfaceOf,
 	roadMaterial,
+	rounded,
+	snowBankAt,
 	terrain,
 	yOf,
 } from './geometry';
@@ -307,13 +309,16 @@ export function buildStage(
 				if (d <= REACH.near && !pool.has(key))
 					pool.add(
 						key,
-						road(of, {
-							...ribbonOf(of),
-							rows: p.rows,
-							lift,
-							caps,
-							grass,
-						}),
+						rounded(
+							road(of, {
+								...ribbonOf(of),
+								rows: p.rows,
+								lift,
+								caps,
+								grass,
+							}),
+							5,
+						),
 					);
 				else if (d > REACH.near * LEAVE) pool.drop(key);
 			});
@@ -458,6 +463,8 @@ export function buildStage(
 			[...world.bridges, ...world.galleries, ...world.tunnels],
 			stoneFromOf(climateOf(sceneOf(route.scene))),
 			colors,
+			// Sunk in it a little, not set on top.
+			(d) => 0.65 * snowBankAt(snowline, at(route, d).ele),
 		);
 		const pieces = works.geometries();
 		if (pieces.size > 0) {

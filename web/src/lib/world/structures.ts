@@ -663,6 +663,8 @@ function granite(
 	stone: THREE.Color,
 	rand: () => number,
 	gap: number,
+	/** How high the plough's bank stands at a metre: a block's top is over it. */
+	snow: (d: number) => number = () => 0,
 ) {
 	const parapet = gap > 0.2;
 	let d = from + (parapet ? rand() * 0.6 : 0);
@@ -671,7 +673,7 @@ function granite(
 			to - d,
 			parapet ? 1.3 + rand() * 0.7 : 1.4 + rand() * 0.7,
 		);
-		const top = up + (parapet ? (rand() - 0.5) * 0.14 : 0);
+		const top = up + snow(d) + (parapet ? (rand() - 0.5) * 0.14 : 0);
 		const tint = shade(stone, rand() * 2 - 1);
 		const f0 = frame(d);
 		const f1 = frame(d + len);
@@ -775,7 +777,7 @@ export function edgesOf(
 	return out;
 }
 
-/** What `edgesOf` gives a road, built. */
+/** What `edgesOf` gives a road, built. `snow`: how high the plough's bank stands at a metre; a guard stone stands on it, not drowned in it. */
 export function roadEdges(
 	out: Pieces,
 	key: string,
@@ -784,6 +786,7 @@ export function roadEdges(
 	skip: readonly (readonly [number, number])[],
 	stoneFrom: number,
 	colors: WorksColors,
+	snow: (d: number) => number = () => 0,
 ) {
 	const frame = framer(route);
 	const steel = tone(colors.steel);
@@ -822,11 +825,13 @@ export function roadEdges(
 				stone,
 				rand,
 				STONE.parapet.gap,
+				snow,
 			);
 		else if (edge === 'guard')
 			for (let d = from + rand() * 3; d <= to; d += STONE.guard.every) {
 				const f = frame(d);
 				const tint = shade(stone, rand() * 2 - 1);
+				const foot = f.y + snow(d);
 				column(
 					out.at(key, d),
 					f,
@@ -834,7 +839,7 @@ export function roadEdges(
 					0.38,
 					0.38,
 					f.y - 0.6,
-					f.y + 0.48 + rand() * 0.12,
+					foot + 0.48 + rand() * 0.12,
 					tint,
 					0.1,
 				);
@@ -1351,6 +1356,18 @@ export function tunnels(
 				)
 					b.skin(ring(f, shell), ring(prev, shell), concrete, false);
 			}
+			// The kerbs' ends at either mouth: open, the wall showed under them behind a black line.
+			if (i === 0 || i === n)
+				for (const s of [1, -1])
+					out
+						.at(key, d)
+						.quad(
+							f.pt(s * kerbIn, -0.7),
+							f.pt(s * TUBE.half, -0.7),
+							f.pt(s * TUBE.half, 0.12),
+							f.pt(s * kerbIn, 0.12),
+							wall[2],
+						);
 			prev = f;
 		}
 		// Lamps either side of the crown.
@@ -1427,24 +1444,64 @@ function portal(
 		shade(concrete, -0.5),
 		false,
 	);
-	// The arch round the mouth, a hand proud.
+	// Cut stone in courses, a dark joint between two, clear of the mouth's arch.
+	const joint = concrete.clone().multiplyScalar(0.72);
+	const slab = (
+		u0: number,
+		u1: number,
+		y0: number,
+		y1: number,
+		a: number,
+		c: THREE.Color,
+	) =>
+		b.quad(
+			f.pt(u0, y0, a),
+			f.pt(u1, y0, a),
+			f.pt(u1, y1, a),
+			f.pt(u0, y1, a),
+			c,
+		);
 	const ring = outward(0.85).map(
 		([u, y]) => [u, Math.max(y, -1.2)] as [number, number],
 	);
-	const proud = front + way * 0.15;
-	const light = shade(stone, 0.5);
-	for (let k = 1; k < hole.length - 1; k++) {
-		const [p0, p1, q0, q1] = [hole[k - 1], hole[k], ring[k - 1], ring[k]];
-		b.quad(at(p0, proud), at(p1, proud), at(q1, proud), at(q0, proud), light);
-		b.quad(at(q0, proud), at(q1, proud), at(q1, front), at(q0, front), light);
+	/** The half width of `line` at height y: the arch's outer edge, or the face's own. */
+	const halfAt = (line: readonly [number, number][], y: number) => {
+		let most = 0;
+		for (let k = 0; k < line.length; k++) {
+			const [[u0, y0], [u1, y1]] = [line[k], line[(k + 1) % line.length]];
+			if (y < Math.min(y0, y1) || y > Math.max(y0, y1) || y0 === y1) continue;
+			most = Math.max(most, Math.abs(u0 + ((u1 - u0) * (y - y0)) / (y1 - y0)));
+		}
+		return most;
+	};
+	for (let y = 0.9, row = 0; y < up - 0.3; y += 1.2, row++) {
+		const [inner, outer] = [halfAt(ring, y), halfAt(outline, y)];
+		for (const s of inner > 0 ? [1, -1] : [0]) {
+			const [u0, u1] = s === 0 ? [-outer, outer] : [inner * s, outer * s];
+			const [l, r] = [Math.min(u0, u1), Math.max(u0, u1)];
+			slab(l, r, y - 0.06, y + 0.06, front + way * 0.03, joint);
+			// Its upright joints, every other course half a stone on.
+			for (
+				let u = Math.ceil(l / 2.4) * 2.4 + (row % 2) * 1.2;
+				u < r - 0.4;
+				u += 2.4
+			) {
+				const top = Math.min(y + 1.2, up);
+				if (halfAt(ring, top) > Math.abs(u) - 0.3) continue;
+				if (halfAt(outline, top) < Math.abs(u) + 0.3) continue;
+				slab(u - 0.05, u + 0.05, y, top, front + way * 0.03, joint);
+			}
+		}
 	}
-	b.quad(
-		at(hole[hole.length - 2], proud),
-		at(hole[hole.length - 1], proud),
-		at(ring[ring.length - 1], proud),
-		at(ring[ring.length - 2], proud),
-		light,
-	);
+	// The arch round the mouth, a hand proud: its stones by turns light and dark.
+	const proud = front + way * 0.15;
+	const tones = [1.7, 1.35].map((k) => stone.clone().multiplyScalar(k));
+	for (let k = 1; k < hole.length; k++) {
+		const [p0, p1, q0, q1] = [hole[k - 1], hole[k], ring[k - 1], ring[k]];
+		const c = tones[k % 2];
+		b.quad(at(p0, proud), at(p1, proud), at(q1, proud), at(q0, proud), c);
+		b.quad(at(q0, proud), at(q1, proud), at(q1, front), at(q0, front), c);
+	}
 	// The coping along its head.
 	const w = TUBE.half + 3.1;
 	const cop = [
@@ -1456,8 +1513,8 @@ function portal(
 	const back = cop.map((p) =>
 		p.clone().addScaledVector(new THREE.Vector3(f.tx, 0, f.tz), -way * 1.8),
 	);
-	b.skin(cop, back, shade(stone, -0.3));
-	b.cap(cop, shade(stone, -0.3));
+	b.skin(cop, back, tones[1]);
+	b.cap(cop, tones[1]);
 }
 
 /** Each portal's cut-out: from a hand before its face to past where the hill closes over the tube and its 10 m cells. */

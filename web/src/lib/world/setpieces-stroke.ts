@@ -894,12 +894,14 @@ export function planStroke(line: Line, k: number, plan: Plan) {
 			const to = (pass.along - s) * -side;
 			return line === k && pass.side === side && to > -2 && to < 20;
 		});
+	// None on a bridge: its parapet is the road's edge there, and a post stood in the deck.
+	const onDeck = (s: number) => !!line.open?.[w.at(s).seg];
 	for (let a = 0; a <= r.length; a += STRETCH_M) {
 		const g = filed(a + STRETCH_M / 2);
 		g.step(() => {
 			for (let s = a; s < a + STRETCH_M && s <= r.length; s += 25) {
 				const p = w.at(s);
-				if (p.h <= 1100) continue;
+				if (p.h <= 1100 || onDeck(s)) continue;
 				if (ridden && p.h >= snowline) {
 					const side = Math.round(s / 25) % 2 === 0 ? 1 : -1;
 					if (!beforeSign(s, side))
@@ -915,7 +917,7 @@ export function planStroke(line: Line, k: number, plan: Plan) {
 					put(g, 'snowpole', 'furniture', s, fall, 4.4, 0, 5e6 + s, null);
 			}
 			for (let s = a; s < a + STRETCH_M && s <= r.length; s += 25)
-				for (const side of [-1, 1]) {
+				for (const side of onDeck(s) ? [] : [-1, 1]) {
 					const p = w.at(s);
 					if (s % 50 !== 0 && !dropsAway(p, side)) continue;
 					const x = p.x + p.lx * 3.7 * side;

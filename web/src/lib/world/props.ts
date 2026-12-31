@@ -420,7 +420,7 @@ export const cattleSign = (c: PropColors) =>
 		),
 	]);
 
-// The convex mirror on a blind hairpin: an orange rim around bright glass.
+// The convex mirror on a blind hairpin: an orange rim around bright glass, the bend small in it.
 export function mirror(c: PropColors) {
 	const disc = (r: number, depth: number) =>
 		cyl(r, r, depth, 16)
@@ -430,6 +430,21 @@ export function mirror(c: PropColors) {
 		tint(cyl(0.05, 0.05, 2.4, 6).translate(0, 1.2, 0), c.pole),
 		tint(disc(0.42, 0.05), c.snowpole),
 		tint(disc(0.35, 0.08), c.reflector),
+		// What it shows, small and bent: the far slope, and the road coming round.
+		tint(
+			new THREE.CircleGeometry(0.35, 12, Math.PI * 1.04, Math.PI * 0.92)
+				.scale(1, 0.9, 1)
+				.translate(0, 2.35, 0.095),
+			c.leafLight,
+		),
+		tint(
+			new THREE.CircleGeometry(0.3, 6, Math.PI * 1.32, Math.PI * 0.3).translate(
+				0.02,
+				2.33,
+				0.1,
+			),
+			c.band,
+		),
 	]);
 }
 
