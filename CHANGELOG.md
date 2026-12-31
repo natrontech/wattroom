@@ -17,6 +17,17 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2026.12.17] - 2026-12-31
+
+### Added
+
+- The ride has a new look. Every ride shows your speed in km/h, and a ride on a road shows the distance and a small map with you on it; tap it for the full map. Your watts paint the workout in front of the mountains, and the HUD window counts down your interval, with speed and the map. (#4848)
+
+### Fixed
+
+- The lounge celebrates a new 1'000 km plate once on each screen, no longer every time you open it. And a short network drop no longer swaps your crew's furniture for the default one. (#4849)
+- On a phone, "Move…" on your crew's Schedule brings the day and time into view, and a long workout name takes a second line instead of being cut off. (#4847)
+
 ## [2026.12.16] - 2026-12-30
 
 ### Fixed
@@ -4913,7 +4924,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.16...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.17...HEAD
+[2026.12.17]: https://github.com/natrontech/wattroom/compare/2026.12.16...2026.12.17
 [2026.12.16]: https://github.com/natrontech/wattroom/compare/2026.12.15...2026.12.16
 [2026.12.15]: https://github.com/natrontech/wattroom/compare/2026.12.14...2026.12.15
 [2026.12.14]: https://github.com/natrontech/wattroom/compare/2026.12.13...2026.12.14
