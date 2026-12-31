@@ -11,7 +11,12 @@ export const WORDS = 1;
 export const DIORAMA = { value: 0 };
 
 /** How fast you ride (m/s) and the clock, for the wind at the frame's edges; speed 0 draws none. */
-export const MOTION = { speed: { value: 0 }, time: { value: 0 } };
+export const MOTION = {
+	speed: { value: 0 },
+	time: { value: 0 },
+	/** 1 with the eye under a roof, where neither rain nor snow falls over the frame. */
+	dry: { value: 0 },
+};
 
 /** The lounge's ordered dither (lounge/pixel.ts): a 4 × 4 Bayer threshold, 0–1, per pixel. */
 export const BAYER = /* glsl */ `

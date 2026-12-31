@@ -813,20 +813,11 @@ const MAP = {
 	],
 	tunnels: [
 		// Through the root of the Nase, on the east shore.
-		[
-			[797, 1660],
-			[773, 1960],
-		],
+		[[797, 1660], [773, 1960], 'Nasentunnel'],
 		// Through a rib of rock on the gorge's rim.
-		[
-			[1212, -1716],
-			[1188, -1884],
-		],
+		[[1212, -1716], [1188, -1884], 'Rippentunnel'],
 		// Through the spur the north valley's road cuts deepest into, by the tarn: the col's road, its hill some 24 m over it.
-		[
-			[976, 4937],
-			[678, 4976],
-		],
+		[[976, 4937], [678, 4976], 'Seelitunnel'],
 	],
 	// Roads no loop rides, so the land is not one road wide: each leaves a loop's road at a junction or crosses it.
 	spurs: [

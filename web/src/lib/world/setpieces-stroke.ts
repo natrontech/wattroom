@@ -69,6 +69,8 @@ const SIGN_SHIFTS = [0, 10, -10, 20, -20, 30, -30];
 const SIGN_OFF = 4.6;
 /** Where a pass's sign stands: its near leg past the guard stones and parapets at the formation's edge (structures.ts roadEdges). */
 const PASS_SIGN_OFF = 6.9;
+/** Metres before its portal a tunnel's plate stands: past where the portal's cutting is kept clear. */
+const TUNNEL_SIGN_M = 35;
 /** Road furniture is planned in stretches this long, each worked out as one. */
 const STRETCH_M = 200;
 /** Street lamps through a village: this far each way from its middle, this far apart, on the fountain's side. */
@@ -806,6 +808,24 @@ export function planStroke(line: Line, k: number, plan: Plan) {
 					label: `KOM · ${here.pass.toUpperCase()}`,
 				});
 		}
+	}
+
+	// A tunnel's plate before either portal, its name and its length.
+	for (const [from, to, name] of c.ground.scene?.tunnels ?? []) {
+		const near = ([x, z]: [number, number]) => {
+			let best = { s: -1, d: 30 };
+			for (let s = 0; s <= r.length; s += 10) {
+				const p = w.at(s);
+				const d = Math.hypot(p.x - x, p.z - z);
+				if (d < best.d) best = { s, d };
+			}
+			return best.s;
+		};
+		const [a, b] = [near(from), near(to)].sort((p, q) => p - q);
+		if (a < 0 || b === a) continue;
+		const words = [name, `${Math.round((b - a) / 10) * 10} m`];
+		sign(a - TUNNEL_SIGN_M, 1, PASS_SIGN_OFF, 'tunnel', words, 3, 1.1);
+		sign(b + TUNNEL_SIGN_M, -1, PASS_SIGN_OFF, 'tunnel', words, 3, 1.1);
 	}
 
 	// Villages on this stroke: a fountain, a bench, a linden, and a sign each way on the way in.

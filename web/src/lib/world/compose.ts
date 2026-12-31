@@ -173,6 +173,8 @@ export type Moment = { m: number; p: number | null };
 /** Metres a crank turn carries a rider: a moment's pedals are placed by it. */
 const CRANK_M = 7;
 
+/** Seconds the rain takes to thin out as the eye comes in under a roof, and to come back. */
+const DRY_S = 0.4;
 /** The most a camera cut keeps a still world drawing while its new ground comes in. */
 const CUT_FILL_S = 2;
 const HUD_EVERY = 0.25; // seconds of real time between HUD snapshots
@@ -500,6 +502,14 @@ export function compose(opts: MountOptions, dom: HTMLElement | null) {
 		game?.follow(camera.position);
 		tags?.update(riders, (r) => crew!.at(r), camera, mode === 'orbit');
 		sight.uCam.value.copy(camera.position);
+		const roof = world.roofAt?.(camera.position.x, camera.position.z);
+		const dry = !!roof?.dry && camera.position.y <= roof.most + 0.5;
+		// Thinned out over a few metres of riding; a held moment has no frames to ease over.
+		MOTION.dry.value = THREE.MathUtils.clamp(
+			moment ? +dry : MOTION.dry.value + (dry ? real : -real) / DRY_S,
+			0,
+			1,
+		);
 		sight.uYou.value.copy(me);
 		look();
 		sinceHud += moment ? 0 : wall;

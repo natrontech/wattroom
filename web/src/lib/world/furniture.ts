@@ -150,6 +150,29 @@ export function paintSign(
 		words(x, sign.lines[0], W / 2, H / 2, H * 0.5, W - 5 * cell);
 		return;
 	}
+	if (sign.look === 'tunnel') {
+		// The pictogram: a hill's mouth with the road running into it.
+		const r = H * 0.3;
+		const cx = H * 0.55;
+		const foot = H * 0.8;
+		x.beginPath();
+		x.arc(cx, H * 0.48, r, Math.PI, 0);
+		x.lineTo(cx + r, foot);
+		x.lineTo(cx - r, foot);
+		x.fill();
+		x.fillStyle = look.bg;
+		x.beginPath();
+		x.moveTo(cx - r * 0.7, foot);
+		x.lineTo(cx - r * 0.12, H * 0.42);
+		x.lineTo(cx + r * 0.12, H * 0.42);
+		x.lineTo(cx + r * 0.7, foot);
+		x.fill();
+		x.fillStyle = look.fg;
+		const mid = (W + H) / 2;
+		words(x, sign.lines[0], mid, H * 0.36, H * 0.3, W - H * 1.25);
+		words(x, sign.lines[1], mid, H * 0.7, H * 0.26, W - H * 1.25);
+		return;
+	}
 	const lh = H / (sign.lines.length + 0.6);
 	sign.lines.forEach((l, i) => {
 		const size = Math.min(lh * 0.72, (W * 1.6) / Math.max(4, l.length));

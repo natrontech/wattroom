@@ -117,12 +117,13 @@ export type World = {
 	 * Under a roof at (x, z), a tunnel's vault or a gallery's slab: the
 	 * road's height there and the most an eye may stand, in the scene's
 	 * heights (yOf). Before a tunnel's portal the most rises a half metre a
-	 * metre out, so a camera comes down to it as it comes in. Null in the open.
+	 * metre out, so a camera comes down to it as it comes in. `dry`: the roof
+	 * is over (x, z) itself, not only ahead. Null in the open.
 	 */
 	roofAt: (
 		x: number,
 		z: number,
-	) => { floor: number | null; most: number } | null;
+	) => { floor: number | null; most: number; dry: boolean } | null;
 	/** The ground at (x, z) as the place has it, earthworks and all, without drawing it: what the road's rails are read off (scenery.ts). */
 	groundAt: (x: number, z: number) => number;
 	heightAt: (x: number, z: number) => number; // the drawn surface, for anything that stands on it
@@ -649,6 +650,7 @@ export function generate(
 					return {
 						floor: b.out > 0 ? null : floor,
 						most: floor + TUBE.crown - UNDER_ROOF + 0.5 * b.out,
+						dry: b.out <= 0,
 					};
 				}
 			}
@@ -661,6 +663,7 @@ export function generate(
 			return {
 				floor: null,
 				most: yOf(route, route.ele[i]) + GALLERY.clear - UNDER_ROOF,
+				dry: true,
 			};
 		},
 		groundAt: ground.heightAt,
@@ -841,6 +844,7 @@ export function spansAlong(
 	pairs: readonly (readonly [
 		readonly [number, number],
 		readonly [number, number],
+		string?,
 	])[],
 ): [number, number][] {
 	const metre = ([x, z]: readonly [number, number]) => {

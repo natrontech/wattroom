@@ -64,6 +64,7 @@ const SHIFT = /* glsl */ `
 	uniform float radius;
 	uniform float uSpeed;
 	uniform float uTime;
+	uniform float uDry;
 	uniform float uCss;
 	uniform float uRain;
 	uniform float uSnow;
@@ -94,7 +95,7 @@ const SHIFT = /* glsl */ `
 		// Rain and snow in three sheets, near to far, in CSS pixels and sharp over the blur: near ones bigger, faster and
 		// clearer, so what falls has a depth and never reads as one flat screen of confetti. The faster you ride, the more it slants.
 		vec2 css = gl_FragCoord.xy / uCss;
-		if (uRain > 0.5) {
+		if (uRain > 0.5 && uDry < 1.0) {
 			for (int i = 0; i < 3; i++) {
 				float n = float(i);
 				float size = 1.0 / (1.0 + 0.6 * n);
@@ -108,11 +109,11 @@ const SHIFT = /* glsl */ `
 				float off = abs(fract((css.x - css.y * lean) / cell.x) * cell.x - cell.x * (0.2 + 0.6 * fract(k * 9.7)));
 				float len = (26.0 + 30.0 * fract(k * 5.3)) * size;
 				// Bright at its foot, thinning out up its tail.
-				float streak = step(k, 0.55) * step(along, len) * (1.0 - along / len) * (1.0 - smoothstep(0.5, 1.1, off));
+				float streak = step(k, 0.55 * (1.0 - uDry)) * step(along, len) * (1.0 - along / len) * (1.0 - smoothstep(0.5, 1.1, off));
 				rgb = mix(rgb, mix(uRainCol, vec3(1.0), 0.6), streak * (0.62 - 0.16 * n));
 			}
 		}
-		if (uSnow > 0.5) {
+		if (uSnow > 0.5 && uDry < 1.0) {
 			for (int i = 0; i < 3; i++) {
 				float n = float(i);
 				float size = 1.0 / (1.0 + 0.7 * n);
@@ -121,7 +122,7 @@ const SHIFT = /* glsl */ `
 				float k = h21(floor(p / cell) + n * 17.0);
 				vec2 at = (0.2 + 0.6 * vec2(fract(k * 5.1), fract(k * 7.3))) * cell;
 				float r = (1.3 + 1.5 * fract(k * 11.9)) * mix(1.0, 0.6, n * 0.5);
-				float flake = step(k, 0.7) * (1.0 - smoothstep(r - 0.5, r + 0.5, length(fract(p / cell) * cell - at)));
+				float flake = step(k, 0.7 * (1.0 - uDry)) * (1.0 - smoothstep(r - 0.5, r + 0.5, length(fract(p / cell) * cell - at)));
 				rgb = mix(rgb, uSnowCol, flake * (0.95 - 0.22 * n));
 			}
 		}
@@ -164,6 +165,7 @@ export function dioramaPass(renderer: THREE.WebGLRenderer) {
 			radius: { value: 8 },
 			uSpeed: MOTION.speed,
 			uTime: MOTION.time,
+			uDry: MOTION.dry,
 			uCss: { value: 1 },
 			uRain: { value: 0 },
 			uSnow: { value: 0 },

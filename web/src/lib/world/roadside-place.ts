@@ -62,6 +62,27 @@ const RANK: Record<ArtName, number> = {
 	bush: 4,
 };
 
+/** From where a sign is read: metres before it, and metres from it toward the road's middle. */
+const READ_M = 45;
+const READ_ACROSS_M = 5.5;
+
+/** Whether something reaching `r` metres round (x, z) stands between a sign and the rider coming up to read it. */
+export function hidesSign(
+	s: { x: number; z: number; turn: readonly [number, number] },
+	x: number,
+	z: number,
+	r: number,
+): boolean {
+	const [cos, sin] = s.turn;
+	// Its face looks along (sin, cos); the road is on its reader's left.
+	const ex = sin * READ_M - cos * READ_ACROSS_M;
+	const ez = cos * READ_M + sin * READ_ACROSS_M;
+	const t = ((x - s.x) * ex + (z - s.z) * ez) / (ex * ex + ez * ez);
+	if (t < 0 || t > 1) return false;
+	// Half the board's own width as well, narrowing to the eye.
+	return Math.hypot(x - s.x - ex * t, z - s.z - ez * t) < r + 1.3 * (1 - t);
+}
+
 /** Half a thing's width, metres: the most a sprite facing the eye reaches across, toward the road too. */
 export const reach = (art: number) => (ART[art].w / 2) * ART_M;
 
@@ -320,6 +341,7 @@ export function roadsidePlacer(
 		const known = clearOnes.get(b);
 		if (known) return known;
 		const blocks = obstacles(b);
+		const signs = tilesOf(b).flatMap(([i, j]) => world.tile(i, j).signs);
 		const out = raw(b).filter((c) => {
 			const name = ART[c.art].name;
 			const biome = world.biomeAt(c.x, c.z);
@@ -339,9 +361,18 @@ export function roadsidePlacer(
 				(name === 'spruce' || name === 'leafy')
 			)
 				return false;
+			// Nothing on a bog but its own grass: its pools are drawn, and a bush would stand in one.
+			if (biome === Biome.Moor && name !== 'person') return false;
 			// Its foot on land and its crown over it: none leaning out over a stream it stands beside.
 			if (wetWithin(world.waterAt, c.x, c.z, reach(c.art))) return false;
 			if (!world.clearOf(c.x, c.z, FORMATION + reach(c.art))) return false;
+			// Nor between a sign and whoever rides up to it: a bush is lower than its board, and people move on.
+			if (
+				name !== 'bush' &&
+				name !== 'person' &&
+				signs.some((s) => hidesSign(s, c.x, c.z, reach(c.art)))
+			)
+				return false;
 			// Nothing grows under a gallery's roof, nor near enough to reach through its wall or in between its pillars.
 			if (world.roofedAt?.(c.x, c.z, reach(c.art))) return false;
 			const foot = FOOT[name];

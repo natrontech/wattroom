@@ -1200,9 +1200,11 @@ export function galleries(
 				f.pt(uPillar, clear).y,
 				pillar,
 			);
-			// Its underside alone, a little under the roof's: with faces to it, it was seen edge on from the camera's height, a line across the view.
+			// Its underside alone, a little under the roof's and short of the wall and the beam: with faces to it, or seen against either, it was a broken line across the view.
 			const rib = (a: number) =>
-				[uPillar, uWall + back * 0.3].map((u) => f.pt(u, clear - 0.3, a));
+				[uPillar + back * 1.8, uWall - back * 1.3].map((u) =>
+					f.pt(u, clear - 0.25, a),
+				);
 			// The end ribs kept inside the mouths, off the roof's end face.
 			const a0 = k === 0 ? 0.1 : k === bays ? -0.7 : -0.3;
 			const [near, far] = [rib(a0), rib(a0 + 0.6)];
