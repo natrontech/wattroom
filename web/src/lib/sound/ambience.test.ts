@@ -35,6 +35,27 @@ describe('the beds (#3186)', () => {
 		expect(Object.values(none).every((v) => v === 0)).toBe(true);
 	});
 
+	it('shuts the land and the rain out in a tunnel, and lets half of it into a gallery', () => {
+		const wood = [Biome.Forest, Biome.Forest];
+		const tunnel = bedLevels(0, wood, { roof: 'tunnel', rain: true });
+		expect([tunnel.forest, tunnel.rain]).toEqual([0, 0]);
+		expect(tunnel.tunnel).toBeCloseTo(fromDb(AMBIENCE.tunnelDb));
+		const gallery = bedLevels(0, wood, { roof: 'gallery', rain: true });
+		expect(gallery.forest).toBeCloseTo(top);
+		expect(gallery.rain).toBeCloseTo(bedLevels(0, [], { rain: true }).rain / 2);
+		expect(gallery.rain).toBeGreaterThan(0);
+		expect(gallery.tunnel).toBeLessThan(tunnel.tunnel);
+		expect(bedLevels(0, wood).tunnel).toBe(0);
+	});
+
+	it('hears a crowd grow towards its line, and nothing of one far off', () => {
+		const at = (crowdM: number) => bedLevels(0, [], { crowdM }).crowd;
+		expect(at(AMBIENCE.crowdM)).toBe(0);
+		expect(at(Infinity)).toBe(0);
+		expect(at(30)).toBeGreaterThan(at(60));
+		expect(at(0)).toBeCloseTo(fromDb(AMBIENCE.crowdDb));
+	});
+
 	it('sits 12 dB under music', () => {
 		expect(busLevel(false)).toBe(1);
 		expect(20 * Math.log10(busLevel(true))).toBeCloseTo(-12);
@@ -83,6 +104,7 @@ function param() {
 		targets: [] as number[],
 		setValueAtTime: (v: number) => void p.targets.push(v),
 		setTargetAtTime: (v: number) => void p.targets.push(v),
+		linearRampToValueAtTime: () => {},
 		exponentialRampToValueAtTime: () => {},
 	};
 	return p;
@@ -137,6 +159,9 @@ const moving = {
 	ele: 600,
 	watts: 200,
 	village: null,
+	roof: null,
+	rain: false,
+	crowdM: Infinity,
 };
 
 async function fresh() {
@@ -185,6 +210,18 @@ describe('the ambience on the cues bus (#3186)', () => {
 		expect(bus.gain.targets.at(-1)).toBeCloseTo(fromDb(-12));
 		setMusic(false);
 		expect(bus.gain.targets.at(-1)).toBe(1);
+	});
+
+	it('swooshes once at each end of a tunnel', async () => {
+		const { ambience } = await fresh();
+		ambience.hear(moving);
+		const before = gains.length;
+		ambience.hear({ ...moving, roof: 'tunnel' });
+		ambience.hear({ ...moving, roof: 'tunnel' });
+		expect(gains.length - before).toBe(1);
+		now += 2;
+		ambience.hear(moving);
+		expect(gains.length - before).toBe(2);
 	});
 
 	it('ticks once as the legs stop, and not again until they turn', async () => {

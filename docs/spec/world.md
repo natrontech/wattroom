@@ -187,10 +187,18 @@ moving, past **0.5 m/s**) and stops with the world.
   ringing; a one-shot past the **6** or the **8** a minute stays silent.
 - **Under music**: everything the ambience plays sits **12 dB** lower while
   the jukebox plays to this rider.
-- **The beds** reach at most **−24 dB** under the cue fader and glide over
-  **2 s**. The land **25 m** either side of the road makes half a bed each:
-  forest, meadow, stream (water), alpine (alpine, rock, snow). The wind is
-  silent standing and rises with the square of speed to full at **50 km/h**.
+- **The land's beds and the wind** reach at most **−24 dB** under the cue
+  fader; every bed glides over **2 s**. The land **25 m** either side of the road makes half a bed each:
+  forest, meadow (meadow, dry ground), stream (water), alpine (alpine, rock,
+  snow, bog). The wind is silent standing and rises with the square of speed to
+  full at **50 km/h**.
+- **Rain** hisses at **0.7** of a bed while it rains, half that under a
+  gallery's roof.
+- **A tunnel** shuts the land and the rain out: a low hum (**−13 dB**, it lies
+  under **200 Hz**; **0.4** of it in a gallery), the wind's band at **0.55**, a
+  swoosh at each mouth past **3 m/s** and a drop off the vault every **5–12 s**.
+- **A crowd** is heard from **120 m** before its line, louder with the square
+  of how near it is, to **−18 dB** at the line.
 - **One-shots**: cowbells every **10–30 s** on pasture (meadow above
   **1,300 m**, or alpine); church bells once as you pass a village, within
   **150 m** of it; a freewheel's tick when your power falls to 0 W while you

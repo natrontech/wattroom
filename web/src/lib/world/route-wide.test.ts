@@ -156,7 +156,7 @@ describe('a 29 km loop, its route-wide work', () => {
 					all.arches,
 					all.placements,
 				]),
-			).toBe('7776b744');
+			).toBe('6bcc8709');
 		},
 		BUILD_MS,
 	);
@@ -178,6 +178,6 @@ describe('a 124 km loop, its route-wide work', () => {
 
 	// Its start meets its end: the pieces planned before the finish are decided too.
 	it('stands the same things around the start', () => {
-		expect(aroundStart(route, world)).toBe('8b21272a');
+		expect(aroundStart(route, world)).toBe('3fa688b9');
 	});
 });

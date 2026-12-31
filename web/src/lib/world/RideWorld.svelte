@@ -40,6 +40,7 @@
 	import { prefersReducedMotion } from '#lib/motion/index.ts';
 	import { play } from '#lib/sound/cues.ts';
 	import { AMBIENCE, ambience } from '#lib/sound/ambience.ts';
+	import { linesOf } from '#lib/world/lines.ts';
 	import { at, leftOf } from '#lib/road/along.ts';
 	import { generate, type World } from './world';
 	import { dioramaLook, rideLook, worldPaint, type Paint } from './look';
@@ -145,7 +146,9 @@
 	let route: Route | null = null;
 	const now = (): PictureMoment => ({ m: metre().m, p: progress, watts });
 
-	/** What the ride hears where you are (#3186): the land either side of the road, and a village you are passing. */
+	/** The metres along the road a crowd stands at: its lines (lines.ts). */
+	let crowds: number[] = [];
+	/** What the ride hears where you are (#3186): the land either side of the road, what is over it, a crowd ahead, and a village you are passing. */
 	function hear(world: World, road: Route, km: number, ele: number) {
 		// Up in a designed road's snow it snows (designed.ts), and stops 40 m under the snowline: no flurry on and off along its edge.
 		const snowline = sceneOf(world.scene)?.climate.snowline;
@@ -158,6 +161,8 @@
 		const p = at(road, lap);
 		const { lx, lz } = leftOf(p.heading);
 		const s = AMBIENCE.besideM;
+		const under = (spans: World['tunnels']) =>
+			spans.some(([from, to]) => lap >= from && lap <= to);
 		ambience.hear({
 			counting: !!counting,
 			mps: metre().mps,
@@ -167,6 +172,18 @@
 			village:
 				world.villageNames.find((v) => Math.abs(v.d - lap) <= AMBIENCE.villageM)
 					?.d ?? null,
+			roof: under(world.tunnels)
+				? 'tunnel'
+				: under(world.galleries)
+					? 'gallery'
+					: null,
+			rain: weather === 'rain',
+			crowdM: Math.min(
+				...crowds.map((m) => {
+					const off = Math.abs(m - lap);
+					return road.loop || loop ? Math.min(off, road.length - off) : off;
+				}),
+			),
 		});
 	}
 	onMount(() => {
@@ -225,6 +242,7 @@
 			try {
 				const ridden = (route = routeOfRoad(road));
 				const world = generate(ridden);
+				crowds = linesOf(ridden, world.arches, true).map((l) => l.m);
 				const paint = worldPaint(canvas!.parentElement ?? document.body);
 				dioramaPaint = worldDiorama() ? paint : null;
 				scene = mount(canvas!, {

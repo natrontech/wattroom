@@ -868,6 +868,12 @@ export function planStroke(line: Line, k: number, plan: Plan) {
 				p.z + p.lz * (FORMATION + 8) * side,
 			) >
 		4;
+	// Whether a pole at `s` would stand before a sign on its side, as its own traffic comes to read it.
+	const beforeSign = (s: number, side: number) =>
+		signs.some(({ line, pass }) => {
+			const to = (pass.along - s) * -side;
+			return line === k && pass.side === side && to > -2 && to < 20;
+		});
 	for (let a = 0; a <= r.length; a += STRETCH_M) {
 		const g = filed(a + STRETCH_M / 2);
 		g.step(() => {
@@ -876,7 +882,8 @@ export function planStroke(line: Line, k: number, plan: Plan) {
 				if (p.h <= 1100) continue;
 				if (ridden && p.h >= snowline) {
 					const side = Math.round(s / 25) % 2 === 0 ? 1 : -1;
-					put(g, 'marker', 'furniture', s, side, 4.4, 0, 8e6 + s, null);
+					if (!beforeSign(s, side))
+						put(g, 'marker', 'furniture', s, side, 4.4, 0, 8e6 + s, null);
 					continue;
 				}
 				const fall =
@@ -884,7 +891,8 @@ export function planStroke(line: Line, k: number, plan: Plan) {
 					heightAt(p.x - p.lx * 8, p.z - p.lz * 8)
 						? 1
 						: -1;
-				put(g, 'snowpole', 'furniture', s, fall, 4.4, 0, 5e6 + s, null);
+				if (!beforeSign(s, fall))
+					put(g, 'snowpole', 'furniture', s, fall, 4.4, 0, 5e6 + s, null);
 			}
 			for (let s = a; s < a + STRETCH_M && s <= r.length; s += 25)
 				for (const side of [-1, 1]) {
