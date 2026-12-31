@@ -247,6 +247,10 @@
 	});
 	// The distance posts, flat only (the ground hides them in a band).
 	const posts = $derived(frame && !strip ? postsIn(frame, road) : []);
+	// Half the widest kilometre, "100 km", so one at the panel's edge is never cut.
+	const postEdge = $derived(
+		Math.max(28, (tv ? 0.05 : 0.035) * (innerHeight.current ?? 1080)),
+	);
 	// The road on the land, flat: wide enough to carry its grade at arm's length.
 	const roadW = $derived(tv ? 10 : 8);
 	// How deep the meadow under the road runs before the deeper field.
@@ -462,6 +466,8 @@
 							class="num text-ink mt-0.5 leading-none font-bold whitespace-nowrap {tv
 								? 'text-[2.6vh]'
 								: 'text-[max(14px,1.8vh)]'}"
+							style:transform="translateX({50 -
+								100 * chipShift(post.x - shift, width, postEdge)}%)"
 						>
 							{post.km} km
 						</span>

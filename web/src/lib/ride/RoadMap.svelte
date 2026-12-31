@@ -151,12 +151,17 @@
 	<div class="flex h-full w-full flex-col">
 		<div class="min-h-0 flex-1">{@render drawing()}</div>
 		{#if readout.ahead}
-			<div class="bg-surface/85 px-3 pt-1.5 text-left" data-testid="mini-ahead">
+			<!-- Two lines by the card's width alone, never by the figure's: a line
+			     that came and went would redraw the map above it mid-ride. -->
+			<div
+				class="bg-surface/85 @container px-3 pt-1.5 text-left text-[max(12px,1.7vh)]"
+				data-testid="mini-ahead"
+			>
 				<p
-					class="text-ink flex justify-between gap-2 text-[max(12px,1.7vh)] leading-tight font-medium whitespace-nowrap"
+					class="text-ink flex flex-col justify-between gap-x-2 leading-tight font-medium whitespace-nowrap @[13em]:flex-row"
 				>
-					<span class="text-ink/75 min-w-0 truncate">Next 2 km</span>
-					<span class="num shrink-0">
+					<span class="text-ink/75">Next 2 km</span>
+					<span class="num">
 						{#if readout.toTopM !== undefined}{formatKm(readout.toTopM)} km to top{:else}{toGo.toFixed(
 								1,
 							)} km to go{/if}

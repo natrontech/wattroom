@@ -141,7 +141,7 @@
 		role="menu"
 		tabindex="-1"
 		onkeydown={onKey}
-		class="panel fixed z-[70] max-h-[70vh] max-w-[min(20rem,calc(100vw-1rem))] min-w-48 overflow-y-auto p-1.5 shadow-xl shadow-black/25"
+		class="panel fixed z-[70] max-h-[70vh] w-max max-w-[min(20rem,calc(100vw-1rem))] min-w-48 overflow-y-auto p-1.5 shadow-xl shadow-black/25"
 		style="left: {pos.left}px; top: {pos.top}px{maxW
 			? `; max-width: ${maxW}px`
 			: ''}"
@@ -203,16 +203,29 @@
 						navDrawer.open = false;
 						run();
 					}}
-					class="flex w-full items-center gap-2.5 rounded px-3 py-2 text-left text-sm disabled:opacity-40 pointer-coarse:min-h-11 pointer-coarse:text-base {item.danger
-						? 'text-danger hover:bg-danger/10'
-						: 'hover:bg-ink/6'}"
+					class="flex w-full items-center gap-2.5 rounded px-3 py-2 text-left text-sm pointer-coarse:min-h-11 pointer-coarse:text-base {item.danger
+						? 'text-danger enabled:hover:bg-danger/10'
+						: 'enabled:hover:bg-ink/6'}"
 				>
 					{#if item.icon}<item.icon
 							size={16}
-							class="shrink-0 {item.danger ? '' : 'text-muted'}"
+							class="shrink-0 {item.danger ? '' : 'text-muted'} {item.disabled
+								? 'opacity-40'
+								: ''}"
 						/>{/if}
-					<span class="min-w-0 flex-1 truncate">{item.label}</span>
-					{#if item.hint}<span
+					<!-- Why a row waits is a sentence: whole, under its label, and not
+					     faded with it. -->
+					<span class="min-w-0 flex-1 wrap-anywhere">
+						<span class="line-clamp-2 {item.disabled ? 'opacity-40' : ''}">
+							{item.label}
+						</span>
+						{#if item.disabled && item.hint}<span
+								class="text-muted block text-xs pointer-coarse:text-sm"
+							>
+								{item.hint}
+							</span>{/if}
+					</span>
+					{#if item.hint && !item.disabled}<span
 							class="text-muted max-w-24 shrink-0 truncate text-xs"
 						>
 							{item.hint}
