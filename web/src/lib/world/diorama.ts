@@ -18,7 +18,7 @@ const STEP = 0.94;
 
 // The ink: pixel.ts's test, one CSS pixel wide. The land keeps no outline of
 // its own (it writes alpha 0.5), so only a thing on it, or a ridge against
-// the sky, is drawn round. Then the grade: a little warmer, a little fuller.
+// the sky, is drawn round; paper in the air (finale.ts, alpha 0.25) never is. Then the grade: a little warmer, a little fuller.
 const INK = /* glsl */ `
 	uniform sampler2D tColor;
 	uniform sampler2D tDepth;
@@ -37,10 +37,10 @@ const INK = /* glsl */ `
 		float c = iz(vUv), l = iz(vUv - dx), r = iz(vUv + dx), b = iz(vUv - dy), t = iz(vUv + dy);
 		vec4 face = texture2D(tColor, vUv);
 		bool land = face.a < 0.75;
-		bool edge = (past(l, c, r) && !(land && ground(vUv - dx)))
+		bool edge = face.a > 0.35 && ((past(l, c, r) && !(land && ground(vUv - dx)))
 			|| (past(r, c, l) && !(land && ground(vUv + dx)))
 			|| (past(b, c, t) && !(land && ground(vUv - dy)))
-			|| (past(t, c, b) && !(land && ground(vUv + dy)));
+			|| (past(t, c, b) && !(land && ground(vUv + dy))));
 		// Far off the line goes to the thing's own shade, then away.
 		float far_ = smoothstep(40.0, 160.0, 1.0 / c);
 		vec3 line = mix(ink, face.rgb * 0.6, far_);
@@ -48,12 +48,16 @@ const INK = /* glsl */ `
 		// Warmer and fuller, as the room's lamp-lit colours are.
 		float grey = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
 		rgb = mix(vec3(grey), rgb, 1.18) * vec3(1.04, 1.0, 0.95);
-		gl_FragColor = vec4(rgb, 1.0);
+		// Alpha: how sharp the miniature keeps it, a thing this near all of it.
+		gl_FragColor = vec4(rgb, 1.0 - smoothstep(35.0, 90.0, 1.0 / c));
 	}`;
 
 // The miniature: a disc of taps, wider the farther a pixel is from the band
 // the riders ride in. The band sits a little under the middle, where the
 // chase camera keeps you; the sky blurs most, the road at your feet a little.
+// What stands near you stays sharp however high it reaches: the arch you ride
+// under was a smear just as you came to read it. It is kept out of the taps
+// round it, so it leaves no halo on the sky.
 const SHIFT = /* glsl */ `
 	uniform sampler2D tColor;
 	uniform vec2 texel;
@@ -70,8 +74,9 @@ const SHIFT = /* glsl */ `
 	float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 	void main() {
 		float y = vUv.y;
-		float blur = smoothstep(0.5, 0.92, y) + 0.55 * smoothstep(0.2, 0.0, y);
-		vec3 sum = texture2D(tColor, vUv).rgb;
+		vec4 own = texture2D(tColor, vUv);
+		float blur = smoothstep(0.5, 0.92, y) * (1.0 - own.a) + 0.55 * smoothstep(0.2, 0.0, y);
+		vec3 sum = own.rgb;
 		float n = 1.0;
 		if (blur > 0.01) {
 			float golden = 2.39996;
@@ -79,8 +84,10 @@ const SHIFT = /* glsl */ `
 				float k = float(i);
 				float rr = sqrt(k / float(TAPS)) * radius * blur;
 				vec2 o = vec2(cos(k * golden), sin(k * golden)) * rr * texel;
-				sum += texture2D(tColor, vUv + o).rgb;
-				n += 1.0;
+				vec4 tap = texture2D(tColor, vUv + o);
+				float w = y > 0.5 ? 1.0 - tap.a : 1.0;
+				sum += tap.rgb * w;
+				n += w;
 			}
 		}
 		vec3 rgb = sum / n;

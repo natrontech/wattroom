@@ -11,6 +11,8 @@ interface Envelope {
 	dur: number;
 	/** peak gain before the master mix, 0–1 */
 	gain?: number;
+	/** seconds to that peak: a strike unless it says otherwise, a swell when it does (the crowd's) */
+	rise?: number;
 	/**
 	 * A filter sweep: lowpass unless it says otherwise — the single most
 	 * synthwave-sounding thing available. A bandpass is for a struck metal
@@ -69,6 +71,7 @@ export type CueId =
 	| 'shift-down'
 	| 'climb'
 	| 'summit'
+	| 'finale'
 	| 'split'
 	| 'match'
 	| 'horn'
@@ -597,6 +600,49 @@ export const CUES: Record<CueId, Cue> = {
 			{ type: 'triangle', freq: note(4), at: 0, dur: 0.12, gain: 0.24 },
 			{ type: 'triangle', freq: note(7), at: 0.1, dur: 0.12, gain: 0.26 },
 			{ type: 'triangle', freq: note(12), at: 0.2, dur: 0.3, gain: 0.28 },
+		],
+	},
+
+	// The line you ride up to in the world, a finish or the top of a climb:
+	// the paper going off either side, the crowd's roar rising to the
+	// crossing and falling away after it, and cowbells in it. All of it air
+	// and metal, no notes, so it sits under the summit's arpeggio.
+	finale: {
+		id: 'finale',
+		label: 'Line ahead',
+		hint: 'You ride up to a finish, a lap’s end or the top of a climb in the 3D world: the paper goes off and the crowd roars.',
+		voices: [
+			// The two shots, on the paper's own beat (finale.ts VOLLEYS_S).
+			...[0, 0.55].map((at): NoiseVoice => ({
+				type: 'noise',
+				at,
+				dur: 0.2,
+				gain: at ? 0.4 : 0.6,
+				filter: { from: 2600, to: 240 },
+			})),
+			// The roar: three bands of one crowd, each cresting as you ride under.
+			...[
+				{ from: 620, to: 900, gain: 0.34, rise: 1.4 },
+				{ from: 1300, to: 1700, gain: 0.2, rise: 1.25 },
+				{ from: 2600, to: 2300, gain: 0.07, rise: 1.5 },
+			].map(({ from, to, gain, rise }): NoiseVoice => ({
+				type: 'noise',
+				at: 0.05,
+				dur: 4,
+				gain,
+				rise,
+				filter: { from, to, q: 1.4, type: 'bandpass' },
+			})),
+			...[0.7, 0.93, 1.16, 1.39, 1.62, 1.85, 2.08].flatMap((at, i): Voice[] =>
+				[540, 800].map((freq) => ({
+					type: 'square',
+					freq: freq * (i % 2 ? 1.12 : 1),
+					at,
+					dur: 0.2,
+					gain: [0.06, 0.09, 0.12, 0.12, 0.1, 0.07, 0.05][i],
+					filter: { from: 880, q: 3, type: 'bandpass' },
+				})),
+			),
 		],
 	},
 

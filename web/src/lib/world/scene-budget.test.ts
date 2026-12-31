@@ -44,7 +44,8 @@ const OVER: Partial<Record<Line, string>> = {};
 
 /** Dressing drawn as plain meshes, and who batches it. */
 const UNBATCHED: Record<string, string> = {
-	arch: 'the start and finish arches: two three-mesh groups the count-in reveal lands on (#3087)',
+	arch: 'the start and finish arches: two two-mesh groups the count-in reveal lands on (#3087)',
+	kom: 'the arch at a climb’s top: a frame and its painted banner, a few a road and only the near ones drawn',
 };
 
 type Count = { draws: number; triangles: number };

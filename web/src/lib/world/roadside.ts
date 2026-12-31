@@ -18,6 +18,7 @@ import {
 	STEP_GLSL,
 	stepped,
 } from './rider-sprite';
+import type { Line } from './lines';
 import { MOTION } from './pixel';
 import {
 	ART,
@@ -269,6 +270,8 @@ const VERTEX = /* glsl */ `
 	uniform float uCols;
 	uniform float uHalfH;
 	uniform float uReach;
+	uniform vec3 uYou;
+	uniform float uCheer;
 	varying vec2 vUv;
 	varying float vDepth;
 	${STEP_GLSL}
@@ -279,12 +282,14 @@ const VERTEX = /* glsl */ `
 		float d = spriteStep(px);
 		mv.xy += (position.xy - vec2(0.5, 0.0)) * aCell.zw * ${SPRITE_M.toFixed(3)};
 		float u = aFlip > 0.5 ? 1.0 - position.x : position.x;
-		// A person waves now and then: a few seconds in eleven, the arm swaying, each on their own beat.
+		// A person waves now and then: a few seconds in eleven, the arm swaying, each on their own beat. As you come by they wave the whole way, and at a line you ride through they jump.
 		vec4 cell = aCell;
 		if (aWave > 0.0) {
 			vec3 at = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 			float beat = fract(sin(dot(at.xz, vec2(12.9898, 78.233))) * 43758.5453);
-			if (fract(uTime / 11.0 + beat) < 0.3)
+			bool near = distance(at.xz, uYou.xz) < 26.0;
+			if (near) mv.y += uCheer * 0.28 * abs(sin(uTime * 7.0 + beat * 6.28));
+			if (near || fract(uTime / 11.0 + beat) < 0.3)
 				cell.x += aWave * (fract(uTime * 2.2 + beat) < 0.5 ? 1.0 : 2.0);
 		}
 		vUv = vec2(
@@ -330,7 +335,11 @@ export function wavesInSight(
  * The roadside, built a stretch at a time round where you are (`update`):
  * a long road holds a few stretches, never the whole of it.
  */
-export function makeRoadside(route: Route, world: World) {
+export function makeRoadside(
+	route: Route,
+	world: World,
+	lines: readonly Line[] = [],
+) {
 	const s = sheet();
 	const material = new THREE.ShaderMaterial({
 		uniforms: {
@@ -340,6 +349,8 @@ export function makeRoadside(route: Route, world: World) {
 			uHalfH: SPRITE_SCREEN.halfH,
 			uReach: { value: REACH_M },
 			uTime: MOTION.time,
+			uYou: { value: new THREE.Vector3() },
+			uCheer: { value: 0 },
 			uAlpha: { value: 1 },
 			uGrey: { value: 0 },
 			uLight: SPRITE_LIGHT.light,
@@ -354,7 +365,7 @@ export function makeRoadside(route: Route, world: World) {
 	const group = new THREE.Group();
 	/** Each stretch standing, by its index: what it stands. */
 	const stretches = new Map<number, Spot[]>();
-	const placer = roadsidePlacer(route, world);
+	const placer = roadsidePlacer(route, world, lines);
 	let drawn: { dispose(): void } | null = null;
 	/** Where the people who wave stand, for `waving`. */
 	let wavers: THREE.Vector3[] = [];
@@ -441,6 +452,11 @@ export function makeRoadside(route: Route, world: World) {
 				if (!all) break;
 			}
 			if (changed) redraw();
+		},
+		/** Where you are, and whether a line's paper is flying: who stands near waves, and jumps. */
+		cheer(you: THREE.Vector3, up: boolean) {
+			material.uniforms.uYou.value.copy(you);
+			material.uniforms.uCheer.value = up ? 1 : 0;
 		},
 		dispose() {
 			drawn?.dispose();

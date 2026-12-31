@@ -84,6 +84,8 @@ export const BAND_M = 60;
 const STEP_M = 3;
 /** Where a village turns out, either side of its middle. */
 const VILLAGE_M = 110;
+/** How far the crowd at a line reaches, either side of it. */
+const CROWD_M = 42;
 /** The stand noise above which the road runs through a forest (props/forest.ts: above 0 a group). */
 const FOREST_CUT = 0.05;
 
@@ -164,7 +166,12 @@ function obstacleOf(kind: string, x: number, z: number, scale = 1): Obstacle {
 }
 
 /** The roadside of `route` through `world`: `spots(b)` is what stretch b stands. */
-export function roadsidePlacer(route: Route, world: World) {
+export function roadsidePlacer(
+	route: Route,
+	world: World,
+	/** The lines under the road's arches (lines.ts): each has a crowd. */
+	lines: readonly { m: number }[] = [],
+) {
 	const villages = world.villageNames.map((v) => v.d);
 	const nearVillage = (d: number) =>
 		villages.some((v) => Math.abs(v - d) < VILLAGE_M);
@@ -204,6 +211,13 @@ export function roadsidePlacer(route: Route, world: World) {
 						lz: l.lz,
 					});
 				};
+				// The crowd at a line, close on both sides, thickest at the arch and clear of its posts.
+				const line = Math.min(...lines.map((l) => Math.abs(l.m - d)));
+				if (line < CROWD_M) {
+					if (line > 1.5 && noise(n) < 0.75 - (0.5 * line) / CROWD_M)
+						put(d, edge + 0.3 + noise(n + 1) * 1.6, pick(PEOPLE, n + 2));
+					continue;
+				}
 				if (nearVillage(d)) {
 					// The village turns out: a few at the verge, now and then.
 					if (noise(n) < 0.16)
@@ -312,9 +326,11 @@ export function roadsidePlacer(route: Route, world: World) {
 			if (
 				biome === null ||
 				biome === Biome.Water ||
-				biome === Biome.Rock ||
-				biome === Biome.Snow ||
-				biome === Biome.Frost
+				// Nothing grows on rock or snow; people stand there.
+				(name !== 'person' &&
+					(biome === Biome.Rock ||
+						biome === Biome.Snow ||
+						biome === Biome.Frost))
 			)
 				return false;
 			// Above the trees: pasture, bushes and people, no tree.
