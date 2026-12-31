@@ -106,7 +106,9 @@ export function crewLines(
 	];
 }
 
-export const blockLine = (label: string) => `Block: ${label}`;
+/** A block opens: its name, and the cadence or heart rate it asks for. */
+export const blockLine = (label: string, asks: string[] = []) =>
+	`Block: ${[label, ...asks].join(', ')}`;
 export const trainerLine = (lost: boolean) =>
 	lost ? 'Trainer signal lost' : 'Trainer signal back';
 

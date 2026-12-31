@@ -262,9 +262,9 @@
 			onclick={() => toggleMap()}
 			aria-label="Open the map"
 			title="Open the map (M)"
-			class="map-land border-ink/20 hover:border-ink/45 h-[max(6.5rem,17vh)] shrink-0 overflow-hidden rounded-2xl border transition-colors {phone
-				? 'w-[42%] self-end'
-				: 'aspect-[8/5]'}"
+			class="map-land border-ink/20 hover:border-ink/45 h-[max(9rem,23vh)] shrink-0 overflow-hidden rounded-2xl border transition-colors {phone
+				? 'w-[46%] self-end'
+				: 'aspect-[7/5]'}"
 		>
 			{@render miniMap()}
 		</button>

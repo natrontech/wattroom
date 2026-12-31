@@ -139,22 +139,17 @@
 		return a === b ? `${a}% FTP` : `${a} → ${b}% FTP`;
 	}
 
-	// The stretched viewBox would squash a radius, so corners and the gap between
-	// blocks are pixels, turned into its units by the size it is drawn at.
+	// The gap between blocks is pixels, turned into the stretched viewBox's
+	// units by the width it is drawn at. The corners are square: a block asks
+	// for its watts from its first second to its last.
 	let boxW = $state(0);
-	let boxH = $state(0);
-	const radius = $derived(ride || tv ? 10 : compact ? 3 : 6);
 	const gap = $derived(
-		boxW && !editable ? ((ride || tv ? 1.5 : 1) * W) / boxW : 0,
+		boxW && !editable ? ((ride || tv ? 1 : 0.5) * W) / boxW : 0,
 	);
-	/** A block's outline, and its top edge alone: corners rounded, feet square. */
+	/** A block's outline, and its top edge alone. */
 	function blockTop(x0: number, x1: number, y0: number, y1: number) {
 		const [l, r] = x1 - x0 > gap * 4 ? [x0 + gap, x1 - gap] : [x0, x1];
-		const rx = boxW ? Math.min((radius * W) / boxW, (r - l) / 3) : 0;
-		const ry = boxH ? (radius * H) / boxH : 0;
-		const lean = ((y1 - y0) * rx) / (r - l || 1);
-		const foot = (yy: number) => Math.min(BASE, yy + ry);
-		const top = `M${l},${foot(y0)}Q${l},${y0} ${l + rx},${y0 + lean}L${r - rx},${y1 - lean}Q${r},${y1} ${r},${foot(y1)}`;
+		const top = `M${l},${y0}L${r},${y1}`;
 		return { top, shape: `${top}V${BASE}H${l}Z` };
 	}
 
@@ -414,7 +409,6 @@
 <!-- On the TV the graph takes what height its panel is given (#3677). -->
 <div
 	bind:clientWidth={boxW}
-	bind:clientHeight={boxH}
 	class="relative {tv || ride ? 'h-full' : ''} {ride && !compact
 		? 'in-[.flat-ground]:flat-sky forced-colors:bg-[Canvas]'
 		: ''}"
@@ -656,7 +650,7 @@
 		     a line tall, keeps even the target off line one when it is too
 		     wide (an empty line would be 0 px and show line two). -->
 		{#each segments as seg, i (i)}
-			{@const [target, length] = blockWords(seg, ftp, words.bias)}
+			{@const [target, length, rpm] = blockWords(seg, ftp, words.bias)}
 			{@const block = blocks[i]}
 			{@const now =
 				elapsed >= seg.startSeconds && elapsed < seg.startSeconds + seg.seconds}
@@ -672,9 +666,11 @@
 				     (D17, #4189). -->
 				<span class="h-full"></span>{#if !now}<span class="shrink-0">
 						{target}
-					</span><span class="ml-2 shrink-0">· {length}</span>{:else}<span
-						class="shrink-0"
-					>
+					</span><span class="ml-2 shrink-0">· {length}</span>{#if rpm}<span
+							class="ml-2 shrink-0"
+						>
+							· {rpm}
+						</span>{/if}{:else}<span class="shrink-0">
 						{length}
 					</span>{/if}
 			</p>

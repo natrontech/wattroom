@@ -8,7 +8,7 @@
 	import { ownRoad } from '#lib/ride/free-ride-controls.ts';
 	import { publishHud } from '#lib/hud/feed.ts';
 	import { hudMap } from '#lib/ride/map-view.ts';
-	import { hudBlock } from '#lib/workout/block.ts';
+	import { cadenceBand, hudBlock } from '#lib/workout/block.ts';
 	import { freeRideLabel } from '#lib/ride/free-ride.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { confirm } from '#lib/confirm.svelte.ts';
@@ -331,6 +331,10 @@
 		// For the legs in the session, never a rider on their own ride beside it.
 		leadIn: () =>
 			running && roster.you.inSession ? roster.block?.leadIn : undefined,
+		cadenceSide: () =>
+			running && roster.you.inSession
+				? cadenceBand(roster.block, roster.you.cadence)?.side
+				: undefined,
 		game: () => live.tick?.game ?? null,
 		me: () => account.me?.id,
 		coach: () => coach,

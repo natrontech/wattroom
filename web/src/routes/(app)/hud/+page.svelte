@@ -7,7 +7,9 @@
 	import { bestTurn } from '#lib/ride/map-view.ts';
 	import { planPoints, walk } from '#lib/road/draw.ts';
 	import { ZONE_BG, ZONE_NAMES, ZONE_VAR } from '#lib/components/zones.ts';
-	import { GRADE_FILL, gradeStep } from '#lib/road/skyline.ts';
+	import GradeWedge from '#lib/road/GradeWedge.svelte';
+	import RoadAhead from '#lib/road/RoadAhead.svelte';
+	import { cadenceBand, heartBand, type Band } from '#lib/workout/block.ts';
 	import { toleranceBand } from '#lib/workout/guards.ts';
 
 	// The HUD (#296, ADR-0041): the rider's own numbers in a window of their
@@ -42,13 +44,15 @@
 					? { time: formatClock(snapshot.remaining), word: 'left' }
 					: { time: formatClock(snapshot.elapsed), word: 'ridden' },
 	);
-	/** What comes is worth a glance from here on; before it, where you are. */
+	/** What comes takes the block's name from here on; before it, it stands beside it. */
 	const NEXT_SECONDS = 20;
-	const label = $derived(
-		block?.next && block.left <= NEXT_SECONDS
-			? `Next: ${block.next}`
-			: (block?.label ?? snapshot?.label ?? ''),
-	);
+	const soon = $derived(!!block?.next && block.left <= NEXT_SECONDS);
+	const label = $derived(block?.label ?? snapshot?.label ?? '');
+	// What the block asks of your legs and your heart; a block that holds your
+	// heart rate gives it the watts' place.
+	const legs = $derived(cadenceBand(block, snapshot?.cadence ?? 0));
+	const heart = $derived(heartBand(block, snapshot?.heartRate ?? 0));
+	const hold = $derived(block?.hold && !snapshot?.fault ? heart : null);
 	const road = $derived(snapshot?.road);
 	// The window's ground takes your zone's colour, so a glance from across the
 	// room says how hard you are riding before any number does.
@@ -59,7 +63,7 @@
 	);
 	// The road from above, turned to fill its box. The shape is the same every
 	// second and only the dot moves, so it is fitted again only when it changes.
-	const MAP = { w: 120, h: 50, pad: 6 };
+	const MAP = { w: 96, h: 56, pad: 6 };
 	const shapeKey = $derived(
 		snapshot?.map && JSON.stringify([snapshot.map.x, snapshot.map.z]),
 	);
@@ -105,12 +109,32 @@
 	tone = 'text-ink',
 	zone = 0,
 	digits = 0,
+	band: Band | null = null,
 )}
 	<p class="flex flex-col items-end gap-[0.375em]" data-testid={testid}>
-		<span class="stat num cap-box {tone}">{value.toFixed(digits)}</span>
-		<span class="word text-ink/75 flex items-center gap-[0.25em]">
-			{#if zone}<ZoneDot {zone} class="size-[0.5em]" />{/if}{word}
+		<span
+			class="stat num cap-box {band?.side
+				? 'text-warn'
+				: band?.inBand
+					? 'text-ok'
+					: tone}"
+		>
+			{value.toFixed(digits)}
 		</span>
+		{#if band}
+			<!-- The target takes the unit's place: 85–95 beside a cadence is rpm. -->
+			<span class="word text-ink font-semibold">
+				<span class="sr-only">{word}, target </span>{band.side < 0
+					? '↑ '
+					: band.side > 0
+						? '↓ '
+						: ''}{band.text.replace(` ${band.unit}`, '')}
+			</span>
+		{:else}
+			<span class="word text-ink/75 flex items-center gap-[0.25em]">
+				{#if zone}<ZoneDot {zone} class="size-[0.5em]" />{/if}{word}
+			</span>
+		{/if}
 	</p>
 {/snippet}
 <!-- Seven segments in the zone ramp, the current one lit, and how long
@@ -189,12 +213,23 @@
 		{:else}
 			<!-- The label never widens the block (contain: inline-size): the
 			     numbers set its width, and the label truncates to it. -->
-			<div class="rows flex items-baseline gap-[0.5em]">
+			<div
+				class="rows flex items-baseline gap-[0.5em] {shell?.hud
+					? 'closes'
+					: ''}"
+			>
 				<p
 					class="label min-w-0 flex-1 truncate [contain:inline-size]"
 					data-testid="hud-label"
 				>
-					{label}
+					{#if soon}<span class="text-ink font-bold">
+							Next: {block?.next}
+						</span>{:else}{label}{#if block?.next}<span
+								class="ml-[0.5em] font-normal"
+								data-testid="hud-next"
+							>
+								then {block.next}
+							</span>{/if}{/if}
 				</p>
 				<p
 					class="clock {block ? 'block-clock' : 'text-ink/75'}"
@@ -204,32 +239,55 @@
 				</p>
 			</div>
 			<div class="mt-[0.75em] flex items-baseline justify-between gap-[0.75em]">
-				<p class="flex flex-col gap-[0.375em]">
-					<span
-						class="font-display cap-box text-[3.25em] font-bold tracking-[-0.03em] tabular-nums {snapshot.fault
-							? 'text-muted'
-							: 'text-watt glow-text'}"
-						data-testid="hud-watts"
-					>
-						{Math.round(snapshot.watts)}
-					</span>
-					<!-- What the block asks, else your zone, as on the ride's rail. -->
-					<span
-						class="word {onTarget && !snapshot.fault
-							? 'text-ok'
-							: 'text-ink/75'}"
-						data-testid="hud-target"
-					>
-						{#if snapshot.target > 0}<span class="sr-only">Watts,</span>
-							Target {Math.round(snapshot.target)} W
-						{:else if snapshot.zone && !snapshot.fault}<span class="sr-only">
-								Watts,
-							</span>
-							Z{snapshot.zone}
-							{ZONE_NAMES[snapshot.zone]}
-						{:else}Watts{/if}
-					</span>
-				</p>
+				{#if hold}
+					<div class="flex flex-col gap-[0.375em]">
+						<p
+							class="font-display cap-box text-[3.25em] font-bold tracking-[-0.03em] tabular-nums {snapshot.heartRate
+								? 'text-watt glow-text'
+								: 'text-muted'}"
+							data-testid="hud-heart-lead"
+						>
+							{snapshot.heartRate || '—'}
+						</p>
+						<p
+							class="word {hold.inBand
+								? 'text-ok'
+								: hold.side
+									? 'text-warn'
+									: 'text-ink/75'}"
+						>
+							<span class="sr-only">Heart rate,</span>
+							Target {hold.text}
+						</p>
+					</div>
+				{:else}
+					<p class="flex flex-col gap-[0.375em]">
+						<span
+							class="font-display cap-box text-[3.25em] font-bold tracking-[-0.03em] tabular-nums {snapshot.fault
+								? 'text-muted'
+								: 'text-watt glow-text'}"
+							data-testid="hud-watts"
+						>
+							{Math.round(snapshot.watts)}
+						</span>
+						<!-- What the block asks, else your zone, as on the ride's rail. -->
+						<span
+							class="word {onTarget && !snapshot.fault
+								? 'text-ok'
+								: 'text-ink/75'}"
+							data-testid="hud-target"
+						>
+							{#if snapshot.target > 0}<span class="sr-only">Watts,</span>
+								Target {Math.round(snapshot.target)} W
+							{:else if snapshot.zone && !snapshot.fault}<span class="sr-only">
+									Watts,
+								</span>
+								Z{snapshot.zone}
+								{ZONE_NAMES[snapshot.zone]}
+							{:else}Watts{/if}
+						</span>
+					</p>
+				{/if}
 				<div
 					class="flex items-baseline gap-[0.75em]"
 					data-testid="hud-secondary"
@@ -245,15 +303,27 @@
 						)}
 					{/if}
 					{#if snapshot.cadence !== undefined}
-						{@render stat(snapshot.cadence, 'rpm', 'hud-cadence')}
+						{@render stat(
+							snapshot.cadence,
+							'rpm',
+							'hud-cadence',
+							'text-ink',
+							0,
+							0,
+							legs,
+						)}
 					{/if}
-					{#if snapshot.heartRate}
+					{#if hold}
+						{@render stat(Math.round(snapshot.watts), 'W', 'hud-power')}
+					{:else if snapshot.heartRate}
 						{@render stat(
 							snapshot.heartRate,
 							'bpm',
 							'hud-heart',
 							'text-ink',
 							snapshot.heartZone,
+							0,
+							heart,
 						)}
 					{/if}
 				</div>
@@ -269,15 +339,16 @@
 				</p>
 			{/if}
 			{#if road && !snapshot.fault}
-				<!-- On a road: the road from above with you on it, the grade, and how
-				     far to the top or the end, over the next 2 km's grades. It takes
-				     the zone strip's row; the ground and the word above say the zone. -->
-				<div class="mt-[0.75em] flex items-center gap-[0.75em]">
+				<!-- On a road: the road from above with you on it, the grade under
+				     you, and the next 2 km from the side with how far to the top or
+				     the end. It takes the zone strip's row; the ground and the word
+				     above say the zone. -->
+				<div class="mt-[0.5em] flex items-center gap-[0.75em]">
 					{#if mapLine}
 						{@const [x, y] = mapLine.point(mapAt)}
 						<svg
 							viewBox="0 0 {MAP.w} {MAP.h}"
-							class="h-[2.25em] w-[5.4em] shrink-0"
+							class="h-[2.25em] w-[3.9em] shrink-0"
 							role="img"
 							aria-label="the road from above, and where you are on it"
 							data-testid="hud-map"
@@ -306,42 +377,29 @@
 							/>
 						</svg>
 					{/if}
-					<div class="min-w-0 flex-1">
-						<p class="road text-ink" data-testid="hud-road">
-							<span class="num">{road.grade.toFixed(1)}</span>
-							<span class="word text-ink/75">
-								% · {road.toTopM === undefined ? 'to go' : 'top in'}
-							</span>
-							<span class="num">
-								{formatKm(road.toTopM ?? (road.totalKm - road.km) * 1000)}
-							</span>
-							<span class="word text-ink/75">km</span>
-						</p>
-						{#if road.ahead}
-							<!-- The next 2 km in 100 m bars, in the Skyline's grade ramp:
-							     steeper is stronger and taller. -->
-							<svg
-								viewBox="0 0 20 5"
-								preserveAspectRatio="none"
-								width="100%"
-								class="mt-[0.25em] block h-[0.75em]"
-								role="img"
-								aria-label="The grade over the next 2 km"
-								data-testid="hud-ahead"
+					<p
+						class="flex shrink-0 flex-col gap-[0.375em]"
+						data-testid="hud-road"
+					>
+						<span class="stat num cap-box text-ink whitespace-nowrap">
+							<GradeWedge
+								grade={road.grade}
+								class="mr-[0.15em] h-[0.8em]"
+							/>{road.grade.toFixed(1)}<span class="word ml-[0.15em]">%</span>
+						</span>
+						<span class="word text-ink/75">grade</span>
+					</p>
+					{#if road.ahead}
+						<div class="min-w-0 flex-1" data-testid="hud-ahead">
+							<RoadAhead grades={road.ahead} class="h-[1.25em]" />
+							<p
+								class="word text-ink/75 mt-[0.375em] text-right whitespace-nowrap"
 							>
-								{#each road.ahead as grade, i (i)}
-									{@const step = gradeStep(grade)}
-									<rect
-										x={i + 0.1}
-										y={4 - step}
-										width="0.8"
-										height={step + 1}
-										class="{GRADE_FILL[step]} forced-colors:fill-[GrayText]"
-									/>
-								{/each}
-							</svg>
-						{/if}
-					</div>
+								{formatKm(road.toTopM ?? (road.totalKm - road.km) * 1000)} km to
+								{road.toTopM === undefined ? 'go' : 'the top'}
+							</p>
+						</div>
+					{/if}
 				</div>
 			{:else}
 				{@render zones()}
@@ -351,6 +409,10 @@
 </main>
 
 <style>
+	/* The close button's corner, where the block reaches into it: never the clock. */
+	.closes {
+		padding-right: max(0px, calc(2.25rem - (100cqw - 17.5em) / 2));
+	}
 	/* Solid mixes, not a glow: only your watts glow. */
 	.ground {
 		background-image: linear-gradient(
@@ -382,7 +444,6 @@
 		font-weight: 700;
 	}
 	.clock,
-	.road,
 	.zone-time {
 		font-size: 0.875em;
 	}

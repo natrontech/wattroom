@@ -24,7 +24,19 @@ export interface HudSnapshot {
 	/** The workout's name, solo or in a session. */
 	label: string;
 	/** The block the rider is in. Absent off a workout, and from an older feed. */
-	block?: { label: string; left: number; done: number; next?: string };
+	block?: {
+		label: string;
+		left: number;
+		done: number;
+		next?: string;
+		/** What it asks of your legs and your heart, where it does. */
+		cadenceLow?: number;
+		cadenceHigh?: number;
+		hrLow?: number;
+		hrHigh?: number;
+		/** Heart rate is the target: it takes the watts' place. */
+		hold?: boolean;
+	};
 	/** rpm. Absent from a HUD older than it, and drawn only when sent. */
 	cadence?: number;
 	/** bpm, only with a heart-rate source. */
