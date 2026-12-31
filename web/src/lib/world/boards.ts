@@ -205,17 +205,25 @@ export function batchBoards(route: Route, style: Style) {
 						[s.w, s.h + LEG_FOOT, 0.3],
 						look.bg,
 					);
+					// Its foot painted too, for where the ground falls away under it.
+					const [W, H] = [512, 672];
+					const foot = 0.6;
+					const y = (s.h - foot) / 2;
 					face(
 						out,
-						[512, 672],
-						(x) => paintSign(x, s, look, 512, 672, style.arch.stripe),
+						[W, H * (1 + foot / s.h)],
+						(x) => {
+							x.fillStyle = look.bg;
+							x.fillRect(0, H, W, (H * foot) / s.h);
+							paintSign(x, s, look, W, H, style.arch.stripe);
+						},
 						// Read from above too: how far the top is behind.
 						[
-							[[0, s.h / 2, LIFT], 0],
-							[[0, s.h / 2, -0.3 - LIFT], Math.PI],
+							[[0, y, LIFT], 0],
+							[[0, y, -0.3 - LIFT], Math.PI],
 						],
 						s.w,
-						s.h,
+						s.h + foot,
 					);
 					continue;
 				}

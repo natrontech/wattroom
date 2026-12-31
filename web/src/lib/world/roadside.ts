@@ -284,6 +284,7 @@ const VERTEX = /* glsl */ `
 	varying vec2 vUv;
 	varying float vDepth;
 	varying vec2 vShade;
+	varying float vTop;
 	${STEP_GLSL}
 	void main() {
 		vec4 mv = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
@@ -292,6 +293,7 @@ const VERTEX = /* glsl */ `
 		vec2 foot = instanceMatrix[3].xz;
 		float own = fract(sin(dot(foot, vec2(39.3468, 11.135))) * 24634.6345);
 		vShade = vec2(1.0 + aTree * 0.3 * (own - 0.5), aTree * 0.55 * max(0.0, own - 0.45));
+		vTop = aTree > 0.0 ? position.y : -1.0;
 		float px = ${SPRITE_M.toFixed(3)} * projectionMatrix[1][1] * uHalfH / max(depth, 0.1);
 		float d = spriteStep(px);
 		mv.xy += (position.xy - vec2(0.5, 0.0)) * aCell.zw * ${SPRITE_M.toFixed(3)};
@@ -370,14 +372,19 @@ export function makeRoadside(
 			uLight: SPRITE_LIGHT.light,
 			uFog: SPRITE_LIGHT.fog,
 			uFogK: SPRITE_LIGHT.fogK,
+			uSnow: SPRITE_LIGHT.snow,
 		},
 		vertexShader: VERTEX,
 		fragmentShader: SPRITE_FRAGMENT.replace(
 			'varying float vDepth;',
-			'varying float vDepth;\n\tvarying vec2 vShade;',
+			'varying float vDepth;\n\tvarying vec2 vShade;\n\tvarying float vTop;\n\tuniform float uSnow;',
 		).replace(
 			'rgb *= uLight;',
-			'rgb = (rgb * vShade.x + vec3(rgb.g * vShade.y, 0.0, 0.0)) * uLight;',
+			`rgb = rgb * vShade.x + vec3(rgb.g * vShade.y, 0.0, 0.0);
+		// Snow lies on the lit side of a crown, more of it towards the top, and leaves the green under it.
+		if (uSnow > 0.5 && vTop >= 0.0 && c.g > c.r * 1.2)
+			rgb = mix(rgb, vec3(0.84, 0.88, 1.0), 0.9 * step(0.2, c.g + 0.06 * vTop));
+		rgb *= uLight;`,
 		),
 		side: THREE.DoubleSide,
 	});

@@ -174,6 +174,13 @@ function weathered(
 					: [b, snowy(c)],
 			),
 		) as Style['palette'],
+		// It lies on what faces the sky: the trees' tips, the roofs.
+		props: {
+			...look.props,
+			spruceTip: snowy(look.props.spruceTip),
+			leafLight: snowy(look.props.leafLight),
+			roof: snowy(look.props.roof),
+		},
 		road: {
 			...look.road,
 			verge: snowy(look.road.verge),

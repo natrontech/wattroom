@@ -95,12 +95,16 @@ export const fir = (c: PropColors) =>
 function crown(
 	c: PropColors,
 	lumps: [number, number, number, number, number][],
+	/** Each lump's faces cut finer, for a tree seen close and alone. */
+	detail = 0,
 ) {
 	const lo = Math.min(...lumps.map(([r, , y, , k]) => y - r * k));
 	const hi = Math.max(...lumps.map(([r, , y, , k]) => y + r * k));
 	return lumps.map(([r, x, y, z, k]) =>
 		facets(
-			new THREE.IcosahedronGeometry(r, 0).scale(1, k, 1).translate(x, y, z),
+			new THREE.IcosahedronGeometry(r, detail)
+				.scale(1, k, 1)
+				.translate(x, y, z),
 			c.leaf,
 			c.leafLight,
 			lo,
@@ -132,11 +136,21 @@ export const broadleafTall = (c: PropColors) =>
 export const linden = (c: PropColors) =>
 	merge([
 		tint(cyl(0.5, 0.8, 7, 7).translate(0, 3.5, 0), c.trunk),
-		...crown(c, [
-			[5.5, 0, 11, 0, 0.85],
-			[4, 3, 13, -1.5, 0.85],
-			[3.6, -2.6, 12.5, 1.8, 0.85],
-		]),
+		// A linden's heart: clumps round a full middle, wide at the shoulder and running up to one top.
+		...crown(
+			c,
+			[
+				[4.6, 0, 10.6, 0, 0.9],
+				[2.9, 3.6, 9.6, 0.8, 0.85],
+				[2.8, -3.4, 9.4, -1.2, 0.85],
+				[2.7, 0.6, 9.2, 3.6, 0.85],
+				[2.8, -0.8, 9.8, -3.6, 0.85],
+				[2.9, 1.8, 13, 1.2, 0.9],
+				[2.8, -1.7, 12.8, 0.4, 0.9],
+				[2.3, 0.2, 15, -0.3, 0.95],
+			],
+			1,
+		),
 	]);
 
 // --- far trees: each form's outer-ring stand-in (#3076) ------------------------

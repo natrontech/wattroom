@@ -960,7 +960,8 @@ export function galleries(
 	const frame = framer(route, lift);
 	const concrete = tone(colors.concrete);
 	const pillar = shade(concrete, 0.7);
-	const under = shade(concrete, -0.9);
+	// Lighter than the roof over it: of its own shade, only the ink at its edges was seen, as stray lines across the ceiling.
+	const ribbed = shade(concrete, 4.5);
 	const band = tone(colors.band);
 	// Snow drawn as the trees' is (materials.ts SNOWED_BY): white, and half of it kept white in the shade.
 	const dress = (ele: number) =>
@@ -1199,16 +1200,13 @@ export function galleries(
 				f.pt(uPillar, clear).y,
 				pillar,
 			);
-			// A rib runs well up into the slab and the wall: its top a hair over the underside, the slab drawn between other frames, came through it in stripes.
-			const rib = (a: number) => [
-				f.pt(uPillar, clear - 0.7, a),
-				f.pt(uPillar, clear + INTO_SLAB, a),
-				f.pt(uWall + back * 0.3, clear + INTO_SLAB, a),
-				f.pt(uWall + back * 0.3, clear - 0.7, a),
-			];
+			// Its underside alone, a little under the roof's: with faces to it, it was seen edge on from the camera's height, a line across the view.
+			const rib = (a: number) =>
+				[uPillar, uWall + back * 0.3].map((u) => f.pt(u, clear - 0.3, a));
 			// The end ribs kept inside the mouths, off the roof's end face.
 			const a0 = k === 0 ? 0.1 : k === bays ? -0.7 : -0.3;
-			b.skin(rib(a0), rib(a0 + 0.6), under);
+			const [near, far] = [rib(a0), rib(a0 + 0.6)];
+			b.quad(near[0], near[1], far[1], far[0], ribbed);
 			if (k === bays) continue;
 			// The beam along the open edge, low at each pillar and high mid-bay: an arch each bay.
 			const STEPS = 6;
@@ -1233,9 +1231,8 @@ export function galleries(
 
 // ── Tunnels ─────────────────────────────────────────────────────────────
 
-/** Metres between a tube's sections, and between its lamps. */
+/** Metres between a tube's sections: a lamp's pool lies on every other one. */
 const TUBE_STEP_M = 4;
-const LAMP_M = 8;
 
 /** The tube's walls are painted light to this height over the road. */
 const PAINTED = 1.8;
@@ -1291,6 +1288,17 @@ export function tunnels(
 	const painted = shade(tone(colors.concrete), -0.3);
 	// Lit: drawn its own colour whatever light falls on it (materials.ts LIT).
 	const lamp = tone(colors.lamp).multiplyScalar(LIT);
+	// No sun in there: every face its own colour, warm in a lamp's pool and dimmer between two, brighter towards the day at either mouth.
+	const lamplit = (c: THREE.Color, own: number, warm: number) =>
+		c
+			.clone()
+			.multiplyScalar(own)
+			.add(tone(colors.band).multiplyScalar(warm))
+			.multiplyScalar(LIT);
+	const [wall, vault] = [
+		[0.34, 0.6, 0.8].map((own) => lamplit(painted, own, own * own * 0.3)),
+		[0.9, 1.3, 2].map((own) => lamplit(dark, own, (own - 0.9) * 0.16)),
+	];
 	const concrete = tone(colors.concrete);
 	const stone = tone(colors.stone);
 	const shell = outward(TUBE.shell);
@@ -1307,6 +1315,7 @@ export function tunnels(
 				const b = out.at(key, d);
 				const a = ring(prev, PROFILE);
 				const c = ring(f, PROFILE);
+				const lit = i === 1 || i === n ? 2 : i % 2;
 				for (let k = 0; k < PROFILE.length; k++) {
 					const j = (k + 1) % PROFILE.length;
 					// The walls' feet light to a lorry's height, the rest dark.
@@ -1314,7 +1323,7 @@ export function tunnels(
 						onWall(PROFILE[k]) &&
 						onWall(PROFILE[j]) &&
 						Math.max(PROFILE[k][1], PROFILE[j][1]) <= PAINTED;
-					b.quad(a[k], a[j], c[j], c[k], low ? painted : dark);
+					b.quad(a[k], a[j], c[j], c[k], (low ? wall : vault)[lit]);
 				}
 				// The kerbs, and their faces down to under the shoulder, so no verge shows under them.
 				for (const s of [1, -1]) {
@@ -1323,14 +1332,14 @@ export function tunnels(
 						f.pt(s * kerbIn, 0.12),
 						f.pt(s * TUBE.half, 0.12),
 						prev.pt(s * TUBE.half, 0.12),
-						painted,
+						wall[lit],
 					);
 					b.quad(
 						prev.pt(s * kerbIn, -0.4),
 						f.pt(s * kerbIn, -0.4),
 						f.pt(s * kerbIn, 0.12),
 						prev.pt(s * kerbIn, 0.12),
-						painted,
+						wall[lit],
 					);
 				}
 				// The shell outside, where the tube stands in the portal's cutting before the hill closes over it.
@@ -1343,7 +1352,8 @@ export function tunnels(
 			prev = f;
 		}
 		// Lamps either side of the crown.
-		for (let d = from + LAMP_M / 2; d < to; d += LAMP_M) {
+		for (let i = 1; i <= n; i += 2) {
+			const d = from + ((to - from) * (i - 0.5)) / n;
 			const f = frame(d);
 			const b = out.at(key, d);
 			for (const u of [-1.7, 1.7]) {
@@ -1487,7 +1497,8 @@ export function boreBoxes(
 					f.tx,
 					f.tz,
 					len / 2 + 0.3,
-					TUBE.half - 0.05,
+					// Out into the shell: a strip of the hill stood inside the wall where the road bends in.
+					TUBE.half + TUBE.shell / 2,
 					f.y,
 					(g.y - h.y) / len,
 				]);

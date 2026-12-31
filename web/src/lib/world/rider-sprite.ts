@@ -35,6 +35,8 @@ export const SPRITE_LIGHT = {
 	light: { value: new THREE.Color(1, 1, 1) },
 	fog: { value: new THREE.Color(1, 1, 1) },
 	fogK: { value: 0 },
+	/** 1 while it snows: what grows by the road is white where the light falls on it (roadside.ts). */
+	snow: { value: 0 },
 };
 
 /** The named view nearest a turn: the head is drawn for one of those. */
