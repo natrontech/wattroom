@@ -1199,6 +1199,21 @@ groups.
 - **Short intervals** (40/20, 30/15, 15/15) keep a rider near their VO₂ max in small pieces. A 2015 study by Rønnestad found them better than long ones over 10 weeks; we read its abstract only, so the copy gives no number.
 - **No source** backs the exact lengths of the climbing, ladder and lead-out workouts. They are our own, written from common coaching practice.
 
+## 25. What a training plan may promise (run of 2027-01-01)
+
+**Question.** Jan, 2027-01-01: training plans with a goal, and recommendations
+from a rider's numbers and fatigue. Which rules have a source, and which are ours?
+
+**Short answer: two hard rides a week, an easy week every fourth, a light last
+week.** The taper is well measured and mostly easy riding has support. The rest
+is coaching practice, and the exact numbers are our own defaults.
+
+- **Taper.** A meta-analysis of 27 studies found the largest gain from two weeks with the volume cut by 41–60 % and the intensity and the number of rides kept ([Bosquet 2007](https://pubmed.ncbi.nlm.nih.gov/17762369/)); a later one on endurance athletes agrees, up to 21 days ([Wang 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10171681/)). The plans taper for one week: they are 4 to 8 weeks long and 3 or 4 rides a week, so there is less to shed.
+- **Mostly easy.** A review finds most endurance athletes do a large share of their training at low intensity, and trials favour easy riding plus some hard riding over much of it at threshold, for well-trained and recreational athletes ([Stöggl and Sperlich 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4621419/); we read its abstract only). It names no number of hard rides a week: two is common coaching practice, and our default.
+- **An easy week every third or fourth** is a convention among coaches ([BikeRadar](https://www.bikeradar.com/advice/fitness-and-training/training-periodisation/)), not a measured optimum.
+- **A day between hard rides** is a common rule of thumb. We found no source for a number of hours, so the app says a day between rides is worth keeping and stops nobody.
+- **No source**: a hard ride as 80 % of FTP for 20 minutes, a week growing by a third at most, and a plan that fits at 0.8 to 1.5 times the usual week. They are defaults to tune.
+
 ## Ranked risks to the plan
 
 1. ~~Kickr v2 lacks FTMS~~ **Resolved → planned work** — confirmed the v2 is WCPS-only; full protocol mapped (§9) and the WcpsTrainer driver is now M1 scope. Residual risk (low): protocol facts come from reverse-engineered implementations, not Wahoo docs — verify against the real v2 early in M1.

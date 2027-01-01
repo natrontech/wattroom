@@ -955,8 +955,8 @@ func (q *Queries) ExportUserPasskeys(ctx context.Context, userID pgtype.UUID) ([
 }
 
 const exportUserPersonalPlans = `-- name: ExportUserPersonalPlans :many
-select p.day, w.name as workout_name, p.created_at
-from personal_plans p join workouts w on w.id = p.workout_id
+select p.day, coalesce(w.name, p.library_name, '')::text as workout_name, p.created_at
+from personal_plans p left join workouts w on w.id = p.workout_id
 where p.user_id = $1 order by p.day, p.created_at
 `
 
@@ -1373,6 +1373,45 @@ func (q *Queries) ExportUserTracks(ctx context.Context, arg ExportUserTracksPara
 			&i.Bpm,
 			&i.DurationMs,
 			&i.SizeBytes,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const exportUserTrainingPlans = `-- name: ExportUserTrainingPlans :many
+select plan, start_day, end_day, ftp_watts, created_at from training_plans
+where user_id = $1 order by start_day, created_at
+`
+
+type ExportUserTrainingPlansRow struct {
+	Plan      string
+	StartDay  pgtype.Date
+	EndDay    pgtype.Date
+	FtpWatts  int32
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) ExportUserTrainingPlans(ctx context.Context, userID pgtype.UUID) ([]ExportUserTrainingPlansRow, error) {
+	rows, err := q.db.Query(ctx, exportUserTrainingPlans, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ExportUserTrainingPlansRow
+	for rows.Next() {
+		var i ExportUserTrainingPlansRow
+		if err := rows.Scan(
+			&i.Plan,
+			&i.StartDay,
+			&i.EndDay,
+			&i.FtpWatts,
 			&i.CreatedAt,
 		); err != nil {
 			return nil, err

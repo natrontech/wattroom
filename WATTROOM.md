@@ -13,7 +13,7 @@ Indoor training is boring alone. Zwift answers with a game world; WattRoom answe
 - Roads: a rider's own route or a library climb, ridden in a 3D world in any mode.
 - A hosted service at **wattroom.ch**, open source under **AGPL-3.0**, funded by donations only.
 
-It is not a training plan generator, not an open world, and not a content treadmill.
+It is not a training plan generator, not an open world, and not a content treadmill. It has a handful of hand-written training plans; none is made up for a rider, and none changes itself.
 
 ## Stack and operations
 
@@ -60,6 +60,7 @@ It is not a training plan generator, not an open world, and not a content treadm
 - Heart-rate zones anchor on LTHR. Training load uses Coggan math under trademark-safe names, and nudges, never gates.
 - Virtual gears are a multiplier on the simulated road: no dip on a shift, no auto-shift, no Zwift protocol.
 - A planned week comes from intervals.icu, pulled once; the token and the week are kept nowhere.
+- A training plan is a few weeks of library workouts put on a rider's own days, one at a time. The app offers an easier ride on a tired day and never swaps one by itself.
 - Sprint moments flip the trainer from ERG to SIM for the window, then back.
 - Game modes are rule modules over the workout engine, all targets relative to FTP.
 - A game picked on a ride alone runs on that ride, counted in like a workout. The hub keeps its score on the rider's own lane; no crew sees it.

@@ -240,21 +240,31 @@ only, and every surface says so ("based on your WattRoom rides").
   the rider — no "unproductive", no "failed". Load-derived suggestions are hints with a
   one-clause why and never gate picking any workout.
 
+**Hard ride**: NormPower at **80 % of FTP or more** for **20 minutes or more**. A hard
+day is a day with one. Our own line (RESEARCH.md §25): an endurance ride stays under it.
+
 **Suggested for today** (one suggestion, first matching rule wins; nothing before the
-28-day cold start; thresholds from RESEARCH.md §13.3, worded per the tone rule):
+28-day cold start; thresholds from RESEARCH.md §13.3 and §25, worded per the tone rule):
 
-| #   | Rule                                      | Suggests      | Why-clause                      |
-| --- | ----------------------------------------- | ------------- | ------------------------------- |
-| 1   | form < −30 %                              | recover       | "carrying serious load"         |
-| 2   | no ride in ≥ 14 days                      | restart       | "first ride back after a break" |
-| 3   | yesterday's Load > 1.5 × median ride Load | endurance     | "yesterday was big"             |
-| 4   | Fitness rose > 8 in the last 7 days       | endurance     | "load is climbing fast"         |
-| 5   | form ≥ +5 %                               | intensity     | "you're fresh"                  |
-| —   | otherwise                                 | no suggestion |                                 |
+| #   | Rule                                      | Suggests  | Why-clause                               |
+| --- | ----------------------------------------- | --------- | ---------------------------------------- |
+| 1   | form < −30 %                              | recover   | "carrying serious load"                  |
+| 2   | no ride in ≥ 14 days                      | restart   | "first ride back after a break"          |
+| 3   | yesterday's Load > 1.5 × median ride Load | endurance | "yesterday was big"                      |
+| 4   | Fitness rose > 8 in the last 7 days       | endurance | "load is climbing fast"                  |
+| 5   | a hard ride today or yesterday            | endurance | "an easy one after a hard one"           |
+| 6   | form ≥ +5 %                               | intensity | "you're fresh"                           |
+| 7   | 2 hard days or more in the last 7         | endurance | "two hard days in the last week already" |
+| 8   | 1 hard day in the last 7                  | intensity | "room for one more hard ride this week"  |
+| 9   | none in the last 7                        | intensity | "no hard ride in the last week"          |
 
-Suggestion → workout focus: **recover** = Recovery · **restart** = Recovery, Endurance ·
-**endurance** = Endurance · **intensity** = Sweet spot, Threshold, VO₂ max. The badge
-marks matching workouts in the picker; every workout stays rideable.
+Suggestion → workout focus: **recover** = Recovery, Easy ones only · **restart** =
+Endurance, Recovery · **endurance** = Endurance, and Cadence up to Light ·
+**intensity** = Sweet spot, Threshold, VO₂ max. Of each focus it takes the **four
+nearest the length** the rider usually rides (the middle of their last ten, an hour
+before there are any). Those within half of that length take turns by the day, so
+tomorrow names another. Workouts and the session picker show four; Plan and Home
+name one. Every workout stays rideable.
 
 ## How a ride felt (#2328)
 
