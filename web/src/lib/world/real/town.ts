@@ -35,6 +35,16 @@ export const STREET_W: Record<number, number> = {
 	[STREET.track]: 2.6,
 };
 
+/** Metres across a street: a runway's are its own. */
+export const wideOf = (s: RealPlace['streets'][number]) =>
+	s.wide ?? STREET_W[s.kind];
+
+/** Metres past its edge nothing grows, by kind: an airfield's grass is mown, and nothing stands where a wing passes. */
+const MOWN: Record<number, number> = {
+	[STREET.runway]: 80,
+	[STREET.taxiway]: 15,
+};
+
 const cellOf = (x: number, z: number) =>
 	Math.floor(x / CELL_M) * 100_003 + Math.floor(z / CELL_M);
 
@@ -102,7 +112,7 @@ export function townOf(
 	streets.forEach((s, k) => {
 		for (let i = 0; i + 1 < s.line.length; i++) {
 			const [a, b] = [s.line[i], s.line[i + 1]];
-			const r = STREET_W[s.kind] / 2 + 1;
+			const r = wideOf(s) / 2 + 1 + (MOWN[s.kind] ?? 6);
 			file(
 				streetCells,
 				segments.push([k, i]) - 1,
@@ -190,8 +200,8 @@ export function townOf(
 			}
 			return out;
 		},
-		/** Whether something reaching `reach` metres round (x, z) would stand in a house or on a street: a tree keeps its trunk off the street and its crown off the wall. */
-		blocks(x: number, z: number, reach: number): boolean {
+		/** Whether something reaching `reach` metres round (x, z) would stand in a house or on a street: a tree keeps its trunk off the street and its crown off the wall. `flies`: a parked plane, which may stand on an airfield's mown grass. */
+		blocks(x: number, z: number, reach: number, flies = false): boolean {
 			const key = cellOf(x, z);
 			for (const k of houseCells.get(key) ?? []) {
 				const h = houseOf(k);
@@ -200,6 +210,7 @@ export function townOf(
 			for (const k of streetCells.get(key) ?? []) {
 				const [s, i] = segments[k];
 				const { line, kind } = streets[s];
+				const edge = wideOf(streets[s]) / 2;
 				const [a, b] = [line[i], line[i + 1]];
 				const [ex, ez] = [b[0] - a[0], b[1] - a[1]];
 				const t = Math.min(
@@ -211,7 +222,7 @@ export function townOf(
 				);
 				if (
 					Math.hypot(a[0] + ex * t - x, a[1] + ez * t - z) <
-					STREET_W[kind] / 2 + Math.min(1, reach)
+					edge + (flies ? reach : Math.min(1, reach) + (MOWN[kind] ?? 0))
 				)
 					return true;
 			}

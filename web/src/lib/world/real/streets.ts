@@ -13,7 +13,7 @@ import type { Coverage } from '../terrain-mesh';
 import type { Hit } from '../terrain/lines';
 import { FORMATION, ROAD_W } from '../terrain/road-profile';
 import { STREET, type Line, type RealPlace } from './data';
-import { STREET_W } from './town';
+import { wideOf } from './town';
 
 export type V3 = [number, number, number];
 
@@ -25,7 +25,7 @@ export type Mouth = {
 	way: 1 | -1;
 	/** The metre along the road. */
 	on: number;
-	/** And the side of it the street is on, +1 left of travel. */
+	/** And the side of it the street is on, +1 left of the ride's way, which the ground's own line may not run. */
 	side: number;
 	/** The street's line from the road's middle out, MOUTH.line metres of it. */
 	line: Line;
@@ -59,13 +59,22 @@ const LIFT: Record<number, number> = {
 	[STREET.street]: 0.08,
 	[STREET.lane]: 0.065,
 	[STREET.track]: 0.05,
+	[STREET.runway]: 0.1,
+	[STREET.taxiway]: 0.09,
 };
+const isFlown = (kind: number) =>
+	kind === STREET.runway || kind === STREET.taxiway;
+/** A street with no room for a bridge lies this far over the water it crosses. */
+const DRY_M = 0.3;
 /** A street's mouth lies this far under the asphalt it runs into. */
 const SINK_M = 0.02;
 /** A deck: how thick it is, how high its parapet stands, the room it leaves over the road ridden and over water, the most it is raised for it, and metres between its piers. */
 const DECK = { thick: 0.7, rail: 0.9, over: 4.7, wet: 1.1, raise: 4, pier: 22 };
 
-/** A street's line with its corners cut once, so a bend is a bend: its points, and the metre of each. */
+/** Where along a corner's curve a street is laid. */
+const BEND = [0, 0.3, 0.7, 1];
+
+/** A street's line with its corners rounded, so a bend is a bend: its points, and the metre of each. */
 type Course = { x: number[]; z: number[]; m: number[] };
 export function courseOf(line: Line): Course {
 	const pts: [number, number][] = [line[0]];
@@ -84,11 +93,16 @@ export function courseOf(line: Line): Course {
 			pts.push(b);
 			continue;
 		}
-		const by = Math.min(la / 3, lc / 3, 12);
-		pts.push(
-			[b[0] - (ax / la) * by, b[1] - (az / la) * by],
-			[b[0] + (cx / lc) * by, b[1] + (cz / lc) * by],
-		);
+		const by = Math.min(la / 2.2, lc / 2.2, 12);
+		const from = [b[0] - (ax / la) * by, b[1] - (az / la) * by] as const;
+		const to = [b[0] + (cx / lc) * by, b[1] + (cz / lc) * by] as const;
+		for (const t of BEND)
+			pts.push(
+				[0, 1].map(
+					(k) =>
+						(1 - t) ** 2 * from[k] + 2 * t * (1 - t) * b[k] + t * t * to[k],
+				) as [number, number],
+			);
 	}
 	pts.push(line[line.length - 1]);
 	const out: Course = { x: [], z: [], m: [] };
@@ -370,17 +384,20 @@ const onCells = (pieces: P[][], size: number) =>
 export function streetsOf(env: Env) {
 	const { streets, heightAt, waterAt, nearest, yOf, colors } = env;
 	const byTile = new Map<string, Set<number>>();
+	/** The tiles an airfield's runways and taxiways lie in. */
+	const strips = new Set<string>();
 	streets.forEach((s, k) => {
+		const r = wideOf(s) / 2 + 2;
 		for (let i = 0; i + 1 < s.line.length; i++) {
 			const [a, b] = [s.line[i], s.line[i + 1]];
 			// A tile's rows run north, the ground's z south.
 			const [i0, j1] = tileOf(
-				Math.min(a[0], b[0]) - 5,
-				Math.min(a[1], b[1]) - 5,
+				Math.min(a[0], b[0]) - r,
+				Math.min(a[1], b[1]) - r,
 			);
 			const [i1, j0] = tileOf(
-				Math.max(a[0], b[0]) + 5,
-				Math.max(a[1], b[1]) + 5,
+				Math.max(a[0], b[0]) + r,
+				Math.max(a[1], b[1]) + r,
 			);
 			for (let ti = i0; ti <= i1; ti++)
 				for (let tj = j0; tj <= j1; tj++) {
@@ -388,6 +405,7 @@ export function streetsOf(env: Env) {
 					const set = byTile.get(id);
 					if (set) set.add(k);
 					else byTile.set(id, new Set([k]));
+					if (isFlown(s.kind)) strips.add(id);
 				}
 		}
 	});
@@ -402,15 +420,18 @@ export function streetsOf(env: Env) {
 	};
 	const off = (x: number, z: number) => nearest(x, z)?.d ?? Infinity;
 
+	/** The road's own point a hit is nearest. */
+	function footOf({ i, t }: Hit): [number, number] {
+		const { x, z } = env.road;
+		return [x[i] + (x[i + 1] - x[i]) * t, z[i] + (z[i + 1] - z[i]) * t];
+	}
 	/** The road's surface beside (x, z): at the edge of its formation, and on it under the spot itself. */
 	function besideRoad(x: number, z: number, hit: Hit): number {
 		if (hit.d <= FORMATION - 0.1) {
 			const on = env.surfaceAt(x, z);
 			if (on !== null) return on;
 		}
-		const { road } = env;
-		const fx = road.x[hit.i] + (road.x[hit.i + 1] - road.x[hit.i]) * hit.t;
-		const fz = road.z[hit.i] + (road.z[hit.i + 1] - road.z[hit.i]) * hit.t;
+		const [fx, fz] = footOf(hit);
 		const t = (FORMATION - 0.15) / (hit.d || 1);
 		return env.surfaceAt(fx + (x - fx) * t, fz + (z - fz) * t) ?? hit.h;
 	}
@@ -480,7 +501,7 @@ export function streetsOf(env: Env) {
 			const c = course(k);
 			const length = c.m[c.m.length - 1];
 			if (length < 1) continue;
-			const own = STREET_W[s.kind] / 2;
+			const own = wideOf(s) / 2;
 			const lift = LIFT[s.kind];
 			const color =
 				s.kind === STREET.track
@@ -488,7 +509,8 @@ export function streetsOf(env: Env) {
 					: s.kind === STREET.lane
 						? colors.lane
 						: colors.asphalt;
-			const striped = s.kind <= STREET.main;
+			const flown = isFlown(s.kind);
+			const striped = s.kind <= STREET.main || s.kind === STREET.runway;
 			const mouths = mouthsAt.get(k) ?? [];
 			const mouthAt = (m: number) =>
 				mouths.find(
@@ -547,6 +569,8 @@ export function streetsOf(env: Env) {
 			const wet = (i: number) =>
 				i >= 0 &&
 				i <= last &&
+				// No deck with a parapet for a plane: a ditch runs under it in a pipe.
+				!flown &&
 				(known[i] ??=
 					s.bridge ||
 					[0, 0.25, 0.5, 0.75, 1].some((t) => {
@@ -570,21 +594,37 @@ export function streetsOf(env: Env) {
 						pts[to + 1].m - pts[from].m < 60 ||
 						s.bridge
 					)
-						deck(pts.slice(from, to + 2));
+						// Where a bridge has no room, hard by the road, the street runs over the water on the ground, as over a pipe.
+						if (!deck(pts.slice(from, to + 2)) && !s.bridge)
+							for (let k = from; k <= to; k++) step(k);
 					i = to;
 					continue;
 				}
-				const [a, b] = [pts[i], pts[i + 1]];
-				if (!mine((a.x + b.x) / 2, (a.z + b.z) / 2)) continue;
-				const mouth = mouthAt((a.m + b.m) / 2);
-				if (mouth) apron(a, b, s.kind !== STREET.track, mouth);
-				else lay(a, b);
+				step(i);
 			}
 			for (const [p, q] of [
 				[pts[0], pts[1]],
 				[pts[last + 1], pts[last]],
 			])
 				cap(p, q);
+
+			/** The stretch from point `i` to the next, if it is this tile's. */
+			function step(i: number) {
+				const [a, b] = [pts[i], pts[i + 1]];
+				if (!mine((a.x + b.x) / 2, (a.z + b.z) / 2)) return;
+				const mouth = mouthAt((a.m + b.m) / 2);
+				if (mouth) apron(a, b, s.kind !== STREET.track, mouth);
+				else lay(a, b);
+			}
+
+			/** How high it lies at (x, z): on the ground, or dry over the water there. */
+			function laidAt(x: number, z: number): number {
+				const water = waterAt(x, z);
+				return Math.max(
+					yOf(heightAt(x, z)) + lift,
+					water === null ? -Infinity : yOf(water) + DRY_M,
+				);
+			}
 
 			/** A stretch on the ground. */
 			function lay(a: Point, b: Point) {
@@ -598,17 +638,17 @@ export function streetsOf(env: Env) {
 				const hit = nearest((a.x + b.x) / 2, (a.z + b.z) / 2);
 				if (hit && hit.d < FORMATION + own + 8 && !buried(hit)) {
 					if (hit.d < FORMATION + 0.6) return;
-					for (const p of corners) {
+					corners.forEach((p, k) => {
 						const h = nearest(p[0], p[1]);
-						if (!h || h.d >= FORMATION + 0.1) continue;
-						const { road } = env;
-						const fx = road.x[h.i] + (road.x[h.i + 1] - road.x[h.i]) * h.t;
-						const fz = road.z[h.i] + (road.z[h.i + 1] - road.z[h.i]) * h.t;
-						const [mx, mz] = [a.x - fx, a.z - fz];
+						if (!h || h.d >= FORMATION + 0.1) return;
+						const [fx, fz] = footOf(h);
+						// Each toward its own end's middle: the next step has the same corner.
+						const end = k < 2 ? a : b;
+						const [mx, mz] = [end.x - fx, end.z - fz];
 						const n = Math.hypot(mx, mz) || 1;
 						p[0] = fx + (mx / n) * (FORMATION + 0.1);
 						p[1] = fz + (mz / n) * (FORMATION + 0.1);
-					}
+					});
 				}
 				drape(corners, striped ? own : 0);
 			}
@@ -624,7 +664,7 @@ export function streetsOf(env: Env) {
 					);
 					for (const piece of level === 'fine' ? onCells([big], FINE_M) : [big])
 						flat(
-							piece.map((p) => [p[0], yOf(heightAt(p[0], p[1])) + lift, p[1]]),
+							piece.map((p) => [p[0], laidAt(p[0], p[1]), p[1]]),
 							color,
 							piece.map((p) => [p[2], p[3], half]),
 						);
@@ -633,7 +673,7 @@ export function streetsOf(env: Env) {
 
 			/** Its round end, where another street's side or end is met. */
 			function cap(p: Point, q: Point) {
-				if (s.bridge || !mine(p.x, p.z)) return;
+				if (s.bridge || flown || !mine(p.x, p.z)) return;
 				if (off(p.x, p.z) < FORMATION + own + 1) return;
 				if (env.channelAt(p.x, p.z) || waterAt(p.x, p.z) !== null) return;
 				const n = Math.hypot(q.x - p.x, q.z - p.z) || 1;
@@ -650,6 +690,12 @@ export function streetsOf(env: Env) {
 			/** A step of its mouth: from under the asphalt's edge, over the shoulder at the road's height, and down to the ground. */
 			function apron(a: Point, b: Point, wide: boolean, mouth: Mouth) {
 				const inner = wide ? ROAD_W / 2 - 0.1 : FORMATION - 0.1;
+				// The way it leaves the road says its side of it, and never mouth.side: a road that heads west the ground keeps the other way round (terrain/lines.ts canonical).
+				const [o] = mouth.line;
+				const e =
+					mouth.line.find(
+						(p) => Math.hypot(p[0] - o[0], p[1] - o[1]) > MOUTH.away,
+					) ?? mouth.line[mouth.line.length - 1];
 				type Spot = { p: V3; ground: number; d: number; u: number; m: number };
 				const row = (p: Point): Spot[] => {
 					const half = wide
@@ -674,7 +720,7 @@ export function streetsOf(env: Env) {
 						const ramp = hit
 							? 1 - smoothstep(FORMATION, FORMATION + RAMP_M, hit.d)
 							: 0;
-						const over = ground + lift;
+						const over = laidAt(x, z);
 						const y =
 							hit && ramp > 0
 								? over +
@@ -682,11 +728,12 @@ export function streetsOf(env: Env) {
 										ramp
 								: over;
 						// Past the road's middle it is the other side's, and no mouth of this street's.
-						const d = !hit
-							? Infinity
-							: hit.side === mouth.side
-								? hit.d
-								: -hit.d;
+						let d = Infinity;
+						if (hit) {
+							const [fx, fz] = footOf(hit);
+							const out = (x - fx) * (e[0] - o[0]) + (z - fz) * (e[1] - o[1]);
+							d = out >= 0 ? hit.d : -hit.d;
+						}
 						return { p: [x, y, z], ground, d, u, m: p.m };
 					});
 				};
@@ -714,11 +761,11 @@ export function streetsOf(env: Env) {
 				return !!env.road.bore?.[hit.i] || !!env.road.open?.[hit.i];
 			}
 
-			/** A stretch carried over what lies under it, straight from the ground at one end to the ground at the other. */
-			function deck(run: Point[]) {
+			/** A stretch carried over what lies under it, straight from the ground at one end to the ground at the other. False where there is no room for it. */
+			function deck(run: Point[]): boolean {
 				const [a, b] = [run[0], run[run.length - 1]];
 				const long = b.m - a.m;
-				if (!run.some((p) => mine(p.x, p.z)) || long < 1) return;
+				if (!run.some((p) => mine(p.x, p.z)) || long < 1) return true;
 				// Joined to a street that meets the road there, it is that road's business.
 				const ends = [a, b].map((p) => {
 					const hit = nearest(p.x, p.z);
@@ -747,7 +794,7 @@ export function streetsOf(env: Env) {
 					) {
 						// Under the road's own bridge it needs no more than the ground gives.
 						if (env.road.open?.[hit.i]) {
-							if (yOf(hit.h) < level(m) + DECK.over) return;
+							if (yOf(hit.h) < level(m) + DECK.over) return false;
 						} else need = yOf(hit.h) + DECK.over + DECK.thick;
 					}
 					const water = waterAt(x, z);
@@ -758,12 +805,12 @@ export function streetsOf(env: Env) {
 					const share = arch(m);
 					// Too near its end to be lifted, and too low: no bridge that a rider could ride under.
 					if (share < 0.25) {
-						if (short > 0.6) return;
+						if (short > 0.6) return false;
 						continue;
 					}
 					raise = Math.max(raise, short / share);
 				}
-				if (raise > DECK.raise) return;
+				if (raise > DECK.raise) return false;
 				const thick = s.bridge ? DECK.thick : 0.35;
 				const half = own + 0.35;
 				const y = (p: Point) => level(p.m) + raise * arch(p.m);
@@ -859,11 +906,12 @@ export function streetsOf(env: Env) {
 						);
 					});
 				}
+				return true;
 			}
 		}
 		return out;
 	}
-	return { tile };
+	return { tile, strips };
 }
 
 export type Streets = ReturnType<typeof streetsOf>;

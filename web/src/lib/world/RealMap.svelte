@@ -9,6 +9,7 @@
 	 * the world is: its marks are drawn light.
 	 */
 	import Flag from '@lucide/svelte/icons/flag';
+	import Plane from '@lucide/svelte/icons/plane';
 	import { untrack } from 'svelte';
 	import { heightAt } from '#lib/road/at-metre.ts';
 	import type { ClassedClimb } from '#lib/road/climbs.ts';
@@ -197,6 +198,8 @@
 	const px = $derived(k > 0 ? 1 / k : 1);
 	const s = $derived(mini ? 0.6 : 1);
 	const NAME_PX = 13;
+	/** Metres to a pixel past which an airfield is a plane alone: its name would cover the land round it. */
+	const AIRFIELD_NAME_MOST = 12;
 	/** The places named, each where it covers no name before it. */
 	const names = $derived.by(() => {
 		if (mini || !view) return [];
@@ -455,6 +458,20 @@
 					<span class="num">{toGo.toFixed(1)} km</span>
 				</span>
 			{/if}
+			{#each place.place.airfields as a (a.name)}
+				{#if inView([a.x, a.z])}
+					<span
+						data-testid="map-airfield"
+						class="bg-surface/85 text-ink pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded px-1.5 text-[13px] leading-snug font-semibold whitespace-nowrap"
+						style={on([a.x, a.z])}
+					>
+						<Plane aria-hidden="true" class="size-[1em] shrink-0" />
+						{#if px <= AIRFIELD_NAME_MOST}{a.name}{:else}<span class="sr-only">
+								{a.name}
+							</span>{/if}
+					</span>
+				{/if}
+			{/each}
 			<p
 				class="text-ink bg-surface/80 pointer-events-none absolute left-0 max-w-[55%] rounded-r px-1.5 py-0.5 text-[11px] leading-tight"
 				style:bottom="{inset.bottom}px"

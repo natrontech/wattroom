@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"runtime"
+	"slices"
 	"sort"
 	"sync"
 
@@ -113,10 +114,16 @@ type Place struct {
 	lakes     []lake
 	runs      []run
 	streets   []street
-	// distant are the main roads farther off than streets reaches: the map's alone, the world draws none.
-	distant  []street
-	houses   []house
-	villages []village
+	// distant are the main roads farther off than streets reaches, distantRuns
+	// and distantLakes the water past runs and lakes: the map's alone, the
+	// world draws none of them.
+	distant      []street
+	distantRuns  []run
+	distantLakes []lake
+	strips       []strip
+	airfields    []village
+	houses       []house
+	villages     []village
 }
 
 // Place builds what stands along a route, out of the two files and nothing
@@ -168,7 +175,7 @@ func (m *Map) Place(ctx context.Context, r Route) (*Place, error) {
 	for _, p := range []pt{line[0], line[last]} {
 		b.ends = append(b.ends, f.rect(f.tileOf(p, endZoom)))
 	}
-	steps := []func(context.Context) error{b.read, b.roads, b.distant, b.ground, b.covers, b.water, b.buildings, b.names}
+	steps := []func(context.Context) error{b.read, b.roads, b.distant, b.airfields, b.ground, b.covers, b.water, b.distantWater, b.buildings, b.names}
 	for _, step := range steps {
 		if err := step(ctx); err != nil {
 			return nil, err
@@ -299,8 +306,26 @@ func caught(fn func(int) error, i int) (err error) {
 	return fn(i)
 }
 
-func (b *builder) load(ctx context.Context, r float64, zoom int, layers ...string) ([]placed, error) {
-	list := b.f.tilesWithin(b.track, r, min(zoom, b.m.tiles.MaxZoom))
+// load reads the tiles within r of the track, and every other one a block of
+// the sheet reaches into: ground with no tile under it would be told as bare.
+func (b *builder) load(ctx context.Context, s *sheet, r float64, zoom int, layers ...string) ([]placed, error) {
+	zoom = min(zoom, b.m.tiles.MaxZoom)
+	list := b.f.tilesWithin(b.track, r, zoom)
+	seen := map[tileAt]bool{}
+	for _, t := range list {
+		seen[t] = true
+	}
+	for _, k := range s.order {
+		lo, hi := b.f.tileOf(s.rect(k).lo, zoom), b.f.tileOf(s.rect(k).hi, zoom)
+		for y := lo.y; y <= hi.y; y++ {
+			for x := lo.x; x <= hi.x; x++ {
+				if t := (tileAt{zoom, x, y}); !seen[t] {
+					seen[t] = true
+					list = append(list, t)
+				}
+			}
+		}
+	}
 	out := make([]placed, len(list))
 	err := each(ctx, len(list), func(i int) error {
 		raw, err := b.m.tiles.Tile(list[i].z, list[i].x, list[i].y)
@@ -416,10 +441,10 @@ func (b *builder) read(ctx context.Context) (err error) {
 	open := b.track[b.p.shown[0] : b.p.shown[1]+1]
 	b.p.near.along(open, nearM, b.ends, b.r.HiddenM)
 	b.p.far.along(open, farM, b.ends, b.r.HiddenM)
-	if b.nearTiles, err = b.load(ctx, nearM, nearZoom, "roads", "buildings", "landuse", "water", "places", "pois"); err != nil {
+	if b.nearTiles, err = b.load(ctx, b.p.near, nearM, nearZoom, "roads", "buildings", "landuse", "water", "places", "pois"); err != nil {
 		return err
 	}
-	b.farTiles, err = b.load(ctx, farM, farZoom, "roads", "landuse", "water")
+	b.farTiles, err = b.load(ctx, b.p.far, farM, farZoom, "roads", "landuse", "water", "pois")
 	return err
 }
 
@@ -508,21 +533,99 @@ func (b *builder) distant(context.Context) error {
 			}
 		}
 		for _, l := range strung(lines) {
-			var run []pt
-			done := func() {
-				if len(run) > 1 {
-					b.p.distant = append(b.p.distant, street{class: c, line: thin(run, 10)})
-				}
-				run = nil
+			for _, run := range b.beyond(l, mainM) {
+				b.p.distant = append(b.p.distant, street{class: c, line: thin(run, 10)})
 			}
-			for _, p := range walk(l, 50) {
-				if d, _ := b.toRoad(p, mainM); d < mainM || !b.p.far.shows(p) {
-					done()
-					continue
-				}
-				run = append(run, p)
+		}
+	}
+	return nil
+}
+
+// beyond is the parts of a line on the far land the rider may see, from where
+// what is drawn of it within r of the road leaves off.
+func (b *builder) beyond(l []pt, r float64) [][]pt {
+	return pieces(walk(l, 10), func(p pt) bool {
+		if !b.p.far.shows(p) {
+			return false
+		}
+		if !b.p.near.shows(p) {
+			return true
+		}
+		d, _ := b.toRoad(p, r)
+		return d >= r
+	})
+}
+
+// pieces are the stretches of a line whose points are all ok.
+func pieces(l []pt, ok func(pt) bool) [][]pt {
+	var out [][]pt
+	from := 0
+	for i := 0; i <= len(l); i++ {
+		if i < len(l) && ok(l[i]) {
+			continue
+		}
+		if i-from > 1 {
+			out = append(out, l[from:i:i])
+		}
+		from = i + 1
+	}
+	return out
+}
+
+// strip is a runway or a taxiway.
+type strip struct {
+	wide float64
+	line []pt
+}
+
+const (
+	taxiwayM = 12.0
+	// fieldM is how near one of its runways an airfield's name stands.
+	fieldM = 2000.0
+)
+
+// airfields reads the runways of the land in sight, and the names of their fields.
+func (b *builder) airfields(context.Context) error {
+	lines := map[string][][]pt{}
+	for _, t := range b.farTiles {
+		for _, r := range t.layers["roads"] {
+			if r.kind == geomLine && r.str("kind") == "aeroway" {
+				lines[r.str("kind_detail")] = append(lines[r.str("kind_detail")], r.lines...)
 			}
-			done()
+		}
+	}
+	for _, kind := range []string{"runway", "taxiway"} {
+		for _, l := range strung(lines[kind]) {
+			wide := taxiwayM
+			if kind == "runway" {
+				// The map has no width here: a long one is a wide one.
+				wide = min(max(length(l)/60, 18), 45)
+			}
+			for _, run := range pieces(walk(l, 20), b.p.far.shows) {
+				b.p.strips = append(b.p.strips, strip{wide, thin(run, 1)})
+			}
+		}
+	}
+	// An airfield mapped as a point alone is not on the far tiles.
+	for _, t := range slices.Concat(b.farTiles, b.nearTiles) {
+		for _, p := range t.layers["pois"] {
+			name := p.str("name")
+			if p.kind != geomPoint || p.str("kind") != "aerodrome" || name == "" || len(p.lines) == 0 {
+				continue
+			}
+			at := p.lines[0][0]
+			beside := slices.ContainsFunc(b.p.strips, func(s strip) bool {
+				for k := 1; k < len(s.line); k++ {
+					if at.to(segment{a: s.line[k-1], b: s.line[k]}.nearest(at)) < fieldM {
+						return true
+					}
+				}
+				return false
+			})
+			told := slices.ContainsFunc(b.p.airfields, func(v village) bool { return v.name == name })
+			if beside && !told && b.p.far.shows(at) {
+				b.p.airfields = append(b.p.airfields, village{name: name, at: at})
+			}
 		}
 	}
 	return nil
@@ -753,6 +856,7 @@ func (b *builder) covers(context.Context) error {
 	}
 	paint(b.p.near, b.nearTiles)
 	paint(b.p.far, b.farTiles)
+	b.p.far.mend()
 	return nil
 }
 
@@ -762,41 +866,147 @@ var small = map[string]bool{"fountain": true, "swimming_pool": true, "dock": tru
 // running is water that flows: a strip down its course, not a sheet.
 var running = map[string]bool{"river": true, "canal": true, "stream": true, "ditch": true, "drain": true}
 
-func (b *builder) water(context.Context) error {
-	still := map[uint64][][][]pt{}
-	var ids []uint64
-	var banks [][][]pt
-	lines := map[string][][]pt{}
-	for _, t := range b.nearTiles {
+// culvertM is the longest pipe a stream is still drawn through: one under a
+// road or a yard. Into a longer one it goes, and comes out of.
+const culvertM = 60.0
+
+// waters are what the tiles have of it: standing water by its own number, the
+// banks of running water and its lines, by their kind.
+type waters struct {
+	ids   []uint64
+	still map[uint64][][][]pt
+	banks map[string][][][]pt
+	lines map[string][][]pt
+}
+
+// banksOf are those a course of this kind runs between. A river and a canal
+// share theirs, the map calls one stretch of water either; a stream keeps to
+// its own, or it would be as wide as the river it runs into.
+func (w waters) banksOf(kind string) [][][]pt {
+	if kind == "stream" {
+		return w.banks[kind]
+	}
+	return slices.Concat(w.banks["river"], w.banks["canal"])
+}
+
+func watersOf(tiles []placed) waters {
+	out := waters{still: map[uint64][][][]pt{}, banks: map[string][][][]pt{}, lines: map[string][][]pt{}}
+	for _, t := range tiles {
 		for _, w := range t.layers["water"] {
-			kind := w.str("kind")
-			flows := running[kind] || running[w.str("kind_detail")]
+			kind, detail := w.str("kind"), w.str("kind_detail")
+			if running[detail] {
+				kind = detail
+			}
 			switch {
-			case small[kind] || small[w.str("kind_detail")]:
-			case w.kind == geomArea && flows:
-				banks = append(banks, w.lines)
-			case w.kind == geomArea && len(w.lines) > 0:
-				if still[w.id] == nil {
-					ids = append(ids, w.id)
+			case small[kind] || small[detail] || len(w.lines) == 0:
+			case w.kind == geomArea && running[kind]:
+				out.banks[kind] = append(out.banks[kind], w.lines)
+			case w.kind == geomArea:
+				if out.still[w.id] == nil {
+					out.ids = append(out.ids, w.id)
 				}
-				still[w.id] = append(still[w.id], w.lines)
-			case w.kind == geomLine && flows && !w.is("is_tunnel"):
-				lines[kind] = append(lines[kind], w.lines...)
+				out.still[w.id] = append(out.still[w.id], w.lines)
+			case w.kind == geomLine && running[kind]:
+				for _, l := range w.lines {
+					if !w.is("is_tunnel") || length(l) <= culvertM {
+						out.lines[kind] = append(out.lines[kind], l)
+					}
+				}
 			}
 		}
 	}
-	for _, id := range ids {
-		b.lake(still[id])
+	return out
+}
+
+func (b *builder) water(context.Context) error {
+	w := watersOf(b.nearTiles)
+	for _, id := range w.ids {
+		b.lake(w.still[id])
 	}
 	for _, kind := range []string{"river", "canal", "stream"} {
-		for _, c := range join(lines[kind]) {
+		banks := w.banksOf(kind)
+		for _, c := range join(w.lines[kind]) {
 			b.run(c, kind, banks)
+			if kind == "stream" {
+				for _, l := range b.beyond(c, streamM) {
+					b.distantRun(walk(l, 25), kind, banks)
+				}
+			}
 		}
 	}
 	return nil
 }
 
-func (b *builder) lake(pieces [][][]pt) {
+// distantWater is the far land's: its lakes' shores and its rivers, for the
+// map, and the rivers on its cover, which a river narrower than a cell would
+// else leave as a row of dots.
+func (b *builder) distantWater(context.Context) error {
+	w := watersOf(b.farTiles)
+	// This far out a lake has another number in every tile it lies in: what touches is one.
+	var still [][][]pt
+	for _, id := range w.ids {
+		still = append(still, w.still[id]...)
+	}
+	for _, l := range touching(still) {
+		if areaOf(l) >= leastFarM2 {
+			b.p.distantLakes = append(b.p.distantLakes, outlines(wetness(l, farCellM, b.p.far.shows).shores(), 5)...)
+		}
+	}
+	for _, kind := range []string{"river", "canal"} {
+		banks := w.banksOf(kind)
+		for _, c := range join(w.lines[kind]) {
+			course, wide := flowing(walk(c, 20), kind, banks, b.p.far.shows)
+			for i, p := range course {
+				if wide[i] >= leastFarWideM {
+					b.p.far.set(p, coverWater)
+				}
+			}
+			for _, l := range b.beyond(c, riverM) {
+				b.distantRun(walk(l, 50), kind, banks)
+			}
+		}
+	}
+	return nil
+}
+
+func (b *builder) distantRun(l []pt, kind string, banks [][][]pt) {
+	course, wide := flowing(l, kind, banks, b.p.far.shows)
+	b.p.distantRuns = append(b.p.distantRuns, run{course: course, wide: wide})
+}
+
+// touching sorts areas into groups whose boxes touch, one with the next.
+func touching(pieces [][][]pt) [][][][]pt {
+	boxes := make([]rect, len(pieces))
+	for i, p := range pieces {
+		boxes[i].lo, boxes[i].hi = bounds(p[0])
+	}
+	used := make([]bool, len(pieces))
+	var out [][][][]pt
+	for i := range pieces {
+		if used[i] {
+			continue
+		}
+		used[i] = true
+		group := []int{i}
+		for k := 0; k < len(group); k++ {
+			for j := i + 1; j < len(pieces); j++ {
+				if !used[j] && boxes[group[k]].off(boxes[j]) < 1 {
+					used[j] = true
+					group = append(group, j)
+				}
+			}
+		}
+		all := make([][][]pt, len(group))
+		for k, j := range group {
+			all[k] = pieces[j]
+		}
+		out = append(out, all)
+	}
+	return out
+}
+
+// areaOf is the ground rings cover, less the islands in them.
+func areaOf(pieces [][][]pt) float64 {
 	area := 0.0
 	for _, rings := range pieces {
 		for k, r := range rings {
@@ -807,10 +1017,14 @@ func (b *builder) lake(pieces [][][]pt) {
 			}
 		}
 	}
-	if area < leastLakeM2 {
+	return area
+}
+
+func (b *builder) lake(pieces [][][]pt) {
+	if areaOf(pieces) < leastLakeM2 {
 		return
 	}
-	l := wetness(pieces, b.p.near.shows)
+	l := wetness(pieces, lakeCellM, b.p.near.shows)
 	// The survey measures a lake's face: the middle of what it says of it, and under the road beside it.
 	var faces []float64
 	for j := range l.nz {
@@ -834,7 +1048,7 @@ func (b *builder) lake(pieces [][][]pt) {
 			level = min(level, b.ride(float64(i)*stepM)-1)
 		}
 	}
-	outs := outlines(l.shores())
+	outs := outlines(l.shores(), 1.2)
 	if len(outs) == 0 {
 		return
 	}
@@ -889,29 +1103,8 @@ func (b *builder) run(course []pt, kind string, banks [][][]pt) {
 		if length(l) < 80 {
 			continue
 		}
-		pts := walk(l, 20)
-		out := run{course: pts, wide: make([]float64, len(pts))}
-		lo, hi := bounds(pts)
-		var beside [][][]pt
-		for _, k := range banks {
-			if l, h := bounds(k[0]); l.x < hi.x+10 && h.x > lo.x-10 && l.z < hi.z+10 && h.z > lo.z-10 {
-				beside = append(beside, k)
-			}
-		}
-		moved := make([]pt, len(pts))
-		for i, p := range pts {
-			p0, p1 := pts[max(0, i-1)], pts[min(len(pts)-1, i+1)]
-			d := max(1e-9, p0.to(p1))
-			n := pt{-(p1.z - p0.z) / d, (p1.x - p0.x) / d}
-			left, right := reachOf(beside, p, n), reachOf(beside, p, pt{-n.x, -n.z})
-			half := (left + right) / 2
-			moved[i] = pt{p.x + n.x*(left-right)/2, p.z + n.z*(left-right)/2}
-			if half < halves[kind] {
-				half, moved[i] = halves[kind], p
-			}
-			out.wide[i] = 2 * half
-		}
-		out.course, out.wide = moved, calm(out.wide, 2)
+		var out run
+		out.course, out.wide = flowing(walk(l, 20), kind, banks, b.p.near.shows)
 		if kind != "stream" {
 			out.levels = b.levels(out.course)
 			if out.levels == nil {
@@ -920,6 +1113,31 @@ func (b *builder) run(course []pt, kind string, banks [][][]pt) {
 		}
 		b.p.runs = append(b.p.runs, out)
 	}
+}
+
+// flowing is a course moved to the middle of its banks, where that is ground
+// the rider may see, and how wide the water is at each of its points.
+func flowing(pts []pt, kind string, banks [][][]pt, shows func(pt) bool) (course []pt, wide []float64) {
+	course, wide = slices.Clone(pts), make([]float64, len(pts))
+	lo, hi := bounds(pts)
+	var beside [][][]pt
+	for _, k := range banks {
+		if l, h := bounds(k[0]); l.x < hi.x+10 && h.x > lo.x-10 && l.z < hi.z+10 && h.z > lo.z-10 {
+			beside = append(beside, k)
+		}
+	}
+	for i, p := range pts {
+		p0, p1 := pts[max(0, i-1)], pts[min(len(pts)-1, i+1)]
+		d := max(1e-9, p0.to(p1))
+		n := pt{-(p1.z - p0.z) / d, (p1.x - p0.x) / d}
+		left, right := reachOf(beside, p, n), reachOf(beside, p, pt{-n.x, -n.z})
+		half := (left + right) / 2
+		if mid := (pt{p.x + n.x*(left-right)/2, p.z + n.z*(left-right)/2}); half >= halves[kind] && shows(mid) {
+			course[i] = mid
+		}
+		wide[i] = 2 * max(half, halves[kind])
+	}
+	return course, calm(wide, 2)
 }
 
 // reachOf is how far the water goes from p along n before its bank.
@@ -989,7 +1207,13 @@ func (b *builder) buildings(context.Context) error {
 	all := map[uint64]*whole{}
 	var ids []uint64
 	var churches []pt
+	var fields [][]pt
 	for _, t := range b.nearTiles {
+		for _, l := range t.layers["landuse"] {
+			if k := l.str("kind"); l.kind == geomArea && len(l.lines) > 0 && (k == "aerodrome" || k == "airfield") {
+				fields = append(fields, l.lines[0])
+			}
+		}
 		for _, h := range t.layers["buildings"] {
 			if h.kind != geomArea || h.str("kind") != "building" || len(h.lines) == 0 {
 				continue
@@ -1035,9 +1259,13 @@ func (b *builder) buildings(context.Context) error {
 				church = church || c.to(at) < 60 && (inRing(ring, c) || c.to(at) < 12)
 			}
 		}
+		flown := slices.ContainsFunc(fields, func(f []pt) bool { return inRing(f, at) })
 		for _, h := range boxes(ring) {
 			h.id = id
 			h.finish(w.height, b.p.near.coverAt(at), area, church && h.footprintArea > 60)
+			if h.kind == kindBarn && flown {
+				h.kind = kindHall // a hangar stands in grass as a barn does
+			}
 			b.p.houses = append(b.p.houses, h)
 		}
 	}

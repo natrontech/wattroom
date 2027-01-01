@@ -9,7 +9,13 @@
 // water and white where it falls, and sets a few glints on still water.
 import * as THREE from 'three';
 import type { Route } from '#lib/road/route.ts';
-import { FREEBOARD_M, type Water } from './designed';
+import {
+	BROOK_UP_M,
+	FILM_M,
+	FREEBOARD_M,
+	PIPED_M,
+	type Water,
+} from './designed';
 import { FINE_M } from './place/lattice';
 import { yOf } from './road-surface';
 import type { Style } from './styles';
@@ -407,11 +413,52 @@ function still(
 		}
 }
 
-/** A stream: a strip down its course, its banks and its middle, each cross-section at its own level. */
-function running(route: Route, w: Water, out: Out, shore?: ShorePoint[]) {
+/**
+ * A stream: a strip down its course, its banks and its middle, each
+ * cross-section at its own level, or on the bed where that lies lower: its
+ * trench is as wide as the ground's lattice needs it, and a brook 2 m wide
+ * at its level hung in the middle of it like a ribbon.
+ */
+function running(
+	route: Route,
+	w: Water,
+	groundAt: (x: number, z: number) => number,
+	out: Out,
+	shore?: ShorePoint[],
+) {
 	const run = w.run!;
 	const n = run.levels.length;
 	const last = w.outline.length - 1;
+	/** The highest ground across it, `at` cross-sections down it. */
+	const across = (at: number) => {
+		const i = Math.min(Math.floor(at), n - 2);
+		const t = at - i;
+		const on = (k: number) => {
+			const [a, b] = [w.outline[k], w.outline[k <= i ? k + 1 : k - 1]];
+			return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+		};
+		const [l, r] = [on(i), on(last - i)];
+		return Math.max(
+			...[0, 0.5, 1].map((s) =>
+				groundAt(l[0] + (r[0] - l[0]) * s, l[1] + (r[1] - l[1]) * s),
+			),
+		);
+	};
+	const wide = (i: number) => {
+		const [l, r] = [w.outline[i], w.outline[last - i]];
+		return Math.hypot(l[0] - r[0], l[1] - r[1]);
+	};
+	const beds = Array.from({ length: 2 * n - 1 }, (_, k) => across(k / 2));
+	const levels = run.levels.map((level, i) =>
+		Math.min(
+			level + (wide(i) < PIPED_M && !run.roofed[i] ? BROOK_UP_M : 0),
+			Math.max(
+				beds[2 * i],
+				beds[2 * i - 1] ?? -Infinity,
+				beds[2 * i + 1] ?? -Infinity,
+			) + FILM_M,
+		),
+	);
 	let along = 0;
 	let drift = 0;
 	let was = 0;
@@ -429,7 +476,7 @@ function running(route: Route, w: Water, out: Out, shore?: ShorePoint[]) {
 					)
 				: 0;
 		along += step;
-		const half = Math.hypot(l[0] - r[0], l[1] - r[1]) / 2;
+		const half = wide(i) / 2;
 		const a = Math.max(0, i - 1);
 		const b = Math.min(n - 1, i + 1);
 		const span = Math.max(1, b - a) * 10;
@@ -438,7 +485,7 @@ function running(route: Route, w: Water, out: Out, shore?: ShorePoint[]) {
 		// The time the water takes down this step, in metres of DRIFT_MPS water.
 		if (i > 0) drift += (step * DRIFT_MPS * 2) / (was + mps);
 		was = mps;
-		const y = yOf(route, run.levels[i]);
+		const y = yOf(route, levels[i]);
 		if (shore)
 			for (const [side, p] of [
 				[0, l],
@@ -447,7 +494,7 @@ function running(route: Route, w: Water, out: Out, shore?: ShorePoint[]) {
 				shore.push({
 					x: p[0],
 					z: p[1],
-					level: run.levels[i],
+					level: levels[i],
 					bank: 1,
 					foam: run.foam[i],
 					running: true,
@@ -490,7 +537,7 @@ export function waterSheets(
 ): THREE.BufferGeometry {
 	const out: Out = { pos: [], depth: [], flow: [], foam: [], index: [] };
 	for (const w of waters)
-		if (w.run) running(route, w, out, shore);
+		if (w.run) running(route, w, groundAt, out, shore);
 		else still(route, w, groundAt, out, shore);
 	const g = new THREE.BufferGeometry();
 	g.setAttribute('position', new THREE.Float32BufferAttribute(out.pos, 3));
@@ -642,6 +689,8 @@ export function waterMaterial(
 				float grad = max(length(vec2(dFdx(vDepth), dFdy(vDepth))) / max(length(vec2(length(dFdx(vPos.xz)), length(dFdy(vPos.xz)))), 1e-4), 0.02);
 				float out_ = vDepth / grad;
 				float lap = ${WATERLINE_M.toFixed(2)} * (1.0 + 0.4 * sin(uTime * 1.1 + vnoise(vPos.xz / 14.0) * 12.0));
+				// A narrow brook's is narrower: both its banks' would meet in the middle of it.
+				if (speed > 0.0) lap *= min(1.0, (out_ + abs(vFlow.y)) / 4.0);
 				float fo = fwidth(out_) * 0.75 + 1e-4;
 				float line = 1.0 - smoothstep(lap - fo, lap + fo, out_);
 				float near = 1.0 - smoothstep(220.0, 320.0, dist);

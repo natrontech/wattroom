@@ -16,6 +16,8 @@ import { streetsOf, type Laid, type V3 } from './streets';
 
 /** Metres round the eye within which streets are drawn: farther off one is a pixel wide, and the houses beside it hide it. */
 const REACH_M = 1100;
+/** And an airfield's: a runway is what a rider on the hill over it looks for. Within the ground drawn whole (terrain-mesh.ts REACH). */
+const STRIP_REACH_M = 3600;
 /** A tile is let go this much farther out than it is asked for, so an eye that turns back finds it. */
 const LEAVE = 1.2;
 /** The most of a frame spent laying them as the ride goes on, milliseconds. */
@@ -47,8 +49,9 @@ function geometryOf({ pos, up, color, lane }: Laid): THREE.BufferGeometry {
 	return g;
 }
 
-/** The centre line's dashes, and a motorway's lines along its edges. */
+/** The centre line's dashes, and a motorway's lines along its edges: a street half this wide and more. And a runway's, wider and longer. */
 const LINES = { half: 0.06, dash: 3, every: 9, motorway: 5, in: 0.5 };
+const RUNWAY = { half: 0.35, dash: 30, every: 50, from: 8, in: 1.2 };
 
 function pavingMaterial(line: string, lights: Lights) {
 	const m = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -87,10 +90,14 @@ function pavingMaterial(line: string, lights: Lights) {
 				`#include <color_fragment>
 				float fw = max(fwidth(vLane.x), 1e-4), fs = max(fwidth(vLane.y), 1e-4);
 				if (vLane.z > 0.5) {
-					float along = abs(mod(vLane.y, ${LINES.every.toFixed(1)}) - ${(LINES.every / 2).toFixed(1)});
-					float dash = mix(paint(along, ${(LINES.dash / 2).toFixed(1)}, fs), ${(LINES.dash / LINES.every).toFixed(2)}, smoothstep(0.15, 0.5, fs / ${LINES.every.toFixed(1)}));
-					float line = paint(abs(vLane.x), ${LINES.half.toFixed(3)}, fw) * dash;
-					if (vLane.z > ${LINES.motorway.toFixed(1)}) line = max(line, paint(abs(abs(vLane.x) - vLane.z + ${LINES.in.toFixed(1)}), ${LINES.half.toFixed(3)}, fw));
+					// Half a line's width, a dash and how often one comes, and how far in from the edge that line lies.
+					vec4 ln = vLane.z > ${RUNWAY.from.toFixed(1)}
+						? vec4(${[RUNWAY.half, RUNWAY.dash, RUNWAY.every, RUNWAY.in].map((v) => v.toFixed(3)).join(', ')})
+						: vec4(${[LINES.half, LINES.dash, LINES.every, LINES.in].map((v) => v.toFixed(3)).join(', ')});
+					float along = abs(mod(vLane.y, ln.z) - 0.5 * ln.z);
+					float dash = mix(paint(along, 0.5 * ln.y, fs), ln.y / ln.z, smoothstep(0.15, 0.5, fs / ln.z));
+					float line = paint(abs(vLane.x), ln.x, fw) * dash;
+					if (vLane.z > ${LINES.motorway.toFixed(1)}) line = max(line, paint(abs(abs(vLane.x) - vLane.z + ln.w), ln.x, fw));
 					diffuseColor.rgb = mix(diffuseColor.rgb, uLine, line);
 				}`,
 			)
@@ -165,13 +172,25 @@ export function paving(
 			if (at !== here) {
 				here = at;
 				for (const [id, [x, z]] of drawn)
-					if (Math.hypot(x - eye.x, z - eye.z) > REACH_M * LEAVE) {
+					if (
+						Math.hypot(x - eye.x, z - eye.z) >
+						(streets.strips.has(id) ? STRIP_REACH_M : REACH_M) * LEAVE
+					) {
 						pool.drop(id);
 						drawn.delete(id);
 					}
-				wanted = world
-					.tilesWithin(eye.x, eye.z, REACH_M)
-					.filter(([ti, tj]) => !drawn.has(tileKey(ti, tj)));
+				const near = world.tilesWithin(eye.x, eye.z, REACH_M);
+				const have = new Set(near.map(([ti, tj]) => tileKey(ti, tj)));
+				const far = [...streets.strips]
+					.filter((id) => !have.has(id))
+					.map((id) => id.split(':').map(Number) as [number, number])
+					.filter((t) => {
+						const [x, z] = tileCentre(...t);
+						return Math.hypot(x - eye.x, z - eye.z) < STRIP_REACH_M;
+					});
+				wanted = [...near, ...far].filter(
+					([ti, tj]) => !drawn.has(tileKey(ti, tj)),
+				);
 			}
 			const until = performance.now() + (whole ? Infinity : LAY_MS);
 			while (performance.now() < until) {

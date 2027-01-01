@@ -31,6 +31,9 @@ export const STREET = {
 	street: 3,
 	lane: 4,
 	track: 5,
+	/** An airfield's, which the server tells apart from streets. */
+	runway: 6,
+	taxiway: 7,
 } as const;
 
 /** A building by what it looks to be (server/internal/geo/houses.go). */
@@ -90,9 +93,15 @@ export type RealPlace = {
 	tunnels: [from: number, to: number][];
 	lakes: { level: number; shore: Line; islands: Line[] }[];
 	runs: { course: Line; wide: number[]; levels?: number[] }[];
-	streets: { kind: number; bridge: boolean; line: Line }[];
-	/** Main roads farther off than the streets, which the map draws and the world does not. */
+	/** `wide`: metres, where the kind does not say it (town.ts STREET_W). */
+	streets: { kind: number; bridge: boolean; line: Line; wide?: number }[];
+	/** Main roads farther off than the streets, and the water farther off than the lakes and runs, which the map draws and the world does not. */
 	distant: { kind: number; line: Line }[];
+	distantRuns: { course: Line; wide: number[] }[];
+	distantLakes: { shore: Line; islands: Line[] }[];
+	/** Runways and taxiways, and the airfields they belong to. */
+	strips: { kind: number; wide: number; line: Line }[];
+	airfields: { name: string; x: number; z: number }[];
 	villages: { name: string; x: number; z: number }[];
 	near: Sheet;
 	far: Sheet;
@@ -101,6 +110,9 @@ export type RealPlace = {
 
 /** The form this reads: another is one a newer server writes. */
 const VERSION = 1;
+
+/** Metres a taxiway is wide at the most (server/internal/geo/place.go taxiwayM). */
+const TAXIWAY_MOST = 15;
 
 const SPAN = 1 << 15;
 /** A block's or a cell's key, by its index from the place's middle. */
@@ -127,8 +139,12 @@ type Head = {
 	lakes: { level: number; shore: number[]; islands?: number[][] }[];
 	runs: { course: number[]; wide: number[]; levels?: number[] }[];
 	streets: { class: number; bridge?: boolean; line: number[] }[];
-	/** Absent from a server older than the map. */
+	/** Absent from a server older than the map, and the next four from one older than its airfields. */
 	distant?: { class: number; line: number[] }[];
+	distantRuns?: { course: number[]; wide: number[] }[];
+	distantLakes?: { shore: number[]; islands?: number[][] }[];
+	strips?: { wide: number; line: number[] }[];
+	airfields?: { name: string; x: number; z: number }[];
 	villages: { name: string; x: number; z: number }[];
 	near: { side: number; h: number; c: number; blocks: number[] };
 	far: { side: number; h: number; c: number; blocks: number[] };
@@ -279,6 +295,20 @@ export function readPlace(raw: ArrayBuffer): RealPlace {
 			kind: s.class,
 			line: lineOf(s.line),
 		})),
+		distantRuns: (head.distantRuns ?? []).map((r) => ({
+			course: lineOf(r.course),
+			wide: r.wide,
+		})),
+		distantLakes: (head.distantLakes ?? []).map((l) => ({
+			shore: lineOf(l.shore),
+			islands: (l.islands ?? []).map(lineOf),
+		})),
+		strips: (head.strips ?? []).map((s) => ({
+			kind: s.wide > TAXIWAY_MOST ? STREET.runway : STREET.taxiway,
+			wide: s.wide,
+			line: lineOf(s.line),
+		})),
+		airfields: head.airfields ?? [],
 		villages: head.villages,
 		near,
 		far,

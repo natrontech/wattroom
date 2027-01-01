@@ -35,6 +35,16 @@ const (
 	LakeX     = 1200.0
 	// Village is the hamlet's name, at the middle.
 	Village = "Meerwil"
+	// Airfield is the one in sight, its runway RunwayM long, by the road's metre
+	// east RunwayX.
+	Airfield = "Flugfeld Meerwil"
+	RunwayX  = 2400.0
+	RunwayM  = 1500.0
+	// BrookX is where a brook runs under the road in a pipe, on its way to a
+	// river BroadM wide that starts half a kilometre south of it at BroadX.
+	BrookX = 2500.0
+	BroadX = 3000.0
+	BroadM = 60.0
 )
 
 // At is a point of the country, metres east and south of its middle.
@@ -139,6 +149,29 @@ func country() []feature {
 	add("water", 2, []xz{{BridgeX, -4000}, {BridgeX + 5, 0}, {BridgeX, 4000}}, false, map[string]any{"kind": "river"})
 	x0, z0, x1, z1 := lakeRect()
 	add("water", 3, rect(x0, z0, x1, z1), true, map[string]any{"kind": "lake"})
+	// Out of the fine land's reach, and over the edge of a tile of the far land's.
+	add("water", 3, rect(400, 5000, 1600, 5800), true, map[string]any{"kind": "water", "kind_detail": "lake"})
+	add("water", 3, rect(BroadX-BroadM/2, 600, BroadX+BroadM/2, 4500), true, map[string]any{"kind": "water", "kind_detail": "river"})
+	add("water", 2, []xz{{BroadX, 600}, {BroadX, 4500}}, false, map[string]any{"kind": "river"})
+	b := RoadZ(BrookX)
+	add("water", 2, []xz{{BrookX, b - 280}, {BrookX, b - 12}}, false, map[string]any{"kind": "stream"})
+	add("water", 2, []xz{{BrookX, b - 12}, {BrookX, b + 12}}, false, map[string]any{"kind": "stream", "is_tunnel": true})
+	add("water", 2, []xz{{BrookX, b + 12}, {BrookX + 20, b + 250}, {BroadX, 700}}, false, map[string]any{"kind": "stream"})
+	// An airfield north of the road, and one by its west end, where nobody is told of it.
+	for _, f := range []struct {
+		name string
+		x, z float64
+	}{{Airfield, RunwayX, RoadZ(RunwayX) - 600}, {"Flugfeld Westend", -Half, 300}} {
+		half := RunwayM / 2
+		if f.x < 0 {
+			half = 250
+		}
+		add("landuse", 3, rect(f.x-half-50, f.z-120, f.x+half+50, f.z+60), true, map[string]any{"kind": "aerodrome"})
+		add("roads", 2, []xz{{f.x - half, f.z}, {f.x + half, f.z}}, false, map[string]any{"kind": "aeroway", "kind_detail": "runway"})
+		add("roads", 2, []xz{{f.x, f.z}, {f.x, f.z + 50}, {f.x + 200, f.z + 50}}, false, map[string]any{"kind": "aeroway", "kind_detail": "taxiway"})
+		add("pois", 1, []xz{{f.x, f.z + 40}}, false, map[string]any{"kind": "aerodrome", "name": f.name})
+	}
+	add("buildings", 3, turned(RunwayX, RoadZ(RunwayX)-560, 28, 18, 0), false, map[string]any{"kind": "building"})
 	add("landuse", 3, rect(-9000, -9000, 9000, 9000), true, map[string]any{"kind": "meadow"})
 	add("landuse", 3, rect(-2000, RoadZ(-1500)-700, -1000, RoadZ(-1500)-60), true, map[string]any{"kind": "forest"})
 	add("landuse", 3, rect(-60, z-450, 120, z+60), true, map[string]any{"kind": "residential"})
@@ -249,7 +282,12 @@ func encode(at [3]int, list []feature) []byte {
 		layer := field(nil, 1, []byte(name))
 		for _, f := range layers[name] {
 			g := geometry(at, f)
-			b := binary.AppendUvarint([]byte{1 << 3}, f.id)
+			id := f.id
+			if at[0] < 15 {
+				// As the map has it far out: another number in every tile.
+				id += 1000 * uint64(at[1]%2+2*(at[2]%2)) //nolint:gosec // none is negative
+			}
+			b := binary.AppendUvarint([]byte{1 << 3}, id)
 			b = field(b, 2, index(f.tags))
 			b = binary.AppendUvarint(append(b, 3<<3), f.kind)
 			layer = field(layer, 2, field(b, 4, g))

@@ -38,6 +38,8 @@ const NEAR_EASE = { far: 150, none: 600 };
 const FAR_EASE = 1200;
 /** Metres past a lake's shore that ground the map does not show still keeps its water in. */
 const KEEP_M = 90;
+/** Metres a stream's water lies under its banks: the survey's ground has its bed in it already. */
+const CUT_M = 0.7;
 /** Where snow lies and trees stop: the high Alps' in summer. */
 const CLIMATE = { snowline: 2900, treeline: 1950 };
 /** The share of the near ground whose cover the map must name for the rest to be open meadow: below it the map is thin there, and the generator dresses what it leaves out. */
@@ -134,7 +136,10 @@ export function layoutOf(p: RealPlace, turned = false): Layout {
 	}
 
 	const coverAt = (x: number, z: number): Cover | null => {
-		const laid = laidOn(near, x, z) || laidOn(far, x, z);
+		const fine = laidOn(near, x, z);
+		// Near the road the water drawn is the water there is: a pond too small for it, and a cell that reaches past its lake's shore, was ground painted blue.
+		if (fine === LAID.water && lakeAt(x, z) === null) return open;
+		const laid = fine || laidOn(far, x, z);
 		if (laid !== LAID.none) return COVERS[laid] ?? null;
 		return heightOn(near, x, z) !== null || heightOn(far, x, z) !== null
 			? open
@@ -204,6 +209,8 @@ export function layoutOf(p: RealPlace, turned = false): Layout {
 							kind: 'stream',
 							course: run.course.slice(a, b + 1) as Spot[],
 							widths: run.wide.slice(a, b + 1),
+							cut: CUT_M,
+							springs: a === 0,
 							...(run.levels && { levels: run.levels.slice(a, b + 1) }),
 						},
 						([x, z]) => [x, z],
@@ -228,9 +235,10 @@ export function layoutOf(p: RealPlace, turned = false): Layout {
 				},
 				waterAt: wetAt,
 				coverAt(x, z) {
-					const c = coverAt(x, z);
 					// The map's own river, wider than the strip drawn for it here and there, is its bank.
-					return c === 'water' && by(x, z).length > 0 ? 'gravel' : c;
+					return laidOn(near, x, z) === LAID.water && by(x, z).length > 0
+						? 'gravel'
+						: coverAt(x, z);
 				},
 				waters: [...still, ...waters],
 				channelAt: (x, z) => by(x, z).some((s) => s.channelAt!(x, z)),
