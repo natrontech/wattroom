@@ -1,9 +1,9 @@
 /**
  * The rider's theme (#331), applied to the document. Everything a theme owns
- * is a custom property, so applying one is writing two rule blocks: `:root`
- * for the app, ride included (#4160), and `.cave` for TV mode, the HUD and
+ * is a custom property, so applying one is writing three rule blocks: `:root`
+ * for the app, ride included (#4160), `.cave` for TV mode, the HUD and
  * camera frames — which stay dark whatever the rider picked (ADR-0005,
- * amended in #113).
+ * amended in #113) — and `.daylight` for a real map, which stays light.
  *
  * The stored choice is an identity, never a family. Which family renders is
  * whatever the scheme setting resolves to right now, so `auto` keeps meaning
@@ -63,6 +63,7 @@ function apply() {
 	// The cave takes the dark half of whatever identity is showing. For a dark
 	// theme that is the same tokens, which costs nothing and keeps one path.
 	const cave = themeFor(active.identity, 'dark');
+	const daylight = themeFor(active.identity, 'light');
 
 	let style = document.getElementById(STYLE_ID);
 	if (!style) {
@@ -70,7 +71,7 @@ function apply() {
 		style.id = STYLE_ID;
 		document.head.append(style);
 	}
-	const css = `${block(':root', active)}${block('.cave', cave)}`;
+	const css = `${block(':root', active)}${block('.cave', cave)}${block('.daylight', daylight)}`;
 	style.textContent = css;
 	// Last in <head>, so it wins over the stylesheet: in dev, Vite injects
 	// app.css after the boot script's copy of this element.

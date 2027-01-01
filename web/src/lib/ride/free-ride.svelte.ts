@@ -356,6 +356,10 @@ export function createFreeRide(deps: {
 		get recording() {
 			return startedAt !== null;
 		},
+		/** The route it is on, to start it elsewhere along it. */
+		get route(): RideableRoute | null {
+			return onRoad?.route ?? null;
+		},
 		/** The ride's pedalled seconds; once it ends, the time it ended on. */
 		get seconds() {
 			return seconds;

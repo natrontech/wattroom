@@ -2,7 +2,7 @@
 	/**
 	 * Any workout, ridden on one of your own roads (#3594): pick the road,
 	 * then where on it to start — Terrain Match's proposal (#3099) or km 0,
-	 * one tap apart; WattRoom's roads head the list (#4257). Blocks still end
+	 * one tap apart. Blocks still end
 	 * by the clock; the road is scenery the dot rides at your own watts.
 	 * Opened from a route page (#3681), `road` is already picked: it opens on
 	 * where to start.
@@ -11,10 +11,8 @@
 	import Modal from '#lib/components/Modal.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import { formatKm as km } from '#lib/format.ts';
-	import RouteRow from '#lib/components/RouteRow.svelte';
-	import WattRoomRoads from '#lib/ride/WattRoomRoads.svelte';
-	import { loadRoad, myRoutes } from '#lib/ride/roads.ts';
-	import type { StoredRoute } from '#lib/road/stored.ts';
+	import RoadList from '#lib/ride/RoadList.svelte';
+	import { loadRoad, type RideableRoute } from '#lib/ride/roads.ts';
 	import { matchTerrain } from '#lib/road/match.ts';
 	import type { Workout } from '#lib/workout/types.ts';
 
@@ -30,9 +28,8 @@
 		onclose: () => void;
 	} = $props();
 
-	let routes = $state<StoredRoute[] | null>(null);
 	let error = $state<string | null>(null);
-	let loading = $state<string | null>(null);
+	let loading = $state(false);
 	let picked = $state<{
 		id: string;
 		name: string;
@@ -42,34 +39,26 @@
 	const href = (routeId: string, fromM: number) =>
 		`/ride?w=${encodeURIComponent(id)}&road=${encodeURIComponent(routeId)}&from=${Math.round(fromM)}`;
 
-	async function load() {
-		error = null;
-		const result = await myRoutes();
-		if (result.ok) routes = result.routes;
-		else error = result.error;
-	}
 	// On a preselected road the list waits for Another route. Read once at
 	// mount on purpose: a later change of `road` is not a new pick.
-	// svelte-ignore state_referenced_locally
-	if (road) void pick(road);
-	else void load();
-	const retry = () => (road && routes === null ? pick(road) : load());
-
-	async function pick(routeId: string) {
-		loading = routeId;
+	async function preselected() {
+		if (!road) return;
+		loading = true;
 		error = null;
-		const result = await loadRoad(routeId);
-		loading = null;
-		if (!result.ok) {
-			error = result.error;
-			return;
-		}
+		const result = await loadRoad(road);
+		loading = false;
+		if (result.ok) start(result.route);
+		else error = result.error;
+	}
+	void preselected();
+
+	function start(route: RideableRoute) {
 		// ponytail: a reversed start needs the road ridden backwards, which
 		// onRoute cannot yet say — offer the best forward start or km 0.
-		const { best } = matchTerrain(result.route.road, workout);
+		const { best } = matchTerrain(route.road, workout);
 		picked = {
-			id: routeId,
-			name: result.route.name,
+			id: route.id,
+			name: route.name,
 			bestM: !best.reverse && best.startM > 0 ? best.startM : null,
 		};
 	}
@@ -83,7 +72,7 @@
 			<Banner tone="error">
 				{error}
 				{#snippet action()}
-					<button onclick={() => void retry()} class="btn-link text-xs">
+					<button onclick={() => void preselected()} class="btn-link text-xs">
 						Try again
 					</button>
 				{/snippet}
@@ -104,61 +93,14 @@
 				>
 					From km 0
 				</a>
-				<button
-					onclick={() => {
-						picked = null;
-						if (routes === null) void load();
-					}}
-					class="btn btn-ghost"
-				>
+				<button onclick={() => (picked = null)} class="btn btn-ghost">
 					Another route
 				</button>
 			</div>
-		{:else if routes === null || (road && loading === road)}
+		{:else if loading}
 			<Skeleton class="h-16" rows={2} />
 		{:else}
-			<!-- WattRoom's roads first, as every road list has them (#4248, #4257). -->
-			<p class="eyebrow mb-1">WattRoom roads</p>
-			<WattRoomRoads>
-				{#snippet ride(home)}
-					<button
-						onclick={() => void pick(home.id)}
-						disabled={loading !== null}
-						class="btn btn-secondary btn-xs"
-					>
-						{loading === home.id ? 'Loading…' : 'Pick'}
-					</button>
-				{/snippet}
-			</WattRoomRoads>
-			<p class="eyebrow mt-5 mb-1">Your routes</p>
-			{#if routes.length === 0}
-				<p
-					class="text-muted flex flex-wrap items-center gap-x-3 gap-y-2 text-sm"
-				>
-					Import a GPX, TCX or FIT to ride your own.
-					<a href="/workouts/import?as=route" class="btn btn-secondary btn-xs">
-						Import a route
-					</a>
-				</p>
-			{:else}
-				<ul class="grid gap-1" aria-label="your routes">
-					{#each routes as route (route.id)}
-						<li class="min-w-0">
-							<RouteRow {route}>
-								{#snippet action()}
-									<button
-										onclick={() => void pick(route.id)}
-										disabled={loading !== null}
-										class="btn btn-secondary btn-xs"
-									>
-										{loading === route.id ? 'Loading…' : 'Pick'}
-									</button>
-								{/snippet}
-							</RouteRow>
-						</li>
-					{/each}
-				</ul>
-			{/if}
+			<RoadList onpick={start} />
 		{/if}
 	</div>
 </Modal>

@@ -32,8 +32,10 @@ const (
 	// villageM is how near a village's middle the road passes through it.
 	villageM = 400.0
 
+	// A block is kept back whole where an end lies near it, so the far ones are
+	// no bigger than that asks for.
 	nearSide, nearH, nearC = 640.0, 32, 64
-	farSide, farH, farC    = 3200.0, 32, 64
+	farSide, farH, farC    = 800.0, 8, 16
 
 	nearZoom, farZoom = 15, 12
 	// endZoom is the map square an end is hidden in: 600 to 1,200 m across.
@@ -111,8 +113,10 @@ type Place struct {
 	lakes     []lake
 	runs      []run
 	streets   []street
-	houses    []house
-	villages  []village
+	// distant are the main roads farther off than streets reaches: the map's alone, the world draws none.
+	distant  []street
+	houses   []house
+	villages []village
 }
 
 // Place builds what stands along a route, out of the two files and nothing
@@ -164,7 +168,7 @@ func (m *Map) Place(ctx context.Context, r Route) (*Place, error) {
 	for _, p := range []pt{line[0], line[last]} {
 		b.ends = append(b.ends, f.rect(f.tileOf(p, endZoom)))
 	}
-	steps := []func(context.Context) error{b.read, b.roads, b.ground, b.covers, b.water, b.buildings, b.names}
+	steps := []func(context.Context) error{b.read, b.roads, b.distant, b.ground, b.covers, b.water, b.buildings, b.names}
 	for _, step := range steps {
 		if err := step(ctx); err != nil {
 			return nil, err
@@ -415,7 +419,7 @@ func (b *builder) read(ctx context.Context) (err error) {
 	if b.nearTiles, err = b.load(ctx, nearM, nearZoom, "roads", "buildings", "landuse", "water", "places", "pois"); err != nil {
 		return err
 	}
-	b.farTiles, err = b.load(ctx, farM, farZoom, "landuse", "water")
+	b.farTiles, err = b.load(ctx, farM, farZoom, "roads", "landuse", "water")
 	return err
 }
 
@@ -489,6 +493,39 @@ func (b *builder) roads(ctx context.Context) error {
 		}
 	}
 	return err
+}
+
+// distant keeps the motorways and main roads of the far land, from where the
+// near land's own leave off.
+func (b *builder) distant(context.Context) error {
+	for _, c := range []class{classMotorway, classMain} {
+		var lines [][]pt
+		for _, t := range b.farTiles {
+			for _, r := range t.layers["roads"] {
+				if r.kind == geomLine && classOf[r.str("kind_detail")] == c && !r.is("is_tunnel") {
+					lines = append(lines, r.lines...)
+				}
+			}
+		}
+		for _, l := range strung(lines) {
+			var run []pt
+			done := func() {
+				if len(run) > 1 {
+					b.p.distant = append(b.p.distant, street{class: c, line: thin(run, 10)})
+				}
+				run = nil
+			}
+			for _, p := range walk(l, 50) {
+				if d, _ := b.toRoad(p, mainM); d < mainM || !b.p.far.shows(p) {
+					done()
+					continue
+				}
+				run = append(run, p)
+			}
+			done()
+		}
+	}
+	return nil
 }
 
 func filter[T any](list []T, keep func(T) bool) []T {

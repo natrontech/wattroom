@@ -44,6 +44,12 @@ func ridden() geo.Route {
 	return geo.Route{Shape: shape, LengthM: lengthM, Heights: heights, HiddenM: 1000}
 }
 
+type grid struct {
+	Side   float64
+	H, C   int
+	Blocks []int
+}
+
 type told struct {
 	LengthM, FromM, StepM float64
 	StartM, RoadM, DatumM float64
@@ -58,19 +64,15 @@ type told struct {
 		Wide   []float64
 		Levels []float64
 	}
-	Streets []struct {
+	Streets, Distant []struct {
 		Class  int
 		Bridge bool
 		Line   []int
 	}
 	Villages  []struct{ Name string }
-	Near, Far struct {
-		Side   float64
-		H, C   int
-		Blocks []int
-	}
-	Houses int
-	body   []byte
+	Near, Far grid
+	Houses    int
+	body      []byte
 }
 
 func read(t *testing.T, raw []byte) told {
@@ -143,6 +145,27 @@ func TestAPlaceStandsWhereTheMapHasIt(t *testing.T) {
 	if len(length) != 2 || math.Abs(length[3]-421) > 15 || math.Abs(length[5]-187) > 15 {
 		t.Errorf("metres of street by class %v, want 421 of residential, 187 of track, and none of the road itself", length)
 	}
+	// The two motorways, each but for what lies near the road or its end.
+	far := 0.0
+	for _, s := range got.Distant {
+		l := points(s.Line)
+		for i, q := range l {
+			if i > 0 {
+				far += math.Hypot(q[0]-l[i-1][0], q[1]-l[i-1][1])
+			}
+			for _, on := range line {
+				if d := math.Hypot(q[0]-on[0], q[1]-on[1]); d < 990 {
+					t.Fatalf("a distant road lies %.0f m from the road", d)
+				}
+			}
+		}
+		if s.Class != 1 {
+			t.Errorf("a distant road of class %d, want a motorway", s.Class)
+		}
+	}
+	if far < 18_000 || far > 23_000 {
+		t.Errorf("%.0f m of distant roads, want the 24 km less what is near", far)
+	}
 	// Twelve houses, the church, the flats and the barn; not the one by the road's end.
 	if got.Houses != 15 {
 		t.Errorf("%d houses, want 15", got.Houses)
@@ -210,26 +233,24 @@ func TestNothingIsToldOfTheEnds(t *testing.T) {
 			}
 		}
 	}
-	for _, s := range got.Streets {
+	for _, s := range append(got.Streets, got.Distant...) {
 		for _, q := range points(s.Line) {
 			off("a street", q, 1000)
 		}
 	}
-	near := got.Near
-	blocks := map[[2]int]bool{}
-	for i := 0; i < len(near.Blocks); i += 2 {
-		b := [2]int{near.Blocks[i], near.Blocks[i+1]}
-		blocks[b] = true
-		x, z := float64(b[0])*near.Side, float64(b[1])*near.Side
-		for _, e := range [][2]float64{first, last} {
-			dx, dz := max(0, x-e[0], e[0]-x-near.Side), max(0, z-e[1], e[1]-z-near.Side)
-			if math.Hypot(dx, dz) < 1000 {
-				t.Errorf("block %v is told, %.0f m from an end", b, math.Hypot(dx, dz))
+	for _, sheet := range []grid{got.Near, got.Far} {
+		if len(sheet.Blocks) < 20 {
+			t.Errorf("only %d blocks of %.0f m are told of the road's middle", len(sheet.Blocks)/2, sheet.Side)
+		}
+		for i := 0; i < len(sheet.Blocks); i += 2 {
+			x, z := float64(sheet.Blocks[i])*sheet.Side, float64(sheet.Blocks[i+1])*sheet.Side
+			for _, e := range [][2]float64{first, last} {
+				dx, dz := max(0, x-e[0], e[0]-x-sheet.Side), max(0, z-e[1], e[1]-z-sheet.Side)
+				if math.Hypot(dx, dz) < 1000 {
+					t.Errorf("a block of %.0f m is told, %.0f m from an end", sheet.Side, math.Hypot(dx, dz))
+				}
 			}
 		}
-	}
-	if len(blocks) < 10 {
-		t.Errorf("only %d blocks are told of the road's middle", len(blocks))
 	}
 }
 

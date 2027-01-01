@@ -132,6 +132,10 @@ func country() []feature {
 	z := RoadZ(0)
 	add("roads", 2, []xz{{0, z}, {20, z - 200}, {0, z - 420}}, false, map[string]any{"kind": "minor_road", "kind_detail": "residential"})
 	add("roads", 2, []xz{{-1400, RoadZ(-1400)}, {-1450, RoadZ(-1400) - 180}}, false, map[string]any{"kind": "path", "kind_detail": "track"})
+	// A motorway off to the south, and one past the road's west end, where nobody is told of it.
+	for _, l := range [][]xz{{{-6000, 3000}, {6000, 3000}}, {{-Half, -6000}, {-Half, 6000}}} {
+		add("roads", 2, l, false, map[string]any{"kind": "highway", "kind_detail": "motorway"})
+	}
 	add("water", 2, []xz{{BridgeX, -4000}, {BridgeX + 5, 0}, {BridgeX, 4000}}, false, map[string]any{"kind": "river"})
 	x0, z0, x1, z1 := lakeRect()
 	add("water", 3, rect(x0, z0, x1, z1), true, map[string]any{"kind": "lake"})

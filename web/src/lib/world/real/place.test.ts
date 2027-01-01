@@ -8,6 +8,7 @@ import { generate, type World } from '../world';
 import { BUILD_MS, worstRiseThroughRoad } from '../world.test-helper';
 import { STREET, type RealPlace } from './data';
 import { goldenPlace, goldenRoad, roadZ } from './golden.test-helper';
+import { lineOn } from './map';
 import { lineAt } from './scene';
 import { streetsOf, type V3 } from './streets';
 import { corners } from './town';
@@ -66,6 +67,21 @@ describe('a road with a map of where it runs', () => {
 		}
 		// The file itself is 4 m off it.
 		expect(worst).toBeLessThan(1.5);
+	});
+
+	it('is drawn on its map the way it is ridden, and back', () => {
+		const line = (turned: boolean) =>
+			lineOn(goldenPlace, turned, 0, goldenRoad.length, 50);
+		const [there, back] = [line(false), line(true)];
+		expect(there.length).toBe(back.length);
+		const [a, b] = [there[20], back[back.length - 21]];
+		expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeLessThan(1);
+		// The motorway 3 km south is the map's alone.
+		const far = goldenPlace.distant.flatMap((d) => d.line.map(([, z]) => z));
+		expect(goldenPlace.distant.every((d) => d.kind === STREET.motorway)).toBe(
+			true,
+		);
+		expect(far.some((z) => Math.abs(z - mid[1] - 3000) < 5)).toBe(true);
 	});
 
 	it('has its bridge, its lake and its wood where the map has them', () => {

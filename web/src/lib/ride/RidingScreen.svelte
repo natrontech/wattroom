@@ -219,7 +219,13 @@
 	});
 	// The climb card on a road (#3645): CLIMB opens by itself, and says so.
 	const climb = $derived(landed(climbView(skyline), ahead?.lands));
-	const map = $derived(mapView(skyline));
+	/** The route its world and its map are of. */
+	const from = $derived(
+		session.road
+			? { id: session.road.routeId, cut: session.road.cut }
+			: undefined,
+	);
+	const map = $derived(mapView(skyline, from));
 	// A climb is called only where the trainer rides the grade (#4426): in a
 	// workout's ERG block the watts are the work, and the CLIMB page waits
 	// to be asked.
@@ -296,7 +302,7 @@
 			{@const on = session.road}
 			<RideWorld
 				road={on.road}
-				from={{ id: on.routeId, cut: on.cut }}
+				{from}
 				loop={on.loop}
 				metre={() => ({
 					m: session.road?.along ?? on.along,

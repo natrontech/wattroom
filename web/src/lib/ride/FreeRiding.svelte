@@ -172,7 +172,9 @@
 			: null,
 	);
 	const climb = $derived(raced(climbView(view), ghost?.since));
-	const map = $derived(mapView(view));
+	/** The route its world and its map are of. */
+	const from = $derived(road ? { id: road.id, cut: road.borrowed } : undefined);
+	const map = $derived(mapView(view, from));
 	watchClimbCues(
 		() => climb,
 		() => ghost?.call,
@@ -563,7 +565,7 @@
 			{@const on = road}
 			<RideWorld
 				road={on.profile}
-				from={{ id: on.id, cut: on.borrowed }}
+				{from}
 				loop={on.loop}
 				metre={() => ({
 					m: road?.m ?? on.m,
@@ -605,7 +607,9 @@
 		/>{/if}{/snippet}
 <RidingSurface
 	roadMap={map ? roadMapView : undefined}
-	miniMap={map ? miniMapView : undefined}
+	miniMap={map && !(device.narrow && setup && !free.recording)
+		? miniMapView
+		: undefined}
 	class="flex-1 {worldClass} {extra}"
 	world={inWorld && !inRoom ? worldSlot : undefined}
 	room={inRoom ? roomSlot : undefined}
