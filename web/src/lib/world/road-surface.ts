@@ -61,15 +61,20 @@ export const yOf = (route: Route, ele: number) => (ele - route.minEle) * EXAG;
 export function surfaceOf(route: Route, lift = ROAD_LIFT) {
 	const own = carriageway(route, lift);
 	const seat = seatOf(route);
-	return (d: number, u: number) => {
+	/** The asphalt seen at metre `d`: a pass's own, or the earlier one's it runs onto, which may lie on one earlier still. */
+	const seen = (d: number, u: number) => {
 		const p = own(d, u);
 		const on = earlierAt(route, d);
 		if (on >= 0) {
 			const q = footOn(route, on, p.x, p.z);
 			// Eased over its shoulder, or a rider would hop and tip where the two asphalts meet.
 			const w = 1 - smoothstep(ROAD_W / 2 - 0.1, FORMATION, q.off);
-			if (w > 0) p.y += (own(q.d, q.u).y - p.y) * w;
+			if (w > 0) p.y += (seen(q.d, q.u).y - p.y) * w;
 		}
+		return p;
+	};
+	return (d: number, u: number) => {
+		const p = seen(d, u);
 		const s = seat?.(d, p.x, p.z);
 		if (s) p.y += (s.y - p.y) * s.w;
 		// At a roundabout its ring and arms are drawn over the road ridden (liftOf), and hid what lay on it. Lifted by the ring's height all the way: 1 cm over an arm, and eased out past it.

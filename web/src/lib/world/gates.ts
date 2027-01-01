@@ -74,9 +74,9 @@ function chevron(): THREE.BufferGeometry {
 function lay(route: Route, o: THREE.Object3D, m: number, long: number) {
 	const p = at(route, m);
 	const far = Math.min(m + long, lapEnd(route, m));
-	const rise = yOf(route, at(route, far).ele) - yOf(route, p.ele);
 	const surface = surfaceOf(route);
 	const { y } = surface(m, 0);
+	const rise = surface(far, 0).y - y;
 	// No steeper than a road banks, as a rider on it (crew.ts placeOn).
 	const bank = THREE.MathUtils.clamp(
 		Math.atan(y - surface(m, 1).y),

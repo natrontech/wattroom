@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { homeStreet, outAndBack } from '#lib/road/fixtures.ts';
-import { toRoute } from '#lib/road/route.ts';
+import { toRoute, type Route } from '#lib/road/route.ts';
 import { placeOn } from './crew';
 import { ribbonOf, road } from './geometry';
 import { routeOfRoad } from './road-route';
@@ -84,4 +84,27 @@ describe.each([
 			}
 		}
 	});
+});
+
+it('on a third pass lies on the first, where the second is drawn on it too', () => {
+	// A 400 m climb ridden up, down and up again: each pass laid on the one before.
+	const samples = Array.from({ length: 121 }, (_, i) => i * 10);
+	const east = samples.map((d) => (d <= 400 ? d : Math.abs(800 - d)));
+	const route = {
+		step: 10,
+		length: 1200,
+		loop: false,
+		x: Float64Array.from(east),
+		z: new Float64Array(121),
+		ele: Float64Array.from(east, (x) => x / 20),
+		grade: new Float64Array(121),
+		minEle: 0,
+		shared: Float64Array.from(samples, (d) => (d > 400 ? 1 : 0)),
+		sharedOn: Float64Array.from(samples, (d) =>
+			d <= 400 ? -1 : d <= 800 ? 800 - d : 1600 - d,
+		),
+	} as unknown as Route;
+	const surface = surfaceOf(route);
+	expect(surface(600, 1).y).toBeCloseTo(surface(200, -1).y, 3);
+	expect(surface(1000, 1).y).toBeCloseTo(surface(200, 1).y, 3);
 });
