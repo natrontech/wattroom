@@ -121,13 +121,16 @@ describe.each([false, true])('at a roundabout, ridden in laps: %s', (loop) => {
 				// On the ring itself a stamp can lie past the asphalt's inner edge, over its shoulder: the ridden line cuts inside the ring there.
 				if (sharedAt(world.ridden, m) === 0)
 					near('chalk', placeOf(marks.chalk), 0.03);
-				// The words' own near edge, a metre either side of the road's middle.
-				for (const x of [-1, 1])
-					near(
-						'words',
-						marks.words.localToWorld(new THREE.Vector3(x, 0, 0)),
-						0.03,
+				// The words from their near edge to their far one, a metre either side of the road's middle.
+				const words = marks.words as THREE.Mesh;
+				const corners = words.geometry.getAttribute('position');
+				const corner = (i: number) =>
+					words.localToWorld(
+						new THREE.Vector3().fromBufferAttribute(corners, i),
 					);
+				for (let i = 0; i < corners.count; i += 3)
+					for (const side of [0, 2])
+						near('words', corner(i + 1).lerp(corner(i + side), 1 / 2.9), 0.03);
 			}
 			w.dispose();
 			expect(bad).toEqual([]);

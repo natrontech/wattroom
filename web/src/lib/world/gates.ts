@@ -10,6 +10,7 @@ import { type Route } from '#lib/road/route.ts';
 import { disposeTree } from './dispose';
 import { tag } from './family';
 import { FONT, archOnRoad, paintedTexture } from './furniture';
+import { asDrawn, layPaint } from './road-paint';
 import { surfaceOf, yOf } from './road-surface';
 import type { Style } from './styles';
 import { BANK_MAX, ROAD_W } from './terrain/road-profile';
@@ -25,6 +26,8 @@ const CHEVRON_EVERY_M = 20;
 const CHEVRONS = CHEVRONS_M / CHEVRON_EVERY_M;
 const ACROSS = ROAD_W - 0.6;
 const ALONG = 16;
+/** Rows of corners along the words, so they bend with the road: one a metre. */
+const ROWS = 16;
 const W = 1024;
 const H = 160;
 /** The bar's share of the paint's length, at its near edge: where the block starts. */
@@ -67,7 +70,7 @@ function chevron(): THREE.BufferGeometry {
 }
 
 /**
- * Where paint `long` metres up the road from `m` lies: on the asphalt from
+ * Where a chevron, `long` metres up the road from `m`, lies: on the asphalt from
  * its near edge, pitched up the road's grade so its far end is not buried
  * under a climb, banked as the ribbon is, and reading up the road.
  */
@@ -107,12 +110,17 @@ export function makeGates(route: Route, style: Style) {
 	chevrons.count = 0;
 	group.add(tag('road', chevrons, 'chevrons'));
 	// The words from their near edge, so the bar lies on the gate's metre.
-	const plane = new THREE.PlaneGeometry(ACROSS, ALONG)
-		.translate(0, ALONG / 2, 0)
-		.rotateX(-Math.PI / 2);
+	const plane = new THREE.PlaneGeometry(ACROSS, ALONG, 2, ROWS);
+	plane.translate(0, ALONG / 2, 0);
+	const road = asDrawn(route);
+	/** Where words that start at `m` are laid: whole on their lap of a road with two ends, whose next lap may start a mountain away. */
+	const startOf = (m: number) => {
+		const d = route.loop ? m % route.length : m;
+		return road.loop ? d : Math.min(d, route.length - ALONG);
+	};
 	const words = Array.from({ length: GATES }, () => {
 		// Each its own words, painted in the road line on a clear ground.
-		const mesh = new THREE.Mesh(plane, flat({ transparent: true }));
+		const mesh = new THREE.Mesh(plane.clone(), flat({ transparent: true }));
 		mesh.visible = false;
 		group.add(tag('road', mesh, 'gate'));
 		return mesh;
@@ -144,7 +152,7 @@ export function makeGates(route: Route, style: Style) {
 			const g = gates[i];
 			mesh.visible = !!g;
 			if (!g) return;
-			lay(route, mesh, g.m, ALONG);
+			layPaint(mesh, plane, road, startOf(g.m));
 			mesh.userData.words = g.words;
 			const mat = mesh.material as THREE.MeshLambertMaterial;
 			const tex = texture(g.words);
