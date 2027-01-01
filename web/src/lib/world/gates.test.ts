@@ -205,7 +205,7 @@ describe('the next blocks painted on the road (#3101)', () => {
 						ribbon,
 					);
 					const over = hit ? hit.distance - 5 : Infinity;
-					if (over < -0.03 || over > 0.08)
+					if (over < -0.01 || over > 0.08)
 						bad.push(`${m} m, row ${k}, ${t}: ${over.toFixed(3)} m`);
 				}
 			}

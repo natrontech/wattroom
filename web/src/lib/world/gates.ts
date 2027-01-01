@@ -109,11 +109,11 @@ export function makeGates(route: Route, style: Style) {
 	);
 	chevrons.count = 0;
 	group.add(tag('road', chevrons, 'chevrons'));
-	// The words from their near edge, so the bar lies on the gate's metre.
+	// The words from their near edge, so the bar lies on the gate's metre (startOf moves both).
 	const plane = new THREE.PlaneGeometry(ACROSS, ALONG, 2, ROWS);
 	plane.translate(0, ALONG / 2, 0);
 	const road = asDrawn(route);
-	/** Where words that start at `m` are laid: whole on their lap of a road with two ends, whose next lap may start a mountain away. */
+	/** Where words that start at `m` are laid: at `m`, but in the last 16 m of a road with two ends whole before its end, as the next lap may start a mountain away. */
 	const startOf = (m: number) => {
 		const d = route.loop ? m % route.length : m;
 		return road.loop ? d : Math.min(d, route.length - ALONG);
