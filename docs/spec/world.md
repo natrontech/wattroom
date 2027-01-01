@@ -216,7 +216,7 @@ What dresses the road beside the budgets of "The world" above.
 | Snow poles  | every **25 m** above **1,100 m**, orange, on the side the ground falls; on the ridden road above the snowline (a scene's, else the generator's **2,350 m**) instead a yellow marker banded black (`--world-prop-marker`), every **25 m** a side in turn                                                             |
 | Bare ground | above the grass (alpine pasture, rock, snow) a small piece that does not fit there, a hay bale or a fence, is a cairn of five flat stones instead; no fountain stands on rock or snow                                                                                       |
 | Animals     | at most **80** in one draw, birds at most **40**; a cow turns its head toward riders within **60 m**                                                                                                                                                                        |
-| Ambience    | wind, water, rain, a tunnel, a crowd and bells, **−12 dB** under music: below                                                                                                                                                                                               |
+| Ambience    | birds, water, rain, a crowd and bells, **−12 dB** under music: below                                                                                                                                                                                                        |
 | Fog sea     | September to April, its top at **700–1,000 m**, clamped so the climb crosses it                                                                                                                                                                                             |
 | Rain        | in Diorama 3D three sheets, near to far, slanting more the faster you ride; snow the same, and it lies on roofs, crowns and the land. Neither falls with the eye under a tunnel's or a gallery's roof, thinning out over **0.4 s**. In rain the asphalt darkens and mirrors the sky, whole in the puddles in its ruts and along its edges; under a roof it stays dry |
 | Crowds      | solo: **0–1** locals per km, and about **20** at every arch; a session: about **20** at the summit                                                                                                                                                                          |
@@ -238,30 +238,29 @@ length, its average grade and its profile in **24** bars, each in its grade's
 colour. A climb of **3 km** or more has a stone at each kilometre to the top:
 how far still, and how steep the kilometre from there is.
 
-**Ambience** (#3186; defaults — tune in alpha) is the air you ride through and
-what runs, falls or stands beside the road: never the bike, never the grass.
-It plays on the cues bus, so App sounds at zero silences it and it ducks under
-a voice with the cues; its own fader under that is **3D world**, **50 %** until
-a rider moves it. It starts once the ride has started (the count-in over and the
-rider moving, past **0.5 m/s**) and stops with the world. A scout hears none of it.
+**Ambience** (#3186; defaults — tune in alpha) is what sings, runs, falls or
+stands beside the road: never the bike, and never the wind, which is noise that
+does not stop. It plays on the cues bus, so App sounds at zero silences it and it
+ducks under a voice with the cues; its own fader under that is **3D world**,
+**50 %** until a rider moves it. It starts once the ride has started (the
+count-in over and the rider moving, past **0.5 m/s**) and stops with the world. A
+scout hears none of it.
 
-- **Made of**: each bed a loop of **11 s** worked out once, its end crossed into
-  its start, so no beat is heard in it; pink, and at most a tenth of it over
-  **3 kHz**, so none hisses; its two ears differ. Two slow gusts (**9.7 s** and
-  **15.1 s**) keep it from standing still. Levels glide over **1.2 s**.
-- **How loud**: every bed at its fullest sits between **−38** and **−48 LUFS**
+- **Made of** recordings of the real thing, all in the public domain
+  (`web/src/lib/sound/recorded/SOURCES.md`), each fetched when the road first
+  comes to it. A bed loops after **15–42 s**, its end crossed into its start.
+  Levels glide over **1.2 s**.
+- **How loud**: every one at its fullest sits between **−38** and **−45 LUFS**
   with both faders where they start.
 - **Under music** all of it sits **12 dB** lower, while the jukebox plays to
   this rider.
-- **The wind** is silent standing and rises with the square of speed to full at
-  **50 km/h**, reaching from **260 Hz** up to **620 Hz** as it does.
+- **Birds** by day, while it neither rains nor snows.
 - **Running water** within **32 m**: louder the nearer, and a third as loud where
   it runs level as where it falls. A lake lies still.
-- **Rain** while it rains, half of it under a gallery's roof.
-- **A tunnel** shuts the water and the rain out and holds the wind down
-  (**0.55** of its height) under a low air of its own, **0.4** of it in a gallery.
+- **Rain** while it rains.
+- **A tunnel** shuts all of it out but a crowd, and a gallery half.
 - **A crowd** claps from **120 m** before its line, louder with the square of how
   near it is.
 - **Bells**: a church tolls twice as you pass a village, within **150 m** of it;
-  a cow's rings every **40–110 s** on pasture (meadow above **1,300 m**, or
-  alpine). Never two within **8 s**, and none in a tunnel.
+  cows are heard for a few seconds every **60–150 s** on pasture (meadow above
+  **1,300 m**, or alpine). Never two within **12 s**, and none in a tunnel.

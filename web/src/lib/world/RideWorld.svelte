@@ -169,7 +169,7 @@
 		// Lapped the way the world laps it (compose.ts).
 		const lap =
 			loop || road.loop ? ((d % road.length) + road.length) % road.length : d;
-		// Scouting is looking at a road, at a pointer's speed: no wind in it (#3186).
+		// Scouting is looking at a road, at a pointer's speed: silent (#3186).
 		if (scout) return;
 		const p = at(road, lap);
 		const { lx, lz } = leftOf(p.heading);
@@ -180,6 +180,7 @@
 			counting: !!counting,
 			mps: metre().mps,
 			beside: [-s, s].map((o) => world.biomeAt(p.x + lx * o, p.z + lz * o)),
+			birds: !night && weather !== 'snow',
 			brook: brookAt(world.waters, p.x, p.z),
 			ele,
 			village:

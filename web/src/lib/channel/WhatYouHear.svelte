@@ -69,7 +69,7 @@
 	<!-- What a 3D ride sounds like, under the app sounds it plays among (#3186). -->
 	<FaderRow
 		name="3D world"
-		hint="Wind, water, bells"
+		hint="Birds, water, bells"
 		shown={percent(mixer.world)}
 		travel={UNIT_FADER}
 		value={mixer.world}

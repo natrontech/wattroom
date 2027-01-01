@@ -1,21 +1,16 @@
 import { ducking, onDuck } from '#lib/sound/duck.ts';
 import { DUCK_ATTACK_MS, DUCK_DEFAULT } from '#lib/sound/ducking.ts';
 import { CUES, type CueId } from '#lib/sound/cue-catalogue.ts';
-import {
-	makeLimiter,
-	makeNoise,
-	scheduleVoices,
-} from '#lib/sound/cue-graph.ts';
+import { makeLimiter, scheduleVoices } from '#lib/sound/cue-graph.ts';
 import { glideTo } from '#lib/sound/glide.ts';
 import { hear } from '#lib/sound/heard.svelte.ts';
+import instruments from '#lib/sound/recorded/instruments.flac';
 
 /**
  * Session sound design (WATTROOM.md feel layer, #33).
  *
- * Synthesised rather than sampled: synthwave *is* oscillators, filters and
- * envelopes, so there is nothing to license, nothing to download, and a
- * voice channel's sound pack (#2434) can be a parameter set rather than an
- * asset bundle.
+ * Tunes as data, played on recorded instruments (recorded/SOURCES.md): one
+ * 130 KB file, fetched when the first sound is asked for.
  *
  * This is the engine: one AudioContext, the master under the mixer's
  * volume and the duck, and `play`. What each cue sounds like is the
@@ -26,6 +21,11 @@ let ctx: AudioContext | undefined;
 let master: GainNode | undefined;
 /** Shared with the soundboard (#877) — see `bus()`. */
 let limiter: AudioNode | undefined;
+/** The instruments, once they are here. */
+let takes: AudioBuffer | null = null;
+let loading: Promise<void> | undefined;
+/** The longest a first cue waits for them before it plays as a plain tone. */
+const TAKES_WAIT_MS = 400;
 
 /** Volume the cues sit at. They are mixed *under* voice — this is not the headroom. */
 let volume = 0.7;
@@ -87,6 +87,16 @@ function unlock(): void {
 	for (const gesture of GESTURES) document.removeEventListener(gesture, unlock);
 }
 
+async function load(context: AudioContext): Promise<void> {
+	try {
+		const file = await (await fetch(instruments)).arrayBuffer();
+		takes = await context.decodeAudioData(file);
+	} catch (err) {
+		console.warn('cues: the instruments did not load', err);
+	}
+	loading = undefined;
+}
+
 function ensure(): { ctx: AudioContext; master: GainNode } | null {
 	if (typeof window === 'undefined') return null;
 	if (!ctx) {
@@ -99,6 +109,8 @@ function ensure(): { ctx: AudioContext; master: GainNode } | null {
 		master.connect(limiter);
 		master.gain.value = level();
 	}
+	// One that failed is asked for again by the next sound.
+	if (!takes) loading ??= load(ctx);
 	// Browsers start the context suspended until a user gesture; every play attempt retries.
 	// An iPhone stops it as `interrupted` after a phone call.
 	if (ctx.state !== 'running') void ctx.resume().catch(() => {});
@@ -188,9 +200,6 @@ export interface CueTiming {
 /** Past this a cue is in one ear, which reads as a broken headphone, not a place. */
 export const PAN_LIMIT = 0.8;
 
-/** A second of white noise, made once and only for a cue that has a noise voice. */
-let noise: AudioBuffer | undefined;
-
 export function play(
 	id: CueId,
 	{ semitones = 0, inMs = 0, pan = 0, say }: CueTiming = {},
@@ -205,7 +214,7 @@ export function play(
 	if (!audio) return;
 	hear(id, say);
 	const { ctx: context, master: out } = audio;
-	const now = context.currentTime + Math.max(0, inMs) / 1000 + 0.01;
+	const at = context.currentTime + Math.max(0, inMs) / 1000 + 0.01;
 	const shift = Math.pow(2, semitones / 12);
 	// A panner per cue, not one on the bus: two cues overlapping from
 	// different sides would otherwise drag each other to the last one's.
@@ -213,14 +222,21 @@ export function play(
 	side.pan.value = Math.min(PAN_LIMIT, Math.max(-PAN_LIMIT, pan));
 	side.connect(out);
 
-	scheduleVoices(
-		context,
-		side,
-		CUES[id].voices,
-		now,
-		shift,
-		() => (noise ??= makeNoise(context)),
-	);
+	const sound = () =>
+		scheduleVoices(
+			context,
+			side,
+			CUES[id].voices,
+			Math.max(at, context.currentTime),
+			shift,
+			takes,
+		);
+	if (takes || !loading) sound();
+	else
+		void Promise.race([
+			loading,
+			new Promise((done) => setTimeout(done, TAKES_WAIT_MS)),
+		]).then(sound);
 }
 
 /** 3-2-1 rise up the minor triad so each tick tells you how many are left; 'go' resolves above them. */
