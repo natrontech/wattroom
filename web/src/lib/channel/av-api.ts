@@ -80,6 +80,10 @@ export function channelAvApi(parts: AvParts) {
 		get away() {
 			return av.away;
 		},
+		/** Whether coming back opens the mic. */
+		get micBeforeAway() {
+			return conn.micBeforeAway;
+		},
 		setAway: publish.setAway,
 		get sharing() {
 			return av.sharing;

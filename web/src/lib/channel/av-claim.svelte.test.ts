@@ -29,7 +29,6 @@ function host(over: Partial<Parameters<typeof createClaims>[0]> = {}) {
 		},
 		clearFault: () => log.push('clearFault'),
 		closeCam: async () => void log.push('closeCam'),
-		noteVoice: () => log.push('noteVoice'),
 	};
 	const claims = createClaims({ ...base, ...over });
 	return {
@@ -83,7 +82,6 @@ describe('standing down', () => {
 			'handedOff:true',
 			'clearFault',
 			'closeMic',
-			'noteVoice',
 			'closeCam',
 		]);
 	});

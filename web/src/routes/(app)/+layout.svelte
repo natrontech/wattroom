@@ -225,6 +225,15 @@
 			!(dev && page.url.pathname.startsWith('/dev')),
 	);
 
+	// A reload keeps you in your voice channel and your session, and away if
+	// you were away, whatever page it opens on (docs/spec/voice.md).
+	let cameBack = false;
+	$effect(() => {
+		if (!framed || cameBack) return;
+		cameBack = true;
+		untrack(() => void channelConnection.comeBack(page.url.pathname));
+	});
+
 	// The ride is running, here or on the live place's pages — the frame's
 	// `data-ride` below and, in the desktop shell, the floating HUD (ADR-0041): it opens when a
 	// ride starts and closes when it ends, and the shell shows it only while

@@ -33,6 +33,11 @@ describe('voice intent', () => {
 		expect(takeVoice('v:b', 1)).toMatchObject({ mic: undefined, cam: false });
 	});
 
+	it('a rider moved while away arrives away', () => {
+		askVoice('v:b', { ...live, micOn: true }, 0, 'food');
+		expect(takeVoice('v:b', 1)).toMatchObject({ mic: true, away: 'food' });
+	});
+
 	it('is taken once', () => {
 		askVoice('v:a', undefined, 0);
 		expect(takeVoice('v:a', 1)).not.toBeNull();

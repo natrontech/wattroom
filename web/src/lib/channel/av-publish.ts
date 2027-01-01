@@ -36,8 +36,6 @@ export interface PublishHost {
 	setVoice(id: string, state: 'live' | 'muted' | null): void;
 	/** Open the mic and let `micOn` say what actually happened. */
 	tryOpenMic(): Promise<void>;
-	/** Restamp the "I was in voice here" note (#480). */
-	noteVoice(): void;
 }
 
 export type Publish = ReturnType<typeof createPublish>;
@@ -53,7 +51,6 @@ export function createPublish(host: PublishHost) {
 		failedMedia,
 		setVoice,
 		tryOpenMic,
-		noteVoice,
 	} = host;
 
 	/**
@@ -329,14 +326,12 @@ export function createPublish(host: PublishHost) {
 				av.micOn = false;
 			}
 			setVoice(conn.me, 'muted');
-			noteVoice();
 			await closeCam();
 			return;
 		}
 		if (conn.micBeforeAway && !av.micOn) {
 			await tryOpenMic();
 			setVoice(conn.me, av.micOn ? 'live' : 'muted');
-			noteVoice();
 		}
 		if (conn.camBeforeAway && !av.camOn) {
 			await openCam();
