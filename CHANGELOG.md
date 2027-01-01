@@ -17,6 +17,17 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2027.01.6] - 2027-01-01
+
+### Added
+
+- Ride a route you imported and you now ride through the real place: its houses, streets, rivers, lakes, woods and hills, in WattRoom's own look. Only you see it. Crewmates ride the same road through an invented country, and the kilometre around your start and finish stays invented for you too. It needs a map on the server (deploy/README.md, "The map"), which covers the area its operator chose. (#4908)
+
+### Fixed
+
+- Cows by the road look like cows now, in patched white, brown and Valais black, and some look up at you as you ride by. Trees no longer have a side cut off, and the animals outside the lounge window walk forwards. (#4907)
+- The Sound and camera panel fits its window again. A headset with a long name used to push the speaker picker and the volume levels out of view. (#4906)
+
 ## [2027.01.5] - 2027-01-01
 
 ### Added
@@ -4996,7 +5007,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.5...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.6...HEAD
+[2027.01.6]: https://github.com/natrontech/wattroom/compare/2027.01.5...2027.01.6
 [2027.01.5]: https://github.com/natrontech/wattroom/compare/2027.01.4...2027.01.5
 [2027.01.4]: https://github.com/natrontech/wattroom/compare/2027.01.3...2027.01.4
 [2027.01.3]: https://github.com/natrontech/wattroom/compare/2027.01.2...2027.01.3
