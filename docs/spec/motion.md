@@ -105,6 +105,12 @@ ride, under reduced motion, or within one page. The now bar slides in on `enter`
 `exit` at a desk; a ride's bar stands. A medal on the closing card stamps like the flamme
 rouge on the fanfare's frame, and the XP pulses once when the save lands.
 
+**A level gained** (`lib/level-up/LevelUp.svelte`, [stats.md](stats.md)): the ring round the
+old number closes over **`--dur-stage`** on `--ease-move`; the new number stamps on
+`--ease-pop` over `--dur-base` as it does, on the fanfare's frame. **28** pieces of confetti
+fall inside the card, never outside it. Reduced motion: the new number stands from the first
+frame with the fanfare, and no confetti.
+
 **Steady** (default; `world/rig.ts`): heli camera **260 m** back and **190 m**
 up, fixed FOV **45°**, cuts instead of moves, no particles or confetti, lean
 ×**0.5**, vegetation sway ×**0.3**. Crank and wheels keep turning, because they

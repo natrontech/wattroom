@@ -86,15 +86,18 @@
 	import Logbook from '#lib/lounge/Logbook.svelte';
 	import NotebookPen from '@lucide/svelte/icons/notebook-pen';
 	import Flame from '@lucide/svelte/icons/flame';
-	import { levelFromXp } from '#lib/level.ts';
+	import { METAL_BG, levelFromXp, metalOf } from '#lib/level.ts';
 	import { play } from '#lib/sound/cues.ts';
 	import type { CueId } from '#lib/sound/cue-catalogue.ts';
 	import { enter, exit } from '#lib/motion/transitions.ts';
 	import {
 		CHEER_SEC,
+		GAIN_SEC,
 		cheerWords,
 		cheersOf,
+		gainsOf,
 		type Cheer,
+		type Gain,
 		type SeenStanding,
 	} from '#lib/lounge/standing.ts';
 	import {
@@ -636,9 +639,15 @@
 	 */
 	let cheering = $state<{ cheer: Cheer; at: number }[]>([]);
 	const standingSeen: SeenStanding = new Map();
+	/** XP a voice block just paid, rising over who it paid. */
+	let gains = $state<{ gain: Gain; at: number }[]>([]);
+	const xpSeen = new Map<string, number>();
 	$effect(() => {
 		const riders = channel.riders;
 		untrack(() => {
+			const paid = gainsOf(xpSeen, riders);
+			if (paid.length)
+				gains = [...gains, ...paid.map((gain) => ({ gain, at: clock }))];
 			const fresh = cheersOf(standingSeen, riders);
 			if (!fresh.length) return;
 			const ids = new Set(fresh.map((c) => c.id));
@@ -646,7 +655,12 @@
 				...cheering.filter((c) => !ids.has(c.cheer.id)),
 				...fresh.map((cheer) => ({ cheer, at: clock })),
 			];
-			play(fresh.some((c) => c.level !== undefined) ? 'fanfare' : 'summit');
+			// Your own level has its fanfare on its card (LevelUp.svelte).
+			const heard = fresh.filter(
+				(c) => c.level === undefined || !byId.get(c.id)?.you,
+			);
+			if (heard.length)
+				play(heard.some((c) => c.level !== undefined) ? 'fanfare' : 'summit');
 		});
 	});
 	/** Who dances right now: a cheer of theirs, unless they are doing something else. */
@@ -709,6 +723,8 @@
 					Math.max(-SHADE_RATE * dt, Math.min(SHADE_RATE * dt, dark - shade));
 		if (cheering.some((c) => clock - c.at >= CHEER_SEC))
 			cheering = cheering.filter((c) => clock - c.at < CHEER_SEC);
+		if (gains.some((p) => clock - p.at >= GAIN_SEC))
+			gains = gains.filter((p) => clock - p.at < GAIN_SEC);
 		const seated = crewOf(
 			dancing(riders),
 			still ? 0 : clock,
@@ -1482,7 +1498,9 @@
 							>
 								{#if r.away}<Away size={12} class="text-muted shrink-0" />{/if}
 								{#if r.totalXp !== undefined}<span
-										class="bg-neon text-on-neon shrink-0 rounded-sm px-1 py-px tabular-nums"
+										class="{METAL_BG[
+											metalOf(levelFromXp(r.totalXp))
+										]} shrink-0 rounded-sm px-1 py-px tabular-nums"
 									>
 										{levelFromXp(r.totalXp)}
 									</span>{/if}
@@ -1512,6 +1530,28 @@
 										class="text-muted shrink-0"
 									/>{/if}
 							</button>
+						{/if}
+					{/each}
+				</div>
+				<!-- XP for being here: seen, never said, every few minutes. Under where
+				     a neighbour's banner hangs. -->
+				<div aria-hidden="true">
+					{#each gains as { gain, at } (`${gain.id} ${at}`)}
+						{@const tag = tags.find((t) => t.id === gain.id)}
+						{#if tag && !cheering.some((c) => c.cheer.id === gain.id)}
+							<p
+								in:enter={{ y: 16 }}
+								out:exit={{ y: -12 }}
+								data-testid="xp-gain"
+								class="font-display pixel-words text-ink pointer-events-none absolute -translate-x-1/2 -translate-y-full leading-none font-bold whitespace-nowrap tabular-nums {scale >=
+								4
+									? 'text-base'
+									: 'text-sm'}"
+								style:left="{tag.x * scale}px"
+								style:top="{top + (tag.head - 2) * scale}px"
+							>
+								+{gain.xp} XP
+							</p>
 						{/if}
 					{/each}
 				</div>

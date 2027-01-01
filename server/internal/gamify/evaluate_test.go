@@ -63,26 +63,29 @@ func TestClockCounts(t *testing.T) {
 	}
 }
 
-// The lounge ledger pays one XP a block up to the day's cap, then keeps
-// recording blocks at zero; the same minute twice is one block.
+// The lounge ledger pays a block's XP up to the day's cap, the last one what
+// is left of it, then keeps recording blocks at zero; the same minute twice is
+// one block.
 func TestLoungeBlockCapAndIdempotency(t *testing.T) {
 	s, _, alice, _ := setup(t)
 	id := store.UUIDString(alice.ID)
 	day := time.Date(2026, 9, 2, 8, 0, 0, 0, time.UTC)
-	for i := 0; i < LoungeDailyCap+1; i++ {
-		s.LoungeBlock(t.Context(), id, day.Add(time.Duration(i)*5*time.Minute))
+	const xp = 7 // no whole number of blocks fills the day
+	const blocks = LoungeDailyCap/xp + 2
+	for i := range blocks {
+		s.LoungeBlock(t.Context(), id, xp, day.Add(time.Duration(i)*5*time.Minute))
 	}
 	got := sources(t, s, alice)[sourceLounge]
-	if got.Amount != LoungeDailyCap || got.N != LoungeDailyCap+1 {
-		t.Fatalf("lounge amount %d over %d blocks, want %d over %d", got.Amount, got.N, LoungeDailyCap, LoungeDailyCap+1)
+	if got.Amount != LoungeDailyCap || got.N != blocks {
+		t.Fatalf("lounge amount %d over %d blocks, want %d over %d", got.Amount, got.N, LoungeDailyCap, blocks)
 	}
-	s.LoungeBlock(t.Context(), id, day) // the first minute, again
-	if got := sources(t, s, alice)[sourceLounge]; got.N != LoungeDailyCap+1 {
+	s.LoungeBlock(t.Context(), id, xp, day) // the first minute, again
+	if got := sources(t, s, alice)[sourceLounge]; got.N != blocks {
 		t.Fatalf("replayed minute counted: %d blocks", got.N)
 	}
 	// A new day pays again.
-	s.LoungeBlock(t.Context(), id, day.Add(24*time.Hour))
-	if got := sources(t, s, alice)[sourceLounge]; got.Amount != LoungeDailyCap+1 {
+	s.LoungeBlock(t.Context(), id, xp, day.Add(24*time.Hour))
+	if got := sources(t, s, alice)[sourceLounge]; got.Amount != LoungeDailyCap+xp {
 		t.Fatalf("next day did not pay: %d", got.Amount)
 	}
 }
@@ -102,16 +105,18 @@ func TestEvaluateAwardsOnce(t *testing.T) {
 		}
 	}
 	for i := 0; i < 2; i++ {
-		if err := s.evaluate(t.Context(), alice.ID); err != nil {
+		if _, err := s.evaluate(t.Context(), alice.ID); err != nil {
 			t.Fatalf("evaluate: %v", err)
 		}
 	}
-	if !earned(t, s, alice)[keyLounge] {
-		t.Fatal("lounge lizard not earned at ten hours")
+	// Ten hours are past the first one's badge too.
+	hour, _ := byKey(keyWarmSeat)
+	if got := earned(t, s, alice); !got[keyLounge] || !got[keyWarmSeat] || got[keyStammgast] {
+		t.Fatalf("earned %v at ten hours, want the hour's and the ten hours' badges", got)
 	}
 	got := sources(t, s, alice)[sourceAchievement]
-	if got.Amount != int64(need.XP) || got.N != 1 {
-		t.Fatalf("achievement paid %d over %d rows, want %d once", got.Amount, got.N, need.XP)
+	if got.Amount != int64(need.XP+hour.XP) || got.N != 2 {
+		t.Fatalf("achievements paid %d over %d rows, want %d once each", got.Amount, got.N, need.XP+hour.XP)
 	}
 }
 
@@ -122,7 +127,7 @@ func TestSunriseClub(t *testing.T) {
 	for i := 0; i < 5; i++ {
 		addRide(t, s, alice, time.Date(2026, 8, 20+i, 6, 15, 0, 0, time.UTC), 1800, 300, 330)
 	}
-	if err := s.evaluate(t.Context(), alice.ID); err != nil {
+	if _, err := s.evaluate(t.Context(), alice.ID); err != nil {
 		t.Fatalf("evaluate: %v", err)
 	}
 	got := earned(t, s, alice)
@@ -221,7 +226,7 @@ func TestClockAchievementsReadTheRidersClock(t *testing.T) {
 			for i := range 5 {
 				addRide(t, s, alice, time.Date(2026, 8, 20+i, tc.hour, tc.min, 0, 0, loc), 1800, 300, 330)
 			}
-			if err := s.evaluate(t.Context(), alice.ID); err != nil {
+			if _, err := s.evaluate(t.Context(), alice.ID); err != nil {
 				t.Fatalf("evaluate: %v", err)
 			}
 			got := earned(t, s, alice)

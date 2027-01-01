@@ -16,7 +16,10 @@ const (
 	keySufferfest = "sufferfest-survivor"
 	keyHotEnd     = "hot-end"
 	keyEspresso   = "espresso-ride"
+	keyWarmSeat   = "warm-seat"
 	keyLounge     = "lounge-lizard"
+	keyStammgast  = "stammgast"
+	keyFurniture  = "part-of-the-furniture"
 	keyDJ         = "dj"
 	keyCrewChief  = "crew-chief"
 	keySprintSnob = "sprint-snob"
@@ -49,7 +52,10 @@ var Catalogue = []Achievement{
 	{Key: keySufferfest, Icon: "skull", XP: XpHard},
 	{Key: keyHotEnd, Icon: "flame", XP: XpMedium},
 	{Key: keyEspresso, Icon: "coffee", XP: XpMedium},
+	{Key: keyWarmSeat, Icon: "armchair", XP: XpEasy, Need: 60},
 	{Key: keyLounge, Icon: "headphones", XP: XpMedium, Need: 10 * 60},
+	{Key: keyStammgast, Icon: "beer", XP: XpHard, Need: 50 * 60},
+	{Key: keyFurniture, Icon: "sofa", XP: XpHard, Need: 200 * 60},
 	{Key: keyDJ, Icon: "music", XP: XpMedium, Need: 50},
 	{Key: keyCrewChief, Icon: "users", XP: XpHard, Need: 20},
 	{Key: keySprintSnob, Icon: "zap", XP: XpMedium, Need: 10},

@@ -21,7 +21,7 @@
 		withdrawRequest,
 	} from '#lib/friends/actions.ts';
 	import { formatDay, formatDuration } from '#lib/format.ts';
-	import { levelFromXp, xpForLevel } from '#lib/level.ts';
+	import { levelFromXp, levelWords, xpForLevel } from '#lib/level.ts';
 	import { medalName } from '#lib/medals.ts';
 	import { presence } from '#lib/presence.svelte.ts';
 	import StatusMark from '#lib/status-line/StatusMark.svelte';
@@ -285,7 +285,7 @@
 					</p>
 				{/if}
 				<p class="mt-1 text-sm">
-					Level {level}
+					{levelWords(level)}
 					<span class="text-muted">
 						· {toNext.toLocaleString()} XP to level {level + 1}
 					</span>

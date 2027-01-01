@@ -38,7 +38,7 @@
 					avatarUrl={friend.avatarUrl}
 					xp={friend.totalXp}
 					status={statusOf(crewLive.crews, friend.id, friends.list)}
-					size={24}
+					size={28}
 				/>
 				<span class="truncate font-medium">{friend.name}</span>
 				<StatusMark line={friend.statusLine} size={14} />

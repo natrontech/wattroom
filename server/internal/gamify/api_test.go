@@ -91,7 +91,7 @@ func TestTrophies(t *testing.T) {
 	mux := http.NewServeMux()
 	s.Register(mux)
 	addRide(t, s, alice, time.Now().Add(-time.Hour), 3600, 720, 100)
-	s.LoungeBlock(t.Context(), store.UUIDString(alice.ID), time.Now())
+	s.LoungeBlock(t.Context(), store.UUIDString(alice.ID), 1, time.Now())
 
 	t.Run("mine", func(t *testing.T) {
 		rec, body := get(t, mux, "/api/me/trophies", "alice")
@@ -220,9 +220,9 @@ func TestCountsPastTheDailyCap(t *testing.T) {
 	// One UTC day, well past the cap — each block's ref is its own minute, so
 	// they are distinct rows rather than one row replayed.
 	day := time.Date(2026, 3, 4, 18, 0, 0, 0, time.UTC)
-	const blocks = LoungeDailyCap + 6
+	const blocks = LoungeDailyCap/10 + 6
 	for i := range blocks {
-		s.LoungeBlock(t.Context(), store.UUIDString(alice.ID), day.Add(time.Duration(i)*5*time.Minute))
+		s.LoungeBlock(t.Context(), store.UUIDString(alice.ID), 10, day.Add(time.Duration(i)*5*time.Minute))
 	}
 
 	rec, body := get(t, mux, "/api/me/trophies", "alice")
@@ -351,7 +351,7 @@ func TestACrewMateSeesNoProgress(t *testing.T) {
 	s.Register(mux)
 	shareCrew(t, s, alice, bob)
 	addRide(t, s, alice, time.Now().Add(-time.Hour), 3600, 720, 100)
-	s.LoungeBlock(t.Context(), store.UUIDString(alice.ID), time.Now())
+	s.LoungeBlock(t.Context(), store.UUIDString(alice.ID), 1, time.Now())
 
 	aliceCase := "/api/riders/" + store.UUIDString(alice.ID) + "/trophies"
 	_, own := get(t, mux, aliceCase, "alice")

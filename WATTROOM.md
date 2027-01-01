@@ -102,7 +102,7 @@ It is not a training plan generator, not an open world, and not a content treadm
 - Coaches reach a hand-rolled MCP endpoint, connected with a WattRoom sign-in (OAuth 2.1, WattRoom its own authorization server) or a personal token. One the rider lets plan also saves workouts to their shelf and plans sessions in their crews, through MCP only and the app's own handlers. The HTTP bearer path stays read-only and takes personal tokens alone.
 - Stored credentials are sealed with a key from the environment.
 - Competition is crew-scoped. Ranks use W/kg power PRs, execution score, consistency and climb times per Category, never raw watts.
-- Level is XP from work done and climbs forever. Category is a fitness tier from the W/kg curve and moves both ways.
+- Level is XP and climbs forever: riding pays most, time in voice with the crew and achievements pay the rest, and a day in the lounge never pays what a ride does. Category is a fitness tier from the W/kg curve and moves both ways.
 - Deleting a ride keeps its XP. An earned badge travels with the rider; progress stays home.
 - Rides store summary columns plus 1 Hz samples as one compressed bytea in plain Postgres. Stats compute in-process when a ride completes.
 

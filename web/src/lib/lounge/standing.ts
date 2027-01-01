@@ -1,14 +1,16 @@
 /**
  * A rider's standing in the cozy room (docs/spec/lounge.md "Your numbers"):
  * the level on their name, and the moment it or their rider streak grows.
- * The roster carries both, refreshed by the server when a ride of theirs is
- * saved; each screen compares with what it last saw, so a celebration needs
+ * The roster carries both, refreshed by the server whenever anything pays
+ * them: a ride saved, minutes in voice, a badge. Each screen compares with what it last saw, so a celebration needs
  * nothing on the wire of its own.
  */
 import { levelFromXp } from '#lib/level.ts';
 
 /** How long a celebration lasts: the figure dances and the banner hangs over them. */
 export const CHEER_SEC = 5;
+/** How long paid XP hangs over a head. */
+export const GAIN_SEC = 2.5;
 
 /** What a rider celebrates: the level they reached, the weeks in a row, or both. */
 export interface Cheer {
@@ -55,6 +57,33 @@ export function cheersOf(
 			cheers.push(cheer);
 	}
 	return cheers;
+}
+
+/**
+ * The most XP that rises over a figure: a voice block's, in company. What is
+ * bigger is a ride or a badge, and those are the rider's own to tell.
+ */
+const POP_MAX_XP = 10;
+
+/** XP a rider was just paid for being here, to rise over their head. */
+export interface Gain {
+	id: string;
+	xp: number;
+}
+
+/** The voice blocks paid since this room last saw each rider. `seen` is its memory, updated in place. */
+export function gainsOf(
+	seen: Map<string, number>,
+	riders: readonly Standing[],
+): Gain[] {
+	const gains: Gain[] = [];
+	for (const { id, totalXp } of riders) {
+		if (totalXp === undefined) continue;
+		const xp = totalXp - (seen.get(id) ?? totalXp);
+		seen.set(id, totalXp);
+		if (xp > 0 && xp <= POP_MAX_XP) gains.push({ id, xp });
+	}
+	return gains;
 }
 
 /** The banner over the rider: "Level 12", "3 weeks in a row", or both. */

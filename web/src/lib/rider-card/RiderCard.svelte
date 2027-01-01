@@ -14,7 +14,7 @@
 	import Avatar from '#lib/components/Avatar.svelte';
 	import { dm } from '#lib/dm/dm.svelte.ts';
 	import { hiddenRiders, stillTogether } from '#lib/hidden-riders.svelte.ts';
-	import { levelFromXp } from '#lib/level.ts';
+	import { levelFromXp, levelWords } from '#lib/level.ts';
 	import { people } from '#lib/people.svelte.ts';
 	import { fetchRider, type Rider } from '#lib/rider.ts';
 	import StatusMark from '#lib/status-line/StatusMark.svelte';
@@ -110,7 +110,7 @@
 		<div class="min-w-0">
 			<p class="line-clamp-2 font-semibold break-words">{name}</p>
 			{#if xp !== undefined}
-				<p class="text-muted text-[13px]">Level {levelFromXp(xp)}</p>
+				<p class="text-muted text-[13px]">{levelWords(levelFromXp(xp))}</p>
 			{/if}
 		</div>
 	</div>

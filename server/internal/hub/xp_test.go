@@ -2,6 +2,7 @@ package hub
 
 import (
 	"log/slog"
+	"maps"
 	"sync"
 	"testing"
 	"time"
@@ -70,8 +71,17 @@ func TestVoiceFeedsTheRoom(t *testing.T) {
 	if inVoice("kim-id") || !inVoice("lena-id") {
 		t.Fatal("leave did not reach the room")
 	}
-	if ids := h.VoiceRiderIDs(); len(ids) != 1 || ids[0] != "lena-id" {
-		t.Fatalf("VoiceRiderIDs = %v, want [lena-id]", ids)
+	if got, want := h.VoiceCompany(), map[string]bool{"lena-id": false}; !maps.Equal(got, want) {
+		t.Fatalf("VoiceCompany = %v, want %v", got, want)
+	}
+	// Her second tab is no company; another rider is, for both of them.
+	h.VoiceJoined("velvet", "lena-id#d", "Lena")
+	if h.VoiceCompany()["lena-id"] {
+		t.Fatal("a rider's own second tab counted as company")
+	}
+	h.VoiceJoined("velvet", "kim-id#e", "Kim")
+	if got, want := h.VoiceCompany(), map[string]bool{"lena-id": true, "kim-id": true}; !maps.Equal(got, want) {
+		t.Fatalf("VoiceCompany = %v, want %v", got, want)
 	}
 	h.VoiceRoomClosed("velvet")
 	if inVoice("lena-id") {

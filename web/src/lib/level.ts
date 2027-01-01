@@ -25,3 +25,44 @@ export function levelProgress(xp: number): number {
 	const next = xpForLevel(level + 1);
 	return Math.min(1, Math.max(0, (xp - current) / (next - current)));
 }
+
+/** docs/spec/stats.md "Titles": what a level is called, by the level it starts at. */
+export const TITLES = [
+	{ from: 0, name: 'Neo' },
+	{ from: 3, name: 'Wheelsucker' },
+	{ from: 6, name: 'Domestique' },
+	{ from: 10, name: 'Rouleur' },
+	{ from: 15, name: 'Puncheur' },
+	{ from: 20, name: 'Baroudeur' },
+	{ from: 30, name: 'Patron' },
+	{ from: 40, name: 'Legend' },
+] as const;
+
+export const titleOf = (level: number): string =>
+	TITLES.findLast((t) => level >= t.from)?.name ?? TITLES[0].name;
+
+/** "Level 12 · Rouleur". */
+export const levelWords = (level: number): string =>
+	`Level ${level} · ${titleOf(level)}`;
+
+/**
+ * What a level's ring and chip are made of (docs/spec/stats.md "Titles"): the
+ * theme's violet, then bronze, silver and gold, the same in every theme.
+ */
+export type Metal = 'neon' | 'bronze' | 'silver' | 'gold';
+export const metalOf = (level: number): Metal =>
+	level >= 30
+		? 'gold'
+		: level >= 20
+			? 'silver'
+			: level >= 10
+				? 'bronze'
+				: 'neon';
+
+/** A metal as a fill, with what reads on it. */
+export const METAL_BG: Record<Metal, string> = {
+	neon: 'bg-neon text-on-neon',
+	bronze: 'bg-bronze text-on-metal',
+	silver: 'bg-silver text-on-metal',
+	gold: 'bg-gold text-on-metal',
+};

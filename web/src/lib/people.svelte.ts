@@ -15,6 +15,11 @@ export interface Face {
 	/** Their display name — the initial a face without a picture falls back to. */
 	name?: string;
 	avatarUrl?: string;
+	/**
+	 * Lifetime XP, their level. `undefined` is "this feed does not carry it"
+	 * and keeps what another taught; and it only climbs, so a feed that read
+	 * before the last ride never takes a level back.
+	 */
 	totalXp?: number;
 	/**
 	 * Their status line (ADR-0060). `null` is "none"; `undefined` is "this
@@ -47,11 +52,15 @@ export const people = {
 			const known = faces[person.id];
 			const statusLine =
 				person.statusLine === undefined ? known?.statusLine : person.statusLine;
+			const totalXp =
+				person.totalXp === undefined
+					? known?.totalXp
+					: Math.max(person.totalXp, known?.totalXp ?? 0);
 			if (
 				known &&
 				known.name === person.name &&
 				known.avatarUrl === person.avatarUrl &&
-				known.totalXp === person.totalXp &&
+				known.totalXp === totalXp &&
 				sameLine(known.statusLine, statusLine)
 			)
 				continue;
@@ -59,7 +68,7 @@ export const people = {
 				id: person.id,
 				name: person.name,
 				avatarUrl: person.avatarUrl,
-				totalXp: person.totalXp,
+				totalXp,
 				statusLine,
 			};
 		}

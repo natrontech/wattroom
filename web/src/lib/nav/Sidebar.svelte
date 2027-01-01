@@ -338,7 +338,7 @@
 								avatarUrl={head.peerAvatarUrl}
 								xp={head.peerTotalXp}
 								status={statusOf(crewLive.crews, head.peerId, friends.list)}
-								size={20}
+								size={28}
 							/>
 							<span class="truncate">{head.peerName}</span>
 							<StatusMark line={head.peerStatusLine} size={12} />

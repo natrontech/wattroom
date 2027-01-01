@@ -210,7 +210,7 @@ export const CUES: Record<CueId, Cue> = {
 	fanfare: {
 		id: 'fanfare',
 		label: 'Medal fanfare',
-		hint: 'A medal, a category promotion, a level gained in the lounge, or a new best on a road. SPEC: promotions announce, demotions stay silent.',
+		hint: 'A medal, a category promotion, a level or an achievement gained, or a new best on a road. SPEC: promotions announce, demotions stay silent.',
 		voices: [
 			{
 				type: 'square',

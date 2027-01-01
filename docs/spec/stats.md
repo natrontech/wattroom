@@ -104,7 +104,7 @@ Bounds, enforced identically by the schema CHECKs, the profile PATCH and the web
 - **A ride keeps its length** (#4316). A saved ride is one entry per second, and a trainer notifies near 1 Hz, off the room's clock by a little in either direction: left alone, a 70-minute ride lost three to four minutes of entries. A silence of **up to 3 seconds** between two readings is drawn as a straight line between them (`MaxBridgedGap`, a ride-record rule, not a tuning knob). A bridged second never exceeds its louder neighbour, carries a heart rate, cadence or road position only when both neighbours do, and is **not scored** (the live score never saw it). A longer silence is a dropout and stays a gap, so the length shows it. The hub's record, a ride alone and a free ride bridge alike, on a road too (#4831): the dot rides each bridged second at the watts drawn for it, so its place is the one the server's replay steps to.
 - **Tolerance band**: within ±5 % of target power, floor ±10 W (beginners at 100 W targets need the floor). The target is the rider's **own**: the prescribed fraction × their bias (0.8–1.2, set during the ride, #795), so the band follows the plan they were actually on; the weight below stays the prescribed intensity.
 - **Execution score** (per ride): `% of riding seconds inside the band`, weighted by step intensity (each second weighs `target/FTP`, so nailing VO2 intervals counts more than nailing recovery). Warmup, cooldown and road steps excluded. Auto-paused time excluded. Because the band is biased, execution is not like-for-like between riders — one at 0.8 rides 20 % easier and can still score 1.0; Metronome and the execution bonus reward riding the plan you set, not the hardest plan.
-- **XP**: `1 kJ = 1 XP`, plus per-ride bonus `execution% × 50`, plus streak bonus `25 × current-week-streak` (capped at 250) — the **rider streak**, their own weeks wherever they rode, never the crew streak its Home displays (Glossary). Level thresholds: level n requires `500 × n^1.6` cumulative XP (a winter of 3 rides/week ≈ level 25–30).
+- **XP**: `1 kJ = 1 XP`, plus per-ride bonus `execution% × 50`, plus streak bonus `25 × current-week-streak` (capped at 250) — the **rider streak**, their own weeks wherever they rode, never the crew streak its Home displays (Glossary). Level thresholds: level n requires `500 × n^1.6` cumulative XP (a winter of 3 rides/week, about 90 rides, ≈ level 19 from riding alone).
 - **Category** from best 20-min w/kg over rolling 90 days: **D < 2.5, C 2.5–3.2, B 3.2–4.0, A ≥ 4.0**. Recompute on ride completion; category changes announce in the session (up: fanfare; down: silently).
 - **Power curve**: best-effort 5 s / 1 min / 5 min / 20 min per ride, merged into the 90-day rolling curve. 3 and 12 min are kept too, per ride and in the 90-day curve, for the critical-power model (CP and W′ from the standard two-point pair, [#3261](https://github.com/natrontech/wattroom/issues/3261)), and are never shown as PRs or rank currencies.
 - **FTP suggestions**: when 90-day `0.95 × best-20-min` exceeds set FTP by >2 %, prompt (never auto-apply).
@@ -120,16 +120,60 @@ Bounds, enforced identically by the schema CHECKs, the profile PATCH and the web
 Riding earns XP as above. Everything else a rider earns lives in the `xp_events`
 ledger (#467), and `user_total_xp` = rides + ledger is the one lifetime number
 every level derives from. **Fairness rule**: no non-riding source out-earns a
-typical ride — 45 min ≈ 600 kJ ≈ 650 XP — so the lounge caps at 24 a day, a
-session bonus is 5, and achievements pay once.
+typical ride — 45 min ≈ 600 kJ ≈ 650 XP — so the lounge caps at 240 a day, a
+session bonus is 25, and achievements pay once.
+
+XP is live: whatever pays it, the server tells the rider's own screens the new
+total at once (`LobbyLane.xp`), and the rosters they stand in.
 
 | Source                  | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Riding**              | `1 kJ = 1 XP` + execution bonus + streak bonus (Stats formulas above). A ride the browser **uploads** — solo, free or recovered, `POST /api/rides` — is the client's word, so it is bounded ([#3044](https://github.com/natrontech/wattroom/issues/3044)): it is refused when it shares a second with a ride already on the account (nobody rides two at once), and uploaded rides pay at most **6,000 XP per rider per UTC save day** (about 6 h at 280 W). A ride past the ceiling is saved with what is left of it, down to 0, and says so in its XP. One that started earlier than the week before its save is kept, and counts toward no **rider streak** (Glossary) — whose bonus session rides pay outside the ceiling. Deleting a ride does not return its share of the day — otherwise delete-and-repost mints without end, since the deleted ride's XP stays (below). A session ride, saved by the hub from seconds it watched arrive, is outside the ceiling. |
-| **Lounge presence**     | **1 XP per 5 full minutes in voice** — in any voice channel's call — capped at **24 XP per rider per UTC day**. Leaving resets the five-minute count. Presence is what LiveKit's join/leave webhooks say — the server cannot hear who talks (mute state is client-reported), so "talking" is measured as being on the call, and every surface says "in voice", never "talking". Blocks past the cap are recorded at 0 XP so lounge hours keep counting toward Lounge Lizard. |
-| **Session voice bonus** | **5 XP per group session** the rider was in voice for **at least half of** the running timeline (pauses excluded). A group session has **≥ 2 saved rides** and **≥ 10 min** of timeline. Riders and listeners alike — a coach without a trainer on the call earns it.                                                                                                                                                                         |
+| **Lounge presence**     | **1 XP per minute in voice**, **2 with another rider** in the channel — in any voice channel's call — paid every **5 full minutes** and capped at **240 XP per rider per UTC day**, two hours in company. Leaving resets the five-minute count. Presence is what LiveKit's join/leave webhooks say — the server cannot hear who talks (mute state is client-reported), so "talking" is measured as being on the call, and every surface says "in voice", never "talking". Your own second tab is no company. Blocks past the cap are recorded at 0 XP so lounge hours keep counting toward the lounge achievements. |
+| **Session voice bonus** | **25 XP per group session** the rider was in voice for **at least half of** the running timeline (pauses excluded). A group session has **≥ 2 saved rides** and **≥ 10 min** of timeline. Riders and listeners alike — a coach without a trainer on the call earns it.                                                                                                                                                                         |
 | **Achievements**        | One-time **100 (easy) / 250 (medium) / 500 (hard)** XP, paid the day the shelf gets the trophy.                                                                                                                                                                                                                                                                                                                                               |
 | **Deleted rides**       | An offsetting row when a rider deletes a ride: **amount = that ride's XP**, `ref` = the ride's id. The delete is hard, so the ride leaves `sum(rides.xp)` and this puts the same number back — `user_total_xp` does not move. Never new XP and never a measure a badge is judged from: deleting a ride is privacy, not work (ADR-0047).                                                     |
+
+### Titles (defaults — tune in alpha)
+
+A level has a title, shown with the number on a rider's page, card and bar, and
+its ring and chip are of a metal, the same in every theme.
+
+| From level | Title       | Ring and chip      |
+| ---------- | ----------- | ------------------ |
+| 0          | Neo         | the theme's violet |
+| 3          | Wheelsucker | the theme's violet |
+| 6          | Domestique  | the theme's violet |
+| 10         | Rouleur     | bronze             |
+| 15         | Puncheur    | bronze             |
+| 20         | Baroudeur   | silver             |
+| 30         | Patron      | gold               |
+| 40         | Legend      | gold               |
+
+A level also opens a part of the rider's look, earned and never bought:
+
+| Level | Opens            |
+| ----- | ---------------- |
+| 3     | Party hat        |
+| 5     | Cat (a pet)      |
+| 10    | Wizard hat       |
+| 15    | Dragon (a pet)   |
+| 20    | Halo             |
+
+### A level gained
+
+The rider gets a card: the ring round the old level closes, the new one stamps
+in on the fanfare, and under it stand a new title, what it opened, any
+achievement earned with it, and the XP to the next. An achievement alone gets
+the same card without the ring.
+
+- It never comes over a ride or in a hidden window: it waits, and what came
+  meanwhile is one card. It takes no focus and no backdrop, and leaves after
+  **12 s** unless the rider is on it.
+- Each device remembers the last level it knew (`wattroom.level.v1`), so a level
+  gained while WattRoom was closed is celebrated on the next visit, once. The
+  first visit on a device is quiet.
+- The lounge celebrates it for everyone in it ([lounge.md](lounge.md)).
 
 ### Achievements
 
@@ -149,7 +193,10 @@ in hand — rides store no zone seconds — so they show no partial progress.
 | `sufferfest-survivor` | Sufferfest Survivor | ≥ 45 min at or above FTP in one ride                                                                    | hard   |
 | `hot-end`             | Hot End             | ≥ 3 min in Z6 or above (≥ 121 % FTP) in one ride                                                        | medium |
 | `espresso-ride`       | Espresso Ride       | a ride under 25 min with ≥ 80 % of its seconds above sweet spot (> 94 % FTP; sweet spot is 88–94 %)     | medium |
+| `warm-seat`           | Warm Seat           | 1 h of voice presence (12 five-minute blocks)                                                           | easy   |
 | `lounge-lizard`       | Lounge Lizard       | 10 h of voice presence (120 five-minute blocks)                                                         | medium |
+| `stammgast`           | Stammgast           | 50 h of voice presence                                                                                  | hard   |
+| `part-of-the-furniture` | Part of the Furniture | 200 h of voice presence                                                                             | hard   |
 | `dj`                  | DJ                  | 50 queued tracks a voice channel played to the end — a skip does not count. "Played" is the server's own clock ([#2931](https://github.com/natrontech/wattroom/issues/2931)): at least **60 s** of play, pauses left out, and a library track whose length is known must also reach **its length − 5 s** **(defaults — tune in alpha)**. The client's "ended" moves the deck on and earns nothing by itself | medium |
 | `crew-chief`          | Crew Chief          | pressed start on 20 sessions with ≥ 3 saved rides (the medal minimum)                                   | hard   |
 | `sprint-snob`         | Sprint Snob         | first on the w/kg podium of 10 sprint moments with **≥ 2** riders scored — a podium of one is not a win | medium |

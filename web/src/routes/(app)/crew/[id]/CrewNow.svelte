@@ -440,6 +440,7 @@
 									<Avatar
 										name={person.displayName}
 										avatarUrl={person.avatarUrl}
+										xp={person.totalXp}
 										status="online"
 										size={28}
 									/>

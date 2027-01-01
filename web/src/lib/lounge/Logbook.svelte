@@ -6,11 +6,11 @@
 	import type { Snippet } from 'svelte';
 	import Banner from '#lib/components/Banner.svelte';
 	import Modal from '#lib/components/Modal.svelte';
+	import LevelBar from '#lib/components/LevelBar.svelte';
 	import ProgressBar from '#lib/components/ProgressBar.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import { api } from '#lib/api.ts';
 	import { formatDuration } from '#lib/format.ts';
-	import { levelFromXp, levelProgress, xpForLevel } from '#lib/level.ts';
 
 	interface Book {
 		totalXp: number;
@@ -18,6 +18,9 @@
 		rides: number;
 		rideSec: number;
 		voiceSec: number;
+		/** What today's minutes in voice paid, and the most they can. */
+		loungeXpToday: number;
+		loungeXpCap: number;
 	}
 
 	let { onclose, arcade }: { onclose: () => void; arcade?: Snippet } = $props();
@@ -28,8 +31,6 @@
 		if (res.ok) book = res.data;
 		else error = res.error.message;
 	});
-
-	const level = $derived(book ? levelFromXp(book.totalXp) : 0);
 </script>
 
 <Modal label="Your logbook" {onclose} class="max-w-md">
@@ -40,12 +41,20 @@
 	{:else if !book}
 		<Skeleton class="mt-4 h-40" />
 	{:else}
-		<section class="mt-4" aria-label="Level">
-			<p class="num text-2xl font-bold">Level {level}</p>
-			<ProgressBar class="mt-2" pct={levelProgress(book.totalXp) * 100} />
-			<p class="text-muted mt-1 text-sm tabular-nums">
-				{(xpForLevel(level + 1) - book.totalXp).toLocaleString()} XP to level {level +
-					1}
+		<LevelBar xp={book.totalXp} class="mt-4" />
+		<section class="mt-5" aria-label="In the lounge today">
+			<p class="flex items-baseline justify-between gap-3 text-sm">
+				<span class="font-medium">In the lounge today</span>
+				<span class="text-muted text-[13px]">
+					<span class="num">{book.loungeXpToday} / {book.loungeXpCap}</span> XP
+				</span>
+			</p>
+			<ProgressBar
+				class="mt-1.5"
+				pct={(book.loungeXpToday / book.loungeXpCap) * 100}
+			/>
+			<p class="text-muted mt-1.5 text-[13px]">
+				1 XP a minute in voice, 2 with company.
 			</p>
 		</section>
 		<dl class="mt-5 grid grid-cols-3 gap-4">

@@ -104,6 +104,17 @@ func (l *riderLanes) remove(c *lobbyClient) []laneSend {
 	return l.tellLocked(c.rider, nil)
 }
 
+// all is one frame for every socket of a rider's.
+func (l *riderLanes) all(rider string, frame protocol.LobbyLane) []laneSend {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := make([]laneSend, 0, len(l.riders[rider]))
+	for c := range l.riders[rider] {
+		out = append(out, laneSend{c, frame})
+	}
+	return out
+}
+
 // laneKinds is every rate-limit key the lane writes, so a rider's last
 // socket closing forgets them all.
 var laneKinds = func() []string {

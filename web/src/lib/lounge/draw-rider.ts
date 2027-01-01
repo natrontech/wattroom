@@ -20,6 +20,7 @@ import {
 	drawPattern,
 	hair,
 	hatCuts,
+	levelHat,
 	petColours,
 	shortSleeves,
 	specs,
@@ -289,6 +290,10 @@ function profileHat(f: Figure, hx: number, ht: number): Part[] {
 				[hx - 1, ht - 1, 11, 1, capBand(f)],
 				[hx - 3, ht - 2, 2, 3, shade],
 			];
+		case HAT.party:
+		case HAT.wizard:
+		case HAT.halo:
+			return levelHat(f, hx, ht);
 		default:
 			return [
 				[hx - 1, ht - 1, 11, 3, c],

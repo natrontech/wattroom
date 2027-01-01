@@ -3,12 +3,14 @@ import {
 	HATS,
 	OLD_BEANIE,
 	PARTS,
+	PETS,
 	encodeLook,
 	hairOutOfBeanie,
 	lookOf,
 	seededLook,
 	shuffledLook,
 } from '#lib/lounge/look.ts';
+import { UNLOCKS } from '#lib/lounge/unlocks.ts';
 import { fnv } from '#lib/world/loadout.ts';
 
 describe('the lounge look', () => {
@@ -53,6 +55,20 @@ describe('the lounge look', () => {
 			hat: HATS.indexOf('Beanie'),
 		});
 		expect(hairOutOfBeanie(old).hatColour).toBeGreaterThan(0);
+	});
+
+	it('names what a level opens as the editor does', () => {
+		for (const u of UNLOCKS)
+			expect({ hat: HATS, pet: PETS }[u.part][u.n]).toBe(u.name);
+	});
+
+	it('never rolls what a rider has not reached', () => {
+		const last = () => 0.999;
+		expect(shuffledLook(last, 4)).toMatchObject({ hat: 0, pet: 0 });
+		expect(shuffledLook(last, 15)).toMatchObject({
+			hat: 0,
+			pet: PETS.indexOf('Dragon'),
+		});
 	});
 
 	it('fits the shape the server keeps', () => {
