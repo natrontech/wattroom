@@ -17,6 +17,12 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2027.01.9] - 2027-01-01
+
+### Fixed
+
+- Riding your own route looks and sounds better. An airport beside it is there, with its runway, planes and name. Rivers and streams lie where they belong, and every side street meets the road. The picture is sharp from edge to edge, with no blur and no dark corners. The ride's sounds are new: wind, water, rain and a few bells, much quieter and without the hiss, with their own "3D world" slider in the sound settings. Scouting a route is silent. (#4917)
+
 ## [2027.01.8] - 2027-01-01
 
 ### Added
@@ -5023,7 +5029,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.8...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.9...HEAD
+[2027.01.9]: https://github.com/natrontech/wattroom/compare/2027.01.8...2027.01.9
 [2027.01.8]: https://github.com/natrontech/wattroom/compare/2027.01.7...2027.01.8
 [2027.01.7]: https://github.com/natrontech/wattroom/compare/2027.01.6...2027.01.7
 [2027.01.6]: https://github.com/natrontech/wattroom/compare/2027.01.5...2027.01.6
