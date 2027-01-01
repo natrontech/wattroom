@@ -65,7 +65,7 @@
 		</div>
 
 		<div
-			class="mt-3 grid grid-cols-1 gap-y-8 lg:grid-cols-[1fr_1.1fr] lg:gap-x-9"
+			class="mt-3 grid grid-cols-1 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-x-9"
 		>
 			<section>
 				{@render heading(
