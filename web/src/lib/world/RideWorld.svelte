@@ -42,6 +42,7 @@
 	import { AMBIENCE, ambience } from '#lib/sound/ambience.ts';
 	import { linesOf } from '#lib/world/lines.ts';
 	import { at, leftOf } from '#lib/road/along.ts';
+	import { loadPlace, type RouteRef } from './real/load';
 	import { generate, type World } from './world';
 	import { dioramaLook, rideLook, worldPaint, type Paint } from './look';
 	import { skyAt } from '#lib/lounge/palette.ts';
@@ -51,10 +52,12 @@
 	import { dueToDraw, momentsFor } from './ride-moments';
 	import { MaxRidePhotos } from '#lib/protocol.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
+	import WorldCredit from './WorldCredit.svelte';
 	import WorldLoading from './WorldLoading.svelte';
 
 	let {
 		road,
+		from,
 		metre,
 		bunch,
 		mates,
@@ -74,6 +77,8 @@
 	}: {
 		/** The road this ride rides, the way it rides it. */
 		road: Road;
+		/** The route it comes from: its owner's world is what stands along it, where the server has a map of it. Anyone else's, or without one, the country is invented. */
+		from?: RouteRef;
 		/** Where the ride has you on it, from its first sample. */
 		metre: () => RideMetre;
 		/** Everyone on the road with you, on a session's road. */
@@ -113,6 +118,8 @@
 	let scene = $state.raw<WorldScene | null>(null);
 	// Its loading line stands until the scene's first tick (UX-21).
 	let drawn = $state(false);
+	// It is a real country, and whose map it is gets said.
+	let mapped = $state(false);
 	// The frame loop reads the count-in, it is not read by a render.
 	let counting: typeof countIn = null;
 	$effect(() => {
@@ -238,9 +245,15 @@
 			if (canvas && !canvas.dataset.picture) canvas.dataset.picture = 'due';
 		}, PICTURE_POLL_S * 1000);
 		// Building holds the main thread for a moment: let the surface paint first.
-		const t = setTimeout(() => {
+		let gone = false;
+		const t = setTimeout(async () => {
 			try {
-				const ridden = (route = routeOfRoad(road));
+				// The road as it is now, with its own place: a session's may change while that comes.
+				const on = road;
+				const place = await loadPlace(from);
+				if (gone) return;
+				mapped = !!place;
+				const ridden = (route = routeOfRoad(on, true, place));
 				const world = generate(ridden);
 				crowds = linesOf(ridden, world.arches, true).map((l) => l.m);
 				const paint = worldPaint(canvas!.parentElement ?? document.body);
@@ -306,6 +319,7 @@
 			}
 		}, 40);
 		return () => {
+			gone = true;
 			window.removeEventListener(CAMERA_ASK, ask);
 			window.removeEventListener(PHOTO_ASK, photo);
 			clearTimeout(t);
@@ -366,3 +380,4 @@
 	aria-hidden="true"
 ></canvas>
 {#if !drawn}<WorldLoading />{/if}
+{#if mapped && drawn}<WorldCredit />{/if}

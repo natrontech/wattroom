@@ -7,6 +7,7 @@
 	// an issue or to an AI (AGENTS.md: route geometry stays out of both).
 	import { page } from '$app/state';
 	import { parseRoute, type TrackPoint } from '#lib/road/parse.ts';
+	import { roadStep, type Road } from '#lib/road/road.ts';
 	import { toRoute, type Route } from '#lib/road/route.ts';
 	import { crossingsOf, type Crossing } from '#lib/world/crossings.ts';
 	import type { CameraMode, WorldScene } from '#lib/world/scene.ts';
@@ -82,6 +83,47 @@
 			route = null;
 			error = err instanceof Error ? err.message : String(err);
 		}
+	}
+
+	/**
+	 * `?route=<id>`: one of the signed-in rider's own routes as their ride
+	 * builds it, what stands along it with it. `crew=1`: as their crew's does;
+	 * `turned=1`: ridden from its end.
+	 */
+	async function stored(id: string) {
+		try {
+			const [{ loadRoad }, { loadPlace }, { routeOfRoad }, { turnedRound }] =
+				await Promise.all([
+					import('#lib/ride/roads.ts'),
+					import('#lib/world/real/load.ts'),
+					import('#lib/world/road-route.ts'),
+					import('#lib/road/road.ts'),
+				]);
+			const read = await loadRoad(id);
+			if (!read.ok) throw new Error(read.error);
+			const cut = params.get('crew') === '1';
+			const turned = params.get('turned') === '1';
+			const place = await loadPlace({ id, cut, turned });
+			const road = cut ? crewCut(read.route.road) : read.route.road;
+			const next = routeOfRoad(turned ? turnedRound(road) : road, share, place);
+			route = next;
+			crossings = crossingsOf(next);
+			source = place ? 'your route, on its map' : 'your route, no map';
+			error = '';
+		} catch (err) {
+			error = err instanceof Error ? err.message : String(err);
+		}
+	}
+	/** A road as its crew has it: a kilometre less at either end, its heights from nought (server/internal/road Cut). */
+	function crewCut(road: Road): Road {
+		const step = roadStep(road);
+		const a = Math.ceil(1000 / step);
+		const b = Math.floor((road.length - 1000) / step);
+		return {
+			length: (b - a) * step,
+			heights: road.heights.slice(a, b + 1).map((h) => h - road.heights[a]),
+			turns: road.turns.slice(a, b),
+		};
 	}
 
 	async function pick(file: File | undefined) {
@@ -185,6 +227,10 @@
 		}
 	}
 	let picked = $state('');
+	if (params.get('route'))
+		void stored(params.get('route')!).then(() =>
+			seek(Number(params.get('m') ?? 0)),
+		);
 	// `m` stands the lab that far along it: a link to a spot, or a script's shot of one.
 	if (params.get('shape'))
 		void shape(params.get('shape')!).then(() =>
@@ -410,8 +456,9 @@
 			// Chunks of ground still to come in round the eye: a script's shot waits for none.
 			pending: () => scene?.probe().ground.pending ?? -1,
 			// Where a side road meets a road within 60 m of the road ridden, as metres along the ridden one: what a check of every junction and roundabout stands at.
-			junctions: () =>
-				(land?.sides ?? []).flatMap((s) =>
+			junctions: () => [
+				...(land?.town?.mouths ?? []).map((m) => Math.round(m.on)),
+				...(land?.sides ?? []).flatMap((s) =>
 					s.mouths.flatMap((m) => {
 						if (!m || !route) return [];
 						let best = 60;
@@ -426,6 +473,7 @@
 						return at < 0 ? [] : [at];
 					}),
 				),
+			],
 		},
 	});
 </script>

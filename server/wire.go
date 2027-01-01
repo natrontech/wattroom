@@ -39,6 +39,7 @@ import (
 	"github.com/natrontech/wattroom/server/internal/fitexport"
 	"github.com/natrontech/wattroom/server/internal/friends"
 	"github.com/natrontech/wattroom/server/internal/gamify"
+	"github.com/natrontech/wattroom/server/internal/geo"
 	"github.com/natrontech/wattroom/server/internal/gifs"
 	"github.com/natrontech/wattroom/server/internal/housekeeping"
 	"github.com/natrontech/wattroom/server/internal/httpx"
@@ -226,6 +227,11 @@ func wire(ctx context.Context, st *store.Store, mux *http.ServeMux, baseURL stri
 	// readAuth — a personal token is how a coach's AI reads, and no
 	// coordinate reaches an AI context.
 	routesService := routes.New(st, authService, keys, log)
+	mapDir := os.Getenv("WATTROOM_MAP_DIR")
+	if mapDir == "" {
+		mapDir = "map"
+	}
+	routesService.SetMap(geo.NewSource(mapDir))
 	routesService.Register(mux)
 	// The export carries each route's GPX, which needs the key to open.
 	accountService.SetRouteKeys(keys)

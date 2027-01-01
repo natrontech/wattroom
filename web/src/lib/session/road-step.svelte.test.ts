@@ -41,7 +41,14 @@ it('rides a joined road block at the shared felt grade and returns to ERG', asyn
 		shared: () => ({ phase: 'running', elapsed }),
 		joined: () => joined,
 		segments: () => segments,
-		road: () => ({ road, m: 500, mps: 8, at: Date.now(), loop: false }),
+		road: () => ({
+			road,
+			from: { id: 'r' },
+			m: 500,
+			mps: 8,
+			at: Date.now(),
+			loop: false,
+		}),
 		free: {
 			armed: false,
 			mode: 'grade',

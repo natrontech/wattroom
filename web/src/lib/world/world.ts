@@ -60,6 +60,9 @@ import {
 } from './designed';
 import { offRoad, sideRoads, type Mouth, type SideRoad } from './side-roads';
 import { JOINED, JOINS } from './crossings';
+import { STREET } from './real/data';
+import { joined } from './real/streets';
+import { townOf, type Town } from './real/town';
 import { carriagewayAt, liftOf, yOf } from './road-surface';
 import {
 	GALLERY,
@@ -92,10 +95,14 @@ export type World = {
 	salt: Salt;
 	/** A designed road's scene, by its id (designed.ts): what a worker shapes the same land from. */
 	scene?: string;
+	/** What is built along a real place's road (real/town.ts); absent on any other. */
+	town?: Town;
 	/** The scene's water, drawn as sheets: its lakes and rivers, and its streams as the ground laid them. */
 	waters: Water[];
 	/** The level of the scene's water over (x, z), or null on land. */
 	waterAt: (x: number, z: number) => number | null;
+	/** Whether (x, z) lies in a stream's bed or on its level banks. */
+	channelAt: (x: number, z: number) => boolean;
 	/** Where the road is carried over the ground, in metres along it: its bridges. */
 	bridges: [from: number, to: number][];
 	/** The map's other roads where they leave this one (side-roads.ts), and each one's bridges, tunnels and galleries: drawn, never ridden. */
@@ -213,7 +220,8 @@ export function generate(
 	);
 	// A tunnel's road runs through the hill (designed.ts): past its portal's cut-and-cover the ground is left closed over it (terrain/ground.ts Line.bore).
 	const tunnelsOf = (r: typeof rows, line: Line) => {
-		const spans = layout ? spansAlong(r, layout.tunnels) : [];
+		const spans =
+			layout?.carried?.tunnels ?? (layout ? spansAlong(r, layout.tunnels) : []);
 		if (spans.length > 0) {
 			const bore = new Uint8Array(r.length);
 			for (const [from, to] of spans)
@@ -238,7 +246,7 @@ export function generate(
 		const spans =
 			cut && uncut
 				? withCulverts(
-						bridgesOf(r, cut, uncut),
+						layout?.carried?.bridges ?? bridgesOf(r, cut, uncut),
 						culvertsOf(r, streams),
 						through,
 						// No stream's bridge under a gallery's roof: the road there is the gallery's.
@@ -328,6 +336,28 @@ export function generate(
 			}
 		}),
 	);
+	// And where a real place's streets run into the road ridden, its paint opens for each as it does for a side road; a farm track ends at its shoulder.
+	const along = roadIndex(route);
+	const streets = joined(
+		layout?.real?.streets ?? [],
+		(x, z) => {
+			const hit = along.nearest(x, z, 1);
+			if (!hit) return null;
+			const metre = (hit.i + hit.t) * route.step;
+			const p = at(route, metre);
+			return { d: hit.d, side: hit.side, metre, x: p.x, z: p.z };
+		},
+		(m) => ![...bridges, ...tunnels].some(([a, b]) => m >= a && m <= b),
+	);
+	for (const m of streets.mouths)
+		if (streets.streets[m.street].kind !== STREET.track)
+			meets.push({
+				from: m.on - JUNCTION_M,
+				to: m.on + JUNCTION_M,
+				x: m.line.map((p) => p[0]),
+				z: m.line.map((p) => p[1]),
+				role: JOINED,
+			});
 	// A roundabout: the road ridden runs on its ring and in on its arms, and is drawn on neither. Within reach of the ring its ribbon is hidden, and the ring and its straight arms (designed.ts armsOf) are drawn whole; further out its paint gives way to an arm's where the two overlap.
 	let hidden: Float64Array | null = null;
 	let flat: Float64Array | null = null;
@@ -447,10 +477,14 @@ export function generate(
 	const land = landUse(ground.noise, scene);
 	const terrain = createTerrain(ground, level, land);
 	const bounds = boundsOf(ground.lines, margin);
-	const { nearest } = roadIndex(route);
+	const { nearest } = along;
 	const { heightAt, biomeAt } = terrain;
 	const { roadSurfaceAt } = ground;
 
+	// A real place's houses and streets (real/town.ts).
+	const town =
+		scene?.real &&
+		townOf(scene.real.houses, streets, ground, heightAt, scene.waterAt);
 	const place = { salt, ground, heightAt, biomeAt };
 	// The same stands scatter.ts grows its trees in (the place has no origin of its own: east is x, north −z).
 	const woods = forest(keyer(salt, 'tree')(-1, -1, -1));
@@ -465,11 +499,17 @@ export function generate(
 		scatter(place, placer, villages),
 		set,
 		undefined,
-		// Nor under a gallery's roof.
+		// Nor under a gallery's roof, nor in a real place's houses or on its streets.
 		scene &&
 			((x, z, reach) =>
-				wetWithin(scene.waterAt, x, z, reach) || roofedAt(x, z, reach)),
-		scene && ((x, z, reach) => roofedAt(x, z, reach)),
+				wetWithin(scene.waterAt, x, z, reach) ||
+				roofedAt(x, z, reach) ||
+				!!town?.blocks(x, z, reach)),
+		scene &&
+			((x, z, reach) =>
+				roofedAt(x, z, reach) ||
+				// An arch stands across the road, streets and all.
+				(reach > 0 && !!town?.blocks(x, z, reach))),
 	);
 	let all: Stood | null = null;
 	/** Every tile within reach of a road: a tree stands within 700 m of one, and its tile's centre within half a diagonal more. */
@@ -631,7 +671,9 @@ export function generate(
 		salt,
 		...(route.scene !== undefined && scene && { scene: route.scene }),
 		waters: scene?.waters ?? [],
+		...(town && { town }),
 		waterAt: (x, z) => scene?.waterAt(x, z) ?? null,
+		channelAt: (x, z) => scene?.channelAt?.(x, z) ?? false,
 		bridges,
 		sides,
 		ridden,

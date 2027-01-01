@@ -18,6 +18,9 @@ server/tmp/
 server/tracks/
 server/feedback/
 
+# The map a server reads (WATTROOM_MAP_DIR), gigabytes of it.
+server/map/
+
 # Per-session worktrees Happier creates inside the clone (#3718).
 .dev/
 server/radio/

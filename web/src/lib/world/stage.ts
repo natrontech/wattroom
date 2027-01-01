@@ -64,6 +64,8 @@ import {
 } from './water';
 import { CHUNK_M } from './place/lattice';
 import { prng } from './rand';
+import { drawnHouse, housesMaterial } from './real/houses';
+import { paving } from './real/paving';
 import type { Route } from '#lib/road/route.ts';
 import { lightAt, sunDir } from './light';
 import { DIORAMA } from './pixel';
@@ -77,6 +79,7 @@ import {
 } from './styles';
 import { meshOf, REACH } from './terrain-mesh';
 import { liftOf } from './road-surface';
+import { sharedAt } from './shared-road';
 import { endsMeet, FORMATION } from './terrain/road-profile';
 import type { World } from './world';
 
@@ -139,6 +142,9 @@ const GROUND_ROOM = { pieces: 13_000, vertices: 200_000, indices: 800_000 };
 /** The ground is culled by cells this wide, not piece by piece (piece-pool.ts, #4566). */
 const GROUND_CELL_M = 960;
 const ROAD_ROOM = { pieces: 48, vertices: 48_000, indices: 240_000 };
+
+/** Metres of a road's rail left out either way of a street's mouth. */
+const MOUTH_M = 4;
 
 const SKY_R = 40000;
 const STARS = 2500;
@@ -384,6 +390,9 @@ export function buildStage(
 			if (dressed) built.push(dressed);
 		}
 	}
+	/** A road ridden twice has one bridge: the first pass's. */
+	const once = (spans: readonly [number, number][]) =>
+		spans.filter(([a, b]) => sharedAt(route, (a + b) / 2) < 1);
 	// And what is built along the road (structures.ts), in pieces along each road, one batch culled piece by piece: a scene's bridges, galleries and tunnels, laid out by its design; on any road its rails and granite, read off the ground beside it.
 	{
 		const palette = style.palette;
@@ -410,11 +419,11 @@ export function buildStage(
 				'route',
 				route,
 				undefined,
-				world.bridges,
+				once(world.bridges),
 				world.groundAt,
 				colors,
 			);
-			tunnels(works, 'route', route, undefined, world.tunnels, colors);
+			tunnels(works, 'route', route, undefined, once(world.tunnels), colors);
 			world.sides.forEach((s, j) => {
 				const lift = liftOf(s.route, false);
 				bridges(
@@ -460,7 +469,15 @@ export function buildStage(
 			'route',
 			route,
 			world.groundAt,
-			[...world.bridges, ...world.galleries, ...world.tunnels],
+			[
+				...world.bridges,
+				...world.galleries,
+				...world.tunnels,
+				// Open across a real street's mouth, on the side it comes in from.
+				...(world.town?.mouths ?? []).map(
+					(m) => [m.on - MOUTH_M, m.on + MOUTH_M, m.side] as const,
+				),
+			],
 			stoneFromOf(climateOf(sceneOf(route.scene))),
 			colors,
 			// Sunk in it a little, not set on top.
@@ -504,7 +521,7 @@ export function buildStage(
 	if (world.scene !== undefined) {
 		// The ground drawn across a tunnel's mouth or in its portal's cutting is cut out of the tube (styles.ts uBores).
 		const bores = [
-			...boreBoxes(route, undefined, world.tunnels),
+			...boreBoxes(route, undefined, once(world.tunnels)),
 			...world.sides.flatMap((s) =>
 				boreBoxes(s.route, liftOf(s.route, false), s.tunnels),
 			),
@@ -589,13 +606,18 @@ export function buildStage(
 	const houseMat = flat(sight, { fade: true, cloth: true });
 	houseMat.userData.sunFill = 0.35;
 	const plain = flat(sight);
+	const { town } = world;
+	const datum = scene?.real?.datum ?? 0;
 	const props = batchProps(route, c, {
+		...(town && { houses: housesMaterial(sight, lights, c) }),
 		trees: treeMat,
 		buildings: houseMat,
 		stock: plain,
 		lights: lightsMaterial(sight, lights),
 	});
 	for (const mesh of props.meshes) group.add(tag('dressing', mesh));
+	const streets = town ? paving(route, world, town, style, lights) : null;
+	if (streets) group.add(tag('road', streets.mesh));
 	const starField = style.stars ? stars(style.stars) : null;
 	if (starField) group.add(tag('sky', starField));
 
@@ -703,7 +725,16 @@ export function buildStage(
 			DIORAMA.value > 0
 				? t.props.filter((p) => !spriteOwns(world, p.kind, p.x, p.z))
 				: t.props;
-		props.add(id, tileCentre(ti, tj), [...own, ...t.pieces.map(drawn)], eye);
+		props.add(
+			id,
+			tileCentre(ti, tj),
+			[
+				...own,
+				...t.pieces.map(drawn),
+				...(town?.houses(ti, tj) ?? []).map((h) => drawnHouse(h, datum)),
+			],
+			eye,
+		);
 		boards.add(id, t.signs);
 	}
 	function undraw(id: string) {
@@ -720,6 +751,7 @@ export function buildStage(
 	function dress(eye: THREE.Vector3, asked: boolean) {
 		const whole = asked || first;
 		first = false;
+		streets?.update(eye, whole);
 		const here = tileKey(...tileOf(eye.x, eye.z));
 		if (here !== near) {
 			near = here;
@@ -806,7 +838,7 @@ export function buildStage(
 			}
 			pool(eye);
 		},
-		filling: () => !orbit && !dressed,
+		filling: () => !orbit && (!dressed || !!streets?.filling()),
 		bandOverLand(eye, view) {
 			ridges.skyline.over(
 				eye,
@@ -824,6 +856,7 @@ export function buildStage(
 			ground.mesh.visible = !on;
 			ribbon.mesh.visible = !on;
 			if (lanes) lanes.mesh.visible = !on;
+			if (streets) streets.mesh.visible = !on;
 			horizon.visible = !on;
 			overview.visible = on;
 		},

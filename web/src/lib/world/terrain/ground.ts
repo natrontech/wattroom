@@ -207,6 +207,7 @@ export function makeGround(given: readonly Line[], opts: GroundOpts) {
 	const scene = opts.scene?.laid(
 		`${opts.salt}:${opts.origin ?? ''}:${given.map((l) => `${l.key}/${l.x.length}/${l.x[0]}/${l.z[0]}`).join(',')}`,
 		unwatered,
+		given,
 	);
 
 	/** The ground before any road cuts it. */

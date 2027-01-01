@@ -70,7 +70,7 @@ Cost: S is one PR, M a few, L a milestone, XL new infrastructure or operations.
 
 ## M17: The living world
 
-**Real villages, fields, forests and water along your road** (XL; #3179, #3180, #3181, #3182). The world draws the real place: houses on real footprints, fields, forest, streams with bridges, and lakes. Houses take regional styles, and inside privacy zones the generator still invents the scenery. Riding through a village you know is a pull, but the generated world already looks plausible. Needs: The M14 real map: the geo pack on the host (#3124, #3125) and the corridor (#3128).
+**Real scenery for a crew** (M; from #3179). A rider's own route rides through the real place since January 2027 ([docs/spec/world.md](../spec/world.md) "Real scenery"); a crew on it still rides an invented country. Needs: Jan's yes, and new words in the privacy notice, which promises a crew is never told where a road is.
 
 **Alpine road furniture and real landmarks** (L; #3271, #3183, #3184). Avalanche galleries, snow poles, huts, summit crosses and cattle grids appear where the map has them. Real landmarks take fixed slots in the set-piece schedule, and small kits fill long empty stretches. It makes a pass look like a pass; filler for long empty stretches is what riders would miss most. Needs: The M14 corridor (#3128, #3179).
 

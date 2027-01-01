@@ -262,8 +262,12 @@ type Line = {
 	loop?: boolean;
 	/** Per sample, how far it is drawn on an earlier pass (shared-road.ts). */
 	shared?: ArrayLike<number>;
+	/** And the metre of that pass beside it. */
+	sharedOn?: ArrayLike<number>;
 };
 
+/** And one wholly on it that meets it within this of where it lies on it, metres, cuts its corner: a map's road turns on a point. */
+const BESIDE_M = 30;
 /** A pass drawn on an earlier one that meets a pass shallower than this, in degrees, lies along it. */
 const ALONG_DEG = 30;
 
@@ -309,6 +313,13 @@ export function crossingsOf(route: Line): Crossing[] {
 						route.shared &&
 						angle < ALONG_DEG &&
 						Math.max(route.shared[j], route.shared[j + 1]) > 0
+					)
+						continue;
+					if (
+						route.shared &&
+						route.sharedOn &&
+						Math.min(route.shared[j], route.shared[j + 1]) >= 1 &&
+						Math.abs(route.sharedOn[j] - i * step) < BESIDE_M
 					)
 						continue;
 					out.push({

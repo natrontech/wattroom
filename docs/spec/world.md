@@ -144,6 +144,38 @@ dressing's own rings, so measurement rewrites these numbers, never the rule:
 | Light      | the World control's Light caps the ladder at L1; Flat draws no world                                                                                                                                             |
 | Floor      | L1, and under it the Skyline: above L1 the Fallback above steps down a rung                                                                                                                                      |
 
+## Real scenery (defaults — tune in alpha)
+
+A rider's own route, imported from a file, rides through what the map has
+along it, in the look of every other world: flat colour, low poly, no photos.
+The server builds it from its own copy of two files (deploy/README.md "The
+map") and sends it once per ride (`GET /api/routes/{id}/place`,
+server/internal/geo; the browser's half is web/src/lib/world/real). A crew
+still rides an invented country: it is promised heights and turns, never where
+a road is (roads.md "A route's place"). So does every route outside the map,
+on a server without one, or whose place took over **8 s** to come.
+
+| Parameter       | Value                                                                                                                                                             |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The road's line | the map's, where the recorded track runs within **22 m** and **35°** of one of its roads; the track's own elsewhere. Its metres and grades stay the ride's        |
+| The ground      | the survey's heights every **20 m** out to **1,000 m** and every **100 m** out to **10.5 km**, moved up or down within **100 m** to the heights the ride has      |
+| What grows      | the map's woods, meadows, fields, towns, bogs, rock, ice, every **10 m** near and **50 m** far                                                                    |
+| Houses          | within **600 m** (sheds **150 m**), each a box on its real footprint, its height the map's where it has one; moved off the road by at most **4 m**, else left out |
+| Streets         | main roads and motorways within **1,000 m**, streets **500 m**, lanes and tracks **250 m**; drawn **1,100 m** round the rider, laid in **2 ms** of a frame        |
+| Water           | lakes; rivers within **1,000 m**, streams **300 m**                                                                                                               |
+| Bridges, bores  | the map's, from **12 m** and **60 m**                                                                                                                             |
+| Ridden twice    | two passes within **2 m** on the map's line are one road; what their heights differ by goes along the road at **4 %** at most                                     |
+| Kept            | the **12** places last asked for, in the server's memory for **24 h** at most. Nothing is stored, in the browser neither                                          |
+| Budget          | the high tier's above. 2027-01-01, three made-up tours of 48–58 km: at most **29** draws and **384k** triangles                                                   |
+
+**The ends are invented.** The server tells nothing of what lies within **1,000 m** of the
+zoom-**15** map square (600 to 1,200 m across) an end lies in, so neither the
+gap nor its middle says where the ride begins. There the road keeps its line,
+and runs through generated land, which eases into the real.
+
+**Credit**: "© OpenStreetMap contributors · Mapterhorn" over the world for
+the ride's first **15 s**, and for good on the notices page.
+
 ## The living world (defaults — tune in alpha; #3178)
 
 What dresses the road beside the budgets of "The world" above.

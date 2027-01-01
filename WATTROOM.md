@@ -78,6 +78,7 @@ It is not a training plan generator, not an open world, and not a content treadm
 - The roadside paints, sounds and informs. It never touches a trainer, a position or a score.
 - The world is keyed by place, never by the route file. A climb belongs to the map.
 - Maps come from our own copy of OpenStreetMap, served from wattroom.ch.
+- Your own route rides through what really stands along it, read from that copy and a survey's heights by our server. No map company is asked for it, and nobody, you included, is shown what stands round its two ends.
 - A route keeps its place with care: sealed or not stored, cut per audience by the server.
 - The rider is a figure that is dressed, never measured: a chosen build, height and skin tone, no face.
 - Cosmetics are earned, never bought, traded, random or expiring.

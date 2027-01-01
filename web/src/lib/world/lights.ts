@@ -38,7 +38,7 @@ export type Lights = ReturnType<typeof lightsUniforms>;
  * `at` (x, z) is, 0–1. Each waits its share of the spread by where it stands,
  * so a street's lamps come on one after another down it.
  */
-const ON = /* glsl */ `
+export const ON = /* glsl */ `
 	uniform float uLitAt;
 	float lightOn(vec2 at) {
 		float wait = fract(dot(floor(at), vec2(0.0371, 0.0529))) * ${SPREAD_S.toFixed(1)};

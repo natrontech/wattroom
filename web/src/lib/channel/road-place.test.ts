@@ -15,10 +15,13 @@ describe('your place on the session’s road (#3553)', () => {
 			state: { phase: 'running', elapsed: 0, route: { reverse: true } },
 			world: { bunchM: 400, speedMps: 8, offsets: { me: -35 } },
 		} as never;
-		const place = placeOnRoad(tick, { road } as never, 'me')!;
+		const cut = { road, routeId: 'r', originM: 1000 } as never;
+		const place = placeOnRoad(tick, cut, 'me')!;
 		expect(place).toMatchObject({ m: 396.5, mps: 8, at: 5, loop: false });
 		// Turned round: the climb is a descent.
 		expect(place.road.heights[0]).toBe(road.heights.at(-1));
+		// What stands along it is the crew's cut of the route, ridden that way.
+		expect(place.from).toEqual({ id: 'r', cut: true, turned: true });
 		expect(placeOnRoad(tick, null, 'me')).toBeNull();
 	});
 
@@ -95,6 +98,7 @@ describe('your place on the session’s road (#3553)', () => {
 		const reckon = createDeadReckoning();
 		const at = (m: number, t: number): RoadPlace => ({
 			road,
+			from: { id: 'r' },
 			m,
 			mps: 8,
 			at: t,
