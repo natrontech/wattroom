@@ -17,6 +17,18 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2027.01.1] - 2027-01-01
+
+### Fixed
+
+- Buttons in a rounded bar, like Lounge, Tiles and TV, are now as round as the bar when you pick or point at them. (#4886)
+- The name of the next block painted on the road stays readable on bends and where a climb starts or ends. Part of it no longer disappears under the asphalt. (#4885)
+- On a route that comes back along a road it already used, riders and the paint on the road no longer float over the asphalt or sink into it where the two meet. (#4884)
+- At a roundabout your trail and the zone ring under your wheels no longer disappear into the road, and the words painted there lie on the asphalt. (#4882)
+- A heart, a word or an initial your crew chalks on a climb is drawn whole. Its uphill half no longer disappears under the road. (#4879)
+- Riding a road in laps with your crew, everyone stays on the road from the second lap on, instead of sinking into the hill. Your trail and the words painted on the road lie on the asphalt in every bend. (#4877)
+- "Carry on from km …" on a road's closing card and "Resume at km …" on a ride that was cut off now open the road where you stopped. Before, nothing happened when you tapped them. (#4874)
+
 ## [2026.12.18] - 2026-12-31
 
 ### Added
@@ -4945,7 +4957,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2026.12.18...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.1...HEAD
+[2027.01.1]: https://github.com/natrontech/wattroom/compare/2026.12.18...2027.01.1
 [2026.12.18]: https://github.com/natrontech/wattroom/compare/2026.12.17...2026.12.18
 [2026.12.17]: https://github.com/natrontech/wattroom/compare/2026.12.16...2026.12.17
 [2026.12.16]: https://github.com/natrontech/wattroom/compare/2026.12.15...2026.12.16
