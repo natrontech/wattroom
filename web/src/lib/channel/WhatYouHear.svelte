@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Every sound the app makes, by what makes it, and where voices come out
-	// (#179). The Sound panel and /settings/equipment both draw this. Each
-	// rider's own volume is `RiderVolumes`, so the panel can give it a column.
+	// (#179). The Sound panel and /settings/equipment both draw this. One
+	// rider's volume is in their own menu (person-menu.ts), not a list here.
 	import Select from '#lib/components/Select.svelte';
 	import { account } from '#lib/account.svelte.ts';
 	import FaderRow from '#lib/channel/FaderRow.svelte';
@@ -9,6 +9,7 @@
 	import { canPickOutput } from '#lib/channel/av-output.ts';
 	import { deviceOptions } from '#lib/channel/device-options.ts';
 	import type { SoundControls } from '#lib/channel/mic-check.ts';
+	import { device } from '#lib/device.svelte.ts';
 	import { mixer } from '#lib/sound/mixer.svelte.ts';
 	import { play } from '#lib/sound/cues.ts';
 	import { applyLevels } from '#lib/sound/board.svelte.ts';
@@ -115,4 +116,7 @@
 			Also when I talk
 		</label>
 	</div>
+	<p class="text-muted mt-3 text-[13px]">
+		{device.coarse ? 'Hold' : 'Right-click'} a rider to set how loud you hear them.
+	</p>
 {/if}

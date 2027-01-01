@@ -176,8 +176,8 @@ export function channelAvApi(parts: AvParts) {
 		 * rider, however many tabs they are connected from; a short ramp, so a
 		 * dragged slider does not zipper.
 		 */
-		setRiderGain(id: string, v: number, name?: string) {
-			mixer.setRiderGain(id, v, name);
+		setRiderGain(id: string, v: number) {
+			mixer.setRiderGain(id, v);
 			output.applyGains();
 		},
 		/**

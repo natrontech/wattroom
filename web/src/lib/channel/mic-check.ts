@@ -16,7 +16,6 @@ export interface SoundControls {
 	setCam(id: string): void | Promise<void>;
 	setOut(id: string): void;
 	setShareGain(gain: number): void;
-	setRiderGain(id: string, gain: number, name?: string): void;
 }
 
 /**
@@ -49,6 +48,5 @@ export function createMicCheck(): SoundControls {
 			mic.chain.applySink();
 		},
 		setShareGain: mixer.setShare,
-		setRiderGain: mixer.setRiderGain,
 	};
 }

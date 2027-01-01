@@ -14,11 +14,8 @@
 	import Sliders from '@lucide/svelte/icons/sliders';
 	import Modal from '#lib/components/Modal.svelte';
 	import MicAndCamera from '#lib/channel/MicAndCamera.svelte';
-	import RiderVolumes from '#lib/channel/RiderVolumes.svelte';
 	import WhatYouHear from '#lib/channel/WhatYouHear.svelte';
-	import RecentSounds from '#lib/sound/RecentSounds.svelte';
 	import { channelConnection } from '#lib/channel/connection.svelte.ts';
-	import { device } from '#lib/device.svelte.ts';
 	import {
 		openSoundPanel,
 		soundPanel,
@@ -58,7 +55,7 @@
 		label="Sound and camera"
 		onclose={close}
 		placement="corner"
-		class="riding sm:w-[28rem] lg:w-[68rem]"
+		class="riding sm:w-[28rem] lg:w-[46rem]"
 	>
 		<div class="flex items-center gap-4">
 			<h2 class="section-title">Sound and camera</h2>
@@ -68,7 +65,7 @@
 		</div>
 
 		<div
-			class="mt-3 grid grid-cols-1 gap-y-8 lg:grid-cols-[1fr_1.1fr_1.1fr] lg:gap-x-9"
+			class="mt-3 grid grid-cols-1 gap-y-8 lg:grid-cols-[1fr_1.1fr] lg:gap-x-9"
 		>
 			<section>
 				{@render heading(
@@ -83,15 +80,6 @@
 					'Only for you. Nobody else hears a change.',
 				)}
 				<WhatYouHear {av} />
-			</section>
-			<section>
-				{@render heading(
-					"Each rider's voice",
-					`Only for you. ${device.coarse ? 'Hold' : 'Right-click'} a rider anywhere for the same.`,
-				)}
-				<RiderVolumes {av} />
-				<h3 class="mt-8 mb-3 text-base font-semibold">Recent sounds</h3>
-				<RecentSounds />
 			</section>
 		</div>
 	</Modal>
