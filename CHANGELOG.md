@@ -17,6 +17,12 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2027.01.2] - 2027-01-01
+
+### Added
+
+- Level up and WattRoom celebrates it: a card with your new level, titles from Neo to Legend, bronze, silver and gold rings, and hats and pets for your look. Time in the lounge now pays 1 XP a minute, 2 with company, up to 240 a day, with three new achievements. And your friends' levels show again in direct messages, chats and the crew's lists. (#4888)
+
 ## [2027.01.1] - 2027-01-01
 
 ### Fixed
@@ -4957,7 +4963,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.1...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.2...HEAD
+[2027.01.2]: https://github.com/natrontech/wattroom/compare/2027.01.1...2027.01.2
 [2027.01.1]: https://github.com/natrontech/wattroom/compare/2026.12.18...2027.01.1
 [2026.12.18]: https://github.com/natrontech/wattroom/compare/2026.12.17...2026.12.18
 [2026.12.17]: https://github.com/natrontech/wattroom/compare/2026.12.16...2026.12.17
