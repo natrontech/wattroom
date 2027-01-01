@@ -198,7 +198,7 @@
 						channel.sprint ? 'A sprint is already running' : null,
 					)}
 					aria-label="arm a sprint"
-					class="text-ink hover:bg-neon/10 ride-stage:ride-word flex items-center justify-center gap-1.5 rounded text-sm disabled:opacity-40 {compact
+					class="text-ink hover:bg-neon/10 ride-stage:ride-word flex items-center justify-center gap-1.5 rounded-lg text-sm disabled:opacity-40 {compact
 						? 'h-11 w-11'
 						: 'min-h-11 px-4'}"
 				>
@@ -211,7 +211,7 @@
 					onclick={() => channel.control('pause')}
 					{@attach tooltip(compact ? 'Pause' : null)}
 					aria-label="pause the session"
-					class="text-muted hover:text-ink ride-stage:ride-word flex items-center justify-center gap-1.5 rounded text-sm {compact
+					class="text-muted hover:text-ink ride-stage:ride-word flex items-center justify-center gap-1.5 rounded-lg text-sm {compact
 						? 'h-11 w-11'
 						: 'min-h-11 px-4'}"
 				>
@@ -222,7 +222,7 @@
 					onclick={() => channel.control('resume')}
 					{@attach tooltip(compact ? 'Resume' : null)}
 					aria-label="resume the session"
-					class="hover:bg-surface-raised ride-stage:ride-word flex items-center justify-center gap-1.5 rounded text-sm {compact
+					class="hover:bg-surface-raised ride-stage:ride-word flex items-center justify-center gap-1.5 rounded-lg text-sm {compact
 						? 'h-11 w-11'
 						: 'min-h-11 px-4'}"
 				>
@@ -234,7 +234,7 @@
 					onclick={() => (handingOff = true)}
 					{@attach tooltip(compact ? 'Hand off' : null)}
 					aria-label="hand the session off"
-					class="text-muted hover:text-ink ride-stage:ride-word flex items-center justify-center gap-1.5 rounded text-sm {compact
+					class="text-muted hover:text-ink ride-stage:ride-word flex items-center justify-center gap-1.5 rounded-lg text-sm {compact
 						? 'h-11 w-11'
 						: 'min-h-11 px-4'}"
 				>
@@ -247,7 +247,7 @@
 				onclick={endSession}
 				{@attach tooltip(compact ? 'End the session' : null)}
 				aria-label="end the session"
-				class="text-danger hover:bg-danger/10 ride-stage:ride-word flex items-center justify-center gap-1.5 rounded text-sm {compact
+				class="text-danger hover:bg-danger/10 ride-stage:ride-word flex items-center justify-center gap-1.5 rounded-lg text-sm {compact
 					? 'h-11 w-11'
 					: 'min-h-11 px-4'}"
 			>

@@ -38,7 +38,7 @@
 			aria-pressed={on}
 			title={option.title}
 			{disabled}
-			class="flex min-h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:min-h-11 {on
+			class="flex min-h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:min-h-11 {on
 				? 'bg-ink/15 text-ink'
 				: 'text-muted hover:text-ink'}"
 		>
