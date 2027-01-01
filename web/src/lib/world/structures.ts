@@ -22,6 +22,7 @@ import {
 	TUBE,
 } from './structure-sizes';
 import { FORMATION, ROAD_W } from './terrain/road-profile';
+import type { World } from './world';
 
 /** The colours of what is built: granite and concrete, steel, a tunnel's dark and its lamps, the earth and the snow on a gallery's roof. */
 export type WorksColors = {
@@ -163,7 +164,7 @@ const section = (
 /** A box standing on frame `f`'s road, `along` by `across` at its top, `wider` more at its foot, from scene height `foot` to `top`: a pier, a post. Its four sides and its top. */
 function column(
 	b: Build,
-	f: Frame,
+	f: Pick<Frame, 'at'>,
 	u: number,
 	along: number,
 	across: number,
@@ -235,6 +236,57 @@ function highest(
 		high = Math.max(high, p.ele - groundAt(p.x, p.z));
 	}
 	return high;
+}
+
+/** A pipe's end: a low stone wall across the brook, its foot sunk, and the pipe's dark mouth in it. Metres. */
+const PIPE_END = { thick: 0.45, past: 0.9, up: 0.55, mouth: 1.5, sunk: 1.2 };
+
+/** The stone walls where a brook runs into the road's fill and out of it (world.pipes). */
+export function pipeEnds(
+	out: Pieces,
+	key: string,
+	route: Route,
+	ends: World['pipes'],
+	colors: WorksColors,
+) {
+	const stone = tone(colors.stone);
+	const dark = tone(colors.dark);
+	for (const { x, z, way, level, wide, metre } of ends) {
+		const b = out.at(key, metre);
+		const y = yOf(route, level);
+		const at = (u: number, h: number, a = 0) =>
+			new THREE.Vector3(
+				x - way[1] * u + way[0] * a,
+				h,
+				z + way[0] * u + way[1] * a,
+			);
+		column(
+			b,
+			{ at },
+			0,
+			PIPE_END.thick,
+			wide + 2 * PIPE_END.past,
+			y - PIPE_END.sunk,
+			y + PIPE_END.up,
+			stone,
+		);
+		const [half, face] = [
+			Math.min(PIPE_END.mouth, wide) / 2,
+			PIPE_END.thick / 2 + 0.03,
+		];
+		const top = y + PIPE_END.up - 0.15;
+		b.cap(
+			[
+				at(-half, y - PIPE_END.sunk, face),
+				at(-half, top - 0.2, face),
+				at(-half * 0.6, top, face),
+				at(half * 0.6, top, face),
+				at(half, top - 0.2, face),
+				at(half, y - PIPE_END.sunk, face),
+			],
+			dark,
+		);
+	}
 }
 
 /**

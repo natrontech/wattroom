@@ -129,8 +129,8 @@ export function bus(): { ctx: AudioContext; input: AudioNode } | null {
 
 /**
  * The cue master itself (#3186): what plays into it sits under the cue fader
- * and ducks under a voice with the cues — the ride's ambience, which is why
- * it needs no mixer channel of its own.
+ * and ducks under a voice with the cues — the ride's ambience, whose own
+ * fader, 3D world, sits under this one.
  */
 export function cueInput(): { ctx: AudioContext; input: AudioNode } | null {
 	const audio = ensure();

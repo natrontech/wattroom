@@ -18,6 +18,7 @@ import { arch, archOnRoad } from './furniture';
 import { paintLines } from './finale';
 import { linesOf } from './lines';
 import { Biome } from './biome';
+import { airfield } from './real/airfield';
 import { roundaboutsOf, sceneOf } from './designed';
 import { climateOf } from './land';
 import { giveWays, roundabouts, stopped, stops } from './scenery';
@@ -27,6 +28,7 @@ import {
 	bridges,
 	galleries,
 	Pieces,
+	pipeEnds,
 	roadEdges,
 	stoneFromOf,
 	tunnels,
@@ -194,6 +196,12 @@ function stars(
 	return points;
 }
 
+/** A world's water as it lies, kept while the world is: new weather on a ride dresses it again and moves no water. */
+const waterOf = new WeakMap<
+	World,
+	{ sheet: THREE.BufferGeometry; waterline: ShorePoint[] }
+>();
+
 export function buildStage(
 	route: Route,
 	world: World,
@@ -350,11 +358,19 @@ export function buildStage(
 		const both = flat(sight);
 		both.side = THREE.DoubleSide;
 		if (world.waters.length > 0) {
-			const waterline: ShorePoint[] = [];
+			let lying = waterOf.get(world);
+			if (!lying) {
+				const waterline: ShorePoint[] = [];
+				const sheet = waterSheets(
+					route,
+					world.waters,
+					world.heightAt,
+					waterline,
+				);
+				waterOf.set(world, (lying = { sheet, waterline }));
+			}
 			// In tiles, one batch, each tile culled on its own: a lake out of view is not drawn.
-			const tiles = waterTiles(
-				waterSheets(route, world.waters, world.heightAt, waterline),
-			);
+			const tiles = waterTiles(lying.sheet);
 			if (tiles.length > 0) {
 				let vertices = 0;
 				let indices = 0;
@@ -379,7 +395,7 @@ export function buildStage(
 			// Reeds and stones at its edge, none in a harbour's way.
 			const dressed = shoreDressing(
 				route,
-				waterline.filter((p) =>
+				lying.waterline.filter((p) =>
 					harbours.every(
 						(h) => Math.hypot(p.x - h.x, p.z - h.z) > HARBOUR_CLEAR_M,
 					),
@@ -423,6 +439,8 @@ export function buildStage(
 				world.groundAt,
 				colors,
 			);
+			pipeEnds(works, 'route', route, world.pipes, colors);
+			if (world.town) airfield(works, route, world, colors);
 			tunnels(works, 'route', route, undefined, once(world.tunnels), colors);
 			world.sides.forEach((s, j) => {
 				const lift = liftOf(s.route, false);

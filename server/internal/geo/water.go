@@ -25,6 +25,10 @@ const (
 	lakeCellM   = 10.0
 	// lakeCells is the most cells one lake is drawn from: a bigger one is drawn coarser.
 	lakeCells = 2_000_000
+	// The far land's lakes are told from this size on, from cells this coarse, and its rivers' cover from this width.
+	leastFarM2    = 5000.0
+	farCellM      = 25.0
+	leastFarWideM = 12.0
 	// A bed falls from the shore by this much a metre, to this deep, and the
 	// land stands this far over the water: $lib/world/designed.ts LAKE_BED, FREEBOARD_M.
 	lakeBed   = 0.3
@@ -47,13 +51,13 @@ func (l *lattice) node(i, j int) pt {
 
 // wetness is how much of each cell the rings cover, 0 to 1, four rows of it
 // measured: what lets a shore run between the cells and not round them.
-func wetness(pieces [][][]pt, shows func(pt) bool) *lattice {
+func wetness(pieces [][][]pt, least float64, shows func(pt) bool) *lattice {
 	lo, hi := pt{math.Inf(1), math.Inf(1)}, pt{math.Inf(-1), math.Inf(-1)}
 	for _, rings := range pieces {
 		l, h := bounds(rings[0])
 		lo, hi = pt{min(lo.x, l.x), min(lo.z, l.z)}, pt{max(hi.x, h.x), max(hi.z, h.z)}
 	}
-	cell := max(lakeCellM, math.Sqrt((hi.x-lo.x)*(hi.z-lo.z)/lakeCells))
+	cell := max(least, math.Sqrt((hi.x-lo.x)*(hi.z-lo.z)/lakeCells))
 	// Two cells of dry land all round, so every shore closes.
 	l := &lattice{cell: cell, x0: math.Floor(lo.x/cell-2) * cell, z0: math.Floor(lo.z/cell-2) * cell}
 	l.nx, l.nz = int((hi.x-l.x0)/cell)+3, int((hi.z-l.z0)/cell)+3
@@ -76,11 +80,20 @@ func wetness(pieces [][][]pt, shows func(pt) bool) *lattice {
 			}
 		})
 	}
+	// The shore runs along a kept-back cell's edge, and a big lake's cells lie across the edges of the blocks: to its corners.
+	hidden := func(p pt) bool {
+		if cell == least {
+			return !shows(p)
+		}
+		d := cell / 2
+		return !shows(pt{p.x - d, p.z - d}) || !shows(pt{p.x + d, p.z - d}) ||
+			!shows(pt{p.x - d, p.z + d}) || !shows(pt{p.x + d, p.z + d})
+	}
 	for j := range l.nz {
 		for i := range l.nx {
 			// Two tiles' pieces overlap by a hand's width: full is full.
 			v := min(1, l.v[j*l.nx+i])
-			if v > 0 && !shows(l.node(i, j)) {
+			if v > 0 && hidden(l.node(i, j)) {
 				v = 0
 			}
 			l.v[j*l.nx+i] = v
@@ -321,7 +334,7 @@ func inRing(r []pt, p pt) bool {
 }
 
 // outlines sorts a lake's rings into shores, each with its own islands.
-func outlines(rings [][]pt) []lake {
+func outlines(rings [][]pt, tol float64) []lake {
 	var out []lake
 	var holes [][]pt
 	sign := 0.0
@@ -336,11 +349,11 @@ func outlines(rings [][]pt) []lake {
 		switch {
 		case math.Abs(a) < leastLakeM2/2:
 		case (a > 0) == (sign > 0):
-			if r = thinRing(r, 1.2); len(r) >= 4 {
+			if r = thinRing(r, tol); len(r) >= 4 {
 				out = append(out, lake{shore: r})
 			}
 		default:
-			if r = thinRing(r, 1.2); len(r) >= 4 {
+			if r = thinRing(r, tol); len(r) >= 4 {
 				holes = append(holes, r)
 			}
 		}

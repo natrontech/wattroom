@@ -41,12 +41,17 @@ type head struct {
 	Lakes   []lakeJSON   `json:"lakes"`
 	Runs    []runJSON    `json:"runs"`
 	Streets []streetJSON `json:"streets"`
-	// Distant are main roads farther off than Streets, for the map.
-	Distant []streetJSON `json:"distant"`
-	Names   []nameJSON   `json:"villages"`
-	Near    sheetJSON    `json:"near"`
-	Far     sheetJSON    `json:"far"`
-	Houses  int          `json:"houses"`
+	// Distant are main roads farther off than Streets, for the map, and
+	// DistantRuns and DistantLakes the water.
+	Distant      []streetJSON `json:"distant"`
+	DistantRuns  []runJSON    `json:"distantRuns"`
+	DistantLakes []lakeJSON   `json:"distantLakes"`
+	Strips       []stripJSON  `json:"strips"`
+	Airfields    []nameJSON   `json:"airfields"`
+	Names        []nameJSON   `json:"villages"`
+	Near         sheetJSON    `json:"near"`
+	Far          sheetJSON    `json:"far"`
+	Houses       int          `json:"houses"`
 }
 
 type lakeJSON struct {
@@ -67,9 +72,15 @@ type streetJSON struct {
 	Line   []int `json:"line"`
 }
 
+// stripJSON is a runway or a taxiway.
+type stripJSON struct {
+	Wide float64 `json:"wide"`
+	Line []int   `json:"line"`
+}
+
 type nameJSON struct {
 	Name string  `json:"name"`
-	M    float64 `json:"m"`
+	M    float64 `json:"m,omitempty"`
 	X    float64 `json:"x"`
 	Z    float64 `json:"z"`
 }
@@ -126,19 +137,16 @@ func (p *Place) Encode(fromM, toM float64) ([]byte, error) {
 		V: 1, LengthM: p.ride.LengthM, StartM: fromM, RoadM: toM - fromM, DatumM: round1(datum*10) / 10,
 		DriftM: p.driftM, Loop: p.loop, FromM: float64(a) * step, StepM: step,
 		Line: dm(p.road.line[a : b+1]), Bridges: scaled(p.road.bridges), Tunnels: scaled(p.road.tunnels),
-		Lakes: make([]lakeJSON, 0, len(p.lakes)), Runs: make([]runJSON, 0, len(p.runs)),
+		Lakes: lakesJSON(p.lakes), Runs: runsJSON(p.runs), DistantLakes: lakesJSON(p.distantLakes), DistantRuns: runsJSON(p.distantRuns),
+		Strips: make([]stripJSON, 0, len(p.strips)), Airfields: make([]nameJSON, 0, len(p.airfields)),
 		Streets: make([]streetJSON, 0, len(p.streets)), Distant: make([]streetJSON, 0, len(p.distant)), Names: make([]nameJSON, 0, len(p.villages)),
 		Near: p.near.json(), Far: p.far.json(), Houses: len(p.houses),
 	}
-	for _, l := range p.lakes {
-		j := lakeJSON{Level: round1(l.level), Shore: dm(l.shore)}
-		for _, i := range l.islands {
-			j.Islands = append(j.Islands, dm(i))
-		}
-		h.Lakes = append(h.Lakes, j)
+	for _, s := range p.strips {
+		h.Strips = append(h.Strips, stripJSON{Wide: round1(s.wide), Line: dm(s.line)})
 	}
-	for _, r := range p.runs {
-		h.Runs = append(h.Runs, runJSON{Course: dm(r.course), Wide: round1s(r.wide), Levels: round1s(r.levels)})
+	for _, v := range p.airfields {
+		h.Airfields = append(h.Airfields, nameJSON{Name: v.name, X: round1(v.at.x), Z: round1(v.at.z)})
 	}
 	for _, s := range p.streets {
 		h.Streets = append(h.Streets, streetJSON{Class: s.class, Bridge: s.bridge, Line: dm(s.line)})
@@ -158,6 +166,26 @@ func (p *Place) Encode(fromM, toM float64) ([]byte, error) {
 	out = p.near.pack(out)
 	out = p.far.pack(out)
 	return packHouses(out, p.houses), nil
+}
+
+func lakesJSON(list []lake) []lakeJSON {
+	out := make([]lakeJSON, 0, len(list))
+	for _, l := range list {
+		j := lakeJSON{Level: round1(l.level), Shore: dm(l.shore)}
+		for _, i := range l.islands {
+			j.Islands = append(j.Islands, dm(i))
+		}
+		out = append(out, j)
+	}
+	return out
+}
+
+func runsJSON(list []run) []runJSON {
+	out := make([]runJSON, 0, len(list))
+	for _, r := range list {
+		out = append(out, runJSON{Course: dm(r.course), Wide: round1s(r.wide), Levels: round1s(r.levels)})
+	}
+	return out
 }
 
 func (s *sheet) json() sheetJSON {

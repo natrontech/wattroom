@@ -10,6 +10,7 @@ import type { MapBox } from '../land-map';
 import {
 	blockKey,
 	blockOf,
+	depthIn,
 	LAID,
 	STREET,
 	type RealPlace,
@@ -43,6 +44,8 @@ const STREETS: [kind: number, px: number, most: number][] = [
 	[STREET.main, 3.4, Infinity],
 	[STREET.motorway, 4.6, Infinity],
 ];
+/** Metres to a pixel past which an airfield is its runway alone. */
+const STRIPS_MOST = 12;
 /** Metres to a pixel past which a house is a speck, and is left to the town's own colour. */
 const HOUSES_MOST = 8;
 
@@ -53,25 +56,42 @@ const rgb = (hex: string): [number, number, number] => {
 
 /** Blocks a side of one picture of the ground. */
 const TILE = 8;
-/** And the most of them kept painted: past that they are painted again as they are looked at. */
+/** And the most of them kept painted past what is looked at. */
 const TILES_MOST = 80;
 /** Metres to a pixel past which the fine ground tells nothing the coarse one does not. */
 const NEAR_MOST = 25;
 
+/** Cells of its neighbours round a picture, so that two blend into each other as their own cells do. */
+const RIM = 2;
+/** Metres in from the fine ground's edge over which it takes over from the coarse. */
+const SOFT_M = 160;
+
 /**
- * A sheet of the ground in square pictures, a pixel a cell, lit from the
- * north-west as a printed map is. Each is painted the first time it is looked
- * at: a long route's whole land in one is more than a phone holds.
+ * A sheet of the ground in square pictures, lit from the north-west as a printed
+ * map is, a cell as many pixels across as it is drawn, up to `most`. Each is
+ * painted the first time it is looked at: a long route's whole land in one is
+ * more than a phone holds. Water is left out, the land beside it running on under it: its own shapes lie over
+ * this, and a river's cells would stand out from under it as steps.
  */
-function groundOf(s: Sheet, css: Css) {
-	const tiles = new Map<number, [i: number, j: number, b: number][]>();
-	for (const [key, b] of s.blocks) {
+function groundOf(
+	s: Sheet,
+	css: Css,
+	{ soft = false, most = 1 }: { soft?: boolean; most?: number },
+) {
+	const tiles = new Set<number>();
+	for (const key of s.blocks.keys()) {
 		const [i, j] = blockOf(key);
-		const [ti, tj] = [Math.floor(i / TILE), Math.floor(j / TILE)];
-		const at = blockKey(ti, tj);
-		const list = tiles.get(at) ?? [];
-		list.push([i - ti * TILE, j - tj * TILE, b]);
-		tiles.set(at, list);
+		tiles.add(blockKey(Math.floor(i / TILE), Math.floor(j / TILE)));
+	}
+	/** Blocks with ground all round them, which no edge comes near. */
+	const inner = new Set<number>();
+	for (const key of s.blocks.keys()) {
+		const [i, j] = blockOf(key);
+		let round = 0;
+		for (let d = 0; d < 9; d++)
+			if (s.blocks.has(blockKey(i + (d % 3) - 1, j + Math.floor(d / 3) - 1)))
+				round++;
+		if (round === 9) inner.add(key);
 	}
 	const colours = Object.values(LAID).map((c) => rgb(css(COVER[c])));
 	const row = s.h + 1;
@@ -80,57 +100,125 @@ function groundOf(s: Sheet, css: Css) {
 	const step = s.side / s.h;
 	const cells = TILE * s.c;
 	const wide = TILE * s.side;
-	function paint(blocks: [number, number, number][]) {
+	/** What grows on a cell by its place in the whole sheet, and how the sun lies on it; -1 where the sheet has none. */
+	function cell(x: number, z: number): [cover: number, lit: number] {
+		const [i, j] = [Math.floor(x / s.c), Math.floor(z / s.c)];
+		const b = s.blocks.get(blockKey(i, j));
+		if (b === undefined) return [-1, 0];
+		const [cx, cz] = [x - i * s.c, z - j * s.c];
+		const covers = (b * s.c + cz) * s.c;
+		let cover = s.covers[covers + cx];
+		for (let d = 1; cover === LAID.water && d < s.c; d++)
+			for (const c of [cx - d, cx + d])
+				if (c >= 0 && c < s.c && s.covers[covers + c] !== LAID.water)
+					cover = s.covers[covers + c];
+		// Never the last step: with no block beside this one it lies flat.
+		const o =
+			b * row * row +
+			Math.min(Math.floor(cz * fine), s.h - 2) * row +
+			Math.min(Math.floor(cx * fine), s.h - 2);
+		const east = (s.heights[o + 1] - s.heights[o]) / step;
+		const south = (s.heights[o + row] - s.heights[o]) / step;
+		return [
+			cover === LAID.water ? LAID.none : cover,
+			1 + Math.max(-0.22, Math.min(0.14, (east + south) * 0.4)),
+		];
+	}
+	/** Metres a cell. */
+	const cellM = s.side / s.c;
+	const size = cells + 2 * RIM;
+	function paint(ti: number, tj: number, sub: number) {
+		const across = size * sub;
 		const canvas = document.createElement('canvas');
-		canvas.width = canvas.height = cells;
+		canvas.width = canvas.height = across;
 		const ctx = canvas.getContext('2d')!;
-		const pixels = ctx.createImageData(cells, cells);
-		for (const [i, j, b] of blocks) {
-			const covers = b * s.c * s.c;
-			const heights = b * row * row;
-			for (let cz = 0; cz < s.c; cz++)
-				for (let cx = 0; cx < s.c; cx++) {
-					const cover = s.covers[covers + cz * s.c + cx];
-					// Never the last step: with no block beside this one it lies flat.
-					const o =
-						heights +
-						Math.min(Math.floor(cz * fine), s.h - 2) * row +
-						Math.min(Math.floor(cx * fine), s.h - 2);
-					const east = (s.heights[o + 1] - s.heights[o]) / step;
-					const south = (s.heights[o + row] - s.heights[o]) / step;
-					// Water lies level, whatever its bed.
-					const lit =
-						cover === LAID.water
-							? 1
-							: 1 + Math.max(-0.22, Math.min(0.14, (east + south) * 0.4));
-					const p = 4 * ((j * s.c + cz) * cells + i * s.c + cx);
-					for (let k = 0; k < 3; k++)
-						pixels.data[p + k] = colours[cover][k] * lit;
-					pixels.data[p + 3] = 255;
+		const pixels = ctx.createImageData(across, across);
+		const [x0, z0] = [ti * cells - RIM, tj * cells - RIM];
+		const covers = new Int8Array(size * size);
+		const lits = new Float32Array(size * size);
+		for (let k = 0; k < size * size; k++)
+			[covers[k], lits[k]] = cell(x0 + (k % size), z0 + Math.floor(k / size));
+		const weight = new Float32Array(colours.length);
+		for (let p = 0; p < across * across; p++) {
+			const u = ((p % across) + 0.5) / sub;
+			const v = (Math.floor(p / across) + 0.5) / sub;
+			const own = Math.floor(v) * size + Math.floor(u);
+			let cover = covers[own];
+			let lit = lits[own];
+			if (cover < 0) continue;
+			if (sub > 1) {
+				// Between cells, the one most of what is round it has: a wood's edge runs on over them and not in steps.
+				const i = Math.min(Math.max(Math.floor(u - 0.5), 0), size - 2);
+				const j = Math.min(Math.max(Math.floor(v - 0.5), 0), size - 2);
+				const s1 = u - 0.5 - i;
+				const t1 = v - 0.5 - j;
+				const k0 = j * size + i;
+				const k1 = k0 + size;
+				if (
+					covers[k0] === cover &&
+					covers[k0 + 1] === cover &&
+					covers[k1] === cover &&
+					covers[k1 + 1] === cover
+				)
+					lit =
+						(lits[k0] * (1 - s1) + lits[k0 + 1] * s1) * (1 - t1) +
+						(lits[k1] * (1 - s1) + lits[k1 + 1] * s1) * t1;
+				else {
+					weight.fill(0);
+					lit = 0;
+					let all = 0;
+					for (let c = 0; c < 4; c++) {
+						const k = (c >> 1 ? k1 : k0) + (c & 1);
+						if (covers[k] < 0) continue;
+						const w = (c & 1 ? s1 : 1 - s1) * (c >> 1 ? t1 : 1 - t1);
+						lit += lits[k] * w;
+						all += w;
+						if ((weight[covers[k]] += w) > weight[cover]) cover = covers[k];
+					}
+					lit /= all;
 				}
+			}
+			for (let k = 0; k < 3; k++)
+				pixels.data[4 * p + k] = colours[cover][k] * lit;
+			pixels.data[4 * p + 3] = 255;
+			if (!soft) continue;
+			const [x, z] = [(x0 + u) * cellM, (z0 + v) * cellM];
+			if (!inner.has(blockKey(Math.floor(x / s.side), Math.floor(z / s.side))))
+				pixels.data[4 * p + 3] *= depthIn(s, x, z, SOFT_M) / SOFT_M;
 		}
 		ctx.putImageData(pixels, 0, 0);
 		return canvas;
 	}
-	const painted = new Map<number, HTMLCanvasElement>();
+	const painted = new Map<number, { canvas: HTMLCanvasElement; sub: number }>();
 	return (ctx: CanvasRenderingContext2D, box: MapBox, k: number) => {
-		if (painted.size > TILES_MOST) painted.clear();
-		for (const [key, blocks] of tiles) {
+		const sub = Math.min(most, Math.max(1, Math.ceil(cellM * k)));
+		const seen = new Set<number>();
+		for (const key of tiles) {
 			const [ti, tj] = blockOf(key);
 			const [x, z] = [ti * wide - box.x, tj * wide - box.z];
 			if (x > box.w || z > box.h || x + wide < 0 || z + wide < 0) continue;
-			let canvas = painted.get(key);
-			if (!canvas) painted.set(key, (canvas = paint(blocks)));
-			// On whole pixels, so no seam shows between two.
+			seen.add(key);
+			let tile = painted.get(key);
+			if (!tile || tile.sub < sub)
+				painted.set(key, (tile = { canvas: paint(ti, tj, sub), sub }));
+			// Cut on whole pixels, so no seam shows between two.
 			const [x0, z0] = [Math.round(x * k), Math.round(z * k)];
-			ctx.drawImage(
-				canvas,
+			ctx.save();
+			ctx.beginPath();
+			ctx.rect(
 				x0,
 				z0,
 				Math.round((x + wide) * k) - x0,
 				Math.round((z + wide) * k) - z0,
 			);
+			ctx.clip();
+			const rim = (RIM * s.side) / s.c;
+			const edge = (wide + 2 * rim) * k;
+			ctx.drawImage(tile.canvas, (x - rim) * k, (z - rim) * k, edge, edge);
+			ctx.restore();
 		}
+		if (painted.size > TILES_MOST)
+			for (const key of painted.keys()) if (!seen.has(key)) painted.delete(key);
 	};
 }
 
@@ -160,17 +248,21 @@ const trace = (path: Path2D, line: [number, number][]) =>
  * to the metre, onto a canvas of `box`'s shape.
  */
 export function mapPainter(place: RealPlace, css: Css) {
-	const [far, near] = [groundOf(place.far, css), groundOf(place.near, css)];
+	const far = groundOf(place.far, css, { most: 3 });
+	const near = groundOf(place.near, css, { soft: true });
 	const hatch = hatched(css);
-	const lakes = new Path2D();
-	for (const lake of place.lakes)
+	// Each its own: the near half of a lake lies over its far shape.
+	const lakes = [...place.distantLakes, ...place.lakes].map((lake) => {
+		const path = new Path2D();
 		for (const shore of [lake.shore, ...lake.islands]) {
-			trace(lakes, shore);
-			lakes.closePath();
+			trace(path, shore);
+			path.closePath();
 		}
+		return path;
+	});
 	/** Rivers and streams by their width, whole metres. */
 	const runs = new Map<number, Path2D>();
-	for (const run of place.runs)
+	for (const run of [...place.distantRuns, ...place.runs])
 		for (let k = 1; k < run.course.length; k++) {
 			const wide = Math.max(1, Math.round(run.wide[k] ?? run.wide[0] ?? 1));
 			let path = runs.get(wide);
@@ -183,6 +275,11 @@ export function mapPainter(place: RealPlace, css: Css) {
 		if (!path) streets.set(s.kind, (path = new Path2D()));
 		trace(path, s.line);
 	}
+	const strips = place.strips.map(({ kind, wide, line }) => {
+		const path = new Path2D();
+		trace(path, line);
+		return { kind, wide, path };
+	});
 	const houses = new Path2D();
 	for (const o of place.houses) {
 		const [c, s] = [Math.cos(o.turn) / 2, Math.sin(o.turn) / 2];
@@ -231,13 +328,24 @@ export function mapPainter(place: RealPlace, css: Css) {
 		ctx.setTransform(k, 0, 0, k, -box.x * k, -box.z * k);
 		ctx.lineJoin = ctx.lineCap = 'round';
 		ctx.fillStyle = ctx.strokeStyle = css('world-px-water');
-		ctx.fill(lakes, 'evenodd');
+		for (const lake of lakes) ctx.fill(lake, 'evenodd');
 		for (const [wide, path] of runs) {
-			// A stream is a hair on a map of the whole route, and only its rivers show.
-			if (px > 12 && wide < 8) continue;
+			// A stream is a hair on a map of the whole route, and only its rivers and canals show, 6 m wide at the least (place.go `halves`).
+			if (px > 12 && wide < 6) continue;
 			ctx.lineWidth = Math.max(wide, px);
 			ctx.stroke(path);
 		}
+		// Runways as wide as they are, two pixels at the least; butt ends, as they are painted.
+		ctx.lineCap = 'butt';
+		for (const edge of [2, 0])
+			for (const { kind, wide, path } of strips) {
+				if (kind === STREET.taxiway && px > STRIPS_MOST) continue;
+				ctx.strokeStyle = css(edge ? 'world-px-road-line' : 'world-px-ridge');
+				ctx.lineWidth =
+					Math.max(wide, (kind === STREET.runway ? 3 : 1) * px) + edge * px;
+				ctx.stroke(path);
+			}
+		ctx.lineCap = 'round';
 		// Every street's edge under every street's own, so a crossing is open.
 		const drawn = STREETS.flatMap(([kind, wide, most]) => {
 			const path = streets.get(kind);

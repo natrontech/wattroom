@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { roadStep, turnedRound, type Road } from '#lib/road/road.ts';
 import { routeOfRoad, type RidePlace } from '../road-route';
 import { Biome } from '../biome';
+import { PIPED_M, wetWithin, type Water } from '../designed';
 import { EXAG, yOf } from '../road-surface';
-import { FORMATION } from '../terrain/road-profile';
-import { generate, type World } from '../world';
+import { FORMATION, ROAD_W } from '../terrain/road-profile';
+import { waterSheets } from '../water';
+import { generate, pipesOf, type World } from '../world';
 import { BUILD_MS, worstRiseThroughRoad } from '../world.test-helper';
+import { airfieldOf } from './airfield';
 import { STREET, type RealPlace } from './data';
 import { goldenPlace, goldenRoad, roadZ } from './golden.test-helper';
 import { lineOn } from './map';
@@ -50,11 +53,48 @@ const houses = (w: World) =>
 	[
 		...w.tilesWithin(...spot(0, 0), 1500),
 		...w.tilesWithin(...spot(-1200, 0), 600),
+		// The airfield's hangar.
+		...w.tilesWithin(...spot(2400, -450), 400),
 	]
 		.filter(
 			([i, j], k, all) => all.findIndex((t) => t[0] === i && t[1] === j) === k,
 		)
 		.flatMap(([i, j]) => w.town!.houses(i, j));
+
+/** A world's streets as they are laid, a tile's corners at a time. */
+function laid({ route, world }: ReturnType<typeof built>) {
+	const grey: V3 = [0.5, 0.5, 0.5];
+	const streets = streetsOf({
+		...world.town!,
+		heightAt: world.heightAt,
+		waterAt: world.waterAt,
+		channelAt: world.channelAt,
+		surfaceAt: world.roadSurfaceAt,
+		level: world.level,
+		yOf: (e) => yOf(route, e),
+		ribbon: 0.12,
+		colors: {
+			asphalt: grey,
+			lane: grey,
+			track: grey,
+			stone: grey,
+			earth: grey,
+		},
+	});
+	return (i: number, j: number) => {
+		const pieces = streets.tile(i, j);
+		let r = pieces.next();
+		while (!r.done) r = pieces.next();
+		return r.value.pos;
+	};
+}
+
+/** A stream's width at a cross-section. */
+const wideAt = ({ outline: o }: Water, i: number) =>
+	Math.hypot(
+		o[i][0] - o[o.length - 1 - i][0],
+		o[i][1] - o[o.length - 1 - i][1],
+	);
 
 describe('a road with a map of where it runs', () => {
 	it('lies on the map’s line between its ends, at the ride’s own metres', () => {
@@ -190,6 +230,107 @@ describe('a road ridden out and home again on the map’s line', () => {
 	});
 });
 
+describe('its brook and its airfield', () => {
+	// Where the made-up country has them: server/internal/geo/geotest.
+	const BROOK_X = 2500;
+
+	it('runs a brook through the road in a pipe, with no bridge for it', () => {
+		const { world } = own;
+		const [x] = spot(BROOK_X, 0);
+		expect(world.pipes).toHaveLength(2);
+		for (const p of world.pipes) expect(Math.abs(p.x - x)).toBeLessThan(15);
+		const [a, b] = world.pipes;
+		// One end each side of the road, its mouth away from it.
+		expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(2 * FORMATION);
+		expect(a.way[1] * b.way[1]).toBeLessThan(0);
+	});
+
+	it('lays a brook on its bed, and lets it start and end as a trickle', () => {
+		const { route, world } = own;
+		const brooks = world.waters.filter(
+			(w) => w.run && wideAt(w, w.run.levels.length >> 1) < PIPED_M,
+		);
+		expect(brooks.length).toBeGreaterThan(0);
+		for (const w of brooks) {
+			const { position } = waterSheets(route, [w], world.heightAt).attributes;
+			// Its middle, over the ground drawn under it: here and there a bank holds it up.
+			let floats = 0;
+			for (let i = 1; i < position.count; i += 3)
+				if (
+					position.getY(i) -
+						yOf(route, world.heightAt(position.getX(i), position.getZ(i))) >
+					0.5
+				)
+					floats++;
+			expect(floats / (position.count / 3)).toBeLessThan(0.15);
+			expect(wideAt(w, 0)).toBeLessThan(0.5);
+		}
+	});
+
+	it('keeps a wide river as wide where the map’s line for it is cut', () => {
+		const rivers = own.world.waters.filter(
+			(w) => w.run && wideAt(w, w.run.levels.length >> 1) > 30,
+		);
+		expect(rivers.length).toBeGreaterThan(0);
+		for (const w of rivers) {
+			expect(wideAt(w, 0)).toBeGreaterThan(30);
+			expect(wideAt(w, w.run!.levels.length - 1)).toBeGreaterThan(30);
+		}
+	});
+
+	it('finds both mouths of a pipe under a high fill', () => {
+		// A road along x, 20 m over a level brook along z, its fill falling two in three.
+		const rows = Array.from({ length: 51 }, (_, k) => ({
+			x: 2 * k - 49,
+			z: 3,
+			ele: 20,
+		}));
+		const course = Array.from({ length: 21 }, (_, k) => 10 * k - 100);
+		const brook: Water = {
+			level: 0,
+			outline: [
+				...course.map((z): [number, number] => [-1, z]),
+				...course.toReversed().map((z): [number, number] => [1, z]),
+			],
+			run: {
+				levels: course.map(() => 0),
+				foam: course.map(() => 0),
+				roofed: course.map(() => false),
+			},
+		};
+		const fill = (_: number, z: number) =>
+			Math.max(-0.5, 20 - Math.max(0, Math.abs(z - 3) - FORMATION) / 1.5);
+		const ends = pipesOf(rows, [brook], fill);
+		expect(ends.map((p) => Math.sign(p.z)).sort()).toEqual([-1, 1]);
+		for (const p of ends)
+			expect(Math.abs(p.z - 3)).toBeLessThan(FORMATION + 31);
+	});
+
+	it('paints no ground near the road as water that is not drawn', () => {
+		const { world } = own;
+		// A shore's own corner of the ground, 10 m apart, lies in its lake.
+		for (let x = -2500; x <= 2500; x += 20)
+			for (let off = -300; off <= 300; off += 20) {
+				const [px, pz] = spot(x, roadZ(x) + off);
+				if (world.biomeAt(px, pz) === Biome.Water)
+					expect(wetWithin(world.waterAt, px, pz, 8)).toBe(true);
+			}
+	});
+
+	it('parks planes off every street, house and road, and hangs out a windsock', () => {
+		const { world } = own;
+		const { planes, socks } = airfieldOf(world);
+		expect(socks).toHaveLength(1);
+		expect(planes.length).toBeGreaterThan(0);
+		for (const p of planes)
+			expect(world.town!.blocks(p.x, p.z, 5, true)).toBe(false);
+		const runway = world.town!.streets.find((s) => s.kind === STREET.runway)!;
+		const [[ax, az], [bx, bz]] = [runway.line[0], runway.line.at(-1)!];
+		// And no tree where a wing passes.
+		expect(world.town!.blocks((ax + bx) / 2, (az + bz) / 2 + 40, 2)).toBe(true);
+	});
+});
+
 describe('what stands along it', () => {
 	it('has every house the map has, clear of the road, on the ground and out of the water', () => {
 		const { world } = own;
@@ -206,36 +347,16 @@ describe('what stands along it', () => {
 	});
 
 	it('lays its streets on the ground, off the road ridden, each joined to it once', () => {
-		const { route, world } = own;
+		const { world } = own;
 		const town = world.town!;
 		const of = (kind: number) =>
 			town.mouths.filter((m) => town.streets[m.street].kind === kind).length;
 		expect([of(STREET.street), of(STREET.track)]).toEqual([1, 1]);
-		const grey: V3 = [0.5, 0.5, 0.5];
-		const streets = streetsOf({
-			...town,
-			heightAt: world.heightAt,
-			waterAt: world.waterAt,
-			channelAt: world.channelAt,
-			surfaceAt: world.roadSurfaceAt,
-			level: world.level,
-			yOf: (e) => yOf(route, e),
-			ribbon: 0.12,
-			colors: {
-				asphalt: grey,
-				lane: grey,
-				track: grey,
-				stone: grey,
-				earth: grey,
-			},
-		});
+		const streets = laid(own);
 		let corner = 0;
 		let onRoad = 0;
 		for (const [i, j] of world.tilesWithin(...spot(-700, 0), 1200)) {
-			const pieces = streets.tile(i, j);
-			let r = pieces.next();
-			while (!r.done) r = pieces.next();
-			const { pos } = r.value;
+			const pos = streets(i, j);
 			for (let k = 0; k < pos.length; k += 3) {
 				corner++;
 				expect(pos.slice(k, k + 3).every(Number.isFinite)).toBe(true);
@@ -246,6 +367,49 @@ describe('what stands along it', () => {
 		expect(corner).toBeGreaterThan(300);
 		expect(onRoad).toBe(0);
 	});
+
+	it.each([
+		['as it is drawn', () => own],
+		[
+			'the other way',
+			() =>
+				built(turnedRound(goldenRoad), { place: goldenPlace, turned: true }),
+		],
+	])(
+		'runs each street right up to the road, ridden %s',
+		(_, of) => {
+			const ridden = of();
+			const { mouths, nearest, streets } = ridden.world.town!;
+			const tile = laid(ridden);
+			expect(mouths).toHaveLength(2);
+			for (const { line, street } of mouths) {
+				const pos = ridden.world
+					.tilesWithin(...line[0], 250)
+					.flatMap(([i, j]) => tile(i, j));
+				/** Whether a surface lies at (x, z). */
+				const paved = (x: number, z: number) => {
+					for (let k = 0; k < pos.length; k += 9) {
+						const turn = (a: number, b: number) =>
+							(pos[k + b] - pos[k + a]) * (z - pos[k + a + 2]) -
+							(pos[k + b + 2] - pos[k + a + 2]) * (x - pos[k + a]);
+						const sides = [turn(0, 3), turn(3, 6), turn(6, 0)];
+						if (sides.every((v) => v > 0) || sides.every((v) => v < 0))
+							return true;
+					}
+					return false;
+				};
+				// A farm track ends at the shoulder's edge, a street at the asphalt's.
+				const from =
+					streets[street].kind === STREET.track ? FORMATION : ROAD_W / 2;
+				const out = line.filter(
+					([x, z]) => (nearest(x, z)?.d ?? Infinity) > from + 0.3,
+				);
+				expect(out.length).toBeGreaterThan(4);
+				expect(out.filter(([x, z]) => !paved(x + 0.01, z))).toEqual([]);
+			}
+		},
+		BUILD_MS,
+	);
 
 	it('grows nothing in a house or on a street', () => {
 		const { world } = own;

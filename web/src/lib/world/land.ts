@@ -28,7 +28,7 @@ const OUTCROP_CUT = 0.35;
 export function landUse(
 	noise: Relief,
 	/** A designed scene (designed.ts): its water, the ground it lays out by hand, and where its snow and trees stop. */
-	scene?: Pick<Scene, 'waterAt' | 'coverAt' | 'climate'>,
+	scene?: Pick<Scene, 'waterAt' | 'channelAt' | 'coverAt' | 'climate'>,
 ) {
 	const { snowline, treeline: trees } = climateOf(scene);
 	return (
@@ -43,7 +43,9 @@ export function landUse(
 		const bare = (biome: Biome): Cover => ({ biome, forest: 0 });
 		// A bed, and the hand's width of shore the water laps.
 		const level = scene?.waterAt(x, z) ?? null;
-		if (level !== null && h < level + 0.1) return bare(Biome.Water);
+		// Running water covers its own bed: the one corner of the ground in a brook, painted as its water, was a dark patch on the grass either side of it.
+		if (level !== null && h < level + 0.1 && !scene?.channelAt?.(x, z))
+			return bare(Biome.Water);
 		const treeline = trees + 80 * noise('biome', [16 * CHUNK_M], x, z);
 		// A scene's own snowline wanders, as a snowfall's edge does; the generator's is a far summit's, and stays level.
 		const snowy =

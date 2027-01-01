@@ -29,13 +29,14 @@ const (
 var coverOf = map[string]cover{
 	"forest": coverForest, "wood": coverForest,
 	"meadow": coverMeadow, "grassland": coverMeadow, "grass": coverMeadow, "pitch": coverMeadow,
+	"aerodrome": coverMeadow, "airfield": coverMeadow,
 	"playground": coverMeadow, "recreation_ground": coverMeadow, "village_green": coverMeadow,
 	"farmland": coverFields, "orchard": coverFields, "vineyard": coverFields,
 	"residential": coverTown, "commercial": coverTown, "retail": coverTown, "industrial": coverTown,
 	"railway": coverTown, "school": coverTown, "kindergarten": coverTown, "university": coverTown,
 	"college": coverTown, "hospital": coverTown, "military": coverTown, "park": coverTown,
 	"garden": coverTown, "cemetery": coverTown, "allotments": coverTown, "golf_course": coverTown,
-	"farmyard": coverTown, "zoo": coverTown, "attraction": coverTown, "aerodrome": coverTown,
+	"farmyard": coverTown, "zoo": coverTown, "attraction": coverTown,
 	"wetland": coverBog, "bare_rock": coverRock, "scree": coverScree,
 	"sand": coverSand, "beach": coverSand, "glacier": coverIce, "scrub": coverScrub, "heath": coverScrub,
 }
@@ -116,6 +117,63 @@ func (s *sheet) coverAt(p pt) cover {
 	i := min(int((p.x-float64(b[0])*s.side)/cell), s.c-1)
 	j := min(int((p.z-float64(b[1])*s.side)/cell), s.c-1)
 	return c[j*s.c+i]
+}
+
+// cellAt is the cell (i, j), counted from the frame's origin; nil outside the sheet.
+func (s *sheet) cellAt(i, j int) *cover {
+	b := block{floorDiv(i, s.c), floorDiv(j, s.c)}
+	c := s.cover[b]
+	if c == nil {
+		return nil
+	}
+	return &c[(j-b[1]*s.c)*s.c+i-b[0]*s.c]
+}
+
+// set lays v over the cell a point lies in.
+func (s *sheet) set(p pt, v cover) {
+	cell := s.side / float64(s.c)
+	if c := s.cellAt(int(math.Floor(p.x/cell)), int(math.Floor(p.z/cell))); c != nil {
+		*c = v
+	}
+}
+
+// mend gives a bare cell between others what most of them have: the strip a
+// lane leaves between two fields is narrower than a cell of the far land, and
+// would else be dots along it.
+func (s *sheet) mend() {
+	type patch struct {
+		at *cover
+		v  cover
+	}
+	var all []patch
+	for _, b := range s.order {
+		for k, c := range s.cover[b] {
+			if c != coverNone {
+				continue
+			}
+			var n [coverScrub + 1]int
+			named := 0
+			for d := range 9 {
+				if o := s.cellAt(b[0]*s.c+k%s.c+d%3-1, b[1]*s.c+k/s.c+d/3-1); o != nil && *o != coverNone && *o != coverWater {
+					n[*o]++
+					named++
+				}
+			}
+			if named < 5 {
+				continue
+			}
+			best := coverNone
+			for v := range n {
+				if n[v] > n[best] {
+					best = cover(v) //nolint:gosec // an index of a dozen
+				}
+			}
+			all = append(all, patch{&s.cover[b][k], best})
+		}
+	}
+	for _, p := range all {
+		*p.at = p.v
+	}
 }
 
 // paint lays v over every cell whose middle lies inside the rings.

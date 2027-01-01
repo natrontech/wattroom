@@ -39,7 +39,7 @@
 	import { account } from '#lib/account.svelte.ts';
 	import { prefersReducedMotion } from '#lib/motion/index.ts';
 	import { play } from '#lib/sound/cues.ts';
-	import { AMBIENCE, ambience } from '#lib/sound/ambience.ts';
+	import { AMBIENCE, ambience, brookAt } from '#lib/sound/ambience.ts';
 	import { linesOf } from '#lib/world/lines.ts';
 	import { at, leftOf } from '#lib/road/along.ts';
 	import { loadPlace, type RouteRef } from './real/load';
@@ -169,6 +169,8 @@
 		// Lapped the way the world laps it (compose.ts).
 		const lap =
 			loop || road.loop ? ((d % road.length) + road.length) % road.length : d;
+		// Scouting is looking at a road, at a pointer's speed: no wind in it (#3186).
+		if (scout) return;
 		const p = at(road, lap);
 		const { lx, lz } = leftOf(p.heading);
 		const s = AMBIENCE.besideM;
@@ -178,8 +180,8 @@
 			counting: !!counting,
 			mps: metre().mps,
 			beside: [-s, s].map((o) => world.biomeAt(p.x + lx * o, p.z + lz * o)),
+			brook: brookAt(world.waters, p.x, p.z),
 			ele,
-			watts: silent ? null : watts,
 			village:
 				world.villageNames.find((v) => Math.abs(v.d - lap) <= AMBIENCE.villageM)
 					?.d ?? null,
@@ -265,6 +267,7 @@
 				const ridden = (route = routeOfRoad(on, true, place));
 				const world = generate(ridden);
 				crowds = linesOf(ridden, world.arches, true).map((l) => l.m);
+				if (!scout) ambience.prepare();
 				const paint = worldPaint(canvas!.parentElement ?? document.body);
 				dioramaPaint = worldDiorama() ? paint : null;
 				scene = mount(canvas!, {
@@ -285,8 +288,7 @@
 					camera: scout ?? shown,
 					light: look === 'light',
 					steady: () => prefersReducedMotion.current || look === 'steady',
-					onCue: play,
-					onFlock: ambience.flock,
+					onCue: scout ? undefined : play,
 					// Your kit is keyed by who you are, solo or in a bunch: the crew sees the one you see.
 					youId: account.me?.id,
 					// In Diorama 3D everyone rides as they sit in the cozy room.

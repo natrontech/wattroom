@@ -11,6 +11,7 @@
 	import type { SoundControls } from '#lib/channel/mic-check.ts';
 	import { device } from '#lib/device.svelte.ts';
 	import { mixer } from '#lib/sound/mixer.svelte.ts';
+	import { ambience } from '#lib/sound/ambience.ts';
 	import { play } from '#lib/sound/cues.ts';
 	import { applyLevels } from '#lib/sound/board.svelte.ts';
 	import {
@@ -64,6 +65,16 @@
 		value={mixer.cues}
 		onvalue={mixer.setCues}
 		onrelease={() => play('block')}
+	/>
+	<!-- What a 3D ride sounds like, under the app sounds it plays among (#3186). -->
+	<FaderRow
+		name="3D world"
+		hint="Wind, water, bells"
+		shown={percent(mixer.world)}
+		travel={UNIT_FADER}
+		value={mixer.world}
+		onvalue={mixer.setWorld}
+		onrelease={ambience.sample}
 	/>
 	<!-- Its own channel, never the app sounds' fader (#877, ADR-0033): a quiet
 	     ride must not silence the board, and turning the board down must not

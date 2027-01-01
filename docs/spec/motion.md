@@ -93,7 +93,8 @@ Reduced motion: the slots stand in place from the first frame.
 
 **A line in the world** (`world/lines.ts`, `world/finale.ts`): a FINISH, a lap's end or a
 climb's top goes off **1.4 s** before you reach it, held between **4** and **18 m**, so the
-paper hangs in the air you ride through. Cue `finale`, whose roar crests on the crossing.
+paper hangs in the air you ride through. Cue `finale`, a soft thump for each
+volley; the clapping is the ambience's (world.md), loudest at the line.
 Paper from both posts in two volleys **0.55 s** apart, **7 s** from shot to gone; the crowd
 within **26 m** jumps while it flies. Set down on a line, or standing, nothing goes off.
 Steady and reduced motion: the cue alone, no paper and no jumping.

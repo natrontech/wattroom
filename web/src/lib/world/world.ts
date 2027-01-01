@@ -47,10 +47,13 @@ import {
 } from './terrain/road-profile';
 import {
 	ARM_M,
+	BROOK_UP_M,
+	FILM_M,
 	armsOf,
 	armWiden,
 	CHANNEL_M,
 	othersOf,
+	PIPED_M,
 	ringSignAt,
 	ringsOf,
 	roundaboutsOf,
@@ -105,6 +108,8 @@ export type World = {
 	channelAt: (x: number, z: number) => boolean;
 	/** Where the road is carried over the ground, in metres along it: its bridges. */
 	bridges: [from: number, to: number][];
+	/** Where a brook too narrow for a bridge runs under the road ridden: its pipe's two ends. */
+	pipes: PipeEnd[];
 	/** The map's other roads where they leave this one (side-roads.ts), and each one's bridges, tunnels and galleries: drawn, never ridden. */
 	sides: (SideRoad & {
 		bridges: [from: number, to: number][];
@@ -484,7 +489,20 @@ export function generate(
 	// A real place's houses and streets (real/town.ts).
 	const town =
 		scene?.real &&
-		townOf(scene.real.houses, streets, ground, heightAt, scene.waterAt);
+		townOf(
+			scene.real.houses,
+			{
+				// Runways and taxiways after them: none of them meets the road.
+				streets: [
+					...streets.streets,
+					...scene.real.strips.map((s) => ({ ...s, bridge: false })),
+				],
+				mouths: streets.mouths,
+			},
+			ground,
+			heightAt,
+			scene.waterAt,
+		);
 	const place = { salt, ground, heightAt, biomeAt };
 	// The same stands scatter.ts grows its trees in (the place has no origin of its own: east is x, north −z).
 	const woods = forest(keyer(salt, 'tree')(-1, -1, -1));
@@ -675,6 +693,10 @@ export function generate(
 		waterAt: (x, z) => scene?.waterAt(x, z) ?? null,
 		channelAt: (x, z) => scene?.channelAt?.(x, z) ?? false,
 		bridges,
+		pipes: pipesOf(rows, streams, heightAt).filter(
+			(p) =>
+				![...bridges, ...tunnels].some(([a, b]) => p.metre > a && p.metre < b),
+		),
 		sides,
 		ridden,
 		offJunction: (m, x, z) =>
@@ -918,17 +940,10 @@ export function spansAlong(
 /** A stream's bridge (a culvert's, where none carries the road already): its deck this far over the water at the least, and as long as its channel is wide (designed.ts CHANNEL_M, its swale left open under the deck) and this much more each side: past a road's formation, the fill's fall to the bank and most of half a terrain cell (a square crossing still a slab, BRIDGE.slab), so no 10 m triangle of the open channel reaches under the road past the deck. */
 const CULVERT = { over: 0.5, beyond: FORMATION + 6.5 };
 
-/**
- * Where a stream runs under the road and the road is not carried over it
- * already: a short span over the water, in metres along the road, where
- * the road stands clear over it. The ground under it is left as the stream
- * cut it, so the water runs out from under the deck.
- */
-export function culvertsOf(
-	rows: readonly { x: number; z: number; ele: number }[],
-	streams: readonly Water[],
-): [number, number][] {
-	const out: [number, number][] = [];
+type Row = { x: number; z: number; ele: number };
+
+/** Where a road's rows cross a stream's centre line: the stream, its stretch and how far down it, its width and level there; the road's metre and height; and how squarely they cross (1 square, 0 along each other). */
+function* crossed(rows: readonly Row[], streams: readonly Water[]) {
 	// The road's segments by the 50 m cells their boxes touch: a stream's stretch meets only those near it, not every row of the road.
 	const CELL = 50;
 	const cellKey = (i: number, j: number) => i * 100_003 + j;
@@ -967,21 +982,10 @@ export function culvertsOf(
 		return [...found].sort((p, q) => p - q);
 	};
 	for (const w of streams) {
-		const run = w.run!;
-		const n = run.levels.length;
-		const o = w.outline;
-		// Its centre line, and its width there: the outline is its left bank down and its right bank back.
-		const mid = (i: number) => [
-			(o[i][0] + o[o.length - 1 - i][0]) / 2,
-			(o[i][1] + o[o.length - 1 - i][1]) / 2,
-			Math.hypot(
-				o[i][0] - o[o.length - 1 - i][0],
-				o[i][1] - o[o.length - 1 - i][1],
-			),
-		];
-		for (let i = 0; i < n - 1; i++) {
-			const [ax, az, wide] = mid(i);
-			const [bx, bz] = mid(i + 1);
+		const { levels } = w.run!;
+		for (let i = 0; i < levels.length - 1; i++) {
+			const [ax, az, wide] = midOf(w, i);
+			const [bx, bz] = midOf(w, i + 1);
 			const ex = bx - ax;
 			const ez = bz - az;
 			for (const k of segmentsNear(ax, az, bx, bz)) {
@@ -994,21 +998,106 @@ export function culvertsOf(
 				const t = (rx * ez - rz * ex) / den;
 				const u = (rx * dz - rz * dx) / den;
 				if (t < 0 || t > 1 || u < 0 || u > 1) continue;
-				const ele = rows[k].ele + (rows[k + 1].ele - rows[k].ele) * t;
-				// The water's level where it passes under, not at the cross-section above: a falling stream drops a metre and more in one.
-				const level = run.levels[i] + (run.levels[i + 1] - run.levels[i]) * u;
-				if (ele - level < CULVERT.over) continue;
-				const m = (k + t) * ROW_M;
-				// Square across the road or askew, the water's width along it.
-				const cos =
-					Math.abs(dx * ez - dz * ex) /
-					(Math.hypot(dx, dz) * Math.hypot(ex, ez) || 1);
-				const half =
-					(wide / 2 + CHANNEL_M) / Math.max(0.5, cos) + CULVERT.beyond;
-				out.push([
-					Math.max(0, m - half),
-					Math.min((rows.length - 1) * ROW_M, m + half),
-				]);
+				yield {
+					w,
+					i,
+					u,
+					wide,
+					// The water's level where it passes under, not at the cross-section above: a falling stream drops a metre and more in one.
+					level: levels[i] + (levels[i + 1] - levels[i]) * u,
+					metre: (k + t) * ROW_M,
+					ele: rows[k].ele + (rows[k + 1].ele - rows[k].ele) * t,
+					square:
+						Math.abs(den) / (Math.hypot(dx, dz) * Math.hypot(ex, ez) || 1),
+				};
+			}
+		}
+	}
+}
+
+/** A stream's centre at a cross-section, and its width there: the outline is its left bank down and its right bank back. */
+function midOf({ outline: o }: Water, i: number): [number, number, number] {
+	const [l, r] = [o[i], o[o.length - 1 - i]];
+	return [
+		(l[0] + r[0]) / 2,
+		(l[1] + r[1]) / 2,
+		Math.hypot(l[0] - r[0], l[1] - r[1]),
+	];
+}
+
+/**
+ * Where a stream runs under the road and the road is not carried over it
+ * already: a short span over the water, in metres along the road, where
+ * the road stands clear over it. The ground under it is left as the stream
+ * cut it, so the water runs out from under the deck. A brook has none: it
+ * runs through the road's fill in a pipe (pipesOf).
+ */
+export function culvertsOf(
+	rows: readonly Row[],
+	streams: readonly Water[],
+): [number, number][] {
+	const out: [number, number][] = [];
+	for (const c of crossed(rows, streams)) {
+		if (c.wide < PIPED_M || c.ele - c.level < CULVERT.over) continue;
+		// Square across the road or askew, the water's width along it.
+		const half =
+			(c.wide / 2 + CHANNEL_M) / Math.max(0.5, c.square) + CULVERT.beyond;
+		out.push([
+			Math.max(0, c.metre - half),
+			Math.min((rows.length - 1) * ROW_M, c.metre + half),
+		]);
+	}
+	return out;
+}
+
+/** A pipe's end in the road's fill, where a brook comes out of it: on its centre line, `way` the way out. */
+export type PipeEnd = {
+	x: number;
+	z: number;
+	way: [number, number];
+	level: number;
+	wide: number;
+	/** The road's metre over it. */
+	metre: number;
+};
+/** Metres from the road's middle a brook under it is looked for, from past the road's own width to the foot of a high fill, and between two looks. */
+const PIPE = { from: FORMATION + 0.6, within: 60, step: 0.5 };
+
+/** Where each brook narrower than PIPED_M goes into the road's fill and comes out of it. */
+export function pipesOf(
+	rows: readonly Row[],
+	streams: readonly Water[],
+	groundAt: (x: number, z: number) => number,
+): PipeEnd[] {
+	const out: PipeEnd[] = [];
+	for (const c of crossed(rows, streams)) {
+		const { w, i, u, wide, level, metre, ele, square } = c;
+		if (wide >= PIPED_M || ele < level) continue;
+		const { levels } = w.run!;
+		for (const way of [1, -1] as const) {
+			let at = i + u;
+			for (let m = 0; m < PIPE.within; m += PIPE.step) {
+				const k = Math.min(Math.max(Math.floor(at), 0), levels.length - 2);
+				const [a, b] = [midOf(w, k), midOf(w, k + 1)];
+				const long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+				at += (way * PIPE.step) / long;
+				if (at < 0 || at > levels.length - 1) break;
+				const t = at - k;
+				const x = a[0] + (b[0] - a[0]) * t;
+				const z = a[1] + (b[1] - a[1]) * t;
+				const here = levels[k] + (levels[k + 1] - levels[k]) * t;
+				const ground = groundAt(x, z);
+				if (m * square < PIPE.from || ground + FILM_M > here + BROOK_UP_M)
+					continue;
+				out.push({
+					x,
+					z,
+					way: [(way * (b[0] - a[0])) / long, (way * (b[1] - a[1])) / long],
+					level: ground + FILM_M,
+					wide: a[2],
+					metre,
+				});
+				break;
 			}
 		}
 	}

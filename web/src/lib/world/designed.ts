@@ -34,9 +34,10 @@ export type Water = {
 	/**
 	 * Running water, a stream down a hillside: the outline is its left bank
 	 * down it and its right bank back, and each cross-section has its own
-	 * level and its share of white water, 1 where it falls.
+	 * level, its share of white water, 1 where it falls, and whether a road
+	 * lies over it.
 	 */
-	run?: { levels: number[]; foam: number[] };
+	run?: { levels: number[]; foam: number[]; roofed: boolean[] };
 	/** How its bed falls from the shore: metres down a metre out, to `deep` at the most, past the freeboard (FREEBOARD_M). */
 	bed?: {
 		slope: number;
@@ -178,6 +179,8 @@ export type Feature =
 			plain?: { bank: number; slope: number };
 			/** Metres of gravel either side of its water, the bars a mountain river lays down: none where not given. */
 			gravel?: number;
+			/** Whether its first spot is where the map's line for it starts, and not a shore it runs out of: it widens from nothing there. */
+			springs?: boolean;
 	  }
 	| {
 			kind: 'land';
@@ -431,6 +434,13 @@ const STREAM_DEEP_M = 0.6;
 const STREAM_ON_M = 400;
 /** Where a road crosses a stream, its water lies this far under the asphalt at the most: a slab's 0.9 m deck and a metre of air under it. */
 export const STREAM_UNDER_M = 2;
+/** A brook narrower than this runs under a road in a pipe, PIPE_UNDER_M under the asphalt: a mapped road crosses one every kilometre, and each had a stone bridge 36 m long. */
+export const PIPED_M = 4;
+const PIPE_UNDER_M = 1.3;
+/** Its water follows the ground this far over its level: beside a road, whose fill reaches over its trench here and there, it went under the grass for a few metres. */
+export const BROOK_UP_M = 0.5;
+/** Running water lies this far over the highest ground across it, metres, where its level is higher. */
+export const FILM_M = 0.12;
 /** A road crosses a stream where it passes this near a cross-section's centre: half its 10 m step, and a little. */
 const CROSSING_M = 6;
 /** Metres past its banks a stream reads the land beside it, to lie no higher than the higher side: in its swale. */
@@ -451,6 +461,10 @@ const SWALE_M = 9;
 export const CHANNEL_M = 5;
 /** Past the swale its gully's sides rise no steeper than this. */
 const GULLY_SLOPE = 0.7;
+/** A mapped stream starts, and ends where it meets no water, as a trickle on the land as it lies: metres over which it grows from that, and as many times its half width where that is more; and half its width there. */
+const TRICKLE = { over: 24, wide: 6, half: 0.15 };
+/** Half as wide as this no water starts or ends on dry land: the map's line for it is cut there, and it keeps its width. */
+const CUT_HALF_M = 5;
 /** The fall along a stream at which its water starts to whiten, and at which it is a waterfall. */
 const FOAM = [0.2, 0.6] as const;
 
@@ -548,23 +562,33 @@ export function stream(
 	const n = course.length;
 	// Water runs down: where the land rises again the stream has cut through it.
 	const levels: number[] = [];
+	/** The cross-sections a road lies over. */
+	const roofed: boolean[] = [];
 	let level = Infinity;
 	const drawn =
 		f.levels &&
 		levelsAlong(f.course, f.levels, f.widths ? all.length : n).slice(0, n);
-	// Half its width at each cross-section: its bed's, and its water's.
-	const beds = f.widths
+	// Half its width at each cross-section: its water's, and its bed's. And how much of it there is there: none where the map's line for it starts or ends on dry land.
+	const halves = f.widths
 		? levelsAlong(f.course, f.widths, all.length)
 				.slice(0, n)
-				.map((w) => w / 2 - BRIM.in * smoothstep(BRIM.from, BRIM.to, w / 2))
+				.map((w) => w / 2)
 		: new Array<number>(n).fill((f.width ?? 7) / 2);
-	const sheets = f.widths
-		? levelsAlong(f.course, f.widths, all.length)
-				.slice(0, n)
-				.map(
-					(w, i) => beds[i] + BRIM.in * smoothstep(BRIM.from, BRIM.to, w / 2),
-				)
-		: beds;
+	const starts = f.springs && halves[0] < CUT_HALF_M;
+	const stops = f.widths && end < 0 && halves[n - 1] < CUT_HALF_M;
+	const full = halves.map((h, i) => {
+		const over = Math.max(TRICKLE.over, TRICKLE.wide * h) / STREAM_STEP_M;
+		return (
+			(starts ? smoothstep(0, over, i) : 1) *
+			(stops ? smoothstep(0, over, n - 1 - i) : 1)
+		);
+	});
+	const sheets = halves.map(
+		(h, i) => TRICKLE.half + (h - TRICKLE.half) * full[i],
+	);
+	const beds = f.widths
+		? sheets.map((h) => h - BRIM.in * smoothstep(BRIM.from, BRIM.to, h))
+		: sheets;
 	const [half, sheet] = [Math.max(...beds), Math.max(...sheets)];
 	course.forEach(([x, z], i) => {
 		// The land it runs down: on a spine, where the land falls away on both sides, the higher of the two beside its swale, so it runs in a bed cut into the spine and never on a wall stood on it.
@@ -581,14 +605,18 @@ export function stream(
 		);
 		// Under a road it is dug down to run clear of the deck, and runs on from there no higher: a bridge, never a dam. Not under a road through the hill, which the stream runs over.
 		const over = road(x, z, land - TUNNEL_UNDER_M);
-		const under = over === null ? Infinity : over - STREAM_UNDER_M;
+		const under =
+			over === null
+				? Infinity
+				: over - (2 * sheets[i] < PIPED_M ? PIPE_UNDER_M : STREAM_UNDER_M);
 		levels.push(
 			(level = Math.min(
 				level,
-				drawn ? drawn[i] : land - (f.cut ?? STREAM_CUT_M),
+				drawn ? drawn[i] : land - (f.cut ?? STREAM_CUT_M) * full[i],
 				under,
 			)),
 		);
+		roofed.push(under < Infinity);
 		// And eased down to that over the stretch before it: a run, not a step at the bridge.
 		if (under < Infinity)
 			for (let k = i - 1; k >= 0 && levels[k] > level + (i - k) * DIG_FALL; k--)
@@ -681,6 +709,7 @@ export function stream(
 			sheet: sheets[at] + (sheets[at + 1] - sheets[at]) * share,
 			level: levels[at] + (levels[at + 1] - levels[at]) * share,
 			fall: (levels[at] - levels[at + 1]) / STREAM_STEP_M,
+			full: full[at] + (full[at + 1] - full[at]) * share,
 		};
 	};
 	const left: [number, number][] = [];
@@ -695,32 +724,35 @@ export function stream(
 		right.push([p[0] - nx * sheets[i], p[1] - nz * sheets[i]]);
 	});
 	const floor = (f.cut ?? STREAM_CUT_M) - 1.5;
+	/** The land with its bed cut into it whole. */
+	const dug = (h: number, s: NonNullable<ReturnType<typeof near>>) => {
+		// Its bed, deeper where it falls: the ground between two vertices is a straight line, and the water must lie over it.
+		const bed = s.level - STREAM_DEEP_M - 2 * s.fall;
+		const out = s.off - s.half;
+		if (out <= 3) return bed;
+		// A valley's river lies in its floor: a hollow of the land's beside it is filled to its swale and floor, never a wall it runs along the top of.
+		if (out <= SWALE_M) return plain ? bed : Math.min(h, bed);
+		let land = Math.min(h, bed + GULLY_SLOPE * (out - SWALE_M));
+		// Its floor, flat to the valley's sides and rising up them; let go of over the last PLAIN_EASE_M.
+		if (plain) {
+			const cap = Math.max(
+				bed + GULLY_SLOPE * (out - SWALE_M),
+				s.level + floor + plain.slope * Math.max(0, out - plain.bank),
+			);
+			const w = 1 - smoothstep(plain.bank, plain.bank + PLAIN_EASE_M, out);
+			land = Math.min(land, h + (Math.min(h, cap) - h) * w);
+			const fill = Math.min(
+				s.level + floor,
+				bed + GULLY_SLOPE * (out - SWALE_M),
+			);
+			if (land < fill) land += (fill - land) * w;
+		}
+		return land;
+	};
 	return {
 		shape(x, z, h) {
 			const s = near(x, z, REACH);
-			if (!s) return h;
-			// Its bed, deeper where it falls: the ground between two vertices is a straight line, and the water must lie over it.
-			const bed = s.level - STREAM_DEEP_M - 2 * s.fall;
-			const out = s.off - s.half;
-			if (out <= 3) return bed;
-			// A valley's river lies in its floor: a hollow of the land's beside it is filled to its swale and floor, never a wall it runs along the top of.
-			if (out <= SWALE_M) return plain ? bed : Math.min(h, bed);
-			let land = Math.min(h, bed + GULLY_SLOPE * (out - SWALE_M));
-			// Its floor, flat to the valley's sides and rising up them; let go of over the last PLAIN_EASE_M.
-			if (plain) {
-				const cap = Math.max(
-					bed + GULLY_SLOPE * (out - SWALE_M),
-					s.level + floor + plain.slope * Math.max(0, out - plain.bank),
-				);
-				const w = 1 - smoothstep(plain.bank, plain.bank + PLAIN_EASE_M, out);
-				land = Math.min(land, h + (Math.min(h, cap) - h) * w);
-				const fill = Math.min(
-					s.level + floor,
-					bed + GULLY_SLOPE * (out - SWALE_M),
-				);
-				if (land < fill) land += (fill - land) * w;
-			}
-			return land;
+			return s ? h + (dug(h, s) - h) * s.full : h;
 		},
 		waterAt(x, z) {
 			const s = near(x, z, sheet);
@@ -738,7 +770,7 @@ export function stream(
 		water: {
 			level: levels[n - 1],
 			outline: [...left, ...right.reverse()],
-			run: { levels, foam },
+			run: { levels, foam, roofed },
 		},
 	};
 }

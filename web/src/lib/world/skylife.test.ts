@@ -24,45 +24,41 @@ describe('what lives over the road', () => {
 		route = toRoute(syntheticPoints(await road.shape()));
 		world = generate(route);
 	}, BUILD_MS);
-	const make = (onFlock?: () => void) =>
-		makeSkylife(
-			route,
-			world,
-			DIORAMA_RIDE,
-			linesOf(route, world.arches, true),
-			onFlock,
-		);
+	const make = () =>
+		makeSkylife(route, world, DIORAMA_RIDE, linesOf(route, world.arches, true));
 	const flockOf = (s: ReturnType<typeof makeSkylife>) =>
 		s.group.children.find((o) => o.userData.kind === 'flock') as THREE.Mesh;
 
 	it('startles a flock ahead of the rider, off the road, a few times in 6 km and never two at once', () => {
 		let up = 0;
-		const life = make(() => up++);
-		let d = 0;
-		for (; d < 6000; d += V * DT) {
-			const before = up;
+		const life = make();
+		for (let d = 0; d < 6000; d += V * DT) {
+			const before = life.flying;
 			life.update(d, V, DT, false);
-			if (up === before) continue;
+			if (before || !life.flying) continue;
+			up++;
 			const f = flockOf(life).position;
 			const p = at(route, d);
 			const away = Math.hypot(f.x - p.x, f.z - p.z);
 			expect(away).toBeLessThan(startleM(V) + 2 * FORMATION);
 			expect(away).toBeGreaterThan(startleM(V) - 5);
 			expect(world.clearOf(f.x, f.z, FORMATION)).toBe(true);
-			expect(life.flying).toBe(true);
 		}
 		expect(up).toBeGreaterThanOrEqual(3);
 		expect(up).toBeLessThanOrEqual(8);
 	}, 60_000);
 
 	it('flies nothing on the steady camera, and leaves a standing rider their flock', () => {
-		let up = 0;
-		const still = make(() => up++);
-		for (let d = 0; d < 3000; d += V * DT) still.update(d, V, DT, true);
-		expect(up).toBe(0);
+		const still = make();
+		for (let d = 0; d < 3000; d += V * DT) {
+			still.update(d, V, DT, true);
+			if (still.flying) throw new Error(`a flock went up at ${d} m`);
+		}
 		expect(flockOf(still).visible).toBe(false);
-		const stood = make(() => up++);
-		for (let k = 0; k < 200; k++) stood.update(1000, 0, DT, false);
-		expect(up).toBe(0);
+		const stood = make();
+		for (let k = 0; k < 200; k++) {
+			stood.update(1000, 0, DT, false);
+			if (stood.flying) throw new Error('a flock left a standing rider');
+		}
 	}, 60_000);
 });

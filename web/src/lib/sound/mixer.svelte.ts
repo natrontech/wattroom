@@ -1,3 +1,4 @@
+import { setWorld } from '#lib/sound/ambience.ts';
 import { setDuckLevel, setVolume as setCueVolume } from '#lib/sound/cues.ts';
 import { DUCK_DEFAULT } from '#lib/sound/ducking.ts';
 import { mixerStorage } from '#lib/sound/mixer-storage.ts';
@@ -15,6 +16,7 @@ const RIDER_GAIN_MAX = 2;
 function load(): {
 	music: number;
 	cues: number;
+	world: number;
 	board: number;
 	share: number;
 	duck: number;
@@ -34,6 +36,7 @@ function load(): {
 		return {
 			music: clamp(raw.music, 0, 100, 70),
 			cues: clamp(raw.cues, 0, 1, 0.7),
+			world: clamp(raw.world, 0, 1, 0.5),
 			board: clamp(raw.board, 0, 1, 0.7),
 			share: clamp(raw.share, 0, 1, 1),
 			duck: clamp(raw.duck, 0, 1, DUCK_DEFAULT),
@@ -44,6 +47,7 @@ function load(): {
 		return {
 			music: 70,
 			cues: 0.7,
+			world: 0.5,
 			board: 0.7,
 			share: 1,
 			duck: DUCK_DEFAULT,
@@ -59,6 +63,12 @@ function clamp(v: unknown, lo: number, hi: number, fallback: number): number {
 
 let music = $state(70);
 let cues = $state(0.7);
+/**
+ * What a ride's 3D world sounds like, 0–1: its wind, water and bells. Under
+ * the cues fader, which silences both, and its own because a rider who is
+ * tired of the wind still wants the countdown.
+ */
+let world = $state(0.5);
 /**
  * The soundboard's level (#877, ADR-0033), 0–1. Its OWN channel, never the
  * cues fader: a quiet ride must not silence the board, and turning the board
@@ -87,12 +97,14 @@ let muted = $state(false);
 const initial = load();
 music = initial.music;
 cues = initial.cues;
+world = initial.world;
 board = initial.board;
 share = initial.share;
 duck = initial.duck;
 duckSelf = initial.duckSelf;
 riders = initial.riders;
 setCueVolume(cues);
+setWorld(world);
 setDuckLevel(duck);
 
 function persist() {
@@ -100,6 +112,7 @@ function persist() {
 		JSON.stringify({
 			music,
 			cues,
+			world,
 			board,
 			share,
 			duck,
@@ -125,6 +138,15 @@ export const mixer = {
 	setCues(v: number) {
 		cues = Math.min(1, Math.max(0, v));
 		setCueVolume(muted ? 0 : cues);
+		persist();
+	},
+	/** The 3D world's own sounds, 0–1 — see the note on the state above. */
+	get world() {
+		return world;
+	},
+	setWorld(v: number) {
+		world = Math.min(1, Math.max(0, v));
+		setWorld(world);
 		persist();
 	},
 	/** Soundboard level, 0–1 — see the note on the state above. */

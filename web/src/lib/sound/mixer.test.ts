@@ -13,6 +13,7 @@ vi.mock('#lib/sound/cues.ts', () => ({
 	setDuckLevel: vi.fn(),
 	setVolume: vi.fn(),
 }));
+vi.mock('#lib/sound/ambience.ts', () => ({ setWorld: vi.fn() }));
 
 // The device, as a Map: the mixer reaches storage only through this module
 // (#713), so no platform `localStorage` — happy-dom's, or the one Node now
@@ -212,6 +213,20 @@ describe('fader resolution (#509)', () => {
 
 		mixer.setCues(0);
 		expect(mixer.board).toBe(0.2);
+	});
+
+	it('sets the 3D world without touching the cues, tells it at once and keeps it', async () => {
+		const mixer = await freshMixer();
+		const { setWorld } = await import('#lib/sound/ambience.ts');
+		expect(setWorld).toHaveBeenLastCalledWith(mixer.world);
+		mixer.setCues(0.6);
+		mixer.setWorld(0.13);
+		expect(setWorld).toHaveBeenLastCalledWith(0.13);
+		expect(mixer.cues).toBe(0.6);
+		mixer.setWorld(7);
+		expect(mixer.world).toBe(1);
+		mixer.setWorld(0);
+		expect((await freshMixer()).world).toBe(0);
 	});
 
 	it('keeps every board position the fader can emit, and clamps past its ends', async () => {
