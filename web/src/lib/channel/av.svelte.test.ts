@@ -893,13 +893,13 @@ describe('createChannelAv', () => {
 			});
 			expect(av.mics).toEqual([]);
 
-			await av.toggleMicTest();
+			await av.mic.toggleTest();
 
-			expect(av.micTesting).toBe(true);
+			expect(av.mic.chain.testing).toBe(true);
 			await vi.waitFor(() =>
 				expect(av.mics.map((m) => m.label)).toEqual(['Yeti Stereo Microphone']),
 			);
-			await av.toggleMicTest();
+			await av.mic.toggleTest();
 			dispose();
 		}, [yeti]);
 	});
@@ -1121,12 +1121,12 @@ describe('createChannelAv', () => {
 				const dispose = $effect.root(() => {
 					av = createChannelAv(channelAddress('c', 'mfw', 'MFW'));
 				});
-				await av.toggleMicTest();
-				expect(av.micTesting).toBe(true);
+				await av.mic.toggleTest();
+				expect(av.mic.chain.testing).toBe(true);
 
 				hw.unplug();
 
-				expect(av.micTesting).toBe(false);
+				expect(av.mic.chain.testing).toBe(false);
 				expect(av.micFault).toBe(true);
 				// Nothing to reconnect to outside voice: the button just clears it.
 				await av.reconnectMic();
@@ -1364,14 +1364,16 @@ describe('createChannelAv', () => {
 			const dispose = $effect.root(() => {
 				mixer.setMusic(music);
 				const av = createChannelAv(channelAddress('c', 'mfw', 'MFW'));
-				av.setGateThreshold(set);
+				av.mic.chain.setThreshold(set);
 				av.setDeckPlaying(deck);
 
-				expect(av.gateThreshold).toBeCloseTo(set, 10);
-				expect(av.effectiveGateThreshold).toBeCloseTo(want, 10);
+				expect(av.mic.chain.threshold).toBeCloseTo(set, 10);
+				expect(av.mic.chain.effectiveThreshold).toBeCloseTo(want, 10);
 				// Off the axis, the meter's mark stops being the gate.
-				expect(av.effectiveGateThreshold).toBeLessThanOrEqual(GATE_CEIL);
-				expect(av.effectiveGateThreshold).toBeGreaterThanOrEqual(GATE_FLOOR);
+				expect(av.mic.chain.effectiveThreshold).toBeLessThanOrEqual(GATE_CEIL);
+				expect(av.mic.chain.effectiveThreshold).toBeGreaterThanOrEqual(
+					GATE_FLOOR,
+				);
 			});
 			dispose();
 			mixer.setMusic(70);
@@ -1381,10 +1383,10 @@ describe('createChannelAv', () => {
 	it('clamps a threshold to somewhere the meter can draw it', () => {
 		const dispose = $effect.root(() => {
 			const av = createChannelAv(channelAddress('c', 'mfw', 'MFW'));
-			av.setGateThreshold(0);
-			expect(av.gateThreshold).toBe(GATE_FLOOR);
-			av.setGateThreshold(1);
-			expect(av.gateThreshold).toBe(GATE_CEIL);
+			av.mic.chain.setThreshold(0);
+			expect(av.mic.chain.threshold).toBe(GATE_FLOOR);
+			av.mic.chain.setThreshold(1);
+			expect(av.mic.chain.threshold).toBe(GATE_CEIL);
 		});
 		dispose();
 	});

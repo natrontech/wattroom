@@ -7,17 +7,10 @@
  * `devicechange` and when the permission grant makes labels readable (#658),
  * and this menu only exists once you are in voice.
  *
- * The gate THRESHOLD is not here on purpose. Its slider is its meter
- * (`GateMeter`, #289): you set it by dragging the mark under your own live
- * level, and a closed gate looks exactly like a dead mic without one. A
- * number in a menu would not be settable, so the menu opens the surface that
- * has the meter instead.
- *
- * On a HANDHELD there is no gate to tune (#2142, docs/SPEC.md): the chain
- * publishes the capture as it comes and the mic button is the gate, so "Tune
- * your gate…" would open a panel that says there is no gate. The menu offers the panel for what it still
- * holds there — the mix and the microphone — and nothing that cannot work
- * (ux.md).
+ * How loud you have to be is not here on purpose. Its slider is its meter
+ * (`GateMeter`, #289): you set it by dragging the line under your own live
+ * level. A number in a menu would not be settable, so the menu opens the
+ * panel that has the meter instead.
  */
 import Mic from '@lucide/svelte/icons/mic';
 import MicOff from '@lucide/svelte/icons/mic-off';
@@ -25,7 +18,6 @@ import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 import type { MenuEntry } from '#lib/context-menu.svelte.ts';
 import { type Device, deviceOptions } from '#lib/channel/device-options.ts';
 import { openSoundPanel } from '#lib/channel/sound-panel.svelte.ts';
-import { device } from '#lib/device.svelte.ts';
 
 export interface MicVoice {
 	micOn: boolean;
@@ -57,7 +49,7 @@ export function micMenu(voice: MicVoice, onMic: () => void): MenuEntry[] {
 			: []),
 		'separator',
 		{
-			label: device.coarse ? 'Sound…' : 'Tune your gate…',
+			label: 'Sound and camera…',
 			icon: SlidersHorizontal,
 			onSelect: openSoundPanel,
 		},

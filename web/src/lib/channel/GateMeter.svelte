@@ -32,11 +32,11 @@
 	} = $props();
 
 	/**
-	 * The slider thumb (app.css, 14 px) travels between its own half-widths,
+	 * The slider thumb (app.css, 6 px) travels between its own half-widths,
 	 * so the meter is inset by exactly that half: a level and a threshold of
 	 * the same value then land on the same pixel, which is the whole point.
 	 */
-	const HALF_THUMB = 7;
+	const HALF_THUMB = 3;
 	const travel = (pct: number) =>
 		`calc(${HALF_THUMB}px + (100% - ${2 * HALF_THUMB}px) * ${pct / 100})`;
 
@@ -46,18 +46,15 @@
 	);
 </script>
 
-<div
-	class="relative {onThreshold ? 'h-5 in-[.riding]:h-11' : 'h-2.5'} {cls}"
-	{title}
->
+<div class="relative h-7 in-[.riding]:h-11 {cls}" {title}>
 	<!-- Named (#1966): whether the call hears you was colour on a bar and
 	     nothing else — the one mid-ride state a rider checks for that reason. -->
 	<div
 		role="img"
 		aria-label={transmitting
-			? 'gate open, your voice gets through'
-			: 'gate closed, nothing gets through'}
-		class="bg-muted/25 absolute top-1/2 h-1 -translate-y-1/2 overflow-hidden rounded-full"
+			? 'your voice gets through'
+			: 'quiet, nothing gets through'}
+		class="bg-muted/25 absolute top-1/2 h-2 -translate-y-1/2 overflow-hidden rounded-full"
 		style="left: {HALF_THUMB}px; right: {HALF_THUMB}px"
 	>
 		<div
@@ -68,9 +65,9 @@
 		></div>
 	</div>
 	{#if mark !== undefined}
-		<!-- The gate, on the level's own scale. -->
+		<!-- The line, on the level's own scale. -->
 		<div
-			class="bg-ink/70 absolute top-1/2 h-3 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
+			class="bg-ink absolute top-1/2 h-5 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
 			style="left: {travel(gatePct(mark))}"
 		></div>
 	{/if}
@@ -83,7 +80,7 @@
 			step="1"
 			value={Math.round(gateDb(setting))}
 			oninput={(e) => onThreshold(gateLevel(Number(e.currentTarget.value)))}
-			aria-label="gate threshold"
+			aria-label="the line your voice has to pass"
 			aria-valuetext="{Math.round(gateDb(setting))} decibels"
 		/>
 	{/if}

@@ -54,7 +54,7 @@ describe('micMenu (#914)', () => {
 			['System default', undefined],
 			['MacBook Pro Microphone', 'on'],
 			['Microphone 2', undefined],
-			['Tune your gate…', undefined],
+			['Sound and camera…', undefined],
 		]);
 		expect(list.every((item) => !item.disabled)).toBe(true);
 	});
@@ -73,15 +73,14 @@ describe('micMenu (#914)', () => {
 	// that has one instead of a number you cannot aim.
 	it('offers the way to the meter for the threshold itself', () => {
 		const tune = items(micMenu(voice(), () => {})).at(-1)!;
-		expect(tune.label).toBe('Tune your gate…');
+		expect(tune.label).toBe('Sound and camera…');
 		tune.onSelect();
 		expect(soundPanel.open).toBe(true);
 	});
 
-	// #2142: a handheld runs no gate — the mic button is it (docs/SPEC.md).
-	// The silent one: "Tune your gate…" opened a panel that says there is no
-	// gate to tune.
-	it('offers no gate on a handheld, because there is none', () => {
+	// #2142: a handheld has no line to set (docs/SPEC.md), so the menu's words
+	// must not promise one.
+	it('says the same on a handheld', () => {
 		env.coarse = true;
 		const list = items(micMenu(voice(), () => {}));
 		expect(list.map((item) => item.label)).toEqual([
@@ -89,8 +88,7 @@ describe('micMenu (#914)', () => {
 			'System default',
 			'MacBook Pro Microphone',
 			'Microphone 2',
-			// The panel is still where the mix and the microphone live.
-			'Sound…',
+			'Sound and camera…',
 		]);
 		list.at(-1)!.onSelect();
 		expect(soundPanel.open).toBe(true);
