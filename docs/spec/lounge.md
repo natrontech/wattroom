@@ -79,7 +79,8 @@ Neon night lights the room violet and teal and lets the disco ball down.
 | A visitor               | idle riders turn their eyes to the window while it stays                                                  |
 | Down onto a cushion     | a squat of **6** rows over the walk's last **0.25 s**, and up off it the same way                         |
 | Landing in a place      | sunk a row into the seat for **0.12 s**                                                                   |
-| A breath                | the chest and head up a row for 2 in 5 of every **3.4 s**, each on their own beat; a nap breathes slower  |
+| A breath                | the chest and head up a row for 2 in 5 of every **3.4 s**, each on their own beat; asleep, slower         |
+| Someone away            | asleep in their place under a blanket, Zs rising, or a named reason in a thought bubble; only they sleep  |
 | A blink                 | once in every **3.2 s** or so at an uneven moment, now and then twice                                     |
 | Someone talking         | the others look their way about 4 times in 5; reading or on the phone, eyes down                          |
 | An idle stretch         | arms up **2.2 s** in every **9 s**                                                                        |
@@ -93,8 +94,8 @@ The **logbook** on the desk opens your own numbers, seen only by you: your level
 | Voice time              | **60 s** for each minute you are in voice, in any voice channel, once however many tabs |
 | A crew's time together  | **60 s** for each minute one of its voice channels has **2** or more riders in voice    |
 | Written                 | in one batch at most every **1 min**                                                    |
-| What the count pays     | nothing: lounge XP is its own meter ([stats.md](stats.md)), and neither pays Batzen      |
-| XP paid for being here  | rises over the rider for **2.5 s**, seen by everyone; a ride's or a badge's never does   |
+| What the count pays     | nothing: lounge XP is its own meter ([stats.md](stats.md)), and neither pays Batzen     |
+| XP paid for being here  | rises over the rider for **2.5 s**, seen by everyone; a ride's or a badge's never does  |
 | Level badge on a name   | everyone's level, the number the rest of the app shows                                  |
 | A level gained          | the rider celebrates for everyone in the room: **5 s**, a banner and a fanfare          |
 | Your own level gained   | your card besides ([stats.md](stats.md) "A level gained"), with the one fanfare         |

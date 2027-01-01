@@ -1102,6 +1102,14 @@
 		);
 	}
 
+	/** The same for one rider, or why they are away. */
+	function upTo(id: string): string {
+		const r = byId.get(id);
+		return r?.away
+			? awayState(r.awayReason).label.toLowerCase()
+			: DOING_WORDS[doingOf[id] ?? ''];
+	}
+
 	function heart(x: number, y: number) {
 		hearts = [
 			...hearts.filter((h) => clock - h.born < 2),
@@ -1178,7 +1186,7 @@
 				box: { x: who.x - ox - 9, y: who.head - oy - 2, w: 18, h: 25 },
 				says: r?.you
 					? 'You: wave, dance, change your look'
-					: `${r?.name ?? ''}, ${DOING_WORDS[doingOf[who.id] ?? '']}`,
+					: `${r?.name ?? ''}, ${upTo(who.id)}`,
 			};
 		}
 		if (place) return { kind: 'seat', seat, box: place, says: 'Sit here' };
@@ -1492,7 +1500,7 @@
 								onclick={(e) => touch(tag.id, e)}
 								title={r.you
 									? 'You: your look, a wave, a dance'
-									: `${r.name}, ${DOING_WORDS[doingOf[r.id] ?? '']}`}
+									: `${r.name}, ${upTo(r.id)}`}
 								aria-label={described(tag.id)}
 								class="font-display pixel-words absolute flex -translate-x-1/2 items-center gap-1 leading-none font-semibold whitespace-nowrap {scale >=
 								4
@@ -1518,7 +1526,7 @@
 										{levelFromXp(r.totalXp)}
 									</span>{/if}
 								<span class="min-w-0 truncate">{r.name}</span>
-								{#if r.muted}<MicOff
+								{#if r.muted && !r.away}<MicOff
 										size={12}
 										class="text-muted shrink-0"
 									/>{/if}
