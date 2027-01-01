@@ -3,8 +3,8 @@
  * and everything that decides whether anything reaches the call.
  *
  * The mic path (#151, SPEC voice channel audio): capture (browser DSP on) →
- * starting gain (#2120) → noise cancellation → meter → gate gain → published
- * track. The gate drives the GAIN, never the track's mute — a muted track
+ * starting gain (#2120) → noise cancellation → meter → gate gain and lift →
+ * published track. The gate drives the GAIN, never the track's mute — a muted track
  * broadcasts state, and a gate that flaps everyone's muted chip per pause in
  * speech is worse than no gate.
  *
@@ -24,6 +24,8 @@ import {
 	GATE_RELEASE_MS,
 	GATE_SHUT,
 	type GateState,
+	NOISE_DB,
+	type NoiseStrength,
 	gateStep,
 } from '#lib/channel/gate.ts';
 import { type MicDevices, captureMic } from '#lib/channel/capture.ts';
@@ -137,10 +139,17 @@ export function createMicChain(host: MicChainHost) {
 	 * why the call stopped hearing them.
 	 */
 	let fault = $state(false);
-	/** Noise cancellation asked for and not running: failed, or too heavy here. */
-	let noiseFault = $state(false);
+	/** Noise cancellation asked for and not running, and why: it did not load,
+	 *  it was too heavy for this machine, or this browser has no worklet. */
+	let noiseFault = $state<'' | 'load' | 'slow' | 'browser'>('');
 	/** Asked for and still loading: the gate works alone until it is in. */
 	let noiseLoading = $state(false);
+	/** It is in the graph now, cleaning what the mic picks up. */
+	let noiseRunning = $state(false);
+	/** The level it was given, beside `level`, which is what it left. */
+	let before = $state(0);
+	/** How many dB quieter it makes the room; null until a pause was heard. */
+	let removed = $state<number | null>(null);
 	/** The open mic has sent nothing but digital silence for SILENT_MS. */
 	let silent = $state(false);
 	/** The mic in use by name, when the rider's pick would not open. */
@@ -196,6 +205,8 @@ export function createMicChain(host: MicChainHost) {
 		if (!chain?.voice) return;
 		marked = state.threshold;
 		transmitting = state.open;
+		before = state.before;
+		removed = state.removed;
 		onLevel(state.level);
 	}
 
@@ -294,19 +305,28 @@ export function createMicChain(host: MicChainHost) {
 	 * mic stuck on starting, so `open` waits DENOISE_WAIT_MS for it and no more.
 	 */
 	async function denoise(c: Chain) {
-		if (!settings.denoise || !c.voice || !c.lift || !c.ctx) return;
+		const off = () => settings.noise === 'off';
+		if (off() || !c.lift || !c.ctx) return;
 		if (c.denoiser || c.denoising) return;
+		if (!c.voice) {
+			noiseFault = 'browser';
+			return;
+		}
 		c.denoising = noiseLoading = true;
 		try {
-			const made = await createDenoiser(c.ctx, () => undenoise(c, true));
-			if (chain !== c || !settings.denoise) return made.dispose();
+			const made = await createDenoiser(c.ctx, (why) => {
+				if (chain === c) undenoise(c, why);
+			});
+			if (chain !== c || off()) return made.dispose();
 			c.lift.node.disconnect(c.voice.out);
 			c.lift.node.connect(made.node);
 			made.node.connect(c.voice.out);
+			c.lift.node.connect(c.voice.out, 0, 1); // the mic as it was, beside it
 			c.denoiser = made;
-			noiseFault = false;
+			noiseRunning = true;
+			noiseFault = '';
 		} catch {
-			if (chain === c) noiseFault = true;
+			if (chain === c) noiseFault = 'load';
 		} finally {
 			c.denoising = false;
 			if (chain === c) noiseLoading = false;
@@ -314,10 +334,12 @@ export function createMicChain(host: MicChainHost) {
 	}
 
 	/** Back to the gate alone: the rider turned it off, or the machine can't. */
-	function undenoise(c: Chain, failed: boolean) {
-		noiseFault = failed;
+	function undenoise(c: Chain, fault: '' | 'slow' | 'load') {
+		noiseFault = fault;
 		if (!c.denoiser || !c.voice || !c.lift) return;
+		noiseRunning = false;
 		c.lift.node.disconnect(c.denoiser.node);
+		c.lift.node.disconnect(c.voice.out);
 		c.denoiser.dispose();
 		c.denoiser = undefined;
 		c.lift.node.connect(c.voice.out);
@@ -329,6 +351,8 @@ export function createMicChain(host: MicChainHost) {
 			threshold: settings.effective,
 			auto: settings.auto,
 			shut: !host.live() && !testing,
+			keep:
+				settings.noise === 'off' ? 1 : 10 ** (-NOISE_DB[settings.noise] / 20),
 		} as const;
 		const key = JSON.stringify(next);
 		if (key === sent) return;
@@ -649,7 +673,9 @@ export function createMicChain(host: MicChainHost) {
 		marked = 0;
 		transmitting = false;
 		testing = false;
-		silent = noiseLoading = false;
+		silent = noiseLoading = noiseRunning = false;
+		before = 0;
+		removed = null;
 		instead = '';
 		host.silenced();
 	}
@@ -711,8 +737,9 @@ export function createMicChain(host: MicChainHost) {
 		get auto() {
 			return settings.auto;
 		},
-		get noiseSuppression() {
-			return settings.denoise;
+		/** How much of the room noise cancellation takes, or 'off'. */
+		get noise() {
+			return settings.noise;
 		},
 		/** It was asked for and is not running, and the rider should know why. */
 		get noiseFault() {
@@ -721,16 +748,29 @@ export function createMicChain(host: MicChainHost) {
 		get noiseLoading() {
 			return noiseLoading;
 		},
+		get noiseRunning() {
+			return noiseRunning;
+		},
+		/** The mic's level before noise cancellation; 0 while it is not running. */
+		get before() {
+			return before;
+		},
+		/** How many dB quieter it makes the room, null until a pause was heard. */
+		get removed() {
+			return removed;
+		},
 		setAuto(on: boolean) {
 			settings.setAuto(on);
 			runGate();
 		},
-		setNoiseSuppression(on: boolean) {
-			settings.setDenoise(on);
-			noiseFault = false;
+		/** Heard at once; picking again is also the retry after a fault. */
+		setNoise(next: NoiseStrength) {
+			settings.setNoise(next);
+			noiseFault = '';
 			if (!chain) return;
-			if (on) void denoise(chain);
-			else undenoise(chain, false);
+			runGate();
+			if (next === 'off') undenoise(chain, '');
+			else void denoise(chain);
 		},
 		setThreshold(next: number) {
 			settings.setThreshold(next);
