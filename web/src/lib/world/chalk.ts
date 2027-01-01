@@ -9,9 +9,9 @@ import { type Route } from '#lib/road/route.ts';
 import { disposeTree } from './dispose';
 import { tag } from './family';
 import { FONT, paintedTexture } from './furniture';
-import { surfaceOf } from './road-surface';
+import { asDrawn, layPaint } from './road-paint';
 import type { Style } from './styles';
-import { ringOf, ROAD_W } from './terrain/road-profile';
+import { ROAD_W } from './terrain/road-profile';
 
 // ponytail: a look, not a rule — chalk on the road's left half, beside the
 // riders' line as v2-erg paints its road words: a bunch rides centred and a
@@ -22,8 +22,6 @@ const ACROSS = ROAD_W * 0.22;
 const ALONG = ACROSS * 4;
 /** Rows of corners along a stamp, so it bends with the road: one every 0.7 m. */
 const ROWS = 8;
-/** Metres between the drawn road's rows (geometry.ts road). */
-const ROW_M = 2;
 /** The stamp's centre, metres left of the road's middle, a hand inside the edge. */
 export const BESIDE = ROAD_W / 2 - ACROSS / 2 - 0.2;
 const W = 256;
@@ -85,31 +83,10 @@ function draw(
 
 /** One stamp on the road beside the riders' line at its metre, reading up the road. */
 function stampMesh(road: Route, m: number, c: Chalk, chalk: string) {
-	const surface = surfaceOf(road);
-	const L = road.length;
-	/** The road as it is drawn, straight from row to row, `left` of its middle there. */
-	const drawn = (metre: number, left: number) => {
-		const d = ((metre % L) + L) % L;
-		const from = Math.floor(d / ROW_M) * ROW_M;
-		const to = Math.min(from + ROW_M, L);
-		return new THREE.Vector3()
-			.copy(surface(from, left))
-			.lerp(surface(to, left), (d - from) / (to - from));
-	};
 	// On a road with two ends it lies whole on its lap: the next lap's start may be a mountain away.
-	const reach = ALONG / 2 + 0.01;
-	const u = road.loop ? m : Math.min(Math.max(m, reach), L - reach);
-	const middle = drawn(u, BESIDE);
-	// Every corner a hair above the asphalt where it lies: up the grade, banked
-	// and round the bend. The texture's top is up the road and its right side on
-	// the road's right, so it reads the right way up to the riders coming at it.
+	const reach = ALONG / 2;
+	const u = road.loop ? m : Math.min(Math.max(m, reach), road.length - reach);
 	const paint = new THREE.PlaneGeometry(ACROSS, ALONG, 1, ROWS);
-	const corners = paint.getAttribute('position');
-	for (let i = 0; i < corners.count; i++) {
-		const p = drawn(u + corners.getY(i), BESIDE - corners.getX(i)).sub(middle);
-		corners.setXYZ(i, p.x, p.y, p.z);
-	}
-	paint.computeVertexNormals();
 	const mesh = new THREE.Mesh(
 		paint,
 		// The road's paint is Lambert (roadMaterial): the same light, the same tone.
@@ -123,15 +100,14 @@ function stampMesh(road: Route, m: number, c: Chalk, chalk: string) {
 			polygonOffsetFactor: -2,
 		}),
 	);
-	mesh.position.set(middle.x, middle.y + 0.03, middle.z);
+	layPaint(mesh, paint, road, u, BESIDE);
 	mesh.userData.stamp = c.stamp;
 	return tag('dressing', mesh, 'chalk');
 }
 
 export function makeChalk(route: Route, style: Style) {
 	const group = new THREE.Group();
-	// The road as it is drawn: round only where it goes round, whether the ride laps it or not (ribbonRows).
-	const road = { ...route, loop: ringOf(route) };
+	const road = asDrawn(route);
 	const drawn = new Map<string, THREE.Mesh>();
 	return {
 		group,

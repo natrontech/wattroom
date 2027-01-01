@@ -2,12 +2,14 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { at } from '#lib/road/along.ts';
-import { legsRoad } from '#lib/road/fixtures.ts';
+import { legsRoad, switchback } from '#lib/road/fixtures.ts';
+import { toRoute } from '#lib/road/route.ts';
 import type { PaintedGate } from '#lib/road/gates.ts';
 import { BANNER_M, CHEVRONS_M, makeGates } from './gates';
-import { ROAD_LIFT, roadMaterial, yOf } from './geometry';
+import { road, ROAD_LIFT, roadMaterial, yOf } from './geometry';
 import { RIDE } from './look.test-helper';
 import { routeOfRoad } from './road-route';
+import { syntheticPoints } from './synthetic';
 import { ROAD_W } from './terrain/road-profile';
 
 const route = routeOfRoad(legsRoad([1000, 0], [3000, 6], [1000, 0]));
@@ -38,6 +40,16 @@ const chevrons = (layer: Layer) =>
 		THREE.MeshLambertMaterial
 	>;
 
+/** The words' left and right corner in row `k`, from their top (up the road) down, in the scene. */
+const row = (mesh: THREE.Mesh, k: number) => {
+	const corners = mesh.geometry.getAttribute('position');
+	const of = (i: number) =>
+		new THREE.Vector3()
+			.fromBufferAttribute(corners, (i + corners.count) % corners.count)
+			.add(mesh.position);
+	return [of(3 * k), of(3 * k + 2)] as const;
+};
+
 describe('the next blocks painted on the road (#3101)', () => {
 	it('paints a block’s words flat on the asphalt from where it starts, reading up the road', () => {
 		const layer = makeGates(route, RIDE);
@@ -56,25 +68,18 @@ describe('the next blocks painted on the road (#3101)', () => {
 			const asphalt = yOf(route, p.ele) + ROAD_LIFT;
 			expect(mesh.position.y - asphalt).toBeGreaterThan(0);
 			expect(mesh.position.y - asphalt).toBeLessThan(0.1);
-			// The paint runs up the road from the gate's metre, never back down it.
-			mesh.geometry.computeBoundingBox();
-			const box = mesh.geometry.boundingBox!;
-			expect(box.max.y - box.min.y).toBeCloseTo(0, 6);
-			expect(box.max.z).toBeCloseTo(0, 6);
-			expect(box.max.x - box.min.x).toBeLessThanOrEqual(ROAD_W);
-			const up = new THREE.Vector3(0, 0, -1).applyEuler(mesh.rotation);
-			const flat = Math.hypot(up.x, up.z);
-			expect(up.x / flat).toBeCloseTo(Math.sin(p.heading), 6);
-			expect(up.z / flat).toBeCloseTo(Math.cos(p.heading), 6);
-			// Its far end lies on the asphalt too, never under a climb's road.
-			mesh.updateMatrixWorld(true);
-			const far = new THREE.Vector3(0, 0, box.min.z).applyMatrix4(
-				mesh.matrixWorld,
-			);
-			const reach = -box.min.z * flat;
-			const over = far.y - (yOf(route, at(route, g.m + reach).ele) + ROAD_LIFT);
-			expect(over, g.words).toBeGreaterThan(0);
-			expect(over, g.words).toBeLessThan(0.1);
+			// The paint runs up the road from the gate's metre, never back down it, its right side on the riders' right.
+			const [near, far] = [row(mesh, -1), row(mesh, 0)];
+			for (const [k, edge] of [near, far].entries()) {
+				const q = at(route, g.m + 16 * k);
+				const middle = edge[0].clone().lerp(edge[1], 0.5);
+				expect(middle.x).toBeCloseTo(q.x, 3);
+				expect(middle.z).toBeCloseTo(q.z, 3);
+				const right = edge[1].clone().sub(edge[0]);
+				expect(right.length()).toBeLessThanOrEqual(ROAD_W);
+				expect(right.normalize().x).toBeCloseTo(-Math.cos(q.heading), 6);
+				expect(right.z).toBeCloseTo(Math.sin(q.heading), 6);
+			}
 			// Road paint (ADR-0072), and nothing on it glows (ADR-0005).
 			expect(mesh.material).toBeInstanceOf(roadMaterial(RIDE.road).constructor);
 			expect(mesh.material.emissive.getHex()).toBe(0);
@@ -146,5 +151,65 @@ describe('the next blocks painted on the road (#3101)', () => {
 		layer.update([], 2500);
 		expect(words(layer)).toHaveLength(0);
 		expect(chevrons(layer).count).toBe(0);
+	});
+
+	it.each([
+		// Its grade breaks hard at 1000 and 3000.
+		['a climb', route, [985, 992, 999, 2000, 2985, 2992, 2999]],
+		[
+			'a hairpin on a climb',
+			{ ...toRoute(switchback()), loop: false },
+			[980, 990, 1000, 1010, 1020, 1030],
+		],
+		[
+			'a pass ridden in laps',
+			toRoute(syntheticPoints()),
+			[1, 381, 6590, 8032, 8046],
+		],
+		[
+			// The next lap starts where the road began: words never run past its end.
+			'a climb ridden in laps whose ends lie apart',
+			{ ...route, loop: true },
+			[route.length - 8, route.length, route.length + 990],
+		],
+		['a climb’s end', route, [route.length - 8, route.length + 1]],
+	])('lie whole on the asphalt as drawn on %s (#4880)', (_, on, metres) => {
+		const ribbon = new THREE.Mesh(
+			road({ ...on, loop: false }),
+			new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
+		);
+		const layer = makeGates(on, RIDE);
+		const down = new THREE.Vector3(0, -1, 0);
+		const bad: string[] = [];
+		for (const m of metres) {
+			// A new array each time, on the same meshes: words are laid again where the plan moves them.
+			layer.update([{ ...tempo, m }], m - 50);
+			const [mesh] = words(layer);
+			// Culled by where it lies now, never by where it lay.
+			const { center, radius } = mesh.geometry.boundingSphere!;
+			for (let k = 0; k <= 16; k++) {
+				const [left, right] = row(mesh, k);
+				// Its own shape: never drawn across the map. Straight from row to row, it is a hand narrower in a 9 m bend.
+				expect(Math.abs(left.distanceTo(right) - (ROAD_W - 0.6))).toBeLessThan(
+					0.2,
+				);
+				for (const t of [0.001, 0.25, 0.5, 0.75, 0.999]) {
+					const p = left.clone().lerp(right, t);
+					expect(p.clone().sub(mesh.position).distanceTo(center)).toBeLessThan(
+						radius + 0.01,
+					);
+					// A hair inside its edge: a ray on the ribbon's very end meets nothing.
+					p.lerp(mesh.position.clone().setY(p.y), 0.0001);
+					const from = p.clone().setY(p.y + 5);
+					const [hit] = new THREE.Raycaster(from, down, 0, 10).intersectObject(
+						ribbon,
+					);
+					const over = hit ? hit.distance - 5 : Infinity;
+					if (over < -0.01 || over > 0.08)
+						bad.push(`${m} m, row ${k}, ${t}: ${over.toFixed(3)} m`);
+				}
+			}
+		}
+		expect(bad).toEqual([]);
 	});
 });
