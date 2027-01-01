@@ -17,6 +17,12 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2027.01.7] - 2027-01-01
+
+### Added
+
+- Removing background noise now has Light, Standard and Strong, and you hear a change at once. The mic meter shows what your mic picks up next to what is left of it, and a line says whether it is working and how much quieter your room sounds to the crew. Riders who sit far from their mic or speak softly no longer come through almost muted: less of their voice is taken, and it is brought up to the level of everyone else's. (#4910)
+
 ## [2027.01.6] - 2027-01-01
 
 ### Added
@@ -5007,7 +5013,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.6...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.7...HEAD
+[2027.01.7]: https://github.com/natrontech/wattroom/compare/2027.01.6...2027.01.7
 [2027.01.6]: https://github.com/natrontech/wattroom/compare/2027.01.5...2027.01.6
 [2027.01.5]: https://github.com/natrontech/wattroom/compare/2027.01.4...2027.01.5
 [2027.01.4]: https://github.com/natrontech/wattroom/compare/2027.01.3...2027.01.4
