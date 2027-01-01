@@ -160,6 +160,8 @@ export function shareRoad(
 	}
 	// A trace that jogs across the other for a sample or two, steeper than alongside, is still on it: its points there lie in line between the jog's ends.
 	const gap = Math.floor(GAP_M / step);
+	/** The samples of a jog between two passes: the metre it leaves the one at, the metre it comes onto the other, and how far between. */
+	const between = new Map<number, [from: number, to: number, f: number]>();
 	for (let p = soon + 2; p < n - 1; p++) {
 		if (near[p] < WIDE_M || near[p - 1] >= WIDE_M) continue;
 		let q = p;
@@ -172,7 +174,10 @@ export function shareRoad(
 		}
 		// The jog's ends on the earlier pass are a jog's length apart, not two places on it.
 		const span = Math.hypot(tx[b] - tx[a], tz[b] - tz[a]);
-		if (span <= 1.5 * (b - a) * step)
+		const jog = 1.5 * (b - a) * step;
+		// They may lie on two passes of one road, laps apart: no metre between those is beside it.
+		const onePass = Math.abs(tm[b] - tm[a]) <= jog;
+		if (span <= jog)
 			for (let k = p; k <= q; k++) {
 				const f = (k - a) / (b - a);
 				const kx = tx[a] + (tx[b] - tx[a]) * f;
@@ -184,6 +189,9 @@ export function shareRoad(
 				tz[k] = kz;
 				te[k] = te[a] + (te[b] - te[a]) * f;
 				tm[k] = tm[a] + (tm[b] - tm[a]) * f;
+				if (onePass) continue;
+				tm[k] = f < 0.5 ? tm[a] : tm[b];
+				between.set(k, [tm[a], tm[b], f]);
 			}
 		p = q;
 	}
@@ -210,16 +218,50 @@ export function shareRoad(
 		sharedOn: new Float64Array(n).fill(-1),
 		joins: [],
 	};
-	/** Samples `i` to `j` ease: the later pass's metres there, and the earlier pass's it lies along. */
+	/**
+	 * Samples `i` to `j` ease: the later pass's metres there, and the earlier
+	 * pass's it lies along; one join for each pass where it changes from one to
+	 * another there, never one with all the laps between them.
+	 */
 	const join = (i: number, j: number) => {
-		let onFrom = Infinity;
-		let onTo = -Infinity;
 		for (let p = i; p <= j; p++) {
-			onFrom = Math.min(onFrom, tm[p]);
-			onTo = Math.max(onTo, tm[p]);
+			const from = Math.max(i, p - 1);
+			let onFrom = tm[p];
+			let onTo = tm[p];
+			while (p < j && Math.abs(tm[p + 1] - tm[p]) < APART_M) {
+				p++;
+				onFrom = Math.min(onFrom, tm[p]);
+				onTo = Math.max(onTo, tm[p]);
+			}
+			const to = Math.min(j, p + 1);
+			out.joins.push({ from: from * step, to: to * step, onFrom, onTo });
 		}
-		out.joins.push({ from: i * step, to: j * step, onFrom, onTo });
 	};
+	/** A pass's sample before metre `m`, and how far on to the next. */
+	const sampleAt = (m: number): [i: number, f: number] => {
+		const i = Math.min(Math.floor(m / step), n - 2);
+		return [i, m / step - i];
+	};
+	/** The pass sample `p` lies on may be drawn on an earlier one still: it goes where that pass is drawn, or it lay beside the road, on no asphalt (#4883). */
+	function follow(p: number) {
+		const [from, to, part] = between.get(p) ?? [tm[p], tm[p], 0];
+		for (const [m, w] of [
+			[from, 1 - part],
+			[to, part],
+		]) {
+			const [i, f] = sampleAt(m);
+			const moved = (v: Float64Array, was: ArrayLike<number>) =>
+				w * ((v[i] - was[i]) * (1 - f) + (v[i + 1] - was[i + 1]) * f);
+			tx[p] += moved(out.x, x);
+			tz[p] += moved(out.z, z);
+			te[p] += moved(out.ele, ele);
+		}
+		near[p] = Math.hypot(x[p] - tx[p], z[p] - tz[p]);
+		// Wholly on that one, it is the road there, and what eases on or off joins it.
+		const [i, f] = sampleAt(tm[p]);
+		if (out.shared[i] >= 1 && out.shared[i + 1] >= 1)
+			tm[p] = out.sharedOn[f < 0.5 ? i : i + 1];
+	}
 	const ease = (f: number) => f * f * (3 - 2 * f);
 	const blend = Math.max(1, Math.round(BLEND_M / step));
 	/** Samples to ease over from end `e` inward (dir ±1), at most `most`: the more the pass moves there, the longer. */
@@ -235,18 +277,15 @@ export function shareRoad(
 		}
 		return Math.max(1, ramp);
 	}
-	// Each stretch eases on at its start and off at its end, within it, where every sample has its point on the earlier pass nearby: no sample is pulled further than WIDE_M.
+	// Each stretch eases on at its start and off at its end, within it, where every sample has its point on the earlier pass nearby: no sample is pulled further than WIDE_M, and what that pass is itself.
 	for (const [a, b] of runs) {
 		const most = Math.floor((b - a) / 2);
 		const turned = mapped && a * step - tm[a] < SAME.turn;
+		// The stretch may lie on itself, lap after lap: in order, each sample after the one it lies on. Its first have theirs before it.
+		const head = Math.min(b, a + soon - 1);
+		for (let p = a; p <= head; p++) follow(p);
 		const easeOn = turned ? 0 : rampOf(a, 1, most);
-		const easeOff = rampOf(b, -1, most);
-		if (!turned) join(a, a + easeOn);
-		if (b !== n - 1) join(b - easeOff, b);
-		out.sharedOn.set(tm.subarray(a, b + 1), a);
-		if (a > 0) out.sharedOn[a - 1] = tm[a];
-		if (b < n - 1) out.sharedOn[b + 1] = tm[b];
-		for (let p = a; p <= b; p++) {
+		const lay = (p: number, easeOff: number) => {
 			// A route that ends on the street ends on it.
 			const f = Math.min(
 				turned ? Infinity : (p - a) / easeOn,
@@ -254,12 +293,23 @@ export function shareRoad(
 			);
 			const w = f >= 1 ? 1 : ease(f);
 			out.shared[p] = w;
+			out.sharedOn[p] = tm[p];
 			out.x[p] = x[p] + (tx[p] - x[p]) * w;
 			out.z[p] = z[p] + (tz[p] - z[p]) * w;
 			// Its height leads, on the earlier pass's by half way, before the two ribbons overlap: a pass a metre or more below would show the earlier one's shoulder across its asphalt (#4531).
 			const h = mapped || f >= 0.5 ? 1 : ease(2 * f);
 			out.ele[p] = ele[p] + (te[p] - ele[p]) * h;
+		};
+		for (let p = a; p <= b; p++) {
+			if (p > head) follow(p);
+			lay(p, 0);
 		}
+		const easeOff = rampOf(b, -1, most);
+		for (let p = b - easeOff; p <= b; p++) lay(p, easeOff);
+		if (!turned) join(a, a + easeOn);
+		if (b !== n - 1) join(b - easeOff, b);
+		if (a > 0) out.sharedOn[a - 1] = tm[a];
+		if (b < n - 1) out.sharedOn[b + 1] = tm[b];
 	}
 	// On a map's line the two lie together to the last, and the barometer's metres between them go along the road either side of the stretch, never in a ramp beside the other pass.
 	if (mapped)
