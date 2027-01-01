@@ -51,6 +51,7 @@ export const yOf = (route: Route, ele: number) => (ele - route.minEle) * EXAG;
  * ribbon is, and seated on the road it runs into at a junction (seatOf).
  * What is painted on a road is laid on this, never on a guess at it: a
  * metre along a grade or across a bank is centimetres of height.
+ * At a roundabout it is the ring's asphalt, not the ribbon under it.
  */
 export function surfaceOf(route: Route, lift = ROAD_LIFT) {
 	const own = carriageway(route, lift);
@@ -59,7 +60,7 @@ export function surfaceOf(route: Route, lift = ROAD_LIFT) {
 		const p = own(d, u);
 		const s = seat?.(d, p.x, p.z);
 		if (s) p.y += (s.y - p.y) * s.w;
-		// At a roundabout the asphalt under you is the ring's, drawn over the road ridden (liftOf): what lies on the road is lifted onto it, or the ring hides it.
+		// At a roundabout its ring and arms are drawn over the road ridden (liftOf), and hid what lay on it. Lifted by the ring's height all the way: 1 cm over an arm, and eased out past it.
 		p.y += (RING_RISE - SIDE_SINK) * flatAt(route, d);
 		return p;
 	};
