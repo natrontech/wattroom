@@ -189,6 +189,8 @@ export function compose(opts: MountOptions, dom: HTMLElement | null) {
 	// A session that laps the road rides it round (#3623): the bunch, its chalk
 	// and its gates count laps unrolled, and past the end each is on the next lap.
 	const route = opts.loop ? { ...opts.route, loop: true } : opts.route;
+	// The same road as its ribbon is drawn, level at a roundabout: what lies on the asphalt lies on this one.
+	const drawn = opts.loop ? { ...world.ridden, loop: true } : world.ridden;
 	let mode: CameraMode = opts.camera ?? 'chase';
 	let speedup = opts.speedup ?? 1;
 	const env: Env = { difficulty: 0.5 };
@@ -373,11 +375,11 @@ export function compose(opts: MountOptions, dom: HTMLElement | null) {
 			scene.add(ghosts.group);
 		}
 		if (bunch) {
-			chalk = makeChalk(route, style);
+			chalk = makeChalk(drawn, style);
 			scene.add(chalk.group);
 		}
 		if (opts.gates) {
-			gates = makeGates(route, style);
+			gates = makeGates(drawn, style);
 			scene.add(gates.group);
 		}
 		exponentialFog();
@@ -460,7 +462,7 @@ export function compose(opts: MountOptions, dom: HTMLElement | null) {
 		}
 		gates?.update(opts.gates!(), you.d);
 		const me = crew.update(
-			route,
+			drawn,
 			riders,
 			pedal,
 			dt,
@@ -472,8 +474,8 @@ export function compose(opts: MountOptions, dom: HTMLElement | null) {
 		MOTION.speed.value =
 			mode === 'chase' && !(opts.steady?.() ?? false) ? you.v : 0;
 		MOTION.time.value = performance.now() / 1000;
-		crew.drive(route, car, mode === 'orbit');
-		ghosts?.update(route, ghostsNow(real), dt, mode === 'orbit');
+		crew.drive(drawn, car, mode === 'orbit');
+		ghosts?.update(drawn, ghostsNow(real), dt, mode === 'orbit');
 		roadside?.update(you.d);
 		skylife?.update(you.d, you.v, real, opts.steady?.() ?? false);
 		finale?.step(real);
