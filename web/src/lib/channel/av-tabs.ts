@@ -28,14 +28,12 @@ export interface TabsHost {
 	publish: Publish;
 	/** Who is in voice and whether their mic is open (#151). */
 	setVoice(id: string, state: 'live' | 'muted' | null): void;
-	/** Restamp the "I was in voice here" note (#480). */
-	noteVoice(): void;
 }
 
 export type Tabs = ReturnType<typeof createTabs>;
 
 export function createTabs(host: TabsHost) {
-	const { av, conn, mic, publish, setVoice, noteVoice } = host;
+	const { av, conn, mic, publish, setVoice } = host;
 	const chain = mic.chain;
 
 	/** A participant as the claim protocol sees it — no SDK past this line. */
@@ -85,7 +83,6 @@ export function createTabs(host: TabsHost) {
 		},
 		clearFault: () => chain.clearFault(),
 		closeCam: () => publish.closeCam(),
-		noteVoice: () => noteVoice(),
 	});
 
 	/** Live here, or live in another tab of the rider's (#293). */
@@ -104,7 +101,6 @@ export function createTabs(host: TabsHost) {
 			await mic.tryOpen();
 			setVoice(conn.me, av.micOn ? 'live' : 'muted');
 		}
-		noteVoice();
 	}
 
 	return {
@@ -134,7 +130,6 @@ export function createTabs(host: TabsHost) {
 				if (av.micOn) play('join', { semitones: 12, say: 'Mic on' });
 			}
 			voiceHere();
-			noteVoice();
 		},
 		/**
 		 * The fault banner's one big button: open the mic again. A device
@@ -151,7 +146,6 @@ export function createTabs(host: TabsHost) {
 			}
 			await mic.tryOpen();
 			voiceHere();
-			noteVoice();
 		},
 	};
 }

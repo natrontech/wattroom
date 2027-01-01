@@ -48,8 +48,6 @@ export interface WireHost {
 	claimantOf(p: ClaimantSource): Parameters<Claims['consider']>[0];
 	/** Take the mic and camera back into this tab; the others stand down. */
 	takeOver(opts?: { reopenMic?: boolean }): Promise<void>;
-	/** Stop restamping the "I was in voice here" note (#480). */
-	stopNote(): void;
 }
 
 export function wireLiveKitRoom(
@@ -69,7 +67,6 @@ export function wireLiveKitRoom(
 		setVoice,
 		claimantOf,
 		takeOver,
-		stopNote,
 	} = host;
 
 	// Only an explicit takeover arrives this way. The sender must be a
@@ -299,13 +296,6 @@ export function wireLiveKitRoom(
 		conn.liveKitRoom = null;
 		chain.close();
 		if (unexpected) {
-			// Stop restamping, but leave the note behind: a refresh during
-			// the drop-rejoin window is still a refresh (#219, #480). Only
-			// on an unexpected drop — a clean disconnect is either leave(),
-			// which tears the note up itself, or join() clearing a stale
-			// connection, whose late event must not stop the heartbeat that join
-			// is about to start.
-			stopNote();
 			av.status = 'off';
 			av.dropped += 1;
 		}

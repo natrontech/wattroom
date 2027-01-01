@@ -15,6 +15,8 @@ export interface VoiceIntent {
 	mic?: boolean;
 	/** A camera already live in the channel they left comes along (#2702). */
 	cam: boolean;
+	/** Moved while away (follow-move.svelte.ts): arrive away, for this reason. */
+	away?: string;
 	at: number;
 }
 
@@ -39,12 +41,18 @@ let pending: VoiceIntent | null = null;
  * the mic and camera as they were; one who was not joins the way Join voice
  * would. Voice being live is the test: a camera cannot be on without it.
  */
-export function askVoice(key: string, call: CallNow | undefined, now: number) {
+export function askVoice(
+	key: string,
+	call: CallNow | undefined,
+	now: number,
+	away?: string,
+) {
 	const inVoice = call?.status === 'live';
 	pending = {
 		key,
 		mic: inVoice ? call.micOn : undefined,
 		cam: inVoice && call.camOn,
+		away,
 		at: now,
 	};
 }
