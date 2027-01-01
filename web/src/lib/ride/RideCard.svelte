@@ -12,13 +12,11 @@
 	import EffortMark from '#lib/components/EffortMark.svelte';
 	import IntervalGraph from '#lib/components/IntervalGraph.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
-	import { formatKm } from '#lib/format.ts';
 	import { gradeAt } from '#lib/road/at-metre.ts';
-	import { classedOf, climbsOf } from '#lib/road/climbs.ts';
 	import { feltGrade } from '#lib/ride/ride-grade.ts';
 	import RoadPick from '#lib/ride/RoadPick.svelte';
+	import RoadStarts from '#lib/ride/RoadStarts.svelte';
 	import {
-		carryOnFrom,
 		INTRO_ROAD_ID,
 		loadRoad,
 		type RideableRoute,
@@ -65,7 +63,6 @@
 	const gameShown = $derived(GAME_MODES.find((mode) => mode.id === game));
 	let roadError = $state<string | null>(null);
 	let picking = $state(false);
-	let carry = $state<number | null>(null);
 
 	untrack(() => {
 		if (!roadId) return;
@@ -103,32 +100,8 @@
 		from = at;
 		picking = false;
 		roadError = null;
-		carry = null;
-		if (!next.borrowed)
-			void carryOnFrom(next.id, next.road.length).then((m) => {
-				if (road?.id === next.id) carry = m;
-			});
 	}
 
-	// The ways to start it that exist (ADR-0062): the whole road, where your
-	// last ride of it stopped short (#3205) or a link said to start, and the
-	// foot of a classed climb, as the route page offers (#4235).
-	const classed = $derived(road ? classedOf(climbsOf(road.road)) : []);
-	const starts = $derived.by(() => {
-		const out = new Map<number, string>();
-		for (const m of [0, carry, from])
-			if (m !== null && !out.has(m))
-				out.set(m, m === 0 ? 'Whole road' : `From km ${formatKm(m)}`);
-		// Whole metres, as the route page's link carries them.
-		classed.forEach((c, i) => {
-			if (Math.round(c.startM) > 0)
-				out.set(
-					Math.round(c.startM),
-					classed.length === 1 ? 'One climb' : `Climb ${i + 1} · ${c.cls}`,
-				);
-		});
-		return [...out].sort(([a], [b]) => a - b);
-	});
 	const felt = $derived.by(() => {
 		if (!road) return null;
 		const pct = gradeAt(road.road, from);
@@ -227,24 +200,11 @@
 					{/if}
 				</div>
 				<div class="flex shrink-0 gap-2">
-					{#if road && kind === 'workout'}
-						<!-- A workout rides any road or none; a free ride always rides one. -->
-						<button
-							onclick={() => {
-								road = null;
-								from = 0;
-							}}
-							class="btn btn-ghost btn-lg"
-						>
-							No road
-						</button>
-					{/if}
 					<button
-						onclick={() => (picking = !picking)}
-						aria-expanded={picking}
+						onclick={() => (picking = true)}
 						class="btn btn-secondary btn-lg"
 					>
-						{picking ? 'Close' : road ? 'Change road' : 'Pick a road'}
+						{road ? 'Change road' : 'Pick a road'}
 					</button>
 				</div>
 			</div>
@@ -252,25 +212,26 @@
 				<p class="text-danger mt-2 text-sm">{roadError}</p>
 			{/if}
 			{#if picking}
-				<div class="mt-4"><RoadPick onpick={(next) => onto(next)} /></div>
+				<!-- A workout rides any road or none; a free ride always rides one. -->
+				<RoadPick
+					current={road?.id}
+					none={kind === 'workout'
+						? 'The workout sets your watts all the same.'
+						: undefined}
+					onpick={(next) => {
+						if (next) return onto(next);
+						road = null;
+						from = 0;
+						picking = false;
+					}}
+					onclose={() => (picking = false)}
+				/>
 			{/if}
 			{#if road}
 				<!-- A road's own workout starts where its leg does (#3601). -->
 				{#if kind !== 'workout' || !workout.road?.stepEndM}
-					<div
-						class="mt-3 flex flex-wrap gap-2"
-						role="group"
-						aria-label="where to start"
-					>
-						{#each starts as [m, name] (m)}
-							<button
-								onclick={() => (from = m)}
-								aria-pressed={from === m}
-								class="btn btn-lg {from === m ? 'btn-secondary' : 'btn-ghost'}"
-							>
-								{name}
-							</button>
-						{/each}
+					<div class="mt-3">
+						<RoadStarts {road} {from} onfrom={(m) => (from = m)} />
 					</div>
 				{/if}
 				{#if kind === 'free' && felt}

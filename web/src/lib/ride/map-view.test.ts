@@ -33,6 +33,16 @@ describe('the MAP page as the crew tier draws it (#3645, ADR-0063)', () => {
 		expect(mapView(view(700, true))!.m).toBe(road.length - 700);
 	});
 
+	it('says which route it is of to its owner alone, and which way round', () => {
+		expect(mapView(view(700))!.from).toBeUndefined();
+		const from = { id: 'r' };
+		expect(mapView(view(700), from)!.from!.turned).toBe(false);
+		expect(mapView(view(700, true), from)!.from!.turned).toBe(true);
+		expect(
+			mapView(view(700, true), { ...from, turned: true })!.from!.turned,
+		).toBe(false);
+	});
+
 	it('is small enough for the HUD feed, ends kept, the dot as the lap rides it', () => {
 		const long: Road = {
 			length: 40_000,

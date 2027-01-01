@@ -3,17 +3,12 @@
 	import { account } from '#lib/account.svelte.ts';
 	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { api } from '#lib/api.ts';
 	import Banner from '#lib/components/Banner.svelte';
 	import RoutePreview from '#lib/components/RoutePreview.svelte';
 	import { device, isSpectator } from '#lib/device.svelte.ts';
-	import { packRoad } from '#lib/road/road.ts';
+	import { keepRoute } from '#lib/road/keep.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
-	import {
-		base64Of,
-		importRoute,
-		type RouteChoice,
-	} from '#lib/workout/import/index.ts';
+	import { importRoute, type RouteChoice } from '#lib/workout/import/index.ts';
 
 	/**
 	 * A route file on the import page (#3057): what the rider must choose
@@ -62,37 +57,13 @@
 		const { route, src, eleSource } = imported;
 		saving = true;
 		saveError = null;
-		const created = await api<{ id: string }>('/api/routes', {
-			method: 'POST',
-			json: {
-				src,
-				eleSource,
-				road: base64Of(packRoad(route.road)),
-				shape: route.shape,
-				climbs: route.climbs,
-				loop: route.loop,
-			},
-		});
-		if (!created.ok) {
-			saving = false;
-			saveError = created.error.message;
+		const result = await keepRoute(route, { src, eleSource }, rename);
+		saving = false;
+		if (!result.ok) {
+			saveError = result.error;
 			return null;
 		}
-		const name = rename.trim();
-		let renameError: string | null = null;
-		if (name && name !== route.name) {
-			const renamed = await api(`/api/routes/${created.data.id}`, {
-				method: 'PATCH',
-				json: { name },
-			});
-			if (!renamed.ok) renameError = renamed.error.message;
-		}
-		saving = false;
-		saved = {
-			id: created.data.id,
-			name: renameError ? route.name : name || route.name,
-			renameError,
-		};
+		saved = result;
 		return saved.id;
 	}
 
@@ -158,12 +129,18 @@
 		<Banner tone="ok">
 			“{saved.name}” is on your routes.
 			{#snippet action()}
-				<span class="flex shrink-0 gap-2">
+				<span class="flex shrink-0 flex-wrap gap-2">
 					<a
 						href="/workouts/routes/{encodeURIComponent(saved!.id)}"
 						class="btn btn-secondary btn-xs"
 					>
 						Open it
+					</a>
+					<a
+						href="/workouts/routes/{encodeURIComponent(saved!.id)}/scout"
+						class="btn btn-secondary btn-xs"
+					>
+						Scout it
 					</a>
 					{#if !spectator}
 						<a

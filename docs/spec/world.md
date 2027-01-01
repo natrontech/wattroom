@@ -160,6 +160,7 @@ on a server without one, or whose place took over **8 s** to come.
 | The road's line | the map's, where the recorded track runs within **22 m** and **35°** of one of its roads; the track's own elsewhere. Its metres and grades stay the ride's        |
 | The ground      | the survey's heights every **20 m** out to **1,000 m** and every **100 m** out to **10.5 km**, moved up or down within **100 m** to the heights the ride has      |
 | What grows      | the map's woods, meadows, fields, towns, bogs, rock, ice, every **10 m** near and **50 m** far                                                                    |
+| Kept back in    | squares of **640 m** near and **800 m** far: one that an end is too near to is left out whole                                                                     |
 | Houses          | within **600 m** (sheds **150 m**), each a box on its real footprint, its height the map's where it has one; moved off the road by at most **4 m**, else left out |
 | Streets         | main roads and motorways within **1,000 m**, streets **500 m**, lanes and tracks **250 m**; drawn **1,100 m** round the rider, laid in **2 ms** of a frame        |
 | Water           | lakes; rivers within **1,000 m**, streams **300 m**                                                                                                               |
@@ -173,8 +174,28 @@ zoom-**15** map square (600 to 1,200 m across) an end lies in, so neither the
 gap nor its middle says where the ride begins. There the road keeps its line,
 and runs through generated land, which eases into the real.
 
+**The same land from above.** Your own route's map, on its page, in the scout
+and on a ride's Map view and small map, is drawn from that one answer
+(web/src/lib/world/real/map.ts): north up, in the world's colours and the same
+in every theme, lit from the north-west. What is kept back is hatched, and the
+map says so. It adds the motorways and main roads farther off than **1,000 m**,
+which the world does not draw.
+
+| On the map               | Drawn up to                                                      |
+| ------------------------ | ---------------------------------------------------------------- |
+| Motorways and main roads | always                                                           |
+| The fine ground          | **25 m** to a pixel, the coarse one past that                    |
+| Streets                  | **12 m**                                                         |
+| Houses                   | **8 m**                                                          |
+| Lanes                    | **7 m**                                                          |
+| Tracks                   | **6 m**                                                          |
+| Map view, "Round you"    | **2,500 m** across the shorter side                              |
+| Small map                | **900 m**; the whole route where the land round you is kept back |
+| The scout's four steps   | whole, **6,000**, **2,000**, **700 m**                           |
+
 **Credit**: "© OpenStreetMap contributors · Mapterhorn" over the world for
-the ride's first **15 s**, and for good on the notices page.
+the ride's first **15 s**, on every map but the small one, and for good on the
+notices page.
 
 ## The living world (defaults — tune in alpha; #3178)
 

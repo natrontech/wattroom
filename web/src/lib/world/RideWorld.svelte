@@ -30,7 +30,7 @@
 	import type { Route } from '#lib/road/route.ts';
 	import { routeOfRoad } from './road-route';
 	import { sceneOf } from './designed';
-	import { mount, type WorldScene } from './scene';
+	import { mount, type CameraMode, type WorldScene } from './scene';
 	import type { RideMetre } from './sim';
 	import type { BunchView } from '#lib/channel/bunch-view.ts';
 	import { channelConnection } from '#lib/channel/connection.svelte.ts';
@@ -49,7 +49,7 @@
 	import { weatherOf } from '#lib/lounge/state.ts';
 	import { worldDiorama } from './mode';
 	import { PICTURE, worldPicture, type PictureMoment } from './picture.svelte';
-	import { dueToDraw, momentsFor } from './ride-moments';
+	import { dueToDraw, momentsFor, type RideMoments } from './ride-moments';
 	import { MaxRidePhotos } from '#lib/protocol.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import WorldCredit from './WorldCredit.svelte';
@@ -74,6 +74,7 @@
 		onfail,
 		onflat,
 		ride,
+		scout,
 	}: {
 		/** The road this ride rides, the way it rides it. */
 		road: Road;
@@ -105,13 +106,15 @@
 		gates?: () => readonly PaintedGate[];
 		onfail: (why: Failure) => void;
 		/** The rider asked for the flat road on this device. */
-		onflat: () => void;
+		onflat?: () => void;
 		/**
 		 * The ride this world draws, when it outlives the world (ADR-0093):
 		 * reopened mid-ride, the world keeps its picture's moments. Absent,
 		 * each world is a ride of its own.
 		 */
 		ride?: object;
+		/** Nobody rides: a road looked over from this camera, its own page's to choose, and no pictures kept of it. */
+		scout?: CameraMode;
 	} = $props();
 
 	let canvas = $state<HTMLCanvasElement>();
@@ -133,9 +136,10 @@
 		untrack(() => (look === 'steady' ? 'steady' : 'chase')),
 	);
 	$effect(() => {
-		scene?.setCamera(shown);
+		scene?.setCamera(scout ?? shown);
 	});
 	$effect(() => {
+		if (scout) return;
 		computerShown.camera = shown;
 		// Said on the canvas, as its shot is: a test reads it there.
 		if (canvas) canvas.dataset.camera = shown;
@@ -194,7 +198,10 @@
 		});
 	}
 	onMount(() => {
-		const moments = momentsFor(ride);
+		// The pictures are a ride's: scouting leaves the last one's be.
+		const moments: RideMoments = scout
+			? { ridden: [], chosen: [], drawn: 0 }
+			: momentsFor(ride);
 		const ask = (event: Event) => {
 			const preset = (event as CustomEvent<CameraPreset | undefined>).detail;
 			shown =
@@ -233,12 +240,14 @@
 			);
 			if (canvas) canvas.dataset.picture = 'taken';
 		};
-		window.addEventListener(CAMERA_ASK, ask);
-		window.addEventListener(PHOTO_ASK, photo);
+		if (!scout) {
+			window.addEventListener(CAMERA_ASK, ask);
+			window.addEventListener(PHOTO_ASK, photo);
+		}
 		// A ride whose moments are logged has settled already.
 		let moving = moments.ridden.length > 0 ? PICTURE.settleS : 0;
 		const picture = setInterval(() => {
-			if (!scene || counting || paused || metre().mps <= 0.5) return;
+			if (scout || !scene || counting || paused || metre().mps <= 0.5) return;
 			moving += PICTURE_POLL_S;
 			if (moving <= PICTURE.settleS) return;
 			moments.ridden.push(now());
@@ -273,7 +282,7 @@
 					countIn: () => counting,
 					ghosts,
 					gates,
-					camera: shown,
+					camera: scout ?? shown,
 					light: look === 'light',
 					steady: () => prefersReducedMotion.current || look === 'steady',
 					onCue: play,
@@ -372,9 +381,11 @@
 
 <canvas
 	bind:this={canvas}
-	{@attach contextMenu(() => [
-		{ label: 'Ride the flat road on this device', onSelect: onflat },
-	])}
+	{@attach contextMenu(() =>
+		onflat
+			? [{ label: 'Ride the flat road on this device', onSelect: onflat }]
+			: [],
+	)}
 	class="block h-full w-full"
 	class:invisible={paused}
 	aria-hidden="true"

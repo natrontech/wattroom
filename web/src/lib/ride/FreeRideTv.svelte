@@ -46,7 +46,10 @@
 	stats={free.live}
 	{skyline}
 	road={free.road?.readout}
-	map={mapView(skyline)}
+	map={mapView(
+		skyline,
+		free.road ? { id: free.road.id, cut: free.road.borrowed } : undefined,
+	)}
 	riders={[rider]}
 	segments={[]}
 	total={0}

@@ -705,6 +705,12 @@ body {
 	/* Inherited text color restarts here — body's follows the daylight side. */
 	color: var(--color-ink);
 }
+/* A printed map: the daylight family whatever the scheme says, as its land is
+   painted one way in every theme. */
+.daylight {
+	color-scheme: light;
+	color: var(--color-ink);
+}
 /* A ride is under way: the app layout marks its frame `data-ride`. What
    chrome shared with the desk — the sidebar — does on a riding surface
    (TARGETS G4): `ride:hidden` takes a desk sentence off the ride. `:is` and

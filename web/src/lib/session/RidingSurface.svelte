@@ -309,10 +309,11 @@
 	{#if rail && mapShown && roadMap}
 		<!-- Map is a view: the road from above over the ground, between the
 		     rail and the Skyline (the ride HUD, 2026-11), on land (#4536).
-		     The rail's own surface fades into it, as it does over the world. -->
+		     The rail's own surface fades into it, as it does over the world.
+		     A real map runs under all three, edge to edge (RoadMap.svelte). -->
 		<div
 			data-dock="map"
-			class="map-land absolute inset-0 px-[6%] forced-colors:bg-[Canvas]"
+			class="map-land absolute inset-0 isolate px-[6%] forced-colors:bg-[Canvas]"
 			style="padding-top:{INSET_PX + railH}px;padding-bottom:{floor}px"
 		>
 			<div

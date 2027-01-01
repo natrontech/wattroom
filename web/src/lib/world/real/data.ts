@@ -91,6 +91,8 @@ export type RealPlace = {
 	lakes: { level: number; shore: Line; islands: Line[] }[];
 	runs: { course: Line; wide: number[]; levels?: number[] }[];
 	streets: { kind: number; bridge: boolean; line: Line }[];
+	/** Main roads farther off than the streets, which the map draws and the world does not. */
+	distant: { kind: number; line: Line }[];
 	villages: { name: string; x: number; z: number }[];
 	near: Sheet;
 	far: Sheet;
@@ -103,6 +105,11 @@ const VERSION = 1;
 const SPAN = 1 << 15;
 /** A block's or a cell's key, by its index from the place's middle. */
 export const blockKey = (i: number, j: number) => (i + SPAN) * 2 * SPAN + j;
+/** And back. */
+export const blockOf = (key: number): [i: number, j: number] => {
+	const i = Math.floor((key + SPAN) / (2 * SPAN));
+	return [i - SPAN, key - i * 2 * SPAN];
+};
 
 type Head = {
 	v: number;
@@ -120,6 +127,8 @@ type Head = {
 	lakes: { level: number; shore: number[]; islands?: number[][] }[];
 	runs: { course: number[]; wide: number[]; levels?: number[] }[];
 	streets: { class: number; bridge?: boolean; line: number[] }[];
+	/** Absent from a server older than the map. */
+	distant?: { class: number; line: number[] }[];
 	villages: { name: string; x: number; z: number }[];
 	near: { side: number; h: number; c: number; blocks: number[] };
 	far: { side: number; h: number; c: number; blocks: number[] };
@@ -264,6 +273,10 @@ export function readPlace(raw: ArrayBuffer): RealPlace {
 		streets: head.streets.map((s) => ({
 			kind: s.class,
 			bridge: !!s.bridge,
+			line: lineOf(s.line),
+		})),
+		distant: (head.distant ?? []).map((s) => ({
+			kind: s.class,
 			line: lineOf(s.line),
 		})),
 		villages: head.villages,

@@ -136,7 +136,7 @@
 	const climb = $derived(
 		landed(climbView(channel.ridden), channel.ridden?.lands),
 	);
-	const map = $derived(mapView(channel.ridden));
+	const map = $derived(mapView(channel.ridden, channel.ridden?.from));
 	// The other racers in a race on the road, on the Skyline and the Map as
 	// in the world (#4536); a racer whose screen has gone is left out.
 	const racers = $derived(
