@@ -102,15 +102,12 @@ describe('Easier / Harder from PgUp / PgDn and the phone (#3333, #4163)', () => 
 	/** The phone's taps, through the runner the connection builds. */
 	function phone(r: ReturnType<typeof ride>) {
 		const trim = vi.fn();
-		const runner = createRemoteRunner(
-			{
-				shifts: () => true,
-				press: (dir, source) => r.shift.press(dir, source),
-				release: (source) => r.shift.release(source),
-				trim,
-			},
-			() => {},
-		);
+		const runner = createRemoteRunner({
+			shifts: () => true,
+			press: (dir, source) => r.shift.press(dir, source),
+			release: (source) => r.shift.release(source),
+			trim,
+		});
 		return {
 			trim,
 			tap(action: 'easier' | 'harder') {

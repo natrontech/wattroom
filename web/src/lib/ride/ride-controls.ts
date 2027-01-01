@@ -27,8 +27,8 @@ import type { ViewSegment } from '#lib/world/ride-view.ts';
  * icon over `word`, and sends `action`. Easier / Harder and the view switch
  * are the two controls drawn their own way on both.
  *
- * Cheer and Talk are the phone's alone: the desk has the call's own mic and
- * cheers beside the ride.
+ * Cheer is the phone's alone: the desk has the call's own cheers beside the
+ * ride.
  */
 export type RideControl =
 	| 'camera'
@@ -102,7 +102,7 @@ export type PhoneTile = {
 export type PhoneView = {
 	view: ViewState | null;
 	pause: PauseState | null;
-	/** The ride is in a voice channel: Cheer and Talk have somewhere to go. */
+	/** The ride is in a voice channel: Cheer has somewhere to go. */
 	social: boolean;
 };
 

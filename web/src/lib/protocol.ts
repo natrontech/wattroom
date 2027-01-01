@@ -1946,12 +1946,11 @@ export const PokeCooldownSeconds = 10;
  * (#4223): 3D, Flat, Map and Room. Flag, TV and End are the now bar's ⚑, TV
  * mode (a toggle) and End ride. The phone offers what the bar offers and
  * nothing else: one list of the ride's controls, web/src/lib/ride/ride-controls.ts.
- * Taps never hold: a lost release under Talk's 1 s keepalive measured up to 5
- * phantom shifts, so Easier and Harder are one tap each. Only Talk holds, as
- * talk-down, a talk-keepalive while it lasts, and talk-up. Sync presses
- * nothing: the phone sends it when it opens, and the holder answers with its
- * gear and pause state. Skip and Extend are the riding screen's Skip block and
- * +1 min (#4425), on a workout whose clock the rider alone owns.
+ * Nothing holds: a lost release measured up to 5 phantom shifts, so Easier and
+ * Harder are one tap each. Sync presses nothing: the phone sends it when it
+ * opens, and the holder answers with its gear and pause state. Skip and Extend
+ * are the riding screen's Skip block and +1 min (#4425), on a workout whose
+ * clock the rider alone owns.
  */
 export interface RemoteCommand {
   /**

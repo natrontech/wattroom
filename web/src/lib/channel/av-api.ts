@@ -170,7 +170,6 @@ export function channelAvApi(parts: AvParts) {
 			output.applySink();
 			chain.applySink();
 		},
-		setTalk: mic.setTalk,
 		setDeckPlaying: mic.setDeckPlaying,
 		/**
 		 * Applies the mixer's per-rider gain live (#179, #463). One fader per
