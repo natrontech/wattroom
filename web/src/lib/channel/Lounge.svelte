@@ -91,7 +91,6 @@
 			...rideWithEntries(rider()),
 			...personMenu(rider().id, goto, {
 				you: rider().you,
-				volume: rider().inVoice ? { name: rider().name } : undefined,
 				ban: channel.banOf(rider().id, rider().name),
 				handoff: channel.handOffOf(rider().id, rider().name),
 			}),

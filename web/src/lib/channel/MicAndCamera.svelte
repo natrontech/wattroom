@@ -6,7 +6,7 @@
 	import GateTune from '#lib/channel/GateTune.svelte';
 	import HandheldMicNote from '#lib/channel/HandheldMicNote.svelte';
 	import { deviceChoices } from '#lib/channel/av-devices.svelte.ts';
-	import { deviceOptions } from '#lib/channel/device-options.ts';
+	import { deviceOptions, micOptions } from '#lib/channel/device-options.ts';
 	import { describeMediaError } from '#lib/channel/media-error.ts';
 	import type { SoundControls } from '#lib/channel/mic-check.ts';
 	import { device } from '#lib/device.svelte.ts';
@@ -14,10 +14,6 @@
 	let { av }: { av: SoundControls } = $props();
 
 	const choices = deviceChoices();
-	// The computer's mic, opened in place of the default while Bluetooth
-	// headphones play (#4161). The empty option names it even while another mic
-	// is picked, since picking that option is what opens it.
-	const automatic = $derived(choices.automaticMic);
 	const unnamed = $derived(
 		choices.mics.length > 0 && !choices.mics.some((d) => d.label),
 	);
@@ -44,11 +40,7 @@
 	<Select
 		label="Microphone"
 		value={choices.micId}
-		options={deviceOptions(
-			choices.mics,
-			'Microphone',
-			automatic ? `Automatic: ${automatic.label}` : undefined,
-		)}
+		options={micOptions(choices.mics, choices.automaticMic)}
 		onchange={(id) => void av.mic.setDevice(id)}
 	/>
 </div>
@@ -67,6 +59,10 @@
 {:else if choices.besideBluetooth}
 	<p class="text-muted mt-1 text-[13px]">
 		Your computer's mic, so Bluetooth headphones keep music quality.
+	</p>
+{:else if choices.micId}
+	<p class="text-muted mt-1 text-[13px]">
+		Always this mic, even when your computer's default changes.
 	</p>
 {/if}
 {#if refused}

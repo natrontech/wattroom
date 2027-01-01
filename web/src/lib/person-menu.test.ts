@@ -3,9 +3,9 @@ import type { MenuItem } from '#lib/context-menu.svelte.ts';
 import { friends, type Friend } from '#lib/friends/friends.svelte.ts';
 import { personMenu } from '#lib/person-menu.ts';
 import { mixer } from '#lib/sound/mixer.svelte.ts';
+import { toasts } from '#lib/toast.svelte.ts';
 
-// The surface says who is in voice (#874); the fader writes through the voice
-// channel's av when there is one.
+// The call says who is in voice (#874), and the fader writes through its av.
 const connection = vi.hoisted(() => ({
 	current: null as null | {
 		av: {
@@ -270,33 +270,40 @@ describe('personMenu (#486)', () => {
 });
 
 // A rider's volume travels with the rider instead of living on the two rows
-// that used to render a speaker (#874).
+// that used to render a speaker (#874), and no caller has to ask for it.
 describe('personMenu volume', () => {
-	const setRiderGain = vi.fn();
+	const setRiderGain = vi.fn(mixer.setRiderGain);
+	const hearing = (voice: Record<string, 'live' | 'muted'>) => {
+		connection.current = {
+			av: { voice, setRiderGain },
+			live: { tick: { roster: [{ id: 'u1', name: 'Ada' }] } },
+		};
+	};
 
-	it('offers no fader for someone not in voice, and none on yourself', () => {
-		expect(faders(personMenu('u1', () => {}))).toEqual([]);
-		expect(
-			faders(personMenu('me', () => {}, { you: true, volume: { name: 'me' } })),
-		).toEqual([]);
-	});
-
-	it('sets the level itself when there is no voice connection', () => {
+	beforeEach(() => {
 		connection.current = null;
-		const [fader] = faders(
-			personMenu('u3', () => {}, { volume: { name: 'Ruben' } }),
-		);
-		if (fader?.kind !== 'slider')
-			throw new Error('no fader for a rider in voice');
-		fader.onInput(50);
-		expect(mixer.riderGain('u3')).toBe(0.5);
-		mixer.setRiderGain('u3', 1);
+		setRiderGain.mockClear();
+		mixer.setRiderGain('u1', 1);
 	});
 
-	it('reads the rider back at their stored level and writes through av', () => {
-		connection.current = { av: { voice: { u1: 'live' }, setRiderGain } };
+	it('offers no fader out of the call, for someone not in it, or for yourself', () => {
+		expect(faders(personMenu('u1', () => {}))).toEqual([]);
+		hearing({ me: 'live' });
+		expect(faders(personMenu('u1', () => {}))).toEqual([]);
+		expect(faders(personMenu('me', () => {}, { you: true }))).toEqual([]);
+	});
+
+	it('leads with the volume of a rider you hear, and writes through av', () => {
+		hearing({ u1: 'muted' });
 		mixer.setRiderGain('u1', 1.4, 'Ada');
-		const entries = personMenu('u1', () => {}, { volume: { name: 'Ada' } });
+		const entries = personMenu('u1', () => {});
+		expect(labels(entries).slice(0, 5)).toEqual([
+			'Volume, only for you',
+			'Mute for you',
+			'—',
+			'Rider page',
+			'Message',
+		]);
 		const [fader] = faders(entries);
 		if (fader?.kind !== 'slider')
 			throw new Error('no fader for a rider in voice');
@@ -305,17 +312,26 @@ describe('personMenu volume', () => {
 			'140%',
 			200,
 		]);
-		// Before the friendship, after the voice channel's own verbs.
-		expect(labels(entries)).toEqual([
-			'Rider page',
-			'Message',
-			'Volume, yours only',
-			'Add friend',
-			'Hide this rider',
-		]);
 		fader.onInput(80);
 		expect(setRiderGain).toHaveBeenCalledWith('u1', 0.8, 'Ada');
-		mixer.setRiderGain('u1', 1);
+	});
+
+	it('mutes a rider for you alone, with the level they had one tap away', () => {
+		hearing({ u1: 'live' });
+		mixer.setRiderGain('u1', 1.4, 'Ada');
+		const press = (label: string) =>
+			items(personMenu('u1', () => {}))
+				.find((item) => item.label === label)!
+				.onSelect();
+		press('Mute for you');
+		expect(mixer.riderGain('u1')).toBe(0);
+		const toast = toasts.items.at(-1);
+		expect(toast?.text).toBe('You no longer hear Ada.');
+		toast?.undo?.();
+		expect(mixer.riderGain('u1')).toBe(1.4);
+		press('Mute for you');
+		press('Unmute for you');
+		expect(mixer.riderGain('u1')).toBe(1);
 	});
 });
 
@@ -403,23 +419,5 @@ describe('personMenu connection (#2131)', () => {
 		expect(labels(personMenu('u2', () => {}))).not.toContain('Add friend');
 		expect(labels(personMenu('u3', () => {}))).toContain('Add friend');
 		list.mockRestore();
-	});
-
-	// The fader sits before the friendship, and still sits last when there is
-	// no friendship entry to sit before.
-	it('keeps the volume fader in the list when Add friend is gone', () => {
-		const withFriend = labels(
-			personMenu('u1', () => {}, { volume: { name: 'Ruben' } }),
-		);
-		expect(withFriend.slice(-2)).toEqual(['Add friend', 'Hide this rider']);
-		expect(withFriend).toContain('Volume, yours only');
-		const without = labels(
-			personMenu('u1', () => {}, {
-				volume: { name: 'Ruben' },
-				friendship: 'accepted',
-			}),
-		);
-		expect(without).toContain('Volume, yours only');
-		expect(without).not.toContain('Add friend');
 	});
 });

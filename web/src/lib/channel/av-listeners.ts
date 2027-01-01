@@ -94,6 +94,9 @@ export function createListeners(host: ListenerHost) {
 		for (const gesture of GESTURES)
 			document.addEventListener(gesture, onGesture);
 		navigator.mediaDevices?.addEventListener('devicechange', onDeviceChange);
+		// Not every system tells the browser that only the default moved, and
+		// a rider who moved it comes back to this window.
+		window.addEventListener('focus', onDeviceChange);
 	}
 	listen();
 
@@ -115,6 +118,7 @@ export function createListeners(host: ListenerHost) {
 				'devicechange',
 				onDeviceChange,
 			);
+			window.removeEventListener('focus', onDeviceChange);
 		},
 	};
 }

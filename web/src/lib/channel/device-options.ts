@@ -45,3 +45,14 @@ export function deviceOptions(
 			})),
 	];
 }
+
+/**
+ * The mics, with the empty option named for what it opens: the computer's own
+ * in place of the default while Bluetooth headphones play (#4161).
+ */
+export const micOptions = (mics: Device[], automatic?: Device | null) =>
+	deviceOptions(
+		mics,
+		'Microphone',
+		automatic ? `Automatic: ${automatic.label}` : undefined,
+	);

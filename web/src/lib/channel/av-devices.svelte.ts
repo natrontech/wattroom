@@ -147,9 +147,12 @@ export function createDeviceChoices() {
 				outs.some((d) => d.deviceId) && !outs.some((d) => d.deviceId === outId);
 			return gone ? '' : outId;
 		},
-		/** What the system's default mic is right now, by name. */
+		/**
+		 * The system's default mic right now, by name: what Chromium says it is,
+		 * else the first listed, which is the default by the standard.
+		 */
 		get defaultMic() {
-			return systemDefault(mics());
+			return systemDefault(mics()) || (mics()[0]?.label ?? '');
 		},
 		get mics() {
 			return mics();

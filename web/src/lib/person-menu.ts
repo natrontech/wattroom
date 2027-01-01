@@ -18,18 +18,15 @@ import ThumbsUp from '@lucide/svelte/icons/thumbs-up';
 import User from '@lucide/svelte/icons/user';
 import UserPlus from '@lucide/svelte/icons/user-plus';
 import Volume2 from '@lucide/svelte/icons/volume-2';
+import VolumeX from '@lucide/svelte/icons/volume-x';
 import { api } from '#lib/api.ts';
 import { here, withBack } from '#lib/back-link.ts';
 import { friends, type Friend } from '#lib/friends/friends.svelte.ts';
 import { hiddenRiders } from '#lib/hidden-riders.svelte.ts';
-import type {
-	MenuEntry,
-	MenuItem,
-	MenuSlider,
-} from '#lib/context-menu.svelte.ts';
+import type { MenuEntry, MenuItem } from '#lib/context-menu.svelte.ts';
 import { connectionInfo } from '#lib/channel/connection-info.svelte.ts';
 import { channelConnection } from '#lib/channel/connection.svelte.ts';
-import { RIDER_FADER } from '#lib/sound/fader.ts';
+import { RIDER_FADER, percent } from '#lib/sound/fader.ts';
 import { mixer } from '#lib/sound/mixer.svelte.ts';
 import { people } from '#lib/people.svelte.ts';
 import { pokeFriend, threadOf } from '#lib/poke.ts';
@@ -49,27 +46,46 @@ async function askToBeFriends(id: string): Promise<void> {
 }
 
 /**
- * A rider's volume travels with the rider (#874), instead of living on the two
- * rows that used to render a speaker icon. The caller says when they are in
- * voice, because that is the voice channel's answer and not the menu's — a
- * fader that changes nothing you can hear is noise. Written through `av` when
- * there is one, so the gain ramps while you drag.
+ * A rider's volume travels with the rider (#874): first in their menu wherever
+ * they are drawn, while you hear them. The call answers that, not the caller:
+ * half the surfaces forgot to, so a right-click on a name had no volume. Out of
+ * the call there is none, since a fader that changes nothing you hear is noise.
  */
-function riderVolume(id: string, name: string): MenuSlider {
-	return {
-		kind: 'slider',
-		label: 'Volume, yours only',
-		icon: Volume2,
-		...RIDER_FADER,
-		value: Math.round(mixer.riderGain(id) * 100),
-		format: (percent) => `${percent}%`,
-		onInput: (percent) => {
-			const gain = percent / 100;
-			const av = channelConnection.call?.av;
-			if (av) av.setRiderGain(id, gain, name);
-			else mixer.setRiderGain(id, gain, name);
+function volumeItems(id: string): MenuEntry[] {
+	const call = channelConnection.call;
+	if (!call?.av.voice[id]) return [];
+	const { av, live } = call;
+	const name =
+		live?.tick?.roster?.find((r) => r.id === id)?.name ?? people.face(id)?.name;
+	const was = mixer.riderGain(id);
+	return [
+		{
+			kind: 'slider',
+			label: 'Volume, only for you',
+			icon: Volume2,
+			...RIDER_FADER,
+			value: Math.round(was * 100),
+			format: (value) => percent(value / 100),
+			onInput: (value) => av.setRiderGain(id, value / 100, name),
 		},
-	};
+		was === 0
+			? {
+					label: 'Unmute for you',
+					icon: Volume2,
+					onSelect: () => av.setRiderGain(id, 1, name),
+				}
+			: {
+					label: 'Mute for you',
+					icon: VolumeX,
+					onSelect: () => {
+						av.setRiderGain(id, 0, name);
+						toasts.push(`You no longer hear ${name ?? 'them'}.`, {
+							undo: () => av.setRiderGain(id, was, name),
+						});
+					},
+				},
+		'separator',
+	];
 }
 
 /**
@@ -139,8 +155,6 @@ export function personMenu(
 		conversation?: boolean;
 		/** You: there is no DM to yourself, and no friending yourself. */
 		you?: boolean;
-		/** Their volume, offered only where they are in voice to hear it. */
-		volume?: { name: string };
 		/**
 		 * Their standing with you, where the surface knows it (#2169). With
 		 * one — a friend, or an ask either way — "Add friend" is not offered:
@@ -178,7 +192,7 @@ export function personMenu(
 				disabled: options.you,
 			};
 	const pokes = options.you ? [] : pokeItems(id, go, friendship);
-	// The menu leads with what a click on the object already does.
+	// The person leads with what a click on the object already does.
 	const items: MenuEntry[] = options.conversation
 		? [message, riderPage]
 		: [riderPage, message];
@@ -191,14 +205,6 @@ export function personMenu(
 			icon: Crown,
 			onSelect: options.handoff.onSelect,
 		});
-	// After the voice channel's own verbs, before the friendship: the fader is
-	// what you came for mid-ride, but the list still reads person-first.
-	if (options.volume && !options.you)
-		items.splice(
-			friend ? items.length - 1 : items.length,
-			0,
-			riderVolume(id, options.volume.name),
-		);
 	// Their connection, as numbers (#2131) — offered only where the voice
 	// channel has an answer, which is the channel you are connected to and the
 	// people in it. Off
@@ -243,5 +249,5 @@ export function personMenu(
 			onSelect: options.ban,
 			danger: true,
 		});
-	return items;
+	return options.you ? items : [...volumeItems(id), ...items];
 }
