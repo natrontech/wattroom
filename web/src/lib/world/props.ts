@@ -164,14 +164,33 @@ export function chapel(c: PropColors) {
 	]);
 }
 
+// A dairy cow, its head along +z: horns, ears and a muzzle, patches over the
+// back, an udder, a tail and its bell. Its height and what of it reaches under
+// 0.5 m, its legs, are what placement reads off it (props/kit.ts).
 export function cow(c: PropColors) {
 	const leg = (x: number, z: number) =>
 		tint(box(0.28, 0.8, 0.28).translate(x, 0.4, z), c.cow);
+	const pair = (g: () => THREE.BufferGeometry, x: number, col: string) => [
+		tint(g().translate(x, 0, 0), col),
+		tint(g().translate(-x, 0, 0), col),
+	];
 	return merge([
 		tint(box(1.1, 1.0, 2.1).translate(0, 1.25, 0), c.cow),
-		tint(box(1.12, 0.6, 0.9).translate(0, 1.4, -0.3), c.cowPatch),
-		tint(box(0.6, 0.6, 0.7).translate(0, 1.55, 1.25), c.cow),
-		tint(box(0.34, 0.2, 0.2).translate(0, 1.1, 1.3), c.bell),
+		tint(box(1.14, 0.66, 0.74).translate(0, 1.44, 0.12), c.cowPatch),
+		tint(box(1.14, 0.5, 0.42).translate(0, 1.52, -0.86), c.cowPatch),
+		tint(box(0.52, 0.6, 0.5).translate(0, 1.34, 1.15), c.cow),
+		tint(box(0.5, 0.5, 0.56).translate(0, 1.42, 1.56), c.cow),
+		tint(box(0.54, 0.28, 0.2).translate(0, 1.29, 1.88), c.bell),
+		...pair(
+			() => box(0.28, 0.12, 0.14).translate(0, 1.56, 1.42),
+			0.38,
+			c.cowPatch,
+		),
+		...pair(() => cyl(0, 0.07, 0.2, 4).translate(0, 1.75, 1.42), 0.2, c.post),
+		tint(box(0.26, 0.26, 0.2).translate(0, 0.94, 1.36), c.bell),
+		tint(box(0.44, 0.24, 0.5).translate(0, 0.65, -0.4), c.bell),
+		tint(box(0.08, 0.7, 0.08).translate(0, 1.35, -1.1), c.cow),
+		tint(box(0.14, 0.26, 0.14).translate(0, 0.9, -1.1), c.cowPatch),
 		leg(-0.35, -0.75),
 		leg(0.35, -0.75),
 		leg(-0.35, 0.75),
@@ -225,8 +244,15 @@ export const barnFar = (c: PropColors) =>
 	merge(blockFar(12, 18, 5, 5.5, 1.2, c, c.wood));
 export const hutFar = (c: PropColors) =>
 	merge(blockFar(7, 8, 4.2, 2.4, 1, c, c.wood));
+// Its back, patch and head, and daylight between its legs: as one block it was a crate in the meadow.
 export const cowFar = (c: PropColors) =>
-	merge([tint(box(1.1, 1.75, 2.1).translate(0, 0.875, 0), c.cow)]);
+	merge([
+		tint(box(1.1, 1.0, 2.1).translate(0, 1.25, 0), c.cow),
+		tint(box(1.14, 0.66, 0.9).translate(0, 1.44, 0), c.cowPatch),
+		tint(box(0.5, 0.56, 0.9).translate(0, 1.42, 1.4), c.cow),
+		tint(box(0.98, 0.8, 0.28).translate(0, 0.4, -0.75), c.cow),
+		tint(box(0.98, 0.8, 0.28).translate(0, 0.4, 0.75), c.cow),
+	]);
 
 // --- set-piece kits: small things that make a road a place -------------------
 
@@ -247,6 +273,9 @@ export function bench(c: PropColors) {
 	return merge([
 		tint(box(1.8, 0.08, 0.45).translate(0, 0.45, 0), c.wood),
 		tint(box(1.8, 0.4, 0.06).translate(0, 0.75, -0.22), c.wood),
+		// What holds its back up.
+		tint(box(0.08, 0.5, 0.04).translate(-0.8, 0.68, -0.18), c.trunk),
+		tint(box(0.08, 0.5, 0.04).translate(0.8, 0.68, -0.18), c.trunk),
 		tint(box(0.08, 0.45, 0.4).translate(-0.8, 0.22, 0), c.trunk),
 		tint(box(0.08, 0.45, 0.4).translate(0.8, 0.22, 0), c.trunk),
 	]);
