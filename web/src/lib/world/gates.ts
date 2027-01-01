@@ -12,7 +12,7 @@ import { tag } from './family';
 import { FONT, archOnRoad, paintedTexture } from './furniture';
 import { surfaceOf, yOf } from './road-surface';
 import type { Style } from './styles';
-import { ROAD_W } from './terrain/road-profile';
+import { BANK_MAX, ROAD_W } from './terrain/road-profile';
 
 /** The issue's numbers: chevrons over a block's last 100 m, a sprint's banner from 1 km. */
 export const CHEVRONS_M = 100;
@@ -77,7 +77,12 @@ function lay(route: Route, o: THREE.Object3D, m: number, long: number) {
 	const rise = yOf(route, at(route, far).ele) - yOf(route, p.ele);
 	const surface = surfaceOf(route);
 	const { y } = surface(m, 0);
-	const bank = Math.atan(y - surface(m, 1).y);
+	// No steeper than a road banks, as a rider on it (crew.ts placeOn).
+	const bank = THREE.MathUtils.clamp(
+		Math.atan(y - surface(m, 1).y),
+		-BANK_MAX,
+		BANK_MAX,
+	);
 	o.position.set(p.x, y + 0.03, p.z);
 	o.rotation.set(Math.atan2(rise, long), p.heading + Math.PI, bank, 'YXZ');
 }

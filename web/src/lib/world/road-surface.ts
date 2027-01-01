@@ -18,7 +18,7 @@ import type { Route } from '#lib/road/route.ts';
 import { smoothstep } from './rand';
 import { sharedAt } from './shared-road';
 import { BANK_SPAN_M, banksOf } from './terrain/road-frame';
-import { FORMATION, ribbonRows } from './terrain/road-profile';
+import { FORMATION, ribbonRows, ROAD_W } from './terrain/road-profile';
 
 export const EXAG = 1.2; // vertical exaggeration; the Alps read flat from a chase cam otherwise
 /** The road ridden's ribbon over its line. */
@@ -29,6 +29,9 @@ export const SIDE_SINK = 0.01;
 export const SEAT_SINK = 0.01;
 /** Metres past the formation of the road it meets over which a side road eases from that road's carriageway back to its own surface. */
 export const SEAT_EASE_M = 8;
+
+/** Metres a later pass sinks under an earlier one it is easing onto, so the earlier draws over it (#4531). */
+export const SHARED_SINK = 0.06;
 
 /** A roundabout's arm a finger over the road ridden where that laps it. */
 export const ARM_RISE = 0.02;
@@ -51,13 +54,22 @@ export const yOf = (route: Route, ele: number) => (ele - route.minEle) * EXAG;
  * ribbon is, and seated on the road it runs into at a junction (seatOf).
  * What is painted on a road is laid on this, never on a guess at it: a
  * metre along a grade or across a bank is centimetres of height.
- * At a roundabout it is the ring's asphalt, not the ribbon under it.
+ * At a roundabout it is the ring's asphalt, not the ribbon under it, and
+ * where a later pass runs onto an earlier one, the earlier one's: the later
+ * is not drawn there.
  */
 export function surfaceOf(route: Route, lift = ROAD_LIFT) {
 	const own = carriageway(route, lift);
 	const seat = seatOf(route);
 	return (d: number, u: number) => {
 		const p = own(d, u);
+		const on = earlierAt(route, d);
+		if (on >= 0) {
+			const q = footOn(route, on, p.x, p.z);
+			// Eased over its shoulder, or a rider would hop and tip where the two asphalts meet.
+			const w = 1 - smoothstep(ROAD_W / 2 - 0.1, FORMATION, q.off);
+			if (w > 0) p.y += (own(q.d, q.u).y - p.y) * w;
+		}
 		const s = seat?.(d, p.x, p.z);
 		if (s) p.y += (s.y - p.y) * s.w;
 		// At a roundabout its ring and arms are drawn over the road ridden (liftOf), and hid what lay on it. Lifted by the ring's height all the way: 1 cm over an arm, and eased out past it.
@@ -69,24 +81,35 @@ export function surfaceOf(route: Route, lift = ROAD_LIFT) {
 /** Each road's banks, read once: a side road's every mouth reads the road it meets. */
 const banked = new WeakMap<Route, Float64Array | null>();
 
-/** The carriageway's own plane across, its centre's height and its bank: surfaceOf before any seat. */
+/** A metre on the road itself: a lapped road's run on, lap after lap, and held to its length every later lap lay at the start's height. */
+const onRoad = ({ loop, length: L }: Route, metre: number) =>
+	loop ? ((metre % L) + L) % L : Math.min(Math.max(metre, 0), L);
+
+/** The metre of the earlier pass beside metre `d` of a later one (Route.sharedOn), -1 where there is none. */
+const earlierAt = (route: Route, d: number) =>
+	route.sharedOn?.[Math.round(onRoad(route, d) / route.step)] ?? -1;
+
+/** The carriageway's own plane across, its centre's height and its bank, as road() draws them: surfaceOf before any seat. */
 function carriageway(route: Route, lift: number) {
 	const banks = banked.has(route) ? banked.get(route)! : banksAlong(route);
 	banked.set(route, banks);
-	const L = route.length;
 	return (metre: number, u: number) => {
-		// A lapped road's metres run on, lap after lap: held to its length, every later lap lay at the start's height.
-		const d = route.loop
-			? ((metre % L) + L) % L
-			: Math.min(Math.max(metre, 0), L);
+		const d = onRoad(route, metre);
 		const p = at(route, d);
 		const k = banks
 			? Math.min(banks.length - 1, Math.max(0, Math.round(d / 2)))
 			: 0;
-		const bank = banks ? banks[k] * (1 - flatAt(route, d)) : 0;
+		const flat = flatAt(route, d);
+		const w = sharedAt(route, d);
+		const bank = banks ? banks[k] * (1 - w) * (1 - flat) : 0;
 		return {
 			x: p.x + Math.cos(p.heading) * u,
-			y: yOf(route, p.ele) + lift - u * Math.tan(bank),
+			// Sunk onto an earlier pass, not onto a roundabout's arm: what lies on the road there lies on the arm (surfaceOf).
+			y:
+				yOf(route, p.ele) +
+				lift -
+				SHARED_SINK * w * (1 - flat) -
+				u * Math.tan(bank),
 			z: p.z - Math.sin(p.heading) * u,
 		};
 	};
@@ -118,6 +141,37 @@ function banksAlong(route: Route): Float64Array | null {
 	return banksOf(cx, cz).subarray(round, round + rows.count);
 }
 
+/** The point of a road near its metre `near` that (x, z) lies beside: its metre, how far left of it and how far off. */
+function footOn(route: Route, near: number, x: number, z: number) {
+	const reach = 60;
+	const a = Math.max(0, Math.floor((near - reach) / route.step));
+	const b = Math.min(
+		route.x.length - 2,
+		Math.ceil((near + reach) / route.step),
+	);
+	let off = Infinity;
+	let d = near;
+	for (let i = a; i <= b; i++) {
+		const sx = route.x[i + 1] - route.x[i];
+		const sz = route.z[i + 1] - route.z[i];
+		const px = x - route.x[i];
+		const pz = z - route.z[i];
+		const t = Math.min(
+			1,
+			Math.max(0, (px * sx + pz * sz) / (sx * sx + sz * sz || 1)),
+		);
+		const o = Math.hypot(px - sx * t, pz - sz * t);
+		if (o < off) {
+			off = o;
+			d = (i + t) * route.step;
+		}
+	}
+	// Across, from the drawn line's own point and heading there: the chord's foot is a hair off it on a bend.
+	const p = at(route, d);
+	const u = (x - p.x) * Math.cos(p.heading) - (z - p.z) * Math.sin(p.heading);
+	return { d, u, off };
+}
+
 /**
  * A road's carriageway as a height over the plan, near its metre `near`:
  * the plane of its asphalt at (x, z), carried on across its shoulders, the
@@ -125,33 +179,8 @@ function banksAlong(route: Route): Float64Array | null {
  */
 export function carriagewayAt(route: Route, lift: number, near: number) {
 	let surface: ReturnType<typeof carriageway> | null = null;
-	const reach = 60;
-	const a = Math.max(0, Math.floor((near - reach) / route.step));
-	const b = Math.min(
-		route.x.length - 2,
-		Math.ceil((near + reach) / route.step),
-	);
 	return (x: number, z: number) => {
-		let best = Infinity;
-		let d = near;
-		for (let i = a; i <= b; i++) {
-			const sx = route.x[i + 1] - route.x[i];
-			const sz = route.z[i + 1] - route.z[i];
-			const px = x - route.x[i];
-			const pz = z - route.z[i];
-			const t = Math.min(
-				1,
-				Math.max(0, (px * sx + pz * sz) / (sx * sx + sz * sz || 1)),
-			);
-			const off = Math.hypot(px - sx * t, pz - sz * t);
-			if (off < best) {
-				best = off;
-				d = (i + t) * route.step;
-			}
-		}
-		// Across, from the drawn line's own point and heading there: the chord's foot is a hair off it on a bend.
-		const p = at(route, d);
-		const u = (x - p.x) * Math.cos(p.heading) - (z - p.z) * Math.sin(p.heading);
+		const { d, u } = footOn(route, near, x, z);
 		surface ??= carriageway(route, lift);
 		return surface(d, u).y;
 	};

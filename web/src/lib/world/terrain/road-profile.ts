@@ -19,9 +19,11 @@ export const SHOULDER_DROP = 0.38;
 /** The edge of the shoulder: where the road's own earthwork ends. */
 export const FORMATION = ROAD_W / 2 + SHOULDER;
 
-/** The bank of a bend of curvature k (1/m, +left) at v ≈ 8 m/s: at most 4°. */
+/** The steepest a road banks, radians: 4°. */
+export const BANK_MAX = 0.07;
+/** The bank of a bend of curvature k (1/m, +left) at v ≈ 8 m/s. */
 export const bankOf = (k: number): number =>
-	Math.max(-0.07, Math.min(0.07, Math.atan((64 * k) / 9.81)));
+	Math.max(-BANK_MAX, Math.min(BANK_MAX, Math.atan((64 * k) / 9.81)));
 
 /** The drawn surface `u` metres left of the centreline, against the centre's height. */
 export function across(u: number, bank: number): number {

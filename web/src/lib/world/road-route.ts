@@ -85,7 +85,7 @@ export function routeOfRoad(road: Road, share = true): Route {
 		climbs: climbsOf(road),
 		fixed: { spikes: 0, heldM: 0 },
 		...(designed && { scene: designed.id }),
-		...(drawn && { shared: drawn.shared }),
+		...(drawn && { shared: drawn.shared, sharedOn: drawn.sharedOn }),
 		...(bare.length > 0 && { bare }),
 	};
 }
