@@ -8,6 +8,8 @@ import type { PickerIntent } from '#lib/channel/context.ts';
 const PICKER = 'picker';
 const PICK = 'pick';
 const ROAD = 'road';
+/** The road is what the session rides, not a workout's: the picker's Roads tab. */
+const OPENS = 'opens';
 const INTENTS: readonly PickerIntent[] = ['start', 'plan', 'ride'];
 
 /** What a door reads off an address: SvelteKit 3's `page.url` is read-only. */
@@ -34,10 +36,28 @@ export function buildFromPicker(
 	intent: PickerIntent,
 	road?: string,
 ): string {
-	const back = without(here, PICK, ROAD);
+	const back = without(here, PICK, ROAD, OPENS);
 	back.searchParams.set(PICKER, intent);
 	if (road) back.searchParams.set(ROAD, road);
 	return `/workouts/edit?back=${encodeURIComponent(back.pathname + back.search)}`;
+}
+
+/**
+ * The picker of a voice channel, a crew's Home or its Schedule, opened on a
+ * workout picked elsewhere, or on a road alone.
+ */
+export function pickerDoor(
+	home: string,
+	intent: PickerIntent,
+	pick?: string,
+	road?: string,
+): string {
+	const url = new URL(home, 'http://x');
+	url.searchParams.set(PICKER, intent);
+	if (pick) url.searchParams.set(PICK, pick);
+	else url.searchParams.set(OPENS, 'roads');
+	if (road) url.searchParams.set(ROAD, road);
+	return url.pathname + url.search;
 }
 
 /**
@@ -45,13 +65,8 @@ export function buildFromPicker(
  * channel's picker opens on that workout and its road, so a session starts
  * the one way, in the channel, and nothing chosen is chosen again.
  */
-export function startDoor(home: string, pick: string, road?: string): string {
-	const url = new URL(home, 'http://x');
-	url.searchParams.set(PICKER, 'start');
-	url.searchParams.set(PICK, pick);
-	if (road) url.searchParams.set(ROAD, road);
-	return url.pathname + url.search;
-}
+export const startDoor = (home: string, pick: string, road?: string) =>
+	pickerDoor(home, 'start', pick, road);
 
 /** The editor's way back: a path on this site, never another origin. */
 export function backFrom(url: Address): string | null {
@@ -69,15 +84,20 @@ export function withPick(back: string, id: string): string {
 }
 
 /** The picker this address asks for, and the address without it; null for none. */
-export function takePickerDoor(
-	url: Address,
-): { intent: PickerIntent; pick?: string; road?: string; rest: URL } | null {
+export function takePickerDoor(url: Address): {
+	intent: PickerIntent;
+	pick?: string;
+	road?: string;
+	opens?: 'roads';
+	rest: URL;
+} | null {
 	const intent = INTENTS.find((i) => i === url.searchParams.get(PICKER));
 	if (!intent) return null;
 	return {
 		intent,
 		pick: url.searchParams.get(PICK) ?? undefined,
 		road: url.searchParams.get(ROAD) ?? undefined,
-		rest: without(url, PICKER, PICK, ROAD),
+		opens: url.searchParams.get(OPENS) === 'roads' ? 'roads' : undefined,
+		rest: without(url, PICKER, PICK, ROAD, OPENS),
 	};
 }

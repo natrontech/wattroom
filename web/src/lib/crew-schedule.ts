@@ -50,7 +50,6 @@ export async function planCrewSession(
 		workoutName: string;
 		workoutJson: string;
 		startsAt: string;
-		channelId?: string;
 	},
 ): Promise<ApiResult<CrewPlan>> {
 	const post = () =>

@@ -12,6 +12,8 @@
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import Banner from '#lib/components/Banner.svelte';
+	import CadenceLane from '#lib/components/CadenceLane.svelte';
+	import EffortMark from '#lib/components/EffortMark.svelte';
 	import IntervalGraph from '#lib/components/IntervalGraph.svelte';
 	import { applyEdit, type GraphEdit } from '#lib/components/graph-edit.ts';
 	import StartFrom from './StartFrom.svelte';
@@ -24,6 +26,7 @@
 	} from '#lib/components/zones.ts';
 	import ZoneBar from '#lib/components/ZoneBar.svelte';
 	import { formatClock } from '#lib/format.ts';
+	import { plannedLoad } from '#lib/workout/effort.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { customWorkouts } from '#lib/workout/custom.svelte.ts';
 	import { durationSeconds, flatten } from '#lib/workout/engine.ts';
@@ -226,6 +229,19 @@
 		selected === null ? null : stepAt(workout, selected),
 	);
 	const zones = $derived(plannedZoneSeconds(segments, FTP));
+	// A road sets the watts, so there is no Load to name.
+	const cost = $derived(
+		segments.some((seg) => seg.kind === 'road') ? 0 : plannedLoad(workout, FTP),
+	);
+
+	// The library's own bands (docs/spec/workouts.md), one tap each.
+	const CADENCES = [
+		{ word: 'Big gear', low: 55, high: 65 },
+		{ word: 'Climbing', low: 70, high: 80 },
+		{ word: 'Steady', low: 85, high: 95 },
+		{ word: 'Quick', low: 95, high: 110 },
+		{ word: 'Spinning', low: 100, high: 120 },
+	];
 
 	// Riders think in minutes (#126): "8:30" or a bare "10" (minutes) — raw
 	// seconds were a dev unit that leaked into the UI.
@@ -401,11 +417,14 @@
 
 	<div class="panel panel-flush mt-4 overflow-hidden">
 		<div class="flex items-center gap-1 py-1.5 pr-2 pl-4">
-			<p class="num mr-auto text-sm whitespace-nowrap">
-				<span class="font-semibold">{formatClock(total)}</span>
-				<span class="text-muted max-sm:hidden">
-					· {segments.length === 1 ? '1 block' : `${segments.length} blocks`}
-				</span>
+			<!-- What it comes to, moving with every change: how long, how hard and
+			     what it costs. -->
+			<p
+				class="num text-muted mr-auto flex flex-wrap items-center gap-x-3 text-sm whitespace-nowrap"
+			>
+				<span class="text-ink font-semibold">{formatClock(total)}</span>
+				<EffortMark {workout} ftp={FTP} />
+				{#if cost > 0}<span class="max-sm:hidden">Load {cost}</span>{/if}
 			</p>
 			<!-- ⌘Z has a face (#1392): the two verbs the whole sheet answers to. -->
 			<button
@@ -426,7 +445,10 @@
 			>
 				<Redo2 size={17} />
 			</button>
-			<button onclick={() => (starting = true)} class="btn btn-secondary">
+			<button
+				onclick={() => (starting = true)}
+				class="btn btn-secondary shrink-0 whitespace-nowrap"
+			>
 				Start from…
 			</button>
 		</div>
@@ -445,6 +467,7 @@
 			editable
 			onEdit={(edit: GraphEdit) => applyEdit(workout, edit, FTP)}
 		/>
+		<CadenceLane {segments} textClass="px-4 pt-2" />
 		<div class="px-4 pt-3 pb-4">
 			<ZoneBar seconds={zones} legend />
 		</div>
@@ -620,9 +643,8 @@
 						target,
 					)}
 
-					<!-- Cadence and HR bands (#66, #67): display-only, optional, and
-					     filled on three of the library's 27 workouts, so folded unless
-					     the step carries one (ux.md's 95 % rule; #1392). -->
+					<!-- Cadence and HR bands (#66, #67): display-only and optional, so
+					     folded unless the step carries one (#1392). -->
 					<details
 						class="py-3.5"
 						open={current.cadenceLow !== undefined ||
@@ -648,6 +670,31 @@
 						{/snippet}
 						<div class="-mb-3.5">
 							{@render field('Cadence', 'rpm', rpm)}
+							<div
+								class="mb-3.5 flex flex-wrap gap-1"
+								role="group"
+								aria-label="cadence"
+							>
+								{#each CADENCES as { word, low, high } (word)}
+									{@const step = current as SteadyStep}
+									{@const on =
+										step.cadenceLow === low && step.cadenceHigh === high}
+									<button
+										type="button"
+										aria-pressed={on}
+										title="{low}–{high} rpm"
+										onclick={() => {
+											step.cadenceLow = on ? undefined : low;
+											step.cadenceHigh = on ? undefined : high;
+										}}
+										class="rounded-full px-3 py-1 text-[13px] font-medium pointer-coarse:min-h-11 {on
+											? 'bg-ink text-paper'
+											: 'bg-ink/6 text-muted hover:bg-ink/12 hover:text-ink'}"
+									>
+										{word}
+									</button>
+								{/each}
+							</div>
 							<div class="-mt-3.5">
 								{@render field('Heart rate', 'bpm', bpm)}
 							</div>

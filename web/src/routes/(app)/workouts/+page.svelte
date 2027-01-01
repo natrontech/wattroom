@@ -8,6 +8,7 @@
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Play from '@lucide/svelte/icons/play';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import { tick } from 'svelte';
 	import { goto, snapshot } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api } from '#lib/api.ts';
@@ -16,6 +17,11 @@
 	import type { MenuEntry, MenuItem } from '#lib/context-menu.svelte.ts';
 	import RideOnRoute from './RideOnRoute.svelte';
 	import RouteIcon from '@lucide/svelte/icons/route';
+	import Users from '@lucide/svelte/icons/users';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import WithCrew from '#lib/session/WithCrew.svelte';
+	import { presence } from '#lib/presence.svelte.ts';
+	import { spread } from '#lib/workout/spread.ts';
 	import { device, isSpectator } from '#lib/device.svelte.ts';
 	import WorkoutCard from './WorkoutCard.svelte';
 	import { askRide, rideClick } from '#lib/nav/ask-ride.ts';
@@ -23,9 +29,10 @@
 	import YourWeek from './YourWeek.svelte';
 	import PlanOnDay from './PlanOnDay.svelte';
 	import CalendarPlus from '@lucide/svelte/icons/calendar-plus';
-	import { durationSeconds } from '#lib/workout/engine.ts';
+	import { durationSeconds, flatten } from '#lib/workout/engine.ts';
 	import {
 		byFocus,
+		FOCUS_ABOUT,
 		focuses,
 		libraryFor,
 		PHASES,
@@ -146,14 +153,30 @@
 		onRoads && !on
 			? [
 					{
-						label: 'Ride it on a route',
+						label: 'Ride on a route',
 						icon: RouteIcon,
 						onSelect: () => (routeFor = { id, workout }),
 					},
 				]
 			: [];
+	// With a crew: none to take it to, or a heart-rate hold, which rides
+	// alone, and there is no such verb.
+	let crewFor = $state<{ pick: string; name: string } | null>(null);
+	const crewItems = (id: string, workout: Workout): MenuEntry[] =>
+		presence.crews.length > 0 &&
+		!on &&
+		!flatten(workout).some((seg) => seg.hrHold)
+			? [
+					{
+						label: 'Ride with a crew',
+						icon: Users,
+						onSelect: () => (crewFor = { pick: id, name: workout.name }),
+					},
+				]
+			: [];
 	const libraryMenu = (id: string, workout: Workout): MenuEntry[] => [
 		rideItem(id, workout),
+		...crewItems(id, workout),
 		...routeItems(id, workout),
 		// Planning one puts a copy on the shelf, which a full one refuses.
 		...(custom.loaded && !custom.full
@@ -173,6 +196,7 @@
 	];
 	const customMenu = (entry: CustomWorkout): MenuEntry[] => [
 		rideItem(entry.id, entry.workout),
+		...crewItems(entry.id, entry.workout),
 		...routeItems(entry.id, entry.workout),
 		{
 			label: 'Plan it on a day',
@@ -231,13 +255,47 @@
 			: found;
 	};
 	const shown = $derived(inLibrary(active, limit));
+	// As many cards as one row holds; a phone's rows, three.
+	let shelfWidth = $state(0);
+	const CARD = { min: 224, gap: 12 };
+	const columns = $derived(
+		device.narrow
+			? 3
+			: Math.max(
+					2,
+					Math.floor((shelfWidth + CARD.gap) / (CARD.min + CARD.gap)),
+				),
+	);
 	// What suits today leads the library, one row of it; the rest stay in place.
 	const lead = $derived(
 		active === 'All' && !query.trim() && effort === null && phase === null
-			? shown.filter((e) => suggested.includes(e.focus)).slice(0, 4)
+			? spread(
+					shown.filter((e) => suggested.includes(e.focus)),
+					columns,
+				)
 			: [],
 	);
-	const rest = $derived(shown.filter((e) => !lead.includes(e)));
+	// Nothing asked for yet: a row of each focus, from its shortest to its
+	// longest, and the way to all of it. Any question is answered in full.
+	const browsing = $derived(
+		active === 'All' &&
+			!query.trim() &&
+			limit === null &&
+			effort === null &&
+			phase === null,
+	);
+	const sections = $derived(
+		focuses
+			.map((focus) => ({ focus, all: byFocus(focus, lthr) }))
+			.filter((section) => section.all.length > 0),
+	);
+	let libraryTop = $state<HTMLElement>();
+	/** One focus in full, from its row: the list starts at its top. */
+	async function openFocus(focus: Focus | 'All') {
+		active = focus;
+		await tick();
+		libraryTop?.scrollIntoView({ block: 'start' });
+	}
 	const shownCustom = $derived(
 		custom.all.filter(
 			(e) =>
@@ -427,21 +485,16 @@
 		</section>
 	{/if}
 
-	<section class="mt-10">
-		<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-			<h2 class="section-title">Library</h2>
-			<!-- What it trains, how hard, and the week of a plan it is for. -->
+	<section class="mt-10 scroll-mt-4" bind:this={libraryTop}>
+		<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+			<h2 class="section-title">
+				Library
+				<span class="text-muted num ml-1 text-sm font-normal">
+					{browsing ? libraryFor(lthr).length : shown.length}
+				</span>
+			</h2>
+			<!-- How hard, and the week of a plan it is for. -->
 			<div class="grid grid-cols-2 gap-2 max-sm:w-full sm:flex">
-				<select
-					bind:value={active}
-					aria-label="Focus"
-					class="input min-w-0 max-sm:col-span-2"
-				>
-					<option value="All">Any focus</option>
-					{#each focuses as focus (focus)}
-						<option value={focus}>{focus}</option>
-					{/each}
-				</select>
 				<select bind:value={effort} aria-label="Effort" class="input min-w-0">
 					<option value={null}>Any effort</option>
 					{#each EFFORT_WORDS as word, i (word)}
@@ -462,6 +515,29 @@
 				</select>
 			</div>
 		</div>
+		<!-- What it trains, each one tap away. A phone scrolls them as one line,
+		     edge to edge. -->
+		<div
+			class="mt-3 flex gap-1 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-1 sm:flex-wrap"
+			role="group"
+			aria-label="Focus"
+		>
+			{#each ['All', ...focuses] as const as focus (focus)}
+				<button
+					onclick={() => (active = focus)}
+					aria-pressed={active === focus}
+					class="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap pointer-coarse:min-h-11 {active ===
+					focus
+						? 'bg-ink text-paper'
+						: 'bg-ink/6 text-muted hover:bg-ink/12 hover:text-ink'}"
+				>
+					{focus}
+				</button>
+			{/each}
+		</div>
+		{#if active !== 'All'}
+			<p class="text-muted mt-3 text-sm">{FOCUS_ABOUT[active]}</p>
+		{/if}
 		{#if shown.length === 0 && !(heartless && active === 'Heart rate')}
 			<p class="text-muted mt-3 text-sm">
 				No library workout {[picked, asked].filter(Boolean).join(' ')}.
@@ -481,7 +557,33 @@
 				{/if}
 			</p>
 		{/if}
-		{@render shelf(rest)}
+		<div bind:clientWidth={shelfWidth}>
+			{#if browsing}
+				{#each sections as { focus, all } (focus)}
+					<section class="mt-8 first:mt-6" aria-label={focus}>
+						<div class="flex items-end justify-between gap-4">
+							<div class="min-w-0">
+								<h3 class="text-base font-semibold">{focus}</h3>
+								<p class="text-muted text-[13px]">{FOCUS_ABOUT[focus]}</p>
+							</div>
+							{#if all.length > columns}
+								<button
+									onclick={() => void openFocus(focus)}
+									class="btn btn-ghost btn-xs -mr-3 shrink-0"
+									aria-label="All {all.length} {focus} workouts"
+								>
+									All {all.length}
+									<ChevronRight size={14} />
+								</button>
+							{/if}
+						</div>
+						{@render shelf(spread(all, columns), true)}
+					</section>
+				{/each}
+			{:else}
+				{@render shelf(shown)}
+			{/if}
+		</div>
 		{#if heartless}
 			<div
 				class="border-frame mt-4 flex items-center gap-3 border-t pt-4 sm:gap-4"
@@ -548,6 +650,9 @@
 			onclose={() => (routeFor = null)}
 		/>
 	{/if}
+	{#if crewFor}
+		<WithCrew {...crewFor} onclose={() => (crewFor = null)} />
+	{/if}
 	{#if planFor}
 		<PlanOnDay {...planFor} onclose={() => (planFor = null)} />
 	{/if}
@@ -563,13 +668,15 @@
 	</button>
 {/snippet}
 
-{#snippet shelf(entries: LibraryWorkout[])}
+<!-- Under its focus's own heading a card need not say it again. -->
+{#snippet shelf(entries: LibraryWorkout[], headed = false)}
 	<ul class={shelfGrid}>
 		{#each entries as entry (entry.id)}
 			<WorkoutCard
 				workout={entry.workout}
 				ftp={previewFtp}
-				focus={entry.focus}
+				focus={headed || active !== 'All' ? undefined : entry.focus}
+				cadence={entry.focus === 'Cadence'}
 				menu={() => libraryMenu(entry.id, entry.workout)}
 				onopen={() =>
 					(opened = {

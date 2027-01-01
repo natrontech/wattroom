@@ -32,6 +32,7 @@
 		type RouteBounds,
 	} from '#lib/road/route-filter.ts';
 	import { shapeLine, statRow, type StoredRoute } from '#lib/road/stored.ts';
+	import { workoutFound } from '#lib/workout/search.ts';
 	import RideHow from './[id]/RideHow.svelte';
 
 	/**
@@ -91,6 +92,9 @@
 	});
 
 	let bounds = $state<RouteBounds>({ km: null, up: null, hours: null });
+	// A list longer than a screen is found by name.
+	const LONG = 8;
+	let query = $state('');
 
 	// A source is a tab only where it has roads; one source needs no tabs.
 	const r = $derived(page.url.searchParams.get('r'));
@@ -101,7 +105,11 @@
 	);
 	const rows = $derived(source === 'yours' ? routes : homes);
 	const shown = $derived(
-		(rows ?? []).filter((x) => fitsBounds(x, times[x.id] ?? null, bounds)),
+		(rows ?? []).filter(
+			(x) =>
+				workoutFound(query, x.name) &&
+				fitsBounds(x, times[x.id] ?? null, bounds),
+		),
 	);
 	const selected = $derived(shown.find((x) => x.id === r) ?? shown[0] ?? null);
 	const selectedId = $derived(selected?.id ?? null);
@@ -240,6 +248,15 @@
 					{/each}
 				</div>
 			{/if}
+			{#if (routes?.length ?? 0) > LONG}
+				<input
+					bind:value={query}
+					type="search"
+					placeholder="Find a route"
+					aria-label="Find a route"
+					class="input w-48 max-sm:w-full"
+				/>
+			{/if}
 			<!-- Each an "at most"; field-sizing keeps the three on a phone's line. -->
 			<div class="flex flex-wrap gap-2">
 				{#each groups as g (g.key)}
@@ -289,9 +306,14 @@
 						</li>
 					{:else}
 						<li class="text-muted px-3 py-4 text-sm">
-							No route fits those limits.
+							No route {query.trim()
+								? `matches “${query.trim()}” within those limits`
+								: 'fits those limits'}.
 							<button
-								onclick={() => (bounds = { km: null, up: null, hours: null })}
+								onclick={() => {
+									query = '';
+									bounds = { km: null, up: null, hours: null };
+								}}
 								class="btn btn-secondary btn-xs text-ink mt-2 flex"
 							>
 								Show every route
@@ -369,6 +391,7 @@
 								length={road.length}
 								climbs={selected.climbs}
 								carry={selected.carryOnM ?? null}
+								crew={selected.ownerOnly ? undefined : selected.name}
 								spectator={isSpectator(device)}
 								onaction={isSpectator(device) ? undefined : (a) => (action = a)}
 							/>

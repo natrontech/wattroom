@@ -140,9 +140,26 @@ it is for: **base**, **build**, **peak**, **taper**, **recovery**, and a
 recovery week holds nothing over Light.
 
 A block carries a cadence only where it changes the workout: **55–65 rpm** on a
-torque block, **85–95** at sweet spot and threshold, **95–110** at VO₂ max,
-**100–120** on anaerobic efforts and on spin drills. Recovery and endurance
-riding is at the cadence the rider likes.
+torque block, **70–80** on a seated climb, **85–95** at sweet spot and
+threshold, **95–110** at VO₂ max, **100–120** on anaerobic efforts and on spin
+drills. Recovery and endurance riding is at the cadence the rider likes.
+
+Each has one **focus**: Recovery, Endurance, Tempo, Sweet spot, Threshold, VO₂
+max, Anaerobic, **Cadence** or Heart rate. Cadence is for workouts where the
+rpm is the work (torque, spin-ups, changing gear), never above **95 % of FTP**.
+The editor offers the same bands as chips, with **95–110** called Quick. What
+the studies say for and against low-cadence work is in
+[RESEARCH.md](../RESEARCH.md) §24, and no copy promises more than they do.
+
+Unfiltered, Workouts shows one row of each focus, spread from its shortest to
+its longest, and **All** opens the rest. The session picker groups the library
+by focus too. A workout's details list it **step by step** in the rider's own
+watts, a repeat once with its count, and draw the cadence under the picture
+when it asks for more than one.
+
+**Ride with a crew** on a workout, and on a route others may ride, lists the
+rider's crews: **Plan** opens that crew's schedule picker on it, **Start** its
+session picker. Neither plans or starts anything by itself.
 
 **Heart-rate workouts** hold a heart zone ([stats.md](stats.md)) instead of
 watts (HR hold, above), written in bpm from the rider's own LTHR when they are

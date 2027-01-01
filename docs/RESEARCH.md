@@ -1185,6 +1185,20 @@ Zwift protocol and need no change to WATTROOM.md.
 > Scope: a Click v2 or Ride v2 that stops sending events after connecting is shown as "Locked by Zwift: open the Zwift app once today, or pair it through BikeControl." WattRoom never sends the vendor message and never bridges for Zwift's app.
 > Acceptance: a fixture of a silent controller produces the hint, never a failed shift.
 
+## 24. What to put in a varied workout library (run of 2027-01-01)
+
+**Question.** Jan, 2027-01-01: more kinds of workout, with cadence targets among
+them. What does research support, and what may the copy claim?
+
+**Short answer: offer low and high cadence work, and never say it is better.**
+Short intervals and hard starts have some evidence behind them, from small
+groups.
+
+- **Low cadence: mixed.** For: 24 trained women rode 8 weeks of sprints and high-intensity intervals, and 50–70 rpm improved aerobic capacity more than over 80 rpm ([Hebisz and Hebisz 2024](https://doi.org/10.1371/journal.pone.0311833)); low-cadence intervals also did well in [Paton 2009](https://pubmed.ncbi.nlm.nih.gov/19675486/) (60–70 rpm) and in [uphill intervals at 60 rpm, 2012](https://pubmed.ncbi.nlm.nih.gov/21479957/). Against: 40 rpm at moderate intensity gave trained veterans nothing over their own cadence ([2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC3907705/)). The torque workouts stay at 55–65 rpm and under 95 % of FTP, and say to stop when the knees complain.
+- **Hard starts.** A fast start to each interval gave higher oxygen uptake at a lower perceived effort in 11 skiers ([2020](https://pubmed.ncbi.nlm.nih.gov/31621643/)). VO₂ Hard Start is built on it.
+- **Short intervals** (40/20, 30/15, 15/15) keep a rider near their VO₂ max in small pieces. A 2015 study by Rønnestad found them better than long ones over 10 weeks; we read its abstract only, so the copy gives no number.
+- **No source** backs the exact lengths of the climbing, ladder and lead-out workouts. They are our own, written from common coaching practice.
+
 ## Ranked risks to the plan
 
 1. ~~Kickr v2 lacks FTMS~~ **Resolved → planned work** — confirmed the v2 is WCPS-only; full protocol mapped (§9) and the WcpsTrainer driver is now M1 scope. Residual risk (low): protocol facts come from reverse-engineered implementations, not Wahoo docs — verify against the real v2 early in M1.

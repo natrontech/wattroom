@@ -12,7 +12,7 @@
 	import EffortMark from '#lib/components/EffortMark.svelte';
 	import IntervalGraph from '#lib/components/IntervalGraph.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
-	import { formatClock, formatKm } from '#lib/format.ts';
+	import { formatKm } from '#lib/format.ts';
 	import { gradeAt } from '#lib/road/at-metre.ts';
 	import { classedOf, climbsOf } from '#lib/road/climbs.ts';
 	import { feltGrade } from '#lib/ride/ride-grade.ts';
@@ -27,6 +27,7 @@
 	import { GAME_MODES } from '#lib/session/modes.ts';
 	import { COUNTDOWN_SECONDS } from '#lib/workout/ride-state.ts';
 	import { durationSeconds, flatten } from '#lib/workout/engine.ts';
+	import { workoutLength } from '#lib/workout/length.ts';
 	import type { Workout } from '#lib/workout/types.ts';
 	import { untrack } from 'svelte';
 
@@ -184,7 +185,7 @@
 					<div class="min-w-0 flex-1 basis-48">
 						<h2 class="section-title break-words">{workout.name}</h2>
 						<p class="text-muted num mt-0.5 text-sm">
-							{formatClock(durationSeconds(workout))} · {summary}
+							{workoutLength(workout)} · {summary}
 						</p>
 						<p class="text-muted mt-1 text-sm">
 							<EffortMark {workout} {ftp} />

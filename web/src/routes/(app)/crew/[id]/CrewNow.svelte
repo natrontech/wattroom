@@ -49,6 +49,10 @@
 	import { account } from '#lib/account.svelte.ts';
 	import { device } from '#lib/device.svelte.ts';
 	import type { ControlRoute, LiveSession } from '#lib/protocol.ts';
+	import {
+		onPickerDoor,
+		type PickerDoor,
+	} from '#lib/session/picker-door.svelte.ts';
 	import SessionPicker from '#lib/session/SessionPicker.svelte';
 	import {
 		startCrewSession,
@@ -165,6 +169,14 @@
 	// Start a session of the crew's own (docs/SESSIONS.md): the picker's
 	// workout, opened on the server, then its page. A phone plans, never starts.
 	let picking = $state(false);
+	// A workout or a road taken to this crew, or a workout built from its
+	// picker: the address opens the picker on it.
+	let asked = $state.raw<Partial<PickerDoor>>({});
+	onPickerDoor((door) => {
+		if (device.spectator) return;
+		asked = door;
+		picking = true;
+	});
 	let starting = $state(false);
 	const custom = customWorkouts();
 	const shelf = $derived(buildShelf(custom.all));
@@ -212,7 +224,7 @@
 	</a>
 	{#if !device.spectator}
 		<button
-			onclick={() => (picking = true)}
+			onclick={() => ((asked = {}), (picking = true))}
 			class="btn max-lg:flex-1 {startLeads ? 'btn-primary' : 'btn-secondary'}"
 		>
 			<Radio size={15} class="max-sm:hidden" /> Start a session
@@ -246,6 +258,9 @@
 {#if picking}
 	<SessionPicker
 		{shelf}
+		pick={asked.pick}
+		road={asked.road}
+		opens={asked.opens}
 		shelfError={custom.error}
 		onRetryShelf={() => void custom.retry()}
 		intent="start"
@@ -334,7 +349,7 @@
 			</h2>
 			<p class="text-muted mt-1 text-sm break-words">
 				{[
-					`${Math.round(segmentsDuration(segments) / 60)} min`,
+					formatDuration(segmentsDuration(segments)),
 					planPlace(next),
 					`planned by ${next.createdBy}`,
 				]

@@ -23,6 +23,7 @@ export type Focus =
 	| 'Threshold'
 	| 'VO₂ max'
 	| 'Anaerobic'
+	| 'Cadence'
 	| 'Heart rate';
 
 /** The weeks of a training plan a workout belongs in. */
@@ -46,6 +47,7 @@ const cool = (seconds: number, from: number, to: number) =>
 const hold = (seconds: number, target: number) =>
 	({ type: 'steady', seconds, target }) as const;
 // Cadence-band blocks (#66): ERG holds the watts, the rpm is the workout.
+// The bands are docs/spec/workouts.md's.
 const grind = (seconds: number, target: number, low: number, high: number) =>
 	({
 		type: 'steady',
@@ -117,20 +119,15 @@ export const library: LibraryWorkout[] = [
 		},
 	},
 	{
-		id: 'spin-ups-45',
+		id: 'recovery-45',
 		focus: 'Recovery',
-		phases: ['recovery', 'base'],
+		phases: ['recovery', 'taper'],
 		summary:
-			'A rest day that keeps the legs quick: five fast minutes at almost no load.',
+			'Three quarters of an hour of nothing. Put a film on and keep it this easy.',
 		workout: {
-			name: 'Easy Spin-Ups',
+			name: 'Recovery 45',
 			author: 'wattroom',
-			steps: [
-				warm(600, 0.4, 0.5),
-				repeat(5, [grind(60, 0.55, 105, 120), hold(180, 0.5)]),
-				hold(600, 0.5),
-				cool(300, 0.45, 0.35),
-			],
+			steps: [warm(300, 0.35, 0.5), hold(2100, 0.5), cool(300, 0.45, 0.3)],
 		},
 	},
 
@@ -175,32 +172,6 @@ export const library: LibraryWorkout[] = [
 		},
 	},
 	{
-		id: 'cadence-pyramid',
-		phases: ['base', 'recovery'],
-		focus: 'Endurance',
-		summary:
-			'Endurance power throughout — the work is holding the cadence you are told.',
-		workout: {
-			name: 'Cadence Pyramid',
-			author: 'wattroom',
-			// The prose always said "hold the cadence you are told" — the steps
-			// finally say it too (#66): up the pyramid and back down.
-			steps: [
-				warm(600, 0.45, 0.6),
-				grind(300, 0.68, 85, 95),
-				hold(120, 0.6),
-				grind(300, 0.68, 95, 105),
-				hold(120, 0.6),
-				grind(300, 0.68, 105, 115),
-				hold(120, 0.6),
-				grind(300, 0.68, 95, 105),
-				hold(120, 0.6),
-				grind(300, 0.68, 85, 95),
-				cool(300, 0.55, 0.4),
-			],
-		},
-	},
-	{
 		id: 'endurance-30',
 		focus: 'Endurance',
 		phases: ['base', 'recovery', 'taper'],
@@ -220,27 +191,6 @@ export const library: LibraryWorkout[] = [
 			name: 'Endurance 45',
 			author: 'wattroom',
 			steps: [warm(480, 0.45, 0.65), hold(1920, 0.68), cool(300, 0.6, 0.4)],
-		},
-	},
-	{
-		id: 'leg-speed-45',
-		focus: 'Endurance',
-		phases: ['base', 'recovery'],
-		summary:
-			'Easy watts at three cadences, each faster than the last. Smooth, not bouncing.',
-		workout: {
-			name: 'Leg Speed',
-			author: 'wattroom',
-			steps: [
-				warm(480, 0.45, 0.62),
-				repeat(4, [
-					grind(120, 0.65, 80, 90),
-					grind(120, 0.65, 90, 100),
-					grind(120, 0.65, 100, 110),
-					hold(120, 0.55),
-				]),
-				cool(300, 0.55, 0.4),
-			],
 		},
 	},
 	{
@@ -288,24 +238,42 @@ export const library: LibraryWorkout[] = [
 			steps: [warm(600, 0.45, 0.65), hold(9600, 0.65), cool(600, 0.6, 0.4)],
 		},
 	},
-
-	// ── Tempo: 76–90 % FTP ──────────────────────────────────────────────────────
 	{
-		id: 'torque-blocks',
-		phases: ['base'],
-		focus: 'Tempo',
+		id: 'endurance-75-builder',
+		focus: 'Endurance',
+		phases: ['base', 'build'],
 		summary:
-			'Low-cadence strength work: ERG holds the watts, you hold 55–65 rpm. Stay seated.',
+			'Three twenties, each a little firmer than the last. All of it still easy to talk through.',
 		workout: {
-			name: 'Torque Blocks',
+			name: 'Endurance 75 Builder',
 			author: 'wattroom',
 			steps: [
-				warm(600, 0.4, 0.65),
-				repeat(4, [grind(360, 0.85, 55, 65), hold(240, 0.5)]),
-				cool(300, 0.5, 0.35),
+				warm(600, 0.45, 0.6),
+				hold(1200, 0.62),
+				hold(1200, 0.67),
+				hold(1200, 0.72),
+				cool(300, 0.6, 0.4),
 			],
 		},
 	},
+	{
+		id: 'endurance-120-rolling',
+		focus: 'Endurance',
+		phases: ['base', 'build'],
+		summary:
+			'Two hours of rolling road: a lift, a settle, a stretch on the flat, six times.',
+		workout: {
+			name: 'Endurance 120 Rolling Road',
+			author: 'wattroom',
+			steps: [
+				warm(720, 0.45, 0.62),
+				repeat(6, [hold(480, 0.62), hold(240, 0.8), hold(240, 0.7)]),
+				cool(720, 0.6, 0.4),
+			],
+		},
+	},
+
+	// ── Tempo: 76–90 % FTP ──────────────────────────────────────────────────────
 	{
 		id: 'tempo-3x10',
 		phases: ['base'],
@@ -368,39 +336,6 @@ export const library: LibraryWorkout[] = [
 		},
 	},
 	{
-		id: 'torque-3x6',
-		focus: 'Tempo',
-		phases: ['base'],
-		summary:
-			'Three short low-cadence blocks, a first taste of the big gear. Stop if your knees complain.',
-		workout: {
-			name: 'Torque 3×6',
-			author: 'wattroom',
-			steps: [
-				warm(600, 0.45, 0.65),
-				repeat(3, [grind(360, 0.8, 55, 65), hold(240, 0.55)]),
-				cool(300, 0.55, 0.4),
-			],
-		},
-	},
-	{
-		id: 'torque-4x8',
-		focus: 'Tempo',
-		phases: ['base'],
-		summary:
-			'The big gear for longer: seated, still hips, 55–65 rpm. Stop if your knees complain.',
-		workout: {
-			name: 'Torque 4×8',
-			author: 'wattroom',
-			steps: [
-				warm(720, 0.45, 0.7),
-				repeat(4, [grind(480, 0.83, 55, 65), hold(300, 0.55)]),
-				hold(480, 0.6),
-				cool(180, 0.55, 0.4),
-			],
-		},
-	},
-	{
 		id: 'tempo-3x15',
 		focus: 'Tempo',
 		phases: ['base'],
@@ -428,6 +363,65 @@ export const library: LibraryWorkout[] = [
 			steps: [
 				warm(600, 0.45, 0.7),
 				repeat(4, [hold(1200, 0.8), hold(300, 0.6)]),
+				cool(600, 0.55, 0.4),
+			],
+		},
+	},
+	{
+		id: 'tempo-climb-2x15',
+		focus: 'Tempo',
+		phases: ['base', 'build'],
+		summary:
+			'Two steady climbs at the cadence a real one leaves you: 70–80 rpm, seated.',
+		workout: {
+			name: 'Steady Climb 2×15',
+			author: 'wattroom',
+			steps: [
+				warm(480, 0.45, 0.7),
+				grind(900, 0.84, 70, 80),
+				hold(180, 0.55),
+				grind(900, 0.84, 70, 80),
+				cool(240, 0.55, 0.4),
+			],
+		},
+	},
+	{
+		id: 'tempo-pyramid',
+		focus: 'Tempo',
+		phases: ['base', 'build'],
+		summary:
+			'Up to twelve minutes and back down. The short blocks are the harder ones.',
+		workout: {
+			name: 'Tempo Pyramid',
+			author: 'wattroom',
+			steps: [
+				warm(480, 0.45, 0.7),
+				hold(300, 0.87),
+				hold(120, 0.55),
+				hold(480, 0.82),
+				hold(120, 0.55),
+				hold(720, 0.78),
+				hold(120, 0.55),
+				hold(480, 0.82),
+				hold(120, 0.55),
+				hold(300, 0.87),
+				cool(360, 0.55, 0.4),
+			],
+		},
+	},
+	{
+		id: 'long-pass-3x30',
+		focus: 'Tempo',
+		phases: ['base', 'build'],
+		summary:
+			'Three half hours of climbing with the valley between them. Eat on every descent.',
+		workout: {
+			name: 'Long Pass 3×30',
+			author: 'wattroom',
+			steps: [
+				warm(600, 0.45, 0.7),
+				repeat(3, [grind(1800, 0.78, 70, 85), hold(300, 0.55)]),
+				hold(600, 0.6),
 				cool(600, 0.55, 0.4),
 			],
 		},
@@ -562,6 +556,79 @@ export const library: LibraryWorkout[] = [
 			steps: [
 				warm(600, 0.45, 0.75),
 				repeat(4, [grind(1200, 0.89, 85, 95), hold(300, 0.55)]),
+				cool(600, 0.6, 0.4),
+			],
+		},
+	},
+	{
+		id: 'sweet-spot-ladder',
+		focus: 'Sweet spot',
+		phases: ['base', 'build'],
+		summary:
+			'Six, eight, ten, twelve minutes. Each rung is longer and a touch easier.',
+		workout: {
+			name: 'Sweet Spot Ladder',
+			author: 'wattroom',
+			steps: [
+				warm(600, 0.45, 0.72),
+				grind(360, 0.94, 85, 95),
+				hold(180, 0.55),
+				grind(480, 0.92, 85, 95),
+				hold(180, 0.55),
+				grind(600, 0.9, 85, 95),
+				hold(180, 0.55),
+				grind(720, 0.88, 85, 95),
+				cool(300, 0.6, 0.4),
+			],
+		},
+	},
+	{
+		id: 'sweet-spot-surges',
+		focus: 'Sweet spot',
+		phases: ['build', 'peak'],
+		summary:
+			'Sweet spot with a half-minute surge every three minutes. Surge, then settle without easing off.',
+		workout: {
+			name: 'Sweet Spot Surges',
+			author: 'wattroom',
+			steps: [
+				warm(600, 0.45, 0.75),
+				repeat(3, [
+					repeat(4, [grind(150, 0.88, 85, 95), grind(30, 1.05, 95, 105)]),
+					hold(240, 0.55),
+				]),
+				cool(420, 0.6, 0.4),
+			],
+		},
+	},
+	{
+		id: 'sweet-spot-climb-3x15',
+		focus: 'Sweet spot',
+		phases: ['build'],
+		summary:
+			'Three climbs at 70–80 rpm, just under the effort that breaks you.',
+		workout: {
+			name: 'Sweet Spot Climb 3×15',
+			author: 'wattroom',
+			steps: [
+				warm(600, 0.45, 0.75),
+				repeat(3, [grind(900, 0.9, 70, 80), hold(240, 0.55)]),
+				cool(480, 0.6, 0.4),
+			],
+		},
+	},
+	{
+		id: 'sweet-spot-2x30',
+		focus: 'Sweet spot',
+		phases: ['build'],
+		summary:
+			'Two half hours. Long enough that how you eat and sit starts to matter.',
+		workout: {
+			name: 'Sweet Spot 2×30',
+			author: 'wattroom',
+			steps: [
+				warm(600, 0.45, 0.75),
+				repeat(2, [grind(1800, 0.88, 85, 95), hold(300, 0.55)]),
 				cool(600, 0.6, 0.4),
 			],
 		},
@@ -712,6 +779,75 @@ export const library: LibraryWorkout[] = [
 				warm(900, 0.45, 0.8),
 				repeat(3, [grind(1200, 0.98, 85, 95), hold(420, 0.5)]),
 				cool(240, 0.55, 0.4),
+			],
+		},
+	},
+	{
+		id: 'threshold-5x5',
+		focus: 'Threshold',
+		phases: ['build'],
+		summary:
+			'Five fives a touch over FTP. The first hard threshold day after a base block.',
+		workout: {
+			name: 'Threshold 5×5',
+			author: 'wattroom',
+			steps: [
+				warm(600, 0.45, 0.8),
+				repeat(5, [grind(300, 1.03, 85, 95), hold(180, 0.5)]),
+				cool(300, 0.55, 0.4),
+			],
+		},
+	},
+	{
+		id: 'threshold-steps',
+		focus: 'Threshold',
+		phases: ['build', 'peak'],
+		summary:
+			'Every block starts under FTP and ends over it. Hold something back for the last three minutes.',
+		workout: {
+			name: 'Threshold Steps 3×9',
+			author: 'wattroom',
+			steps: [
+				warm(720, 0.45, 0.8),
+				repeat(3, [
+					grind(180, 0.93, 85, 95),
+					grind(180, 0.98, 85, 95),
+					grind(180, 1.04, 85, 95),
+					hold(300, 0.5),
+				]),
+				cool(360, 0.55, 0.4),
+			],
+		},
+	},
+	{
+		id: 'threshold-climb-4x10',
+		focus: 'Threshold',
+		phases: ['build', 'peak'],
+		summary:
+			'Four climbs at the edge of FTP, in the gear a steep road gives you: 70–80 rpm.',
+		workout: {
+			name: 'Threshold Climb 4×10',
+			author: 'wattroom',
+			steps: [
+				warm(900, 0.45, 0.8),
+				repeat(4, [grind(600, 0.97, 70, 80), hold(300, 0.5)]),
+				cool(300, 0.55, 0.4),
+			],
+		},
+	},
+	{
+		id: 'hour-of-power',
+		focus: 'Threshold',
+		phases: ['build', 'peak'],
+		summary:
+			'One hour without a rest, a short kick every four minutes. Settle while the legs still burn.',
+		workout: {
+			name: 'Hour of Power',
+			author: 'wattroom',
+			steps: [
+				warm(600, 0.45, 0.8),
+				repeat(15, [grind(220, 0.88, 80, 95), grind(20, 1.05, 80, 95)]),
+				cool(300, 0.55, 0.4),
 			],
 		},
 	},
@@ -882,6 +1018,129 @@ export const library: LibraryWorkout[] = [
 			],
 		},
 	},
+	{
+		id: 'vo2-pyramid',
+		focus: 'VO₂ max',
+		phases: ['build', 'peak'],
+		summary:
+			'One, two, three minutes, and back down. As much rest as work all the way.',
+		workout: {
+			name: 'VO₂ Pyramid',
+			author: 'wattroom',
+			steps: [
+				warm(900, 0.4, 0.8),
+				grind(60, 1.2, 95, 110),
+				hold(60, 0.5),
+				grind(120, 1.15, 95, 110),
+				hold(120, 0.5),
+				grind(180, 1.12, 95, 110),
+				hold(180, 0.5),
+				grind(180, 1.12, 95, 110),
+				hold(180, 0.5),
+				grind(120, 1.15, 95, 110),
+				hold(120, 0.5),
+				grind(60, 1.2, 95, 110),
+				cool(420, 0.5, 0.35),
+			],
+		},
+	},
+	{
+		id: 'vo2-15-15',
+		focus: 'VO₂ max',
+		phases: ['build', 'peak'],
+		summary:
+			'Fifteen on, fifteen off, twenty times over, twice. The watch does the pacing.',
+		workout: {
+			name: 'VO₂ 15/15s',
+			author: 'wattroom',
+			steps: [
+				warm(720, 0.4, 0.8),
+				repeat(2, [
+					repeat(20, [grind(15, 1.2, 95, 110), hold(15, 0.5)]),
+					hold(300, 0.5),
+				]),
+				cool(480, 0.55, 0.35),
+			],
+		},
+	},
+	{
+		id: 'vo2-hard-start',
+		focus: 'VO₂ max',
+		phases: ['build', 'peak'],
+		summary:
+			'A hard first minute, then two you can hold. It gets your breathing up sooner than an even three.',
+		workout: {
+			name: 'VO₂ Hard Starts 5×3',
+			author: 'wattroom',
+			steps: [
+				warm(900, 0.4, 0.8),
+				repeat(5, [
+					grind(60, 1.2, 95, 110),
+					grind(120, 1.06, 90, 105),
+					hold(180, 0.5),
+				]),
+				cool(600, 0.55, 0.35),
+			],
+		},
+	},
+	{
+		id: 'vo2-40-20',
+		focus: 'VO₂ max',
+		phases: ['build', 'peak'],
+		summary:
+			'Forty on, twenty off, three sets of eight. Count the sets, not the efforts.',
+		workout: {
+			name: 'VO₂ 40/20s',
+			author: 'wattroom',
+			steps: [
+				warm(900, 0.4, 0.8),
+				repeat(3, [
+					repeat(8, [grind(40, 1.15, 95, 110), hold(20, 0.5)]),
+					hold(240, 0.5),
+				]),
+				cool(540, 0.55, 0.35),
+			],
+		},
+	},
+	{
+		id: 'vo2-3-2-1',
+		focus: 'VO₂ max',
+		phases: ['build', 'peak'],
+		summary:
+			'Three, two, one: each effort shorter and harder than the last, the rests shrinking too.',
+		workout: {
+			name: 'VO₂ 3-2-1s',
+			author: 'wattroom',
+			steps: [
+				warm(720, 0.4, 0.8),
+				repeat(3, [
+					grind(180, 1.1, 95, 110),
+					hold(90, 0.5),
+					grind(120, 1.15, 95, 110),
+					hold(60, 0.5),
+					grind(60, 1.2, 95, 110),
+					hold(300, 0.5),
+				]),
+				cool(450, 0.55, 0.35),
+			],
+		},
+	},
+	{
+		id: 'vo2-6x4',
+		focus: 'VO₂ max',
+		phases: ['build', 'peak'],
+		summary:
+			'Six fours with full rests, twenty-four minutes of it. Do it fresh or not at all.',
+		workout: {
+			name: 'VO₂ 6×4',
+			author: 'wattroom',
+			steps: [
+				warm(900, 0.4, 0.8),
+				repeat(6, [grind(240, 1.08, 95, 105), hold(240, 0.5)]),
+				cool(720, 0.55, 0.35),
+			],
+		},
+	},
 
 	// ── Anaerobic: 121–150 % FTP ────────────────────────────────────────────────
 	{
@@ -1003,6 +1262,326 @@ export const library: LibraryWorkout[] = [
 				repeat(4, [grind(60, 1.25, 100, 120), hold(120, 0.5)]),
 				hold(780, 0.55),
 				cool(300, 0.5, 0.35),
+			],
+		},
+	},
+	{
+		id: 'tabata-3x8',
+		focus: 'Anaerobic',
+		phases: ['peak'],
+		summary:
+			'Twenty seconds on, ten off, eight times. Three sets; the third is the workout.',
+		workout: {
+			name: 'Tabata 3×8',
+			author: 'wattroom',
+			steps: [
+				warm(900, 0.4, 0.8),
+				repeat(3, [
+					repeat(8, [grind(20, 1.35, 100, 120), hold(10, 0.45)]),
+					hold(300, 0.5),
+				]),
+				cool(480, 0.55, 0.35),
+			],
+		},
+	},
+	{
+		id: 'anaerobic-6x90',
+		focus: 'Anaerobic',
+		phases: ['peak'],
+		summary:
+			'Ninety seconds is where a sprint stops working and the wall starts. Six times, long rests.',
+		workout: {
+			name: 'Anaerobic 6×90 s',
+			author: 'wattroom',
+			steps: [
+				warm(900, 0.4, 0.8),
+				repeat(6, [grind(90, 1.25, 100, 115), hold(270, 0.45)]),
+				cool(540, 0.55, 0.35),
+			],
+		},
+	},
+	{
+		id: 'lead-out',
+		focus: 'Anaerobic',
+		phases: ['peak'],
+		summary:
+			'Wind it up, hold the front, sprint. Five lead-outs with time to breathe between them.',
+		workout: {
+			name: 'Lead-Out',
+			author: 'wattroom',
+			steps: [
+				warm(900, 0.4, 0.8),
+				repeat(5, [
+					grind(120, 0.9, 90, 100),
+					grind(30, 1.25, 100, 120),
+					sprint(15),
+					hold(255, 0.5),
+				]),
+				cool(600, 0.55, 0.35),
+			],
+		},
+	},
+	{
+		id: 'late-attacks',
+		focus: 'Anaerobic',
+		phases: ['peak'],
+		summary:
+			'Forty minutes of steady riding first, so the five attacks land on tired legs.',
+		workout: {
+			name: 'Late Attacks',
+			author: 'wattroom',
+			steps: [
+				warm(900, 0.4, 0.7),
+				hold(2400, 0.7),
+				repeat(5, [grind(40, 1.4, 100, 120), hold(200, 0.6)]),
+				hold(480, 0.65),
+				cool(420, 0.55, 0.35),
+			],
+		},
+	},
+
+	// ── Cadence: the rpm is the work, whatever the watts ───────────────────────
+	{
+		id: 'spin-ups-45',
+		focus: 'Cadence',
+		phases: ['recovery', 'base'],
+		summary:
+			'A rest day that keeps the legs quick: five fast minutes at almost no load.',
+		workout: {
+			name: 'Easy Spin-Ups',
+			author: 'wattroom',
+			steps: [
+				warm(600, 0.4, 0.5),
+				repeat(5, [grind(60, 0.55, 105, 120), hold(180, 0.5)]),
+				hold(600, 0.5),
+				cool(300, 0.45, 0.35),
+			],
+		},
+	},
+	{
+		id: 'cadence-pyramid',
+		phases: ['base', 'recovery'],
+		focus: 'Cadence',
+		summary:
+			'Endurance power throughout — the work is holding the cadence you are told.',
+		workout: {
+			name: 'Cadence Pyramid',
+			author: 'wattroom',
+			// The prose always said "hold the cadence you are told" — the steps
+			// finally say it too (#66): up the pyramid and back down.
+			steps: [
+				warm(600, 0.45, 0.6),
+				grind(300, 0.68, 85, 95),
+				hold(120, 0.6),
+				grind(300, 0.68, 95, 105),
+				hold(120, 0.6),
+				grind(300, 0.68, 105, 115),
+				hold(120, 0.6),
+				grind(300, 0.68, 95, 105),
+				hold(120, 0.6),
+				grind(300, 0.68, 85, 95),
+				cool(300, 0.55, 0.4),
+			],
+		},
+	},
+	{
+		id: 'leg-speed-45',
+		focus: 'Cadence',
+		phases: ['base', 'recovery'],
+		summary:
+			'Easy watts at three cadences, each faster than the last. Smooth, not bouncing.',
+		workout: {
+			name: 'Leg Speed',
+			author: 'wattroom',
+			steps: [
+				warm(480, 0.45, 0.62),
+				repeat(4, [
+					grind(120, 0.65, 80, 90),
+					grind(120, 0.65, 90, 100),
+					grind(120, 0.65, 100, 110),
+					hold(120, 0.55),
+				]),
+				cool(300, 0.55, 0.4),
+			],
+		},
+	},
+	{
+		id: 'torque-3x6',
+		focus: 'Cadence',
+		phases: ['base'],
+		summary:
+			'Three short low-cadence blocks, a first taste of the big gear. Stop if your knees complain.',
+		workout: {
+			name: 'Torque 3×6',
+			author: 'wattroom',
+			steps: [
+				warm(600, 0.45, 0.65),
+				repeat(3, [grind(360, 0.8, 55, 65), hold(240, 0.55)]),
+				cool(300, 0.55, 0.4),
+			],
+		},
+	},
+	{
+		id: 'torque-blocks',
+		phases: ['base'],
+		focus: 'Cadence',
+		summary:
+			'Low-cadence strength work: ERG holds the watts, you hold 55–65 rpm. Stay seated.',
+		workout: {
+			name: 'Torque Blocks',
+			author: 'wattroom',
+			steps: [
+				warm(600, 0.4, 0.65),
+				repeat(4, [grind(360, 0.85, 55, 65), hold(240, 0.5)]),
+				cool(300, 0.5, 0.35),
+			],
+		},
+	},
+	{
+		id: 'torque-4x8',
+		focus: 'Cadence',
+		phases: ['base'],
+		summary:
+			'The big gear for longer: seated, still hips, 55–65 rpm. Stop if your knees complain.',
+		workout: {
+			name: 'Torque 4×8',
+			author: 'wattroom',
+			steps: [
+				warm(720, 0.45, 0.7),
+				repeat(4, [grind(480, 0.83, 55, 65), hold(300, 0.55)]),
+				hold(480, 0.6),
+				cool(180, 0.55, 0.4),
+			],
+		},
+	},
+	{
+		id: 'spin-up-ladder',
+		focus: 'Cadence',
+		phases: ['base', 'recovery'],
+		summary:
+			'Half an hour of easy watts, the legs a little faster every minute. Ease off when you bounce.',
+		workout: {
+			name: 'Spin-Up Ladder',
+			author: 'wattroom',
+			steps: [
+				warm(360, 0.4, 0.55),
+				repeat(3, [
+					grind(60, 0.6, 90, 100),
+					grind(60, 0.6, 100, 110),
+					grind(60, 0.6, 110, 120),
+					hold(180, 0.5),
+				]),
+				cool(360, 0.5, 0.35),
+			],
+		},
+	},
+	{
+		id: 'cadence-switches',
+		focus: 'Cadence',
+		phases: ['base', 'build'],
+		summary:
+			'The same watts in two gears: two minutes of grinding, two of spinning. Feel what each one costs.',
+		workout: {
+			name: 'Cadence Switches',
+			author: 'wattroom',
+			steps: [
+				warm(480, 0.45, 0.7),
+				repeat(2, [
+					repeat(3, [grind(120, 0.8, 55, 65), grind(120, 0.8, 95, 105)]),
+					hold(240, 0.55),
+				]),
+				cool(300, 0.55, 0.4),
+			],
+		},
+	},
+	{
+		id: 'high-cadence-hour',
+		focus: 'Cadence',
+		phases: ['base', 'build'],
+		summary:
+			'Three tens at endurance watts, all of them at 95–105 rpm. Breathing goes up before the legs do.',
+		workout: {
+			name: 'High-Cadence Hour',
+			author: 'wattroom',
+			steps: [
+				warm(600, 0.45, 0.62),
+				repeat(3, [grind(600, 0.7, 95, 105), hold(240, 0.55)]),
+				cool(480, 0.55, 0.4),
+			],
+		},
+	},
+	{
+		id: 'torque-to-speed',
+		focus: 'Cadence',
+		phases: ['base', 'build'],
+		summary:
+			'Five minutes in the big gear, then two of fast legs while the strength is still there.',
+		workout: {
+			name: 'Torque to Speed',
+			author: 'wattroom',
+			steps: [
+				warm(600, 0.45, 0.7),
+				repeat(4, [
+					grind(300, 0.85, 55, 65),
+					grind(120, 0.65, 100, 110),
+					hold(180, 0.5),
+				]),
+				cool(600, 0.55, 0.4),
+			],
+		},
+	},
+	{
+		id: 'sweet-spot-gears',
+		focus: 'Cadence',
+		phases: ['build'],
+		summary:
+			'Three sweet-spot blocks that change gear half way: 70–80 rpm, then 95–105, and again.',
+		workout: {
+			name: 'Sweet Spot in Two Gears',
+			author: 'wattroom',
+			steps: [
+				warm(600, 0.45, 0.75),
+				repeat(3, [
+					repeat(2, [grind(180, 0.9, 70, 80), grind(180, 0.9, 95, 105)]),
+					hold(180, 0.55),
+				]),
+				cool(300, 0.6, 0.4),
+			],
+		},
+	},
+	{
+		id: 'big-gear-5x5',
+		focus: 'Cadence',
+		phases: ['build'],
+		summary:
+			'Near threshold in the big gear. For knees that have done Torque 4×8 without a word.',
+		workout: {
+			name: 'Big Gear 5×5',
+			author: 'wattroom',
+			steps: [
+				warm(720, 0.45, 0.8),
+				repeat(5, [grind(300, 0.95, 55, 65), hold(240, 0.5)]),
+				cool(180, 0.5, 0.35),
+			],
+		},
+	},
+	{
+		id: 'three-gears-90',
+		focus: 'Cadence',
+		phases: ['base'],
+		summary:
+			'Ninety minutes at one power and three cadences, so a long ride is never one long gear.',
+		workout: {
+			name: 'Endurance 90 in Three Gears',
+			author: 'wattroom',
+			steps: [
+				warm(600, 0.45, 0.65),
+				repeat(4, [
+					grind(360, 0.68, 70, 80),
+					grind(360, 0.68, 85, 95),
+					grind(360, 0.68, 100, 110),
+				]),
+				cool(480, 0.6, 0.4),
 			],
 		},
 	},
@@ -1186,6 +1765,20 @@ export const byId = (id: string, lthr?: number): LibraryWorkout | undefined =>
 	libraryFor(lthr).find((entry) => entry.id === id) ??
 	fixtures.find((entry) => entry.id === id);
 
+/** What each focus is for, in a line over its workouts. */
+export const FOCUS_ABOUT: Record<Focus, string> = {
+	Recovery: 'Moves the legs and costs nothing.',
+	Endurance: 'Easy enough to talk. What everything else stands on.',
+	Tempo: 'Comfortably hard, for a long time.',
+	'Sweet spot': 'Just under threshold: a lot of work for what it costs.',
+	Threshold: 'Around your FTP, the hardest you can hold for long.',
+	'VO₂ max': 'Hard minutes, breathing as much as you can.',
+	Anaerobic: 'Short and far over FTP: attacks, kicks and sprints.',
+	Cadence:
+		'The rpm is the work: big gears, fast legs, and changing between them.',
+	'Heart rate': 'The trainer follows your heart, whatever the watts.',
+};
+
 export const focuses: Focus[] = [
 	'Recovery',
 	'Endurance',
@@ -1194,6 +1787,7 @@ export const focuses: Focus[] = [
 	'Threshold',
 	'VO₂ max',
 	'Anaerobic',
+	'Cadence',
 	'Heart rate',
 ];
 

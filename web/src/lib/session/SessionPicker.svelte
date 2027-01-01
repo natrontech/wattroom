@@ -4,13 +4,14 @@
 	// and games are explicit tabs — no guessing which one you're starting — and
 	// a workout answers the questions a coach actually has before committing the
 	// session to it: how long, which zones, any cadence/HR bands.
+	import CadenceLane from '#lib/components/CadenceLane.svelte';
 	import EffortMark from '#lib/components/EffortMark.svelte';
 	import IntervalGraph from '#lib/components/IntervalGraph.svelte';
 	import TimeSelect from '#lib/components/TimeSelect.svelte';
+	import WorkoutSteps from '#lib/components/WorkoutSteps.svelte';
 	import WhenPicker from '#lib/components/WhenPicker.svelte';
 	import { nextHourInput } from '#lib/components/when.ts';
 	import ZoneDot from '#lib/components/ZoneDot.svelte';
-	import { formatClock } from '#lib/format.ts';
 	import {
 		fetchProgression,
 		suggestedFocuses,
@@ -24,7 +25,8 @@
 	import { focusTrap } from '#lib/components/focus-trap.ts';
 	import type { GameStart } from '#lib/session/modes.ts';
 	import { durationSeconds, flatten } from '#lib/workout/engine.ts';
-	import { lengthLabel } from '#lib/workout/road-workout.ts';
+	import { focuses } from '#lib/workout/library.ts';
+	import { workoutLength } from '#lib/workout/length.ts';
 	import type { ShelfEntry } from '#lib/workout/shelf.ts';
 	import type { Workout } from '#lib/workout/types.ts';
 	import {
@@ -64,7 +66,6 @@
 		onClose,
 		shelfError = null,
 		onRetryShelf,
-		where,
 		trainer,
 		channelName = 'this voice channel',
 		pick,
@@ -103,10 +104,6 @@
 		 *  ride and sees the others. Its first choice, never a second button
 		 *  beside Start a session. Absent where nothing can start. */
 		onTogether?: () => void;
-		/** Where a plan runs, beside when (#2572): the crew's Schedule offers
-		 *  its voice channels here. Absent in a voice channel, which plans
-		 *  into itself. */
-		where?: Snippet;
 		/** The card that pairs one, present only while this rider has no
 		 *  trainer (#2594): /ride puts pairing before Start, and a session
 		 *  started unpaired rode its first interval with nothing holding it. */
@@ -144,8 +141,7 @@
 				: 'Plan a session',
 	);
 
-	// Find it by name or by what it trains — a shelf of 27 is a list, not a
-	// menu (#115 feedback).
+	// Find it by name or by what it trains (#115 feedback).
 	let query = $state('');
 	let limit = $state<TimeLimit>(null);
 	const found = $derived(
@@ -155,8 +151,8 @@
 		found.filter((e) => fitsIn(durationSeconds(e.workout), limit)),
 	);
 	// Grouped the way a rider thinks: what I rode lately, what today calls
-	// for, what I built, then the library. A flat list of 27 sorted by a
-	// recency number nobody can see reads as random.
+	// for, what I built, then the library. A flat list sorted by a recency
+	// number nobody can see reads as random.
 	const groups = $derived.by(() => {
 		const recent = shown.filter((e) => e.recent);
 		const today = shown.filter(
@@ -172,7 +168,11 @@
 			{ label: 'Recently ridden', entries: recent },
 			{ label: 'Suggested today', entries: today },
 			{ label: 'Yours', entries: yours },
-			{ label: 'Library', entries: rest },
+			// The library by what each trains: ninety in one list is a wall.
+			...focuses.map((focus) => ({
+				label: focus,
+				entries: rest.filter((e) => e.focus === focus),
+			})),
 		].filter((g) => g.entries.length > 0);
 	});
 
@@ -183,13 +183,29 @@
 		if (r.ok) suggestion = r.data?.load?.suggestion ?? null;
 	});
 	const suggested = $derived<string[]>(suggestedFocuses(suggestion));
-	// Initial selection only — picked falls back to shelf[0] if the shelf
-	// re-sorts under it (recency loads async).
+	// Until the rider picks, the first row they see: the groups are not the
+	// shelf's order, and the shelf lands after the picker opens, so the
+	// shelf's own first was a workout somewhere down the list.
 	// svelte-ignore state_referenced_locally
-	let pickedId = $state(pick ?? shelf[0]?.id ?? '');
+	let pickedId = $state(pick ?? '');
 	const picked = $derived(
-		shelf.find((entry) => entry.id === pickedId) ?? shelf[0],
+		shelf.find((entry) => entry.id === pickedId) ??
+			groups[0]?.entries[0] ??
+			shelf[0],
 	);
+	/**
+	 * A workout picked before this opened can be far down the list. The list
+	 * alone scrolls: scrollIntoView moved the dialog's own header off it too.
+	 */
+	const inView = (row: HTMLElement) =>
+		untrack(() => {
+			const list = row.closest('ul');
+			if (!list || !pick || row.dataset.id !== pick) return;
+			list.scrollTop =
+				row.offsetTop -
+				list.offsetTop -
+				(list.clientHeight - row.offsetHeight) / 2;
+		});
 	const segments = $derived(picked ? flatten(picked.workout) : []);
 	// A heart-rate hold rides alone (#67): the hub refuses it, so the picker
 	// says so rather than offering a start that would fail (ux.md).
@@ -308,7 +324,6 @@
 					<WhenPicker bind:value={planAt} bind:timeSet={planTimeSet} {usual} />
 				</div>
 			</div>
-			{@render where?.()}
 			<!-- A private channel's plan reaches its people, not the whole
 			     crew (#2634). -->
 			<p class="text-muted flex-1 text-[13px] md:order-last md:basis-full">
@@ -430,6 +445,7 @@
 			{routes}
 			error={routesError}
 			onRetry={() => void loadRoutes()}
+			pick={road}
 			bind:choice={roadChoice}
 			bind:how={roadHow}
 			racing={mode === 'start' && !!onStartGame}
@@ -487,7 +503,7 @@
 					{#each groups as group (group.label)}
 						<li class="eyebrow px-2 pt-2 pb-1">{group.label}</li>
 						{#each group.entries as entry (entry.id)}
-							<li>
+							<li data-id={entry.id} {@attach inView}>
 								<button
 									onclick={() => (pickedId = entry.id)}
 									title={entry.workout.name}
@@ -501,7 +517,7 @@
 										{entry.workout.name}
 									</span>
 									<span class="text-muted block truncate text-xs">
-										<span class="num">{lengthLabel(entry.workout)}</span>
+										<span class="num">{workoutLength(entry.workout)}</span>
 										· {entry.focus ?? (entry.yours ? 'Yours' : '')}
 										<EffortMark workout={entry.workout} {ftp} class="ml-2" />
 									</span>
@@ -569,12 +585,13 @@
 								compact={device.narrow}
 							/>
 						</div>
+						<CadenceLane {segments} class="mt-2 max-md:hidden" />
 
 						<!-- How long, which zones, which bands — before you commit a session. -->
 						<div
 							class="text-muted mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] md:mt-3"
 						>
-							<span class="num text-ink">{formatClock(total)}</span>
+							<span class="num text-ink">{workoutLength(picked.workout)}</span>
 							<EffortMark workout={picked.workout} {ftp} />
 							{#each zones as chip (chip.zone)}
 								<span class="flex items-center gap-1.5">
@@ -592,6 +609,10 @@
 									bind:road={workoutRoad}
 								/>
 							{/if}
+						</div>
+						<!-- Block by block, where there is room to read it. -->
+						<div class="mt-4 max-md:hidden">
+							<WorkoutSteps workout={picked.workout} {ftp} />
 						</div>
 					</div>
 					<div
