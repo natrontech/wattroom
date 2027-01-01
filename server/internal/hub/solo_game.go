@@ -119,7 +119,7 @@ func (l *riderLanes) soloGame(c *lobbyClient, cmd protocol.SoloGameControl) []la
 		}
 		// A second is a sample: the modes advance once a second
 		// (game_timing.go), and a flood is dropped before it costs a frame.
-		if cmd.Watts < 0 || cmd.Watts > protocol.MaxWatts || !l.allowLocked(c.rider, "game") {
+		if cmd.Watts < 0 || cmd.Watts > protocol.MaxWatts || !l.allowLocked(c.rider, "game", 0) {
 			return nil
 		}
 		held.heard = now

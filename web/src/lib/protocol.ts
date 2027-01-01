@@ -1943,9 +1943,11 @@ export const PokeCooldownSeconds = 10;
  * reason SensorPairing is: what a rider's second screen does is nobody else's
  * business.
  * The view-* actions are the riding screen's view switch, one segment each
- * (#4223): 3D, Flat, Map and Room. Flag, TV and End are the now bar's ⚑, TV
- * mode (a toggle) and End ride. The phone offers what the bar offers and
- * nothing else: one list of the ride's controls, web/src/lib/ride/ride-controls.ts.
+ * (#4223): 3D, Flat, Map and Room. TV and End are the now bar's TV mode (a
+ * toggle) and End ride. The phone offers what the bar offers and nothing
+ * else: one list of the ride's controls, web/src/lib/ride/ride-controls.ts.
+ * Nothing sends or offers flag since the phone lost its Flag; it stays a word
+ * of the set for a page loaded before that, whose view is refused without it.
  * Nothing holds: a lost release measured up to 5 phantom shifts, so Easier and
  * Harder are one tap each. Sync presses nothing: the phone sends it when it
  * opens, and the holder answers with its gear and pause state. Skip and Extend
@@ -2002,7 +2004,7 @@ export interface PauseState {
 /**
  * ViewState is the holding tab's answer about where its rider looks (#4223)
  * and which of the now bar's controls it offers. It travels the way GearState
- * does, so the phone's view row, Camera, Photo, Flag, TV and End say what the
+ * does, so the phone's view row, Camera, Photo, TV and End say what the
  * riding screen shows and offers now.
  */
 export interface ViewState {
@@ -2024,7 +2026,8 @@ export interface ViewState {
    */
   pictures?: number /* int */;
   /**
-   * Flags marked on this ride, so the phone's Flag can say it took one.
+   * Flags marked on this ride: only a page loaded before the phone lost its
+   * Flag still counts them.
    */
   flags?: number /* int */;
   /**
@@ -2033,7 +2036,7 @@ export interface ViewState {
   tv?: boolean;
   /**
    * The remote actions the riding screen offers now: the view segments
-   * its switch draws, and Flag, TV and End where its now bar has them.
+   * its switch draws, and TV and End where its now bar has them.
    */
   offers?: string[];
 }

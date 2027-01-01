@@ -179,15 +179,14 @@ func (l *riderLanes) claim(c *lobbyClient, claim protocol.RideClaim) []laneSend 
 	return l.tellLocked(c.rider, c)
 }
 
-// allowLocked is remoteMinGap per rider and kind.
-func (l *riderLanes) allowLocked(rider, kind string) bool {
-	now := l.now()
+// allowLocked is remoteMinGap per rider and kind, and ahead as in paced.
+func (l *riderLanes) allowLocked(rider, kind string, ahead time.Duration) bool {
 	key := kind + ":" + rider
-	if now.Sub(l.last[key]) < remoteMinGap {
-		return false
+	next, ok := paced(l.last[key], l.now(), remoteMinGap, ahead)
+	if ok {
+		l.last[key] = next
 	}
-	l.last[key] = now
-	return true
+	return ok
 }
 
 func laneError(to *lobbyClient, code, message string) []laneSend {
@@ -202,7 +201,7 @@ func (l *riderLanes) remote(c *lobbyClient, cmd protocol.RemoteCommand) []laneSe
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if !l.allowLocked(c.rider, "remote:"+cmd.Action) {
+	if !l.allowLocked(c.rider, "remote:"+cmd.Action, remoteAhead(cmd.Action)) {
 		return laneError(c, "remote_rate_limited", "That was quick — give the remote a moment.")
 	}
 	holder := l.holderLocked(c.rider)
@@ -253,7 +252,7 @@ func (l *riderLanes) answer(c *lobbyClient, msg protocol.LobbyClientMessage) []l
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	holder := l.holderLocked(c.rider)
-	if holder == nil || laneTab(holder) != laneTab(c) || !l.allowLocked(c.rider, kind) {
+	if holder == nil || laneTab(holder) != laneTab(c) || !l.allowLocked(c.rider, kind, bunched*remoteMinGap) {
 		return nil
 	}
 	var out []laneSend

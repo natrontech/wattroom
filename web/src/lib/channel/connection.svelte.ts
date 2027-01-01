@@ -366,9 +366,9 @@ function connect(address: PlaceAddress): Connection {
 					gearsEnabled('phone') && (ride.shifting || ownRide.riding),
 				press: (dir, source) =>
 					(ride.shifting ? shift : ownShift).press(dir, source),
-				release: (source) => {
-					shift.release(source);
-					ownShift.release(source);
+				drop: (source) => {
+					shift.drop(source);
+					ownShift.drop(source);
 				},
 				trim: (dir) => {
 					const step = dir * DEFAULTS.biasStep;
@@ -423,7 +423,7 @@ function connect(address: PlaceAddress): Connection {
 		const sayPause = () => live.sendPause(pauseOf(ownRide.session));
 		$effect(sayPause);
 		// Where this screen looks and what its bar offers, so the phone's view
-		// row, Camera, Photo, Flag and TV say what they did (#4223, #4253).
+		// row, Camera, Photo and TV say what they did (#4223, #4253).
 		const sayView = () => live.sendView(viewNow());
 		$effect(sayView);
 		$effect(() =>
@@ -431,9 +431,8 @@ function connect(address: PlaceAddress): Connection {
 				remote.run(cmd);
 				sayGear(cmd.action === 'easier' || cmd.action === 'harder');
 				sayPause();
-				// A view, TV or flag press is answered by sayView's effect once
-				// the screen has turned; said now it would be the old view, and
-				// the hub's 100 ms gap would drop the new one.
+				// A view or TV press is answered by sayView's effect once
+				// the screen has turned; said now it would be the old view.
 				if (cmd.action === 'sync') sayView();
 			}),
 		);

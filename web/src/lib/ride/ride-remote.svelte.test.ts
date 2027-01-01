@@ -166,36 +166,32 @@ describe('the phone remote of a ride alone (#4425)', () => {
 		held.session = workout();
 		flushSync();
 		const tv = vi.fn(() => (rideOffers.tv = !rideOffers.tv));
-		const flag = vi.fn(() => rideOffers.flagged());
 		const offs = [
 			rideOffers.offer('view-flat', () => {}),
 			rideOffers.offer('tv', tv),
-			rideOffers.offer('flag', flag),
 		];
 		try {
 			sent = [];
 			hear('sync');
 			expect(sent.find((m) => m.view)?.view).toMatchObject({
 				look: 'flat',
-				offers: ['view-flat', 'flag', 'tv'],
+				offers: ['view-flat', 'tv'],
 			});
 
 			sent = [];
 			hear('tv');
-			hear('flag');
 			expect(tv).toHaveBeenCalledOnce();
-			expect(flag).toHaveBeenCalledOnce();
 			// Answered once the screen has turned, by the view's own effect.
 			await Promise.resolve();
 			flushSync();
 			expect(sent.filter((m) => m.view).at(-1)?.view).toMatchObject({
 				tv: true,
-				flags: 1,
 			});
 
 			// A control the bar does not draw does nothing from the phone.
 			hear('end');
 			hear('view-map');
+			hear('flag');
 		} finally {
 			offs.forEach((off) => off());
 			rideOffers.reset();

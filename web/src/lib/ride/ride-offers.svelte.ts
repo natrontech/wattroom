@@ -6,8 +6,8 @@ import { viewSwitch } from '#lib/world/ride-view.ts';
 
 /**
  * What the riding screen's own controls offer the phone remote now (the
- * shared ride controls, ride-controls.ts): the view switch's segments, the
- * ⚑, TV mode and End ride. Each control offers its action while it is drawn
+ * shared ride controls, ride-controls.ts): the view switch's segments, TV
+ * mode and End ride. Each control offers its action while it is drawn
  * and live, and the phone holds the same control while none does, so the
  * phone can do what the now bar does and nothing it does not.
  *
@@ -20,7 +20,6 @@ export const OFFERED = [
 	'view-flat',
 	'view-map',
 	'view-room',
-	'flag',
 	'tv',
 	'end',
 ] as const;
@@ -39,7 +38,6 @@ export function createRideOffers() {
 		latest = next;
 		entries = next;
 	};
-	let flags = $state(0);
 	let tv = $state(false);
 	return {
 		/**
@@ -68,13 +66,6 @@ export function createRideOffers() {
 		get list(): Offered[] {
 			return OFFERED.filter((a) => entries.some((e) => e.action === a));
 		},
-		/** Flags marked on this screen, so the phone can say its Flag took. */
-		get flags() {
-			return flags;
-		},
-		flagged() {
-			flags += 1;
-		},
 		/** TV mode is up on this screen. */
 		get tv() {
 			return tv;
@@ -84,7 +75,6 @@ export function createRideOffers() {
 		},
 		reset() {
 			set([]);
-			flags = 0;
 			tv = false;
 		},
 	};
@@ -96,7 +86,7 @@ export const rideOffers = createRideOffers();
 /**
  * What the riding screen says to the phone about its view and its bar
  * (#4223, #4253): where its rider looks, as the view switch's pressed
- * segment, its camera and pictures, its flags, TV mode, and what its own
+ * segment, its camera and pictures, TV mode, and what its own
  * controls offer.
  */
 export function viewNow(): ViewState {
@@ -111,7 +101,6 @@ export function viewNow(): ViewState {
 		world: computerShown.world,
 		camera: computerShown.world ? (computerShown.camera ?? '') : '',
 		pictures: worldPicture.taken,
-		flags: rideOffers.flags,
 		tv: rideOffers.tv,
 		offers: rideOffers.list,
 	};
