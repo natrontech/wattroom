@@ -563,6 +563,7 @@
 			{@const on = road}
 			<RideWorld
 				road={on.profile}
+				from={{ id: on.id, cut: on.borrowed }}
 				loop={on.loop}
 				metre={() => ({
 					m: road?.m ?? on.m,

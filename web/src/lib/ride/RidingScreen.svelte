@@ -296,6 +296,7 @@
 			{@const on = session.road}
 			<RideWorld
 				road={on.road}
+				from={{ id: on.routeId, cut: on.cut }}
 				loop={on.loop}
 				metre={() => ({
 					m: session.road?.along ?? on.along,

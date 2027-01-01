@@ -103,6 +103,8 @@ export function createRoadDot(workout: Workout, kg: () => number) {
 						fromM: pinned.fromM,
 						toM: pinned.toM,
 						routeId: pinned.routeId,
+						/** The road is the crew's cut of it. */
+						cut: pinned.originM > 0,
 						/** The road decides where a block ends (#3499). */
 						pinned: !!pins,
 						/** The road the dot rides, for the Skyline (#3641). */

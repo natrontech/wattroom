@@ -219,6 +219,7 @@
 		{#if channel.ridden}
 			<RideWorld
 				road={channel.ridden.road}
+				from={channel.ridden.from}
 				metre={() => channel.ridden ?? { m: 0, mps: 0 }}
 				bunch={() => channel.ridden?.bunch ?? null}
 				mates={() => channel.ridden?.racers ?? NO_MATES}
