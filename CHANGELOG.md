@@ -17,6 +17,12 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2027.01.5] - 2027-01-01
+
+### Added
+
+- Go away in the lounge and you now fall asleep in your seat under a blanket, with a thought bubble showing whether you are eating, showering or on a nature break. Before, you vanished and left a tiny mug. (#4904)
+
 ## [2027.01.4] - 2027-01-01
 
 ### Added
@@ -4990,7 +4996,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.4...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.5...HEAD
+[2027.01.5]: https://github.com/natrontech/wattroom/compare/2027.01.4...2027.01.5
 [2027.01.4]: https://github.com/natrontech/wattroom/compare/2027.01.3...2027.01.4
 [2027.01.3]: https://github.com/natrontech/wattroom/compare/2027.01.2...2027.01.3
 [2027.01.2]: https://github.com/natrontech/wattroom/compare/2027.01.1...2027.01.2
