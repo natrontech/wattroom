@@ -24,7 +24,7 @@ const placeOf = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
 
 describe.each([false, true])('at a roundabout, ridden in laps: %s', (loop) => {
 	it(
-		'you, your trail, the chalk and the block words lie on the asphalt as it is drawn',
+		'you, your ghost, your trail, the chalk and the block words lie on the asphalt as it is drawn',
 		async () => {
 			const design = DESIGNS.find((d) => d.rings)!;
 			const home = HOME_ROADS.find((h) => h.id === design.id)!;
@@ -40,7 +40,8 @@ describe.each([false, true])('at a roundabout, ridden in laps: %s', (loop) => {
 			/** Metres `p` lies over the asphalt straight under or over it. */
 			const over = (p: THREE.Vector3) => {
 				ray.set(new THREE.Vector3(p.x, p.y + 2, p.z), down);
-				return p.y - ray.intersectObject(ribbon)[0].point.y;
+				const [hit] = ray.intersectObject(ribbon);
+				return hit ? p.y - hit.point.y : Infinity;
 			};
 
 			// Where the road eases out of its bank beside a ring, and is drawn itself: neither on the ring nor hidden under an arm.
@@ -76,6 +77,7 @@ describe.each([false, true])('at a roundabout, ridden in laps: %s', (loop) => {
 					metre: () => ({ m, mps: 0 }),
 					bunch: view,
 					gates: () => gates,
+					ghosts: () => [{ m, mps: 0 }],
 				},
 				null,
 			);
@@ -100,6 +102,11 @@ describe.each([false, true])('at a roundabout, ridden in laps: %s', (loop) => {
 						bad.push(`${what} at ${m} m: ${off.toFixed(3)} m`);
 				};
 				near('you', placeOf(marks.you), 0);
+				const ghost = new THREE.Matrix4();
+				ghost.fromArray(
+					(marks.ghost as THREE.InstancedMesh).instanceMatrix.array,
+				);
+				near('ghost', new THREE.Vector3().setFromMatrixPosition(ghost), 0);
 				near('trail', new THREE.Vector3().fromBufferAttribute(line, 0), 0.03);
 				near('chalk', placeOf(marks.chalk), 0.03);
 				// The words' own near edge, a metre either side of the road's middle.
