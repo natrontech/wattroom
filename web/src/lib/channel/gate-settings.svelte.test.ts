@@ -39,18 +39,14 @@ describe('gate settings', () => {
 
 	it('starts on the SPEC defaults', () => {
 		const g = createGateSettings();
-		expect(g.mode).toBe('gate');
 		expect(g.threshold).toBe(GATE_DEFAULT);
-		expect(g.pttHeld).toBe(false);
 	});
 
-	it('remembers the mode and threshold across a rejoin', () => {
+	it('remembers the threshold across a rejoin', () => {
 		const first = createGateSettings();
-		first.setMode('ptt');
 		first.setThreshold(0.05);
 
 		const second = createGateSettings();
-		expect(second.mode).toBe('ptt');
 		expect(second.threshold).toBeCloseTo(0.05);
 	});
 

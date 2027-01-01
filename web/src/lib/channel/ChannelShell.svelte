@@ -97,8 +97,6 @@
 		if (clicked.cam && av.status === 'live' && !av.camOn) await av.toggleCam();
 	}
 
-	// Space is push-to-talk while that mode is on — never while typing.
-
 	// The channel's pack governs the cue mixer while you are here ('silent' =
 	// visual cues only); leaving restores sound for the rest of the app.
 	$effect(() => {

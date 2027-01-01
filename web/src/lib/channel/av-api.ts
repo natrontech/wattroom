@@ -114,18 +114,12 @@ export function channelAvApi(parts: AvParts) {
 		get transmitting() {
 			return chain.transmitting;
 		},
-		get mode() {
-			return chain.mode;
-		},
 		get gateThreshold() {
 			return chain.threshold;
 		},
 		/** What is gating you right now — the stored value, doubled by music. */
 		get effectiveGateThreshold() {
 			return chain.effectiveThreshold;
-		},
-		get pttHeld() {
-			return chain.pttHeld;
 		},
 		/** The gate follows the room's noise floor (SPEC); the mark is not the rider's. */
 		get gateAuto() {
@@ -137,7 +131,17 @@ export function channelAvApi(parts: AvParts) {
 		get noiseFault() {
 			return chain.noiseFault;
 		},
-		setMode: mic.setMode,
+		get noiseLoading() {
+			return chain.noiseLoading;
+		},
+		/** The open mic sends pure digital silence. */
+		get micSilent() {
+			return chain.silent;
+		},
+		/** The mic in use by name, when the rider's pick would not open. */
+		get micInstead() {
+			return chain.instead;
+		},
 		setGateThreshold: mic.setThreshold,
 		setGateAuto: mic.setAuto,
 		setNoiseSuppression: mic.setNoiseSuppression,
@@ -189,15 +193,19 @@ export function channelAvApi(parts: AvParts) {
 		refreshDevices: devices.refresh,
 		setMic: mic.setDevice,
 		async setCam(id: string) {
+			const before = devices.camId;
 			devices.setCam(id);
-			await publish.switchCam(id);
+			// Refused: the picker goes back with the picture.
+			if (!(await publish.switchCam(id, before)) && devices.camId === id)
+				devices.setCam(before);
 		},
 		setOut(id: string) {
 			devices.setOut(id);
 			output.applySink();
+			chain.applySink();
 		},
 		toggleMicTest: mic.toggleTest,
-		setPtt: mic.setPtt,
+		setTalk: mic.setTalk,
 		setDeckPlaying: mic.setDeckPlaying,
 		/**
 		 * Applies the mixer's per-rider gain live (#179, #463). One fader per

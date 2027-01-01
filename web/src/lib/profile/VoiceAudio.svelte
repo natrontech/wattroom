@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Devices, transmit mode and the mix, for the machine you are sitting at.
+	// Devices, the gate and the mix, for the machine you are sitting at.
 	//
 	// Its own file because it is the one section that belongs to the AV chain
 	// rather than to the profile: it reads `channelConnection` directly and owns
@@ -55,36 +55,7 @@
 		/>
 	{:else if av}
 		<div class="py-4">
-			<VoiceSettings
-				micOn={av.micOn}
-				micLevel={av.micLevel}
-				transmitting={av.transmitting}
-				voiceMode={av.mode}
-				gateThreshold={av.gateThreshold}
-				effectiveThreshold={av.effectiveGateThreshold}
-				onVoiceMode={(m) => av.setMode(m)}
-				onGateThreshold={(t) => av.setGateThreshold(t)}
-				gateAuto={av.gateAuto}
-				onGateAuto={(on) => av.setGateAuto(on)}
-				noiseSuppression={av.noiseSuppression}
-				onNoiseSuppression={(on) => av.setNoiseSuppression(on)}
-				noiseFault={av.noiseFault}
-				micTesting={av.micTesting}
-				onMicTest={() => void av.toggleMicTest()}
-				onRiderGain={(id, gain) => av.setRiderGain(id, gain)}
-				onShareGain={(gain) => av.setShareGain(gain)}
-				devices={{ mics: av.mics, cams: av.cams, outs: av.outs }}
-				micId={av.micId}
-				camId={av.camId}
-				outId={av.outId}
-				canPickOutput={av.canPickOutput}
-				onDevice={(kind, id) =>
-					kind === 'mic'
-						? void av.setMic(id)
-						: kind === 'cam'
-							? void av.setCam(id)
-							: av.setOut(id)}
-			/>
+			<VoiceSettings {av} />
 		</div>
 	{:else}
 		<div class="py-4">

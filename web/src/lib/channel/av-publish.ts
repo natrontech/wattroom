@@ -113,23 +113,27 @@ export function createPublish(host: PublishHost) {
 	 * the picker is reached with the camera off far more often than on. The
 	 * empty id is "the browser's default", which as an exact constraint
 	 * matches nothing — so not exact.
+	 *
+	 * False when the browser refused it. LiveKit stops the old camera before it
+	 * asks for the new one, so a refusal left the call on a frozen frame with
+	 * the button saying on: the camera they had is opened again, and where that
+	 * fails too the camera is off and says so.
 	 */
-	async function switchCam(id: string) {
-		if (!conn.liveKitRoom) return;
+	async function switchCam(id: string, before: string): Promise<boolean> {
+		const room = conn.liveKitRoom;
+		if (!room) return true;
+		const to = (cam: string) =>
+			room.switchActiveDevice('videoinput', cam, cam !== '');
 		try {
-			await conn.liveKitRoom.switchActiveDevice('videoinput', id, id !== '');
+			await to(id);
+			return true;
 		} catch (cause) {
 			// Another app holding it, an unplugged USB cam, a revoked
 			// permission: the mic path says why (#824), this one was silent
-			// (#1880). Trust the publication for whether a picture survives.
+			// (#1880).
 			failedMedia(cause, 'camera');
-			if (
-				av.camOn &&
-				!conn.liveKitRoom.localParticipant.getTrackPublication(
-					conn.liveKit!.Track.Source.Camera,
-				)?.videoTrack
-			)
-				av.camOn = false;
+			if (av.camOn) await to(before).catch(() => closeCam());
+			return false;
 		}
 	}
 

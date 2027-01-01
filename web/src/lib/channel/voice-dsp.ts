@@ -11,12 +11,16 @@
  * is held back by LOOKAHEAD samples, so the gate is already open when the
  * first sound of a word leaves the machine.
  *
- * Self-contained, no imports and no module state, because `mic-level.ts` ships
- * it into the AudioWorklet by its source. The test runs this very function.
+ * Self-contained, no imports and no module constants, because `mic-level.ts`
+ * ships it into the AudioWorklet by its source: a name from out here is not
+ * defined in there, and the gate then dies and sends silence. The test builds
+ * it from its source the same way.
  */
 
 export interface VoiceDspOptions {
 	sampleRate: number;
+	/** Audio is held back this many samples: the gate's head start on a word. */
+	lookahead: number;
 	envAttackMs: number;
 	envReleaseMs: number;
 	gateAttackMs: number;
@@ -28,20 +32,19 @@ export interface VoiceDspOptions {
 	autoMarginDb: number;
 	autoMin: number;
 	autoMax: number;
-	/** The floor is the quietest envelope over this long. */
+	/** The floor is the quietest moment of this long. */
 	floorWindowMs: number;
+	/** How long a moment is: shorter than the gap between two words. */
+	floorTauMs: number;
 }
 
 export interface VoiceDspParams {
 	/** The gate's mark when not automatic (RMS 0..1). */
 	threshold: number;
 	auto: boolean;
-	/** Push-to-talk and a closed call decide, not the level. */
+	/** A held Talk and a closed call decide, not the level. */
 	force: 'open' | 'shut' | null;
 }
-
-/** Audio is held back this many samples: the gate's head start on a word. */
-export const LOOKAHEAD = 512;
 
 export function createVoiceDsp(o: VoiceDspOptions) {
 	const sr = o.sampleRate;
@@ -54,6 +57,7 @@ export function createVoiceDsp(o: VoiceDspOptions) {
 
 	// --- level, floor, gate
 	let env = 0;
+	let quick = 0;
 	let open = false;
 	let loudAt = -Infinity;
 	let gain = 0;
@@ -85,14 +89,16 @@ export function createVoiceDsp(o: VoiceDspOptions) {
 		now += dt;
 
 		// Minimum statistics: the quietest moment of each second, and the
-		// quietest of the last few seconds is the room. A sentence has pauses
-		// in it, so speech never holds the floor up; a fan that starts is
-		// measured within the window.
-		bucketMin = Math.min(bucketMin, env);
+		// quietest of the last few seconds is the room. Not read off `env`:
+		// its slow release bridges the gaps between words, so a long sentence
+		// passed for the room and dragged the mark up to the voice. A fan that
+		// starts is measured within the window.
+		quick = rms + (quick - rms) * Math.exp(-dt / o.floorTauMs);
+		bucketMin = Math.min(bucketMin, quick);
 		if (now - bucketAt >= 1000) {
 			past.push(bucketMin);
 			if (past.length > buckets - 1) past.shift();
-			bucketMin = env;
+			bucketMin = quick;
 			bucketAt = now;
 		}
 		floor = bucketMin;
@@ -112,21 +118,21 @@ export function createVoiceDsp(o: VoiceDspOptions) {
 		}
 	}
 
-	const delay = new Float32Array(LOOKAHEAD);
+	const delay = new Float32Array(o.lookahead);
 	let slot = 0;
 
 	return {
 		set(next: Partial<VoiceDspParams>) {
 			Object.assign(params, next);
 		},
-		/** One render quantum in, the same length out, LOOKAHEAD samples late. */
+		/** One render quantum in, the same length out, `lookahead` samples late. */
 		process(input: Float32Array, output: Float32Array) {
 			judge(input);
 			const target = open ? 1 : 0;
 			for (let i = 0; i < input.length; i++) {
 				output[i] = delay[slot] * gain;
 				delay[slot] = input[i];
-				slot = (slot + 1) % LOOKAHEAD;
+				slot = (slot + 1) % o.lookahead;
 				gain =
 					target > gain
 						? Math.min(target, gain + upStep)

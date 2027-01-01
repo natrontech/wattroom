@@ -2,7 +2,7 @@
  * Page Up, Page Down, Home and End for the shell's page column. The browser
  * sends them to whatever has the focus, and after a navigation that is the
  * body, which never scrolls: they did nothing until the rider clicked into the
- * page. Not Space or the arrows: rides, talk and the lounge's games use those.
+ * page. Not Space or the arrows: rides and the lounge's games use those.
  */
 
 /** The share of the page one press turns, as browsers do: the rest overlaps. */

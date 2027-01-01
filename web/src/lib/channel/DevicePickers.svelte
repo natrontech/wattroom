@@ -11,6 +11,7 @@
 		micId = '',
 		camId = '',
 		outId = '',
+		micInstead = '',
 		canPickOutput = false,
 		stacked = false,
 		onDevice,
@@ -24,6 +25,8 @@
 		micId?: string;
 		camId?: string;
 		outId?: string;
+		/** The mic in use by name, when the picked one would not open. */
+		micInstead?: string;
 		canPickOutput?: boolean;
 		/** One column, for a dialog too narrow for three: the labels and the
 		 * selects stay on one line each, and line up. */
@@ -57,7 +60,12 @@
 				onchange={(id) => onDevice?.('mic', id)}
 			/>
 		</div>
-		{#if beside}
+		{#if micInstead}
+			<p class="text-danger mt-1 text-[13px]">
+				This mic did not open, so you are on {micInstead}. Close what else uses
+				it, then pick it again.
+			</p>
+		{:else if beside}
 			<p class="text-muted mt-1 text-[13px]">
 				Your computer's mic, so Bluetooth headphones keep music quality.
 			</p>

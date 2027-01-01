@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { AUTO_MAX, AUTO_MIN, voiceDspOptions } from '#lib/channel/gate.ts';
-import { LOOKAHEAD, createVoiceDsp } from '#lib/channel/voice-dsp.ts';
+import {
+	AUTO_MAX,
+	AUTO_MIN,
+	LOOKAHEAD,
+	voiceDspOptions,
+} from '#lib/channel/gate.ts';
+import { createVoiceDsp as shipped } from '#lib/channel/voice-dsp.ts';
+
+// From its source alone, the way the worklet gets it: a module constant it
+// leaned on once left the gate dead and the mic silent outside a minified build.
+const createVoiceDsp: typeof shipped = new Function(`return ${shipped}`)();
 
 const SR = 48_000;
 const Q = 128;
@@ -84,5 +93,19 @@ describe('voice dsp', () => {
 			make(6, () => 0),
 		);
 		expect(dsp.threshold).toBe(AUTO_MIN);
+	});
+
+	it('holds its mark through a long sentence with only short gaps in it', () => {
+		const dsp = createVoiceDsp(voiceDspOptions(SR));
+		const room = () => 0.0003 * noise();
+		run(dsp, make(6, room));
+		expect(dsp.threshold).toBe(AUTO_MIN);
+		// Eight seconds without a breath: 80 ms between words, no more.
+		run(
+			dsp,
+			make(8, (i) => ((i / SR) % 0.4 < 0.32 ? 0.2 * noise() : room())),
+		);
+		// 20 dB under the voice at least; it used to end up at AUTO_MAX.
+		expect(dsp.threshold).toBeLessThan(0.01);
 	});
 });

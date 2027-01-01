@@ -13,12 +13,8 @@ import { GATE_DEFAULT, clampThreshold } from '#lib/channel/gate-scale.ts';
 
 const VOICE_KEY = 'wattroom.voice.v1';
 
-export type GateMode = 'gate' | 'ptt';
-
 export function createGateSettings() {
-	let mode = $state<GateMode>('gate');
 	let threshold = $state(GATE_DEFAULT);
-	let pttHeld = $state(false);
 	/** The gate sets its own mark from the room's noise floor (SPEC). */
 	let auto = $state(true);
 	/** Noise cancellation: on until the rider says otherwise (SPEC). */
@@ -28,7 +24,6 @@ export function createGateSettings() {
 
 	try {
 		const saved = JSON.parse(localStorage.getItem(VOICE_KEY) ?? '{}');
-		if (saved.mode === 'ptt') mode = 'ptt';
 		if (typeof saved.threshold === 'number' && saved.threshold > 0)
 			threshold = clampThreshold(saved.threshold);
 		// New keys, both. A mark dragged before noise cancellation was set to
@@ -44,7 +39,7 @@ export function createGateSettings() {
 		try {
 			localStorage.setItem(
 				VOICE_KEY,
-				JSON.stringify({ mode, threshold, handSet: !auto, denoise }),
+				JSON.stringify({ threshold, handSet: !auto, denoise }),
 			);
 		} catch {
 			// per-device convenience only
@@ -52,14 +47,8 @@ export function createGateSettings() {
 	}
 
 	return {
-		get mode() {
-			return mode;
-		},
 		get threshold() {
 			return threshold;
-		},
-		get pttHeld() {
-			return pttHeld;
 		},
 		get auto() {
 			return auto;
@@ -85,10 +74,6 @@ export function createGateSettings() {
 			const bleed = deckPlaying && mixer.music > 0;
 			return bleed ? clampThreshold(threshold * 2) : threshold;
 		},
-		setMode(next: GateMode) {
-			mode = next;
-			persist();
-		},
 		/** Dragging the mark is setting it by hand. */
 		setThreshold(next: number) {
 			threshold = clampThreshold(next);
@@ -102,9 +87,6 @@ export function createGateSettings() {
 		setDenoise(on: boolean) {
 			denoise = on;
 			persist();
-		},
-		setPttHeld(held: boolean) {
-			pttHeld = held;
 		},
 		setDeckPlaying(playing: boolean) {
 			deckPlaying = playing;

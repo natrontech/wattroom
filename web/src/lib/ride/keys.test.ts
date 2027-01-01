@@ -38,7 +38,7 @@ describe('the shift keys (#3329)', () => {
 	});
 
 	it.each([
-		// Push-to-talk, the divider's arrows and the graph's editKeys.
+		// A button's own key, the divider's arrows and the graph's editKeys.
 		{ key: ' ', code: 'Space' },
 		{ key: 'ArrowLeft', code: 'ArrowLeft' },
 		{ key: 'ArrowRight', code: 'ArrowRight' },
@@ -255,7 +255,7 @@ describe('the ride keys (#3216)', () => {
 	});
 
 	it.each([
-		// Push-to-talk, the divider, editKeys and the page keys.
+		// A button's own key, the divider, editKeys and the page keys.
 		{ key: ' ' },
 		{ key: 'ArrowLeft' },
 		{ key: 'ArrowRight' },

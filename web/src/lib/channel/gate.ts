@@ -76,9 +76,12 @@ export function gateStep(
 		: state;
 }
 
+/** SPEC: the voice is held back this long (10.7 ms at 48 kHz). */
+export const LOOKAHEAD = 512;
+
 /**
  * The automatic gate (SPEC): open 12 dB over the room's noise floor, the
- * quietest envelope of the last 5 s, and never under -50 dBFS or over
+ * quietest FLOOR_TAU_MS of the last 5 s, and never under -50 dBFS or over
  * -26 dBFS. It reads what noise cancellation leaves, so the floor is where it
  * sits, and that floor is what opens on a soft "h": at -40 dBFS the first
  * sound of a word arrived up to 40 ms late. Without noise cancellation a fan
@@ -89,10 +92,12 @@ export const AUTO_MARGIN_DB = 12;
 export const AUTO_MIN = 0.003;
 export const AUTO_MAX = 0.05;
 export const FLOOR_WINDOW_MS = 5000;
+export const FLOOR_TAU_MS = 20;
 
 export function voiceDspOptions(sampleRate: number): VoiceDspOptions {
 	return {
 		sampleRate,
+		lookahead: LOOKAHEAD,
 		envAttackMs: ENV_ATTACK_MS,
 		envReleaseMs: ENV_RELEASE_MS,
 		gateAttackMs: GATE_ATTACK_MS,
@@ -103,5 +108,6 @@ export function voiceDspOptions(sampleRate: number): VoiceDspOptions {
 		autoMin: AUTO_MIN,
 		autoMax: AUTO_MAX,
 		floorWindowMs: FLOOR_WINDOW_MS,
+		floorTauMs: FLOOR_TAU_MS,
 	};
 }

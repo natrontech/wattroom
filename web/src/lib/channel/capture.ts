@@ -47,6 +47,10 @@ export const MIC_CONSTRAINTS = {
 export interface MicDevices {
 	/** The rider's pick, '' for none. */
 	readonly micId: string;
+	/** The speakers to play through, '' for the system's. */
+	readonly sinkId: string;
+	/** What the system's own default opens, by name; '' where no browser says. */
+	readonly defaultMic: string;
 	/** The computer's own mic, while Bluetooth headphones play (#4161). */
 	readonly besideBluetooth: { deviceId: string } | null;
 	/** The pick failed to open: forget it if it is no longer plugged in. */
@@ -60,12 +64,14 @@ export interface MicDevices {
  * Opens the mic: the rider's pick, else the computer's own beside Bluetooth
  * headphones (#4161), else the browser's default. An unplugged pick falls
  * back instead of failing the join. `mic` is the input it opened, '' for the
- * default.
+ * default. `strict` throws instead: a rider switching already has a mic, and
+ * keeps it when the new one refuses.
  */
 export async function captureMic(
 	devices: MicDevices,
 	handheld: boolean,
 	hearsItself = false,
+	strict = false,
 ): Promise<{ raw: MediaStream; mic: string }> {
 	const audio = {
 		...MIC_CONSTRAINTS,
@@ -89,7 +95,8 @@ export async function captureMic(
 	if (picked) {
 		try {
 			return { raw: await exactly(picked), mic: picked };
-		} catch {
+		} catch (cause) {
+			if (strict) throw cause;
 			// The open still falls back to the default below either way; the
 			// store decides whether the pick itself is forgotten (#824).
 			devices.forgetMicIfUnplugged();

@@ -81,7 +81,10 @@ function stubAudio() {
 		return {
 			currentTime: 0,
 			state: 'running',
-			createMediaStreamSource: () => ({ connect: vi.fn() }),
+			createMediaStreamSource: () => ({
+				connect: vi.fn(),
+				disconnect: vi.fn(),
+			}),
 			createGain: () => {
 				const node = {
 					gain: { value: 1, setTargetAtTime: vi.fn() },
@@ -111,6 +114,8 @@ function host(over: Partial<MicChainHost> = {}): MicChainHost {
 	return {
 		devices: {
 			micId: '',
+			sinkId: '',
+			defaultMic: '',
 			besideBluetooth: null,
 			forgetMicIfUnplugged: vi.fn(),
 			heardNothing: vi.fn(),
@@ -290,19 +295,7 @@ describe('what the call hears', () => {
 		expect(deps.heard).toHaveBeenLastCalledWith(0);
 	});
 
-	it('follows push-to-talk rather than the level', async () => {
-		const deps = host();
-		const chain = createMicChain(deps);
-		await chain.open();
-		chain.setMode('ptt');
-
-		chain.setPttHeld(true);
-		expect(chain.transmitting).toBe(true);
-		chain.setPttHeld(false);
-		expect(chain.transmitting).toBe(false);
-	});
-
-	it('tells the audio-thread gate who decides: the call, push-to-talk, or the level', async () => {
+	it('tells the audio-thread gate who decides: the call, a held Talk, or the level', async () => {
 		const set = vi.fn();
 		let post: (s: {
 			level: number;
@@ -334,17 +327,16 @@ describe('what the call hears', () => {
 		);
 		expect(chain.transmitting).toBe(true);
 		expect(chain.effectiveThreshold).toBe(0.012);
-		chain.setMode('ptt');
-		expect(set).toHaveBeenLastCalledWith(
-			expect.objectContaining({ force: 'shut' }),
-		);
-		chain.setPttHeld(true);
+		chain.setTalk(true);
 		expect(set).toHaveBeenLastCalledWith(
 			expect.objectContaining({ force: 'open' }),
 		);
 		const calls = set.mock.calls.length;
 		post({ level: 0.1, open: true, threshold: 0.012 });
 		expect(set.mock.calls.length).toBe(calls); // nothing new, nothing sent
+		// The room it measured goes with it: the next open measures its own.
+		chain.close();
+		expect(chain.effectiveThreshold).toBe(chain.threshold);
 	});
 
 	describe('noise cancellation', () => {
@@ -461,31 +453,20 @@ describe('what the call hears', () => {
 		});
 	});
 
-	it('opens for a held Talk in voice activation, and shuts after it over a quiet room (#4163)', async () => {
+	it('opens for a held Talk, and shuts after it over a quiet room (#4163)', async () => {
 		const deps = host();
 		const chain = createMicChain(deps);
 		await chain.open();
 		meterLevel(0);
 		expect(chain.transmitting).toBe(false);
 
-		chain.setPttHeld(true);
+		chain.setTalk(true);
 		expect(chain.transmitting).toBe(true);
 		// Under the threshold, and still you speaking: your own tile lights.
 		meterLevel(0.01);
 		expect(deps.heard).toHaveBeenLastCalledWith(0.01);
-		chain.setPttHeld(false);
+		chain.setTalk(false);
 		meterLevel(0);
-		expect(chain.transmitting).toBe(false);
-	});
-
-	it('leaves push-to-talk with the gate shut, not with the button stuck', async () => {
-		const chain = createMicChain(host());
-		await chain.open();
-		chain.setMode('ptt');
-		chain.setPttHeld(true);
-		expect(chain.transmitting).toBe(true);
-
-		chain.setMode('gate');
 		expect(chain.transmitting).toBe(false);
 	});
 });
@@ -510,6 +491,111 @@ describe('the mic test (#178)', () => {
 		expect(chain.testing).toBe(false);
 		expect(capture.stop).toHaveBeenCalled();
 		expect(deps.silenced).toHaveBeenCalled();
+	});
+
+	// The second capture had no handle left on it: the rider heard themselves
+	// until they closed the page.
+	it('a second press while the device comes up stops it, with no capture left', async () => {
+		const chain = createMicChain(host());
+		const starting = chain.startTest();
+		expect(chain.testing).toBe(true);
+		await chain.startTest();
+		chain.stopTest();
+		await starting;
+		expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(1);
+		expect(capture.stop).toHaveBeenCalled();
+		expect(chain.testing).toBe(false);
+	});
+});
+
+describe('switching mics', () => {
+	/** A device store the test can turn, and every capture handed out. */
+	function rig() {
+		const devices = {
+			...host().devices,
+			micId: '',
+			defaultMic: 'Laptop',
+			besideBluetooth: null as { deviceId: string } | null,
+		};
+		const tracks: ReturnType<typeof fakeTrack>[] = [];
+		const hardware = vi.mocked(navigator.mediaDevices.getUserMedia);
+		hardware.mockImplementation(async () => {
+			const track = fakeTrack();
+			tracks.push(track);
+			return {
+				getAudioTracks: () => [track],
+				getTracks: () => [track],
+			} as unknown as MediaStream;
+		});
+		const deps = host({ devices });
+		return { devices, tracks, hardware, deps, chain: createMicChain(deps) };
+	}
+
+	it('moves under the same published track, and only then lets the old mic go', async () => {
+		const { devices, tracks, deps, chain } = rig();
+		await chain.open();
+		devices.micId = 'usb';
+		await chain.switchMic();
+		expect(tracks.map((t) => t.stop.mock.calls.length)).toEqual([1, 0]);
+		expect(tracks.map((t) => t.watched)).toEqual([0, 1]);
+		expect(deps.publish).toHaveBeenCalledTimes(1);
+		expect(deps.unpublish).not.toHaveBeenCalled();
+		expect(deps.silenced).not.toHaveBeenCalled();
+		expect(chain.pick).toBe('usb');
+	});
+
+	it('keeps the mic it has when the new one refuses, and says so', async () => {
+		const { devices, tracks, hardware, chain } = rig();
+		await chain.open();
+		hardware.mockRejectedValueOnce(new Error('NotReadableError'));
+		devices.micId = 'busy';
+		await expect(chain.switchMic()).rejects.toThrow('NotReadableError');
+		expect(tracks).toHaveLength(1);
+		expect(tracks[0].stop).not.toHaveBeenCalled();
+		expect(chain.pick).toBe('');
+	});
+
+	it('lands a pick made while the mic is still starting', async () => {
+		const { devices, tracks, chain } = rig();
+		const opening = chain.open();
+		devices.micId = 'usb';
+		await chain.switchMic();
+		await opening;
+		expect(chain.pick).toBe('usb');
+		expect(tracks.filter((t) => !t.stop.mock.calls.length)).toHaveLength(1);
+	});
+
+	it('takes the last of two quick picks and hands the other back', async () => {
+		const { devices, tracks, chain } = rig();
+		await chain.open();
+		devices.micId = 'usb';
+		const first = chain.switchMic();
+		devices.micId = 'pods';
+		await Promise.all([first, chain.switchMic()]);
+		expect(chain.pick).toBe('pods');
+		expect(tracks.filter((t) => !t.stop.mock.calls.length)).toHaveLength(1);
+	});
+
+	it('follows the system default when it moves, and nothing else', async () => {
+		const { devices, tracks, chain } = rig();
+		await chain.open();
+		await chain.follow(); // some other device came or went
+		expect(tracks).toHaveLength(1);
+		devices.defaultMic = 'Headset';
+		await chain.follow();
+		expect(tracks.map((t) => t.stop.mock.calls.length)).toEqual([1, 0]);
+		await chain.follow();
+		expect(tracks).toHaveLength(2);
+	});
+
+	it('names the mic it is on when the pick would not open', async () => {
+		const { devices, hardware, chain } = rig();
+		devices.micId = 'busy';
+		hardware.mockRejectedValueOnce(new Error('NotReadableError'));
+		await chain.open();
+		expect(chain.instead).toBe('Laptop');
+		await chain.switchMic();
+		expect(chain.instead).toBe('');
 	});
 });
 
@@ -571,7 +657,19 @@ describe('a chosen mic that hears nothing', () => {
 		meterLevel(0);
 		await vi.advanceTimersByTimeAsync(SILENT_MS);
 		expect(deps.devices.heardNothing).toHaveBeenCalledWith('mac');
-		expect(deps.publish).toHaveBeenCalledTimes(2);
+		expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(2);
+		expect(chain.silent).toBe(false);
+	});
+
+	// A mute switch on the mic looked like a gate set too high.
+	it('says so when it is the rider’s own, until it is heard', async () => {
+		const chain = createMicChain(host());
+		await chain.open();
+		meterLevel(0);
+		await vi.advanceTimersByTimeAsync(SILENT_MS);
+		expect(chain.silent).toBe(true);
+		meterLevel(0.0004);
+		expect(chain.silent).toBe(false);
 	});
 
 	it('stays once it has heard the room', async () => {
