@@ -17,6 +17,20 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2027.01.3] - 2027-01-01
+
+### Added
+
+- Right-click (or hold) a rider anywhere, in the lounge, on their tile or in the sidebar, to set how loud you hear them or mute them just for you. Your mic also follows when you change your computer's default device mid-call. (#4895)
+- The phone remote no longer has a Hold to talk button, and a controller's Push to Talk button does nothing. Your mic opens by itself when you speak; mute is how you stay quiet. (#4894)
+- The library is sorted by focus and has 31 new workouts, among them a whole set about cadence. Open one to see every step in your own watts, or take it straight to a crew to ride now or plan for later. (#4893)
+- The sound settings are now two plain questions: what the crew hears from you, and what you hear. Test your mic in Settings before you join a call, and turn any rider in the call up or down right from the Sound and camera panel. (#4892)
+
+### Fixed
+
+- Switching your mic, camera or speakers during a call now works without dropping you. The level meter, the automatic gate and the mic test show what the call really hears. Push-to-talk is gone: everyone talks by voice activation now. (#4891)
+- On a wide screen, the buttons that appear when you point at a chat message now sit at the right edge of the row instead of in the middle of it. (#4890)
+
 ## [2027.01.2] - 2027-01-01
 
 ### Added
@@ -4963,7 +4977,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.2...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.3...HEAD
+[2027.01.3]: https://github.com/natrontech/wattroom/compare/2027.01.2...2027.01.3
 [2027.01.2]: https://github.com/natrontech/wattroom/compare/2027.01.1...2027.01.2
 [2027.01.1]: https://github.com/natrontech/wattroom/compare/2026.12.18...2027.01.1
 [2026.12.18]: https://github.com/natrontech/wattroom/compare/2026.12.17...2026.12.18
