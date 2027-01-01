@@ -202,10 +202,7 @@ func (l *riderLanes) remote(c *lobbyClient, cmd protocol.RemoteCommand) []laneSe
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if cmd.Action != "talk-up" && !l.allowLocked(c.rider, "remote:"+cmd.Action) {
-		if cmd.Action == "talk-keepalive" {
-			return nil
-		}
+	if !l.allowLocked(c.rider, "remote:"+cmd.Action) {
 		return laneError(c, "remote_rate_limited", "That was quick — give the remote a moment.")
 	}
 	holder := l.holderLocked(c.rider)

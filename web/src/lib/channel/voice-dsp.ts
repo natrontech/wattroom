@@ -42,18 +42,14 @@ export interface VoiceDspParams {
 	/** The gate's mark when not automatic (RMS 0..1). */
 	threshold: number;
 	auto: boolean;
-	/** A held Talk and a closed call decide, not the level. */
-	force: 'open' | 'shut' | null;
+	/** Nobody is on the other end: shut, whatever the level. */
+	shut: boolean;
 }
 
 export function createVoiceDsp(o: VoiceDspOptions) {
 	const sr = o.sampleRate;
 
-	const params = { threshold: 0.02, auto: true, force: null } as {
-		threshold: number;
-		auto: boolean;
-		force: 'open' | 'shut' | null;
-	};
+	const params = { threshold: 0.02, auto: true, shut: false };
 
 	// --- level, floor, gate
 	let env = 0;
@@ -104,9 +100,8 @@ export function createVoiceDsp(o: VoiceDspOptions) {
 		floor = bucketMin;
 		for (const m of past) floor = Math.min(floor, m);
 
-		if (params.force) {
-			open = params.force === 'open';
-			if (open) loudAt = now;
+		if (params.shut) {
+			open = false;
 			return;
 		}
 		const at = mark();

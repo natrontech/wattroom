@@ -21,7 +21,6 @@ export const OBC = {
 export type ObcAction =
 	| 'harder'
 	| 'easier'
-	| 'talk'
 	| 'camera'
 	| 'clean'
 	| 'map'
@@ -43,15 +42,14 @@ export type ObcAction =
  * A is Select and B is Back. The road holds the rider's line, so steering
  * turns the computer's pages as ← → do; Select is the tap on the ride rail
  * and Back brings it home. Menu, the Click V2's Y, moves the view switch to
- * its next segment. Lap, Home and the emotes have nothing to run here and
- * stay out: BikeControl then says so instead of WattRoom doing nothing.
+ * its next segment. Push to Talk, Lap, Home and the emotes have nothing to
+ * run here and stay out: BikeControl then says so instead of WattRoom doing nothing.
  */
 export const OBC_BUTTONS: Readonly<Record<number, ObcAction>> = {
 	0x01: 'harder', // Shift Up
 	0x02: 'easier', // Shift Down
 	0x30: 'harder', // Increase Difficulty
 	0x31: 'easier', // Decrease Difficulty
-	0x21: 'talk', // Push to Talk, held
 	0x24: 'snap', // Screenshot
 	0x40: 'camera', // Camera View, cycled
 	0x44: 'clean', // HUD Toggle

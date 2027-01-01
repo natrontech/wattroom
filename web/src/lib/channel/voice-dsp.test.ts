@@ -40,7 +40,6 @@ const rms = (x: Float32Array, from: number, to: number) => {
 describe('voice dsp', () => {
 	it('passes the voice through untouched, LOOKAHEAD samples late', () => {
 		const dsp = createVoiceDsp(voiceDspOptions(SR));
-		dsp.set({ force: 'open' });
 		const x = make(1, (i) => 0.3 * Math.sin((2 * Math.PI * 440 * i) / SR));
 		const y = run(dsp, x);
 		for (let i = SR / 10; i < x.length; i++)

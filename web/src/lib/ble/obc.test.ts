@@ -220,14 +220,14 @@ describe('OBC buttons into action edges', () => {
 
 	it('lets go of every held action when the link drops, once', () => {
 		const { seen, take, buttons } = edges();
-		take(0x01, 0x01, 0x01, 0x21, 0x01, 0x40, 0x01);
+		take(0x01, 0x01, 0x01, 0x44, 0x01, 0x40, 0x01);
 		take(0x01, 0x40, 0x00);
 		seen.length = 0;
 		buttons.drop();
 		buttons.drop();
 		expect(seen).toEqual([
 			['harder', 'drop'],
-			['talk', 'drop'],
+			['clean', 'drop'],
 		]);
 	});
 });

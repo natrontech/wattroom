@@ -74,19 +74,13 @@ func TestRemoteWithNoRideRunningIsAConflict(t *testing.T) {
 	}
 }
 
-func TestRemoteFloodIsRefusedAndKeepaliveIsQuiet(t *testing.T) {
+func TestRemoteFloodIsRefused(t *testing.T) {
 	r := newRemoteRig(t)
 	harder := protocol.RemoteCommand{Action: "harder"}
 	r.h.remote(r.phone, r.rm, r.phone.rider, harder)
 	r.h.remote(r.phone, r.rm, r.phone.rider, harder)
 	if got := heard(r.phone); got == nil || got.Error == nil || got.Error.Code != "remote_rate_limited" {
 		t.Fatalf("a repeated tap answered %+v, want remote_rate_limited", got)
-	}
-	keep := protocol.RemoteCommand{Action: "talk-keepalive"}
-	r.h.remote(r.phone, r.rm, r.phone.rider, keep)
-	r.h.remote(r.phone, r.rm, r.phone.rider, keep)
-	if got := heard(r.phone); got != nil {
-		t.Errorf("a refused keepalive answered %+v, want silence", got)
 	}
 }
 
@@ -98,30 +92,6 @@ func TestRemoteUnknownActionIsRefused(t *testing.T) {
 	}
 	if got := heard(r.desktop); got != nil {
 		t.Errorf("the holder heard %+v for an unknown action", got)
-	}
-}
-
-func TestRemoteTalkReleasesAtOnceWhenThePhoneDrops(t *testing.T) {
-	r := newRemoteRig(t)
-	r.h.remote(r.phone, r.rm, r.phone.rider, protocol.RemoteCommand{Action: "talk-down"})
-	if got := heard(r.desktop); got == nil || got.Remote.Action != "talk-down" {
-		t.Fatalf("the holder heard %+v, want talk-down", got)
-	}
-	r.rm.leave(r.phone)
-	if got := heard(r.desktop); got == nil || got.Remote == nil || got.Remote.Action != "talk-up" {
-		t.Fatalf("after the phone dropped the holder heard %+v, want talk-up", got)
-	}
-}
-
-func TestRemoteTalkStaysHeldAfterAnOrderlyRelease(t *testing.T) {
-	r := newRemoteRig(t)
-	r.h.remote(r.phone, r.rm, r.phone.rider, protocol.RemoteCommand{Action: "talk-down"})
-	r.h.remote(r.phone, r.rm, r.phone.rider, protocol.RemoteCommand{Action: "talk-up"})
-	heard(r.desktop)
-	heard(r.desktop)
-	r.rm.leave(r.phone)
-	if got := heard(r.desktop); got != nil {
-		t.Errorf("a phone that released before dropping sent %+v, want nothing", got)
 	}
 }
 
@@ -277,7 +247,7 @@ func readUntil(t *testing.T, conn *websocket.Conn, within time.Duration, want fu
 }
 
 // TestRemoteOverTheWire is Jan's ride (#4163) on real sockets: a desktop
-// holding the trainer, the same rider's phone pressing Bias + and Talk, and
+// holding the trainer, the same rider's phone pressing Bias + and Flag, and
 // a crewmate who must hear none of it.
 func TestRemoteOverTheWire(t *testing.T) {
 	h := New(slog.New(slog.DiscardHandler), fakeAccess{}, nil)
@@ -308,7 +278,7 @@ func TestRemoteOverTheWire(t *testing.T) {
 	isRemote := func(action string) func(protocol.ServerMessage) bool {
 		return func(m protocol.ServerMessage) bool { return m.Remote != nil && m.Remote.Action == action }
 	}
-	for _, action := range []string{"harder", "talk-down", "talk-up"} {
+	for _, action := range []string{"harder", "flag"} {
 		send(phone, protocol.ClientMessage{Remote: &protocol.RemoteCommand{Action: action}})
 		if readUntil(t, desk, 5*time.Second, isRemote(action)) == nil {
 			t.Fatalf("the desk never heard %s from the phone", action)

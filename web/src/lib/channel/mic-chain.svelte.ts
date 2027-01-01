@@ -120,8 +120,6 @@ export function createMicChain(host: MicChainHost) {
 	let opening: Promise<unknown> = Promise.resolve();
 	/** Bumped by every switch of mic, so only the last one of a few lands. */
 	let switches = 0;
-	/** Talk on the phone remote or a controller, held down (#4163). */
-	let talkHeld = false;
 	let gate: GateState = GATE_SHUT;
 	let level = $state(0);
 	let transmitting = $state(false);
@@ -213,8 +211,7 @@ export function createMicChain(host: MicChainHost) {
 		// Your own tile lights on the same measurement as everybody else's
 		// (#987). What the call hears is what the gate lets through, so a level
 		// under your own threshold is not you speaking — and neither is a hot
-		// mic you have switched off. A held Talk lets it through whatever the
-		// level (#4163).
+		// mic you have switched off.
 		host.heard(host.live() && transmitting ? next : 0);
 	}
 
@@ -328,11 +325,10 @@ export function createMicChain(host: MicChainHost) {
 
 	/** Tells the audio-thread gate what the main thread knows: the rider's choices and the call. */
 	function syncGate(voice: VoiceGate) {
-		const force = !host.live() && !testing ? 'shut' : talkHeld ? 'open' : null;
 		const next = {
 			threshold: settings.effective,
 			auto: settings.auto,
-			force,
+			shut: !host.live() && !testing,
 		} as const;
 		const key = JSON.stringify(next);
 		if (key === sent) return;
@@ -343,12 +339,9 @@ export function createMicChain(host: MicChainHost) {
 	function runGate() {
 		if (chain?.voice) return syncGate(chain.voice);
 		if (!chain?.ctx || (!host.live() && !testing)) return;
-		// A held Talk is heard whatever the level (#4163).
-		if (talkHeld) return setGate(true);
 		// The hold no longer chases the timer that fed it (#214's fix): the level
 		// arrives from the audio thread, at the same rate whether this tab is in
-		// front or behind another window. Against what goes out, not the last
-		// step: a released Talk leaves the gate open over a quiet room.
+		// front or behind another window.
 		gate = gateStep(gate, level, settings.effective, performance.now());
 		if (gate.open !== transmitting) setGate(gate.open);
 	}
@@ -740,10 +733,6 @@ export function createMicChain(host: MicChainHost) {
 		},
 		setThreshold(next: number) {
 			settings.setThreshold(next);
-			runGate();
-		},
-		setTalk(held: boolean) {
-			talkHeld = held;
 			runGate();
 		},
 		setDeckPlaying(playing: boolean) {

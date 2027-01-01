@@ -13,19 +13,17 @@
 	 *
 	 * Every press is a closed-set RemoteCommand the holding tab runs through
 	 * its own controls. Easier and Harder tap and never hold: a lost release
-	 * measured up to 5 phantom shifts. Only Talk holds, with a beat
-	 * (remote-talk.ts). Chrome, not live data: neon, never the watt accent
-	 * (ADR-0005).
+	 * measured up to 5 phantom shifts. Chrome, not live data: neon, never the
+	 * watt accent (ADR-0005).
 	 *
 	 * `link` is the way to the riding screen: a voice channel's socket, or the
-	 * rider's own lane for a ride alone (#4425). Talk and Cheer reach a call
-	 * and a channel, so a ride alone draws neither (`social`).
+	 * rider's own lane for a ride alone (#4425). Cheer reaches a channel, so a
+	 * ride alone does not draw it (`social`).
 	 */
 	import { onDestroy, untrack } from 'svelte';
 	import { play } from '#lib/sound/cues.ts';
 	import type { RemoteLink } from '#lib/ride/remote-link.ts';
 	import { gearsEnabled } from '#lib/ride/gears-enabled.ts';
-	import { createTalkHold } from '#lib/ride/remote-talk.ts';
 	import { keepAwakeWhile } from '#lib/workout/keep-awake.svelte.ts';
 	import {
 		answerLine,
@@ -37,7 +35,6 @@
 		remoteLine,
 		type RideControl,
 	} from '#lib/ride/ride-controls.ts';
-	import Mic from '@lucide/svelte/icons/mic';
 
 	let {
 		link: live,
@@ -45,7 +42,7 @@
 		onclose,
 	}: {
 		link: RemoteLink;
-		/** The ride is in a voice channel: Talk and Cheer have somewhere to go. */
+		/** The ride is in a voice channel: Cheer has somewhere to go. */
 		social?: boolean;
 		onclose: () => void;
 	} = $props();
@@ -112,12 +109,6 @@
 		feel(15);
 		live.sendRemote(action);
 	}
-	// The mic opening and closing, felt: one pulse down, a shorter one up.
-	const talk = createTalkHold((action) => {
-		if (action !== 'talk-keepalive') feel(action === 'talk-down' ? 20 : 8);
-		live.sendRemote(action);
-	});
-	onDestroy(talk.up);
 	// Without its connection the phone holds every control: a press would be
 	// lost, or land once the network is back. A channel sounds its own drop
 	// (ChannelShell), so only a ride alone's is sounded here.
@@ -129,7 +120,6 @@
 		const lost = down;
 		untrack(() => {
 			if (lost) {
-				talk.up();
 				clearTimeout(disarm);
 				arming = false;
 				if (!social) play('fault', { say: 'The remote lost its connection' });
@@ -222,22 +212,6 @@
 			</button>
 		{/each}
 	</div>
-
-	{#if social}
-		<button
-			type="button"
-			class="{key} min-h-14 shrink-0 gap-2 text-xl"
-			style="touch-action: none"
-			disabled={down}
-			onpointerdown={talk.down}
-			onpointerup={talk.up}
-			onpointerleave={talk.up}
-			onpointercancel={talk.up}
-			oncontextmenu={(event) => event.preventDefault()}
-		>
-			<Mic size={24} aria-hidden="true" /> Hold to talk
-		</button>
-	{/if}
 
 	{#if down}
 		<p class="text-danger line-clamp-2 shrink-0 text-lg leading-6" role="alert">

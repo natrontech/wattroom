@@ -7,30 +7,25 @@ import (
 	"github.com/natrontech/wattroom/server/internal/protocol"
 )
 
-// remoteMinGap is the ceiling on one rider's remote presses per action. Talk's
-// keepalive beats faster than the shifter's own 100 ms, so it is never the one
-// refused.
+// remoteMinGap is the ceiling on one rider's remote presses per action,
+// the shifter's own gap.
 const remoteMinGap = 100 * time.Millisecond
 
 // remote relays a phone remote's press to the one tab of the same rider that
 // holds the trainer (#3217). Not the tick and not the room: the holder's
 // sockets get it from here, through their own write queue.
 //
-// A tap the rider watches (a shift, a camera) is answered when refused
-// (errors.md). The keepalive stays quiet, and talk-up is never limited: it
-// only ever makes the room quieter.
+// A refused tap is answered (errors.md): the rider is watching for it.
 func (h *Hub) remote(c *client, rm *channelState, rider protocol.Rider, cmd protocol.RemoteCommand) {
 	if !protocol.IsRemoteAction(cmd.Action) {
 		h.writeError(c, "remote_validation_error", "That is not something the remote can do.")
 		return
 	}
-	if cmd.Action != "talk-up" && !rm.allow("remote:"+cmd.Action, rider.ID, h.now(), remoteMinGap) {
-		if cmd.Action != "talk-keepalive" {
-			h.writeError(c, "remote_rate_limited", "That was quick — give the remote a moment.")
-		}
+	if !rm.allow("remote:"+cmd.Action, rider.ID, h.now(), remoteMinGap) {
+		h.writeError(c, "remote_rate_limited", "That was quick — give the remote a moment.")
 		return
 	}
-	holders := rm.remoteHolders(c, cmd)
+	holders := rm.remoteHolders(c)
 	if len(holders) == 0 {
 		h.writeError(c, "remote_conflict", "No ride is running on another of your screens.")
 		return
@@ -42,52 +37,21 @@ func (h *Hub) remote(c *client, rm *channelState, rider protocol.Rider, cmd prot
 }
 
 // remoteHolders is the sockets of the sender's rider on the tab holding the
-// trainer, never the sender's own tab. It also keeps who holds Talk, so a
-// dropped phone can be let go of.
-func (rm *channelState) remoteHolders(from *client, cmd protocol.RemoteCommand) []*client {
+// trainer, never the sender's own tab.
+func (rm *channelState) remoteHolders(from *client) []*client {
 	rm.mu.Lock()
 	defer rm.mu.Unlock()
 	owner, taken := rm.claims[from.rider.ID]["trainer"]
 	if !taken || owner.tab == tabOf(from) {
 		return nil
 	}
-	switch cmd.Action {
-	case "talk-down":
-		if rm.talking == nil {
-			rm.talking = make(map[string]string)
-		}
-		rm.talking[from.rider.ID] = tabOf(from)
-	case "talk-up":
-		delete(rm.talking, from.rider.ID)
-	}
-	return rm.holdersLocked(from.rider.ID, owner.tab)
-}
-
-func (rm *channelState) holdersLocked(riderID, tab string) []*client {
 	var out []*client
 	for other := range rm.clients {
-		if other.rider.ID == riderID && tabOf(other) == tab {
+		if other.rider.ID == from.rider.ID && tabOf(other) == owner.tab {
 			out = append(out, other)
 		}
 	}
 	return out
-}
-
-// releaseTalkLocked lets go of Talk when the socket holding it was the
-// rider's last on its tab: a phone dropped mid-hold never leaves a hot mic.
-// A reload's newer socket on the same tab keeps the hold alive, like claims.
-func (rm *channelState) releaseTalkLocked(c *client) {
-	tab, held := rm.talking[c.rider.ID]
-	if !held || tab != tabOf(c) || len(rm.holdersLocked(c.rider.ID, tab)) > 0 {
-		return
-	}
-	delete(rm.talking, c.rider.ID)
-	if owner, taken := rm.claims[c.rider.ID]["trainer"]; taken {
-		up := protocol.ServerMessage{Remote: &protocol.RemoteCommand{Action: "talk-up"}}
-		for _, holder := range rm.holdersLocked(c.rider.ID, owner.tab) {
-			holder.sendJSON(nil, up)
-		}
-	}
 }
 
 // tabOf is a socket's tab label, or its own identity when it sent none.

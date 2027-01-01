@@ -140,9 +140,6 @@ type channelState struct {
 	// Cheers from afar (#3275), each for its rider's sockets alone, riding
 	// their copy of the next tick.
 	pendingAfar map[*client][]protocol.Cheer
-	// The tab of each rider whose phone remote holds Talk (#3217), so its
-	// socket dropping releases the mic at once.
-	talking map[string]string
 	// Who has stepped out (#706). Keyed by rider, not by socket: the same
 	// person on a desktop and a phone is one presence, and a rider is away
 	// because they said so on one of their screens, not because one of them

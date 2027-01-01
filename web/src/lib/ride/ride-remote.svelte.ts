@@ -18,8 +18,8 @@ type Session = ReturnType<typeof createRideSession>;
  * The phone remote of the device's ride alone (#4425), the way a voice
  * channel's connection serves it for a ride there (#3217): this screen claims
  * the rider's lane while it rides alone, runs the phone's presses through the
- * same paths as the keys, and answers with its gear, pause and view. Talk and
- * Cheer have no call or channel here, so the phone draws neither.
+ * same paths as the keys, and answers with its gear, pause and view.
+ * Cheer has no channel here, so the phone does not draw it.
  *
  * Called in the ride alone's effect root (ride-alone-effects.svelte.ts).
  */
@@ -69,7 +69,6 @@ export function serveRideRemote(ride: {
 			// − and + move it (#4163). A road's watts are the road's.
 			trim: (dir) => workout()?.nudgeBias(dir * DEFAULTS.biasStep),
 		},
-		() => {},
 		{
 			// Pause, Resume, Skip block and +1 min, where the screen offers them.
 			...clockActions(clocked),
@@ -100,19 +99,14 @@ export function serveRideRemote(ride: {
 	$effect(sayGear);
 	$effect(sayPause);
 	$effect(sayView);
-	$effect(() => {
-		const off = riderLane.onRemote((cmd) => {
+	$effect(() =>
+		riderLane.onRemote((cmd) => {
 			remote.run(cmd);
-			if (cmd.action === 'talk-keepalive') return;
 			sayGear();
 			sayPause();
 			// A view, TV or flag press is answered by sayView's effect once the
 			// screen has turned (connection.svelte.ts says why).
 			if (cmd.action === 'sync') sayView();
-		});
-		return () => {
-			off();
-			remote.stop();
-		};
-	});
+		}),
+	);
 }

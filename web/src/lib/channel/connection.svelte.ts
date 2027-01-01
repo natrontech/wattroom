@@ -10,9 +10,7 @@ import { EASIER_HARDER_OFF, shiftAnswer } from '#lib/ride/easier-harder.ts';
 import { bindShifters, createRemoteRunner } from '#lib/ride/keys.ts';
 import { offeredActions, viewNow } from '#lib/ride/ride-offers.svelte.ts';
 import { createRemoteWorld } from '#lib/channel/remote-world.ts';
-import { createTalkOpener } from '#lib/ride/remote-talk.ts';
 import { clockActions, pauseOf } from '#lib/ride/remote-blocks.ts';
-import { shifterSlot } from '#lib/ble/controller-slot.svelte.ts';
 import { DEFAULTS } from '#lib/workout/guards.ts';
 import { createRideShift, type RideShift } from '#lib/ride/ride-shift.ts';
 import { pullProfile } from '#lib/profile-sync.svelte.ts';
@@ -354,7 +352,6 @@ function connect(address: PlaceAddress): Connection {
 		// phone's gears off it says Bias, and a tap is what the ride's own −
 		// and + move (#4163): a workout's bias, or the free ride's watts or
 		// grade.
-		const talk = createTalkOpener(av);
 		// The phone's Camera, Photo and Cheer (#4253); Cheer answers the last
 		// rider to cheer you, so every tick's cheers are heard.
 		const remoteWorld = createRemoteWorld({
@@ -380,7 +377,6 @@ function connect(address: PlaceAddress): Connection {
 					else if (freeRide.armed && !freeRide.road) freeRide.nudge(dir);
 				},
 			},
-			talk,
 			{
 				// Your own workout's clock is yours: Pause, Resume, Skip block and
 				// +1 min (#4425). A session's is the coach's, and has none.
@@ -390,13 +386,6 @@ function connect(address: PlaceAddress): Connection {
 				...offeredActions(),
 				...remoteWorld.actions,
 			},
-		);
-		// A controller's Talk is held while its button is, and a lost link
-		// lets go (#3335).
-		$effect(() =>
-			shifterSlot.onAction((action, edge) => {
-				if (action === 'talk') talk(edge === 'down');
-			}),
 		);
 		// The holder answers with its gear on a change and after each press, so
 		// a phone that joined late still learns where it is (#3217). In ERG
@@ -437,23 +426,17 @@ function connect(address: PlaceAddress): Connection {
 		// row, Camera, Photo, Flag and TV say what they did (#4223, #4253).
 		const sayView = () => live.sendView(viewNow());
 		$effect(sayView);
-		$effect(() => {
-			const off = live.onRemote((cmd) => {
+		$effect(() =>
+			live.onRemote((cmd) => {
 				remote.run(cmd);
-				if (cmd.action !== 'talk-keepalive') {
-					sayGear(cmd.action === 'easier' || cmd.action === 'harder');
-					sayPause();
-				}
+				sayGear(cmd.action === 'easier' || cmd.action === 'harder');
+				sayPause();
 				// A view, TV or flag press is answered by sayView's effect once
 				// the screen has turned; said now it would be the old view, and
 				// the hub's 100 ms gap would drop the new one.
 				if (cmd.action === 'sync') sayView();
-			});
-			return () => {
-				off();
-				remote.stop();
-			};
-		});
+			}),
+		);
 
 		// LiveKit dropping us while live rejoins with a fresh token — covers
 		// token expiry and transient drops (#219) — and keeps trying through

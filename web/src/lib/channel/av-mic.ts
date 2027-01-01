@@ -118,9 +118,6 @@ export function createMic(host: MicHost) {
 			if (chain.testing) chain.stopTest();
 			else await restartTest();
 		},
-		setTalk(held: boolean) {
-			chain.setTalk(held);
-		},
 		/**
 		 * The channel's deck, as the tick reports it. Whether it raises this
 		 * rider's gate is effectiveThreshold's call — their own music level

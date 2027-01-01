@@ -295,7 +295,7 @@ describe('what the call hears', () => {
 		expect(deps.heard).toHaveBeenLastCalledWith(0);
 	});
 
-	it('tells the audio-thread gate who decides: the call, a held Talk, or the level', async () => {
+	it('tells the audio-thread gate who decides: the call, or the level', async () => {
 		const set = vi.fn();
 		let post: (s: {
 			level: number;
@@ -318,19 +318,15 @@ describe('what the call hears', () => {
 		const chain = createMicChain(deps);
 		await chain.open();
 		expect(set).toHaveBeenLastCalledWith(
-			expect.objectContaining({ force: 'shut', auto: true }),
+			expect.objectContaining({ shut: true, auto: true }),
 		);
 		live = true;
 		post({ level: 0.1, open: true, threshold: 0.012 });
 		expect(set).toHaveBeenLastCalledWith(
-			expect.objectContaining({ force: null }),
+			expect.objectContaining({ shut: false }),
 		);
 		expect(chain.transmitting).toBe(true);
 		expect(chain.effectiveThreshold).toBe(0.012);
-		chain.setTalk(true);
-		expect(set).toHaveBeenLastCalledWith(
-			expect.objectContaining({ force: 'open' }),
-		);
 		const calls = set.mock.calls.length;
 		post({ level: 0.1, open: true, threshold: 0.012 });
 		expect(set.mock.calls.length).toBe(calls); // nothing new, nothing sent
@@ -451,23 +447,6 @@ describe('what the call hears', () => {
 			expect(gains[0].connect).toHaveBeenLastCalledWith(gate);
 			expect(chain.noiseFault).toBe(false);
 		});
-	});
-
-	it('opens for a held Talk, and shuts after it over a quiet room (#4163)', async () => {
-		const deps = host();
-		const chain = createMicChain(deps);
-		await chain.open();
-		meterLevel(0);
-		expect(chain.transmitting).toBe(false);
-
-		chain.setTalk(true);
-		expect(chain.transmitting).toBe(true);
-		// Under the threshold, and still you speaking: your own tile lights.
-		meterLevel(0.01);
-		expect(deps.heard).toHaveBeenLastCalledWith(0.01);
-		chain.setTalk(false);
-		meterLevel(0);
-		expect(chain.transmitting).toBe(false);
 	});
 });
 
