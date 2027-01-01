@@ -49,6 +49,8 @@ export type SharedRoad = {
 	ele: Float64Array;
 	/** Per sample, how far it is drawn on an earlier pass: 1 on it, 0 its own, between while easing. */
 	shared: Float64Array;
+	/** Per sample, the metre of the earlier pass beside it (Route.sharedOn). */
+	sharedOn: Float64Array;
 	/**
 	 * Where a later pass eases onto an earlier one or off it, a road joining
 	 * a road: the metres of the later pass easing, and the metres of the
@@ -189,6 +191,7 @@ export function shareRoad(
 		z: Float64Array.from(z),
 		ele: Float64Array.from(ele),
 		shared: new Float64Array(n),
+		sharedOn: new Float64Array(n).fill(-1),
 		joins: [],
 	};
 	/** Samples `i` to `j` ease: the later pass's metres there, and the earlier pass's it lies along. */
@@ -223,6 +226,9 @@ export function shareRoad(
 		const easeOff = rampOf(b, -1, most);
 		join(a, a + easeOn);
 		if (b !== n - 1) join(b - easeOff, b);
+		out.sharedOn.set(tm.subarray(a, b + 1), a);
+		if (a > 0) out.sharedOn[a - 1] = tm[a];
+		if (b < n - 1) out.sharedOn[b + 1] = tm[b];
 		for (let p = a; p <= b; p++) {
 			// A route that ends on the street ends on it.
 			const f = Math.min(

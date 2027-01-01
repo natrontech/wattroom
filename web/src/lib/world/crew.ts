@@ -24,7 +24,7 @@ import { collides, type Viewer } from '#lib/wardrobe/guard.ts';
 import { LOUNGE } from '#lib/lounge/palette.ts';
 import { DEFAULT_DARK_ID, themeById } from '#lib/themes.ts';
 import { EXAG, surfaceOf } from './geometry';
-import { ROAD_W } from './terrain/road-profile';
+import { BANK_MAX, ROAD_W } from './terrain/road-profile';
 import { chevronGeometry, makeCar } from './team-car';
 import { heartGeometry } from './cheer';
 import { makeTrail } from './trail';
@@ -184,7 +184,12 @@ export function placeOn(
 	if (!surface) surfaces.set(route, (surface = surfaceOf(route)));
 	const way = reverse ? -1 : 1;
 	const { y } = surface(d, lane * way);
-	const roll = Math.atan(surface(d, (lane + 1) * way).y - y);
+	// No steeper than a road banks: where two passes' asphalts meet at a step, the rise a metre over is that step's.
+	const roll = THREE.MathUtils.clamp(
+		Math.atan(surface(d, (lane + 1) * way).y - y),
+		-BANK_MAX,
+		BANK_MAX,
+	);
 	o.position.set(p.x + lx * lane, y, p.z + lz * lane);
 	o.rotation.set(-Math.atan((grade / 100) * EXAG), heading, roll, 'YXZ');
 }

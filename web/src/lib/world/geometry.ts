@@ -13,7 +13,7 @@ import { meetingAt } from './crossings';
 import { sceneOf } from './designed';
 import { smoothstep } from './rand';
 import { sharedAt } from './shared-road';
-import { flatAt, ROAD_LIFT, seatOf, yOf } from './road-surface';
+import { flatAt, ROAD_LIFT, seatOf, SHARED_SINK, yOf } from './road-surface';
 import { BANK_SPAN_M, banksOf, bendsOf } from './terrain/road-frame';
 import {
 	FORMATION,
@@ -619,9 +619,6 @@ function endSkirt(
 const WARM = 64;
 /** Rows past a piece's end its bank reads: banksOf spans BANK_SPAN_M and a segment. */
 const BEND_ROWS = Math.ceil(BANK_SPAN_M / 2) + 2;
-
-/** Metres a later pass sinks under an earlier one it is easing onto, so the earlier draws over it (#4531). */
-const SHARED_SINK = 0.06;
 
 /**
  * The ribbon's normals (#4556): the asphalt's, edge to edge, is its row's

@@ -77,6 +77,8 @@ export type Route = {
 	 * Absent where the route never rides a road twice.
 	 */
 	shared?: Float64Array;
+	/** And the metre of that earlier pass beside it, from a sample before it eases on to one after it is off; -1 away from one. */
+	sharedOn?: Float64Array;
 	/**
 	 * The world's road only: where it meets another road at a junction
 	 * (world/side-roads.ts). Between metres `from` and `to` its paint reads its
