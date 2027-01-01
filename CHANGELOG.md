@@ -17,6 +17,16 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2027.01.8] - 2027-01-01
+
+### Added
+
+- Scout a route: go along it in 3D or on the map with no trainer, cut out a wrong turn, even out a height that jumped, set a new start or finish, and save it as a new route. Your own route now lies on a real map with streets, houses, woods and water, on its page and while you ride. Picking a road for a free ride is one clear list. (#4915)
+
+### Fixed
+
+- On a route file that laps the same road three times or more, riders no longer end up on the grass on later laps. (#4914)
+
 ## [2027.01.7] - 2027-01-01
 
 ### Added
@@ -5013,7 +5023,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.7...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.8...HEAD
+[2027.01.8]: https://github.com/natrontech/wattroom/compare/2027.01.7...2027.01.8
 [2027.01.7]: https://github.com/natrontech/wattroom/compare/2027.01.6...2027.01.7
 [2027.01.6]: https://github.com/natrontech/wattroom/compare/2027.01.5...2027.01.6
 [2027.01.5]: https://github.com/natrontech/wattroom/compare/2027.01.4...2027.01.5
