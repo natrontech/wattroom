@@ -7,6 +7,7 @@ import type {
 	SoloGameControl,
 	SoloGameFrame,
 	ViewState,
+	XpNews,
 } from '#lib/protocol.ts';
 import { answerer } from '#lib/ride/answer-gap.ts';
 
@@ -38,6 +39,7 @@ let refusal = $state<string | null>(null);
 let down = $state(false);
 const listeners = new Set<(cmd: RemoteCommand) => void>();
 const games = new Set<(frame: SoloGameFrame) => void>();
+const earners = new Set<(news: XpNews) => void>();
 
 /** Whether a lobby frame is the lane's rather than a presence ping. */
 export function isLaneFrame(frame: LobbyLane): boolean {
@@ -48,7 +50,8 @@ export function isLaneFrame(frame: LobbyLane): boolean {
 		frame.pause ||
 		frame.view ||
 		frame.game ||
-		frame.error
+		frame.error ||
+		frame.xp
 	);
 }
 
@@ -85,6 +88,11 @@ export const riderLane = {
 	},
 	/** A frame the hub sent on the lane. */
 	heard(frame: LobbyLane) {
+		// Not the remote's: it answers no press, so a refusal stays up.
+		if (frame.xp) {
+			for (const hear of earners) hear(frame.xp);
+			return;
+		}
 		if (frame.ride) {
 			elsewhere = frame.ride.device;
 			if (!elsewhere) gear = pause = view = null;
@@ -127,6 +135,12 @@ export const riderLane = {
 	},
 	get down() {
 		return down;
+	},
+
+	/** XP this rider just earned, whatever page they are on. */
+	onXp(hear: (news: XpNews) => void) {
+		earners.add(hear);
+		return () => void earners.delete(hear);
 	},
 
 	// The riding screen's half.

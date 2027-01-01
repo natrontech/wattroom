@@ -94,13 +94,13 @@ export const XP_SOURCES: {
 		key: 'lounge',
 		source: 'Being in the lounge',
 		short: 'in voice',
-		rule: '1 XP per 5 min in voice, 24 a day at most',
+		rule: '1 XP a minute in voice, 2 with company, 240 a day at most',
 	},
 	{
 		key: 'sessions',
 		source: 'Riding together',
 		short: 'sessions',
-		rule: '5 XP per session you were in voice for',
+		rule: '25 XP per session you were in voice for',
 	},
 	{
 		key: 'achievements',

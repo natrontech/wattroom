@@ -6,11 +6,13 @@ import {
 	VIEWS,
 	YAW,
 	crankAngle,
+	drawCyclist,
 	riderHead,
 	type View,
 } from '#lib/lounge/draw-rider.ts';
 import { dress } from '#lib/lounge/figures.ts';
-import { HAIR_NAMES, encodeLook, seededLook } from '#lib/lounge/look.ts';
+import { HAIR_NAMES, HATS, encodeLook, seededLook } from '#lib/lounge/look.ts';
+import type { Ctx } from '#lib/lounge/pixel.ts';
 
 describe('the crank', () => {
 	it('pedals forward: the front foot goes down as the stroke runs on', () => {
@@ -102,5 +104,26 @@ describe('no pet', () => {
 	it('puts nothing on the bike, and a dog stays home', () => {
 		for (const pet of [0, 1])
 			for (const { at } of cells(pet)) expect(at.pet).toBeNull();
+	});
+});
+
+describe('a hat on a bike', () => {
+	it('never reaches over the top of the cell, out of the saddle too', () => {
+		for (const [hat] of HATS.entries()) {
+			const look = { ...seededLook('r'), hat, hatColour: 1 };
+			const f = dress({ id: 'r', name: 'R', loungeLook: encodeLook(look) });
+			let top = Infinity;
+			const g = {
+				fillRect: (_x: number, y: number) => (top = Math.min(top, y)),
+			} as unknown as Ctx;
+			for (const yaw of TURNS)
+				for (let stroke = 0; stroke < PEDAL_FRAMES; stroke++)
+					drawCyclist(g, f, nearest(yaw), stroke, CELL_W / 2, GROUND, {
+						yaw,
+						standing: true,
+					});
+			expect(top, HATS[hat]).toBeGreaterThanOrEqual(0);
+			expect(top, HATS[hat]).toBeLessThan(GROUND);
+		}
 	});
 });

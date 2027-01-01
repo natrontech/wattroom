@@ -276,7 +276,7 @@
 			<Avatar
 				name={rider.name}
 				avatarUrl={face?.avatarUrl}
-				xp={face?.totalXp}
+				xp={rider.totalXp ?? face?.totalXp}
 				status={rider.away ? 'away' : rider.riding ? 'riding' : null}
 				awayReason={rider.awayReason}
 				size={44}

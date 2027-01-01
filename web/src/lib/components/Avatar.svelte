@@ -1,13 +1,20 @@
 <script lang="ts">
 	import { awayState } from '#lib/away.ts';
-	import { levelFromXp, levelProgress } from '#lib/level.ts';
+	import {
+		METAL_BG,
+		levelFromXp,
+		levelProgress,
+		metalOf,
+		titleOf,
+	} from '#lib/level.ts';
 	import RidingBars from '#lib/components/RidingBars.svelte';
 	import type { PresenceStatus } from '#lib/status.ts';
 
 	// One avatar everywhere (#253): the picture → initial. The initial sits
-	// on a quiet disc — chrome, not data (ADR-0005). With xp set, a violet progress ring
-	// wraps the disc and a level chip sits on the rim; chips need ~28px to
-	// stay legible, below that the ring alone carries the level.
+	// on a quiet disc — chrome, not data (ADR-0005). With xp set, a progress ring
+	// wraps the disc and a level chip sits on the rim, both in the level's metal;
+	// chips need ~28px to stay legible, below that the ring alone carries the
+	// level, so a face that should say it is never drawn smaller.
 	//
 	// And with `status` set, where they are (#807). The badge lives HERE and
 	// not at the call site, which is the whole point: four surfaces had each
@@ -54,6 +61,7 @@
 	);
 
 	const level = $derived(xp == null ? null : levelFromXp(xp));
+	const metal = $derived(metalOf(level ?? 0));
 	const stroke = $derived(Math.max(2, Math.round(size / 20)));
 	const radius = $derived((size - stroke) / 2);
 	const circumference = $derived(2 * Math.PI * radius);
@@ -74,7 +82,7 @@
 	const label = $derived(
 		[
 			name,
-			level === null ? '' : `level ${level}`,
+			level === null ? '' : `level ${level} · ${titleOf(level)}`,
 			status ? STATUS_WORD[status] : '',
 		]
 			.filter(Boolean)
@@ -141,7 +149,7 @@
 					cy={size / 2}
 					r={radius}
 					fill="none"
-					stroke="var(--color-neon)"
+					stroke="var(--color-{metal})"
 					stroke-width={stroke}
 					stroke-linecap="round"
 					stroke-dasharray="{dash} {circumference}"
@@ -151,8 +159,10 @@
 	{/if}
 	{#if showChip}
 		<span
-			class="font-display absolute -right-0.5 -bottom-0.5 flex items-center justify-center rounded-full font-bold tabular-nums"
-			style="background:var(--color-neon);color:var(--color-on-neon);border:2px solid var(--color-surface);min-width:{chip}px;height:{chip}px;font-size:{Math.max(
+			class="font-display absolute -right-0.5 -bottom-0.5 flex items-center justify-center rounded-full font-bold tabular-nums {METAL_BG[
+				metal
+			]}"
+			style="border:2px solid var(--color-surface);min-width:{chip}px;height:{chip}px;font-size:{Math.max(
 				10,
 				Math.round(chip * 0.52),
 			)}px;padding:0 3px"

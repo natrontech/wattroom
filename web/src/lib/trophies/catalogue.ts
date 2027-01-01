@@ -1,3 +1,5 @@
+import Armchair from '@lucide/svelte/icons/armchair';
+import Beer from '@lucide/svelte/icons/beer';
 import Bike from '@lucide/svelte/icons/bike';
 import Coffee from '@lucide/svelte/icons/coffee';
 import Flame from '@lucide/svelte/icons/flame';
@@ -5,6 +7,7 @@ import Headphones from '@lucide/svelte/icons/headphones';
 import Moon from '@lucide/svelte/icons/moon';
 import Music from '@lucide/svelte/icons/music';
 import Skull from '@lucide/svelte/icons/skull';
+import Sofa from '@lucide/svelte/icons/sofa';
 import Sunrise from '@lucide/svelte/icons/sunrise';
 import Users from '@lucide/svelte/icons/users';
 import Zap from '@lucide/svelte/icons/zap';
@@ -71,11 +74,35 @@ export const ACHIEVEMENTS: AchievementMeta[] = [
 		xp: 250,
 	},
 	{
+		key: 'warm-seat',
+		name: 'Warm Seat',
+		how: '1 hour in voice in a lounge',
+		icon: Armchair,
+		xp: 100,
+		unit: 'min',
+	},
+	{
 		key: 'lounge-lizard',
 		name: 'Lounge Lizard',
 		how: '10 hours in voice in a lounge',
 		icon: Headphones,
 		xp: 250,
+		unit: 'min',
+	},
+	{
+		key: 'stammgast',
+		name: 'Stammgast',
+		how: '50 hours in voice in a lounge',
+		icon: Beer,
+		xp: 500,
+		unit: 'min',
+	},
+	{
+		key: 'part-of-the-furniture',
+		name: 'Part of the Furniture',
+		how: '200 hours in voice in a lounge',
+		icon: Sofa,
+		xp: 500,
 		unit: 'min',
 	},
 	{

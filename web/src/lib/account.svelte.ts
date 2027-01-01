@@ -366,6 +366,12 @@ function createAccountStore() {
 			}
 			return null;
 		},
+		/** XP landed (rider-lane.svelte.ts): the level everywhere is the new one. */
+		earned(totalXp: number): void {
+			if (!me) return;
+			me.totalXp = Math.max(me.totalXp ?? 0, totalXp);
+			people.learn([{ ...me, name: me.displayName }]);
+		},
 		async signOut(): Promise<void> {
 			await api('/api/auth/logout', { method: 'POST' });
 			me = null;

@@ -28,6 +28,8 @@ export interface CrewPerson {
 	medals?: number;
 	/** Their status line (ADR-0060); null for none and on the ban list. */
 	statusLine?: StatusLine | null;
+	/** Lifetime XP, the level on their face; absent on the ban list. */
+	totalXp?: number;
 	/** WattRoom open on any screen now (docs/spec/crew.md); never on the ban list. */
 	online?: boolean;
 	/** When they last had it open, unix ms in five-minute steps; absent if never seen since. */

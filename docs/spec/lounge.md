@@ -86,23 +86,25 @@ Neon night lights the room violet and teal and lets the disco ball down.
 
 ## Your numbers
 
-The **logbook** on the desk opens your own numbers, seen only by you: your level and the XP to the next, your rider streak, the hours you have ridden and your voice time.
+The **logbook** on the desk opens your own numbers, seen only by you: your level and the XP to the next, what today in the lounge has paid of the day's most, your rider streak, the hours you have ridden and your voice time.
 
 | What                    | Number                                                                                  |
 | ----------------------- | --------------------------------------------------------------------------------------- |
 | Voice time              | **60 s** for each minute you are in voice, in any voice channel, once however many tabs |
 | A crew's time together  | **60 s** for each minute one of its voice channels has **2** or more riders in voice    |
 | Written                 | in one batch at most every **1 min**                                                    |
-| What either pays        | **no** XP and **no** Batzen                                                             |
+| What the count pays     | nothing: lounge XP is its own meter ([stats.md](stats.md)), and neither pays Batzen      |
+| XP paid for being here  | rises over the rider for **2.5 s**, seen by everyone; a ride's or a badge's never does   |
 | Level badge on a name   | everyone's level, the number the rest of the app shows                                  |
 | A level gained          | the rider celebrates for everyone in the room: **5 s**, a banner and a fanfare          |
+| Your own level gained   | your card besides ([stats.md](stats.md) "A level gained"), with the one fanfare         |
 | A rider streak extended | the same, with the weeks in a row                                                       |
 | Riders seen first       | never celebrate: a room only celebrates what changed while it was open                  |
 | Arcade bests            | your best at each game in the logbook; Töggeli's is matches won                         |
 
 ## Time together
 
-The room wears in with the crew's time together in voice, and that time unlocks things for it. Hangout time still pays no XP and no Batzen.
+The room wears in with the crew's time together in voice, and that time unlocks things for it. It pays the crew nothing else; what it pays each rider is lounge XP ([stats.md](stats.md)).
 
 | What                          | Number                                                                                                  |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------- |

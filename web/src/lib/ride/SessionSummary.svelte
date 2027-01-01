@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
+	import { account } from '#lib/account.svelte.ts';
+	import LevelBar from '#lib/components/LevelBar.svelte';
 	import { play } from '#lib/sound/cues.ts';
 	import { pulse } from '#lib/motion/transitions.ts';
 	import MedalCard, { type Medal } from '#lib/components/MedalCard.svelte';
@@ -421,6 +423,9 @@
 				<p class="text-muted mt-1 text-[13px]">
 					Not on your account: the ride has not been saved.
 				</p>
+			{:else if savedXp !== undefined && account.me?.totalXp !== undefined}
+				<!-- It climbs as the save's XP lands (rider-lane.svelte.ts). -->
+				<LevelBar xp={account.me.totalXp} class="mt-3" />
 			{/if}
 		</section>
 

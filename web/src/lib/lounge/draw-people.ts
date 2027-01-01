@@ -173,11 +173,60 @@ function blinking(s: SceneInput, n: number): boolean {
 /** A bun, a mohawk, an afro, a top knot and spikes: hair a hat cuts short. */
 const UNDER_A_CAP = [2, 4, 8, 11, 14];
 /** look.ts's HATS by name, as the drawing needs them. */
-export const HAT = { cap: 0, beanie: 1, headband: 2, bucket: 3, cycling: 4 };
+export const HAT = {
+	cap: 0,
+	beanie: 1,
+	headband: 2,
+	bucket: 3,
+	cycling: 4,
+	party: 5,
+	wizard: 6,
+	halo: 7,
+};
 
-/** Whether their hair goes under their hat cut short: every hat but a headband. */
+/** Whether their hair goes under their hat cut short: every hat but a headband, and a halo over it. */
 export const hatCuts = (f: Figure): boolean =>
-	!!f.cap && f.hat !== HAT.headband && UNDER_A_CAP.includes(f.hairStyle);
+	!!f.cap &&
+	f.hat !== HAT.headband &&
+	f.hat !== HAT.halo &&
+	UNDER_A_CAP.includes(f.hairStyle);
+
+/** The hats a level opens (unlocks.ts), the same from the front and the side. */
+export function levelHat(f: Figure, hx: number, ht: number): Part[] {
+	const c = f.cap!;
+	const shade = shadeOf(c);
+	if (f.hat === HAT.party)
+		// A paper cone with a pom-pom and a band of dots.
+		return [
+			[hx + 4, ht - 9, 2, 2, lit(c)],
+			[hx + 4, ht - 7, 2, 2, c],
+			[hx + 3, ht - 5, 4, 2, c],
+			[hx + 2, ht - 3, 6, 2, c],
+			[hx + 1, ht - 1, 8, 2, shade],
+			[hx + 4, ht - 4, 1, 1, lit(c)],
+			[hx + 6, ht - 2, 1, 1, lit(c)],
+			[hx + 2, ht - 2, 1, 1, lit(c)],
+		];
+	if (f.hat === HAT.wizard)
+		// Tall and bent at the tip, a wide brim and a star.
+		return [
+			[hx + 6, ht - 11, 3, 2, c],
+			[hx + 4, ht - 9, 4, 3, c],
+			[hx + 2, ht - 6, 6, 3, c],
+			[hx + 1, ht - 3, 8, 3, c],
+			[hx + 1, ht - 1, 8, 1, shade],
+			[hx - 3, ht, 16, 2, c],
+			[hx - 3, ht + 1, 16, 1, shade],
+			[hx + 4, ht - 4, 2, 2, C.amber],
+		];
+	// A ring of light a hand over the head: gold, whatever the hat's colour.
+	return [
+		[hx + 1, ht - 8, 8, 1, C.amber],
+		[hx - 1, ht - 7, 2, 1, C.amber],
+		[hx + 9, ht - 7, 2, 1, C.amber],
+		[hx + 1, ht - 6, 8, 1, C.amberDark],
+	];
+}
 
 /** The band down a cycling cap: the top's pattern colour, or red. */
 export const capBand = (f: Figure): string =>
@@ -215,6 +264,10 @@ function hatFront(f: Figure, hx: number, ht: number): Part[] {
 				[hx + 4, ht - 1, 2, 3, capBand(f)],
 				[hx - 1, ht + 2, 12, 1, shade],
 			];
+		case HAT.party:
+		case HAT.wizard:
+		case HAT.halo:
+			return levelHat(f, hx, ht);
 		default:
 			return [
 				[hx - 1, ht - 1, 12, 3, c],
@@ -741,6 +794,8 @@ export const PET_ROWS: Record<number, readonly string[]> = {
 	3: ['b..b', 'bbbb', 'kbkb', 'bbbb'],
 	4: ['.bb...', 'okb..b', '.bbbbb', '..bbb.'],
 	5: ['k...ss.', 'b..shhs', 'b..shss', 'bbbbbbb'],
+	6: ['b.b.....', 'bbb....b', 'kbk...b.', 'bbbbbbb.', '.bbbbbb.', '.b.b.b.b'],
+	7: ['.b..r..', 'kbb.rr.', 'obbbrrr', '..bbbb.', '..b.b.b'],
 };
 /** Where a pet sits: at their feet, on a shoulder, or on top of the head. */
 export const PET_PLACE: Record<number, 'feet' | 'shoulder' | 'head'> = {
@@ -749,12 +804,23 @@ export const PET_PLACE: Record<number, 'feet' | 'shoulder' | 'head'> = {
 	3: 'head',
 	4: 'head',
 	5: 'feet',
+	6: 'feet',
+	7: 'shoulder',
 };
 
 /** A pet's letters' colours. */
 export function petColours(pet: number): Record<string, string> {
 	return {
-		b: [C.woodLight, C.woodLight, C.teal, C.amber, C.bulb, C.leafLight][pet],
+		b: [
+			C.woodLight,
+			C.woodLight,
+			C.teal,
+			C.amber,
+			C.bulb,
+			C.leafLight,
+			C.amber,
+			C.leafLight,
+		][pet],
 		k: C.ink,
 		t: C.teal,
 		r: C.redLight,

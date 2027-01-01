@@ -255,6 +255,12 @@
 	 * paper, whichever reads there. Outrun's is white in both families; a
 	 * light neon (Monokai) takes the dark one. Derived in palette.ts. */
 	--color-on-neon: light-dark(#ffffff, #ffffff);
+	/* A level's ring and chip from 10, 20 and 30 (level.ts metalOf), and the
+	 * digit on them. The same in every theme: a metal is a metal. */
+	--color-bronze: light-dark(#b9713c, #d08b5b);
+	--color-silver: light-dark(#7d869a, #c9ced8);
+	--color-gold: light-dark(#b07d05, #f5c542);
+	--color-on-metal: #14101c;
 	/* Foreground pair: ink is the text color, paper its inverse (button faces,
 	 * scrims). Components never say white/black — these flip with the scheme. */
 	--color-ink: light-dark(#17141e, #ffffff);
@@ -1168,6 +1174,20 @@ select.input {
 .stamp-in {
 	animation: flamme-stamp var(--dur-base) var(--ease-pop) both;
 }
+/* A level gained (level-up/LevelUp.svelte): the ring round the old number
+ * closes over --dur-stage, and the new one stamps in over it as it does. */
+@keyframes level-ring {
+	from {
+		stroke-dashoffset: 1;
+	}
+}
+.level-ring {
+	animation: level-ring var(--dur-stage) var(--ease-move) both;
+}
+.level-stamp {
+	animation: flamme-stamp var(--dur-base) var(--ease-pop) both;
+	animation-delay: var(--dur-stage);
+}
 @keyframes summit-rise {
 	from {
 		opacity: 0;
@@ -1184,7 +1204,7 @@ select.input {
 	}
 	to {
 		opacity: 0;
-		transform: translateY(60px) rotate(240deg);
+		transform: translateY(var(--c-fall, 60px)) rotate(240deg);
 	}
 }
 .confetti-piece {
@@ -1205,6 +1225,8 @@ select.input {
 	.climb-in,
 	.flamme-stamp,
 	.stamp-in,
+	.level-ring,
+	.level-stamp,
 	.summit-strip {
 		animation: none;
 	}

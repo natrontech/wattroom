@@ -2,6 +2,7 @@ package gamify
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"sync"
 	"testing"
@@ -9,15 +10,20 @@ import (
 	"time"
 )
 
+// fakeVoice is one voice channel: two riders in it are company.
 type fakeVoice struct {
 	mu      sync.Mutex
 	present []string
 }
 
-func (f *fakeVoice) VoiceRiderIDs() []string {
+func (f *fakeVoice) VoiceCompany() map[string]bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return slices.Clone(f.present)
+	company := make(map[string]bool)
+	for _, id := range f.present {
+		company[id] = len(f.present) > 1
+	}
+	return company
 }
 
 func (f *fakeVoice) set(ids ...string) {
@@ -26,22 +32,22 @@ func (f *fakeVoice) set(ids ...string) {
 	f.present = ids
 }
 
-// fakeLedger records who was paid a block and at which minute.
+// fakeLedger records who was paid a block, how much and at which minute.
 type fakeLedger struct {
 	mu     sync.Mutex
 	blocks []string
 }
 
-func (f *fakeLedger) LoungeBlock(_ context.Context, riderID string, at time.Time) {
+func (f *fakeLedger) LoungeBlock(_ context.Context, riderID string, xp int, at time.Time) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.blocks = append(f.blocks, riderID+"@"+at.UTC().Format("15:04"))
+	f.blocks = append(f.blocks, fmt.Sprintf("%s+%d@%s", riderID, xp, at.UTC().Format("15:04")))
 }
 
 func (f *fakeLedger) paid() []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return slices.Clone(f.blocks)
+	return slices.Sorted(slices.Values(f.blocks))
 }
 
 // Five FULL minutes pay a block; leaving resets the count; two blocks in
@@ -67,8 +73,8 @@ func TestVoiceClockPaysFiveFullMinutes(t *testing.T) {
 		time.Sleep(time.Minute)
 		synctest.Wait()
 		five := start.Add(5 * time.Minute).Format("15:04")
-		if got := ledger.paid(); !slices.Equal(got, []string{"kim@" + five}) {
-			t.Fatalf("after five minutes paid %v, want kim only at %s", got, five)
+		if got := ledger.paid(); !slices.Equal(got, []string{"kim+9@" + five}) {
+			t.Fatalf("after five minutes paid %v, want kim only at %s, four minutes of it in company", got, five)
 		}
 
 		// Lena is back: her count starts over — four more minutes pay her
@@ -82,7 +88,7 @@ func TestVoiceClockPaysFiveFullMinutes(t *testing.T) {
 		time.Sleep(time.Minute)
 		synctest.Wait()
 		ten := start.Add(10 * time.Minute).Format("15:04")
-		want := []string{"kim@" + five, "kim@" + ten, "lena@" + ten}
+		want := []string{"kim+10@" + ten, "kim+9@" + five, "lena+10@" + ten}
 		if got := ledger.paid(); !slices.Equal(got, want) {
 			t.Fatalf("paid %v, want %v", got, want)
 		}

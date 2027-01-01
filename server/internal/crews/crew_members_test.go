@@ -341,6 +341,29 @@ func (w whereabouts) WhereIs(ids []string) map[string]string {
 	return out
 }
 
+// A crew-mate's level stands on their face wherever a crew draws it (#253):
+// what a ride and the lounge paid, and 0 for someone new rather than nothing.
+func TestTheRosterCarriesEveryonesLevel(t *testing.T) {
+	h := setup(t)
+	crew := h.newCrew(t, "alice", "Level Crew")
+	h.join(t, "bob", crew)
+	if _, err := h.store.Queries.AddXpEvent(t.Context(), db.AddXpEventParams{
+		UserID: h.users.ByToken["bob"].ID, Source: "lounge", Amount: 640, Ref: "a minute",
+		At: pgtype.Timestamptz{Time: time.Now(), Valid: true},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	got := map[any]any{}
+	members, _ := h.crewMembers(t, "alice", crew)["members"].([]any)
+	for _, m := range members {
+		p, _ := m.(map[string]any)
+		got[p["displayName"]] = p["totalXp"]
+	}
+	if got["bob"] != 640.0 || got["alice"] != 0.0 {
+		t.Fatalf("levels on the roster %v, want bob's 640 XP and alice's 0", got)
+	}
+}
+
 // Presence is a crew's to see (WATTROOM.md): the roster says who has
 // WattRoom open now, and when the others last did, in five-minute steps.
 // Someone never seen since says nothing.

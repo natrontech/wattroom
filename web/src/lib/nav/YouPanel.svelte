@@ -80,7 +80,7 @@
 				avatarUrl={account.me?.avatarUrl}
 				xp={account.me?.totalXp}
 				status={myStatus}
-				size={26}
+				size={28}
 			/>
 			<span class="flex min-w-0 items-center gap-1 text-xs font-medium">
 				<span class="truncate">{account.me?.displayName ?? ''}</span>

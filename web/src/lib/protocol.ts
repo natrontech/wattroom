@@ -2432,6 +2432,24 @@ export interface LobbyLane {
    * Why the phone's last press went nowhere.
    */
   error?: Error;
+  /**
+   * XP the rider just earned, to every screen of theirs.
+   */
+  xp?: XpNews;
+}
+/**
+ * XpNews is the rider's own XP after something paid them: a ride, minutes in
+ * voice, a session, a badge (docs/spec/stats.md "XP sources").
+ */
+export interface XpNews {
+  /**
+   * Lifetime XP now, the number every level is drawn from.
+   */
+  total: number /* int64 */;
+  /**
+   * The achievements it came with, by key (lib/trophies/catalogue.ts).
+   */
+  badges?: string[];
 }
 /**
  * SoloGameControl is the riding screen's word on its game alone.

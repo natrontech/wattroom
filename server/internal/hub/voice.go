@@ -105,23 +105,20 @@ func (h *Hub) voiceChangedLocked(channel string, moved ...string) func() {
 	}
 }
 
-// VoiceRiderIDs is every rider in any voice channel right now, once each —
-// the lounge-XP ticker's input (#467). Lock, copy, unlock.
-func (h *Hub) VoiceRiderIDs() []string {
+// VoiceCompany is every rider in any voice channel right now, and whether
+// another rider is in one with them — the lounge-XP ticker's input (#467).
+// A rider's own second tab is no company. Lock, copy, unlock.
+func (h *Hub) VoiceCompany() map[string]bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	seen := make(map[string]struct{})
-	for _, entries := range h.voice {
-		for _, entry := range entries {
-			seen[entry.rider] = struct{}{}
+	company := make(map[string]bool)
+	for channel := range h.voice {
+		here := h.voiceRidersLocked(channel)
+		for id := range here {
+			company[id] = company[id] || len(here) >= togetherAt
 		}
 	}
-	ids := make([]string, 0, len(seen))
-	for id := range seen {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	return ids
+	return company
 }
 
 // voiceChannelsOfLocked is every voice channel LiveKit has reported the rider

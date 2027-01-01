@@ -43,6 +43,7 @@
 	import { rideBar } from '#lib/nav/ride-bar.svelte.ts';
 	import Menu from '@lucide/svelte/icons/menu';
 	import Toasts from '#lib/components/Toasts.svelte';
+	import LevelUp from '#lib/level-up/LevelUp.svelte';
 	import NewAccountNotice from '#lib/components/NewAccountNotice.svelte';
 	import VerifyEmailGate from '#lib/components/VerifyEmailGate.svelte';
 	import ContextMenuHost from '#lib/components/ContextMenuHost.svelte';
@@ -528,6 +529,7 @@
 	<div class="contents" data-ride={riding ? '' : undefined}>
 		<Toasts />
 	</div>
+	<LevelUp riding={riding || theRide.live} />
 	<!-- The whole frame is the ride, sidebar included: a session, a solo ride
 	     or a ramp test (ADR-0020). It keeps the rider's scheme, as a desk
 	     surface does (Jan, 2026-10-25, #4160); `data-ride` is what the
