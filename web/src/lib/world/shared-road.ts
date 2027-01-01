@@ -50,7 +50,7 @@ const SAME = { within: 2, rise: 25, apart: 20, turn: 60 };
 export const BLEND_M = 60;
 /** And metres of easing per metre it moves: a pass 15 m off eases on over 90 m, at most 14° off its own line, as a road joins another. */
 const EASE_PER_M = 6;
-/** On a map's line, metres of road over which each metre of height between two passes goes: 4 % at its steepest. */
+/** On a map's line, metres of road over which each metre of height between two passes goes, 4 % at its steepest: more only where there is less road than that to go along. */
 const LEVEL_PER_M = 40;
 
 export type SharedRoad = {
@@ -277,13 +277,36 @@ export function shareRoad(
 		}
 		return Math.max(1, ramp);
 	}
+	/**
+	 * On a map's line two passes lie together to the last, and the barometer's
+	 * metres between them go along the road either side of the stretch, never in
+	 * a ramp beside the other pass: sample `e`, a stretch's end, is drawn at
+	 * `height`, and the road from it towards sample `stop` eases back to its own.
+	 */
+	function settle(e: number, height: number, stop: number) {
+		if (!mapped) return;
+		const off = height - ele[e];
+		const over = Math.min(
+			Math.abs(stop - e),
+			Math.max(blend, (Math.abs(off) * LEVEL_PER_M) / step),
+		);
+		const dir = Math.sign(stop - e);
+		for (let k = 1; k < over; k++)
+			out.ele[e + dir * k] += off * ease(1 - k / over);
+	}
+	let end = 0; // the last sample of the stretch before
 	// Each stretch eases on at its start and off at its end, within it, where every sample has its point on the earlier pass nearby: no sample is pulled further than WIDE_M, and what that pass is itself.
 	for (const [a, b] of runs) {
 		const most = Math.floor((b - a) / 2);
 		const turned = mapped && a * step - tm[a] < SAME.turn;
 		// The stretch may lie on itself, lap after lap: in order, each sample after the one it lies on. Its first have theirs before it.
 		const head = Math.min(b, a + soon - 1);
-		for (let p = a; p <= head; p++) follow(p);
+		// The road up to it is settled first, for it may lie on that too (#4912), and never as far back as the metre it starts on, or that would move from under it.
+		settle(end, out.ele[end], a);
+		const start = Math.ceil(tm[a] / step);
+		follow(a);
+		settle(a, te[a], Math.max(end, start));
+		for (let p = a + 1; p <= head; p++) follow(p);
 		const easeOn = turned ? 0 : rampOf(a, 1, most);
 		const lay = (p: number, easeOff: number) => {
 			// A route that ends on the street ends on it.
@@ -310,33 +333,9 @@ export function shareRoad(
 		if (b !== n - 1) join(b - easeOff, b);
 		if (a > 0) out.sharedOn[a - 1] = tm[a];
 		if (b < n - 1) out.sharedOn[b + 1] = tm[b];
+		end = b;
 	}
-	// On a map's line the two lie together to the last, and the barometer's metres between them go along the road either side of the stretch, never in a ramp beside the other pass.
-	if (mapped)
-		for (let r = 0; r <= runs.length; r++) {
-			const from = r > 0 ? runs[r - 1][1] : 0;
-			const to = r < runs.length ? runs[r][0] : n - 1;
-			const off = (p: number) => out.ele[p] - ele[p];
-			const over = (o: number) =>
-				Math.min(
-					to - from,
-					Math.max(blend, (Math.abs(o) * LEVEL_PER_M) / step),
-				);
-			const ends = [
-				r > 0 && { at: from, off: off(from), over: over(off(from)) },
-				r < runs.length &&
-					to * step - tm[to] >= SAME.turn && {
-						at: to,
-						off: off(to),
-						over: over(off(to)),
-					},
-			];
-			for (let p = from + 1; p < to; p++)
-				for (const e of ends)
-					if (e)
-						out.ele[p] +=
-							e.off * ease(Math.max(0, 1 - Math.abs(p - e.at) / e.over));
-		}
+	settle(end, out.ele[end], n - 1);
 	return out;
 }
 
