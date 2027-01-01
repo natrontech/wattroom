@@ -426,7 +426,7 @@
 					<button
 						onclick={() => pickView(option.tiles)}
 						aria-pressed={tilesPicked === option.tiles}
-						class="btn btn-ghost btn-xs ride-stage:min-h-11 ride-stage:ride-word max-sm:min-h-11 max-sm:min-w-11 {tilesPicked ===
+						class="btn btn-ghost btn-xs ride-stage:min-h-11 ride-stage:ride-word rounded-lg max-sm:min-h-11 max-sm:min-w-11 {tilesPicked ===
 						option.tiles
 							? 'bg-ink/15 text-ink'
 							: 'text-muted hover:text-ink'}"
@@ -439,7 +439,7 @@
 		{/if}
 		<button
 			onclick={() => channel.openTv()}
-			class="btn btn-ghost btn-xs ride-stage:min-h-11 ride-stage:ride-word max-sm:min-h-11 max-sm:min-w-11"
+			class="btn btn-ghost btn-xs ride-stage:min-h-11 ride-stage:ride-word rounded-lg max-sm:min-h-11 max-sm:min-w-11"
 		>
 			<MonitorUp size={13} /> TV
 		</button>

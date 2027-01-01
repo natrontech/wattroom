@@ -402,7 +402,7 @@
 							role="radio"
 							aria-checked={stage === s.id}
 							onclick={() => (stage = s.id)}
-							class="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] pointer-coarse:min-h-11 {stage ===
+							class="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] pointer-coarse:min-h-11 {stage ===
 							s.id
 								? 'bg-ink/15 text-ink'
 								: 'text-muted hover:text-ink'}"

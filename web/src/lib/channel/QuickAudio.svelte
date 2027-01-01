@@ -90,7 +90,8 @@
 						<button
 							onclick={() => voice.setMode('gate')}
 							aria-pressed={voice.mode === 'gate'}
-							class="btn flex-1 px-2 whitespace-nowrap {voice.mode === 'gate'
+							class="btn flex-1 rounded-lg px-2 whitespace-nowrap {voice.mode ===
+							'gate'
 								? 'bg-ink/15'
 								: 'btn-ghost'}"
 						>
@@ -102,7 +103,8 @@
 							<button
 								onclick={() => voice.setMode('ptt')}
 								aria-pressed={voice.mode === 'ptt'}
-								class="btn flex-1 px-2 whitespace-nowrap {voice.mode === 'ptt'
+								class="btn flex-1 rounded-lg px-2 whitespace-nowrap {voice.mode ===
+								'ptt'
 									? 'bg-ink/15'
 									: 'btn-ghost'}"
 							>
