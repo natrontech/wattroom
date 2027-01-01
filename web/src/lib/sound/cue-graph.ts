@@ -1,4 +1,4 @@
-import type { NoiseVoice, Voice } from './cue-catalogue';
+import type { Instrument, Voice } from './cue-catalogue';
 
 /**
  * The nodes a cue and a master are made of (#152, #3353). No imports and no
@@ -59,84 +59,99 @@ export function makeCeiling(
 	return brick;
 }
 
-/** A second of white noise: a shutter's click has no pitch. Its caller keeps it. */
-export function makeNoise(context: BaseAudioContext): AudioBuffer {
-	const noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
-	const samples = noise.getChannelData(0);
-	for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-	return noise;
+/**
+ * recorded/instruments.flac, in its order: a take every `TAKE_S`, each from its
+ * very first stroke, and the note it was struck at. 440 stands for a thing with
+ * no note of its own. FLAC, because every browser starts it on the sample: an
+ * MP3's lead-in would be heard as a late countdown.
+ */
+const TAKE_S = 1.5;
+const TAKES: readonly [Instrument, hz: number][] = [
+	['marimba', 196],
+	['marimba', 349.23],
+	['marimba', 523.25],
+	['marimba', 783.99],
+	['marimba', 1396.91],
+	['cowbell', 440],
+	['drum', 440],
+	['wood', 440],
+];
+/** How an instrument is damped: gone in about half a second, never cut. */
+const DAMP_S = 0.1;
+
+/** The take nearest a note, so none is stretched further than it must be. */
+function takeFor(type: string, hz: number): number {
+	let best = -1;
+	TAKES.forEach(([instrument, at], i) => {
+		const off = (k: number) => Math.abs(Math.log2(hz / TAKES[k][1]));
+		if (instrument === type && (best < 0 || off(i) < off(best))) best = i;
+	});
+	return best;
 }
 
 /**
  * One cue's voices onto `out`, starting at `now`, every pitch times `shift`.
- * `noise` is asked for only by a noise voice.
+ * Without `takes` (the file did not load) an instrument's voice is a plain
+ * tone: a dropped trainer is heard whatever the network does.
  */
 export function scheduleVoices(
 	context: BaseAudioContext,
 	out: AudioNode,
-	voices: readonly (Voice | NoiseVoice)[],
+	voices: readonly Voice[],
 	now: number,
 	shift: number,
-	noise: () => AudioBuffer,
+	takes: AudioBuffer | null,
 ): void {
 	for (const voice of voices) {
 		const start = now + voice.at;
 		const end = start + voice.dur;
-		let source: AudioScheduledSourceNode;
-		if (voice.type === 'noise') {
-			const click = context.createBufferSource();
-			click.buffer = noise();
-			click.loop = true; // a second of it: a swell is longer
-			source = click;
-		} else {
-			const osc = context.createOscillator();
-			osc.type = voice.type;
-			osc.detune.value = voice.detune ?? 0;
-			osc.frequency.setValueAtTime(voice.freq * shift, start);
-			if (voice.to)
-				osc.frequency.exponentialRampToValueAtTime(voice.to * shift, end);
-			if (voice.wobble) {
-				const lfo = context.createOscillator();
-				const depth = context.createGain();
-				lfo.frequency.value = voice.wobble.rate;
-				depth.gain.value = voice.wobble.depth;
-				lfo.connect(depth);
-				depth.connect(osc.detune);
-				lfo.start(start);
-				lfo.stop(end);
-			}
-			source = osc;
+		const hz = voice.freq * shift;
+		const take = takeFor(voice.type, hz);
+		const env = context.createGain();
+		env.connect(out);
+
+		if (take >= 0 && takes) {
+			const struck = context.createBufferSource();
+			struck.buffer = takes;
+			struck.playbackRate.value = hz / TAKES[take][1];
+			env.gain.setValueAtTime(voice.gain, start);
+			env.gain.setTargetAtTime(0, end, DAMP_S);
+			struck.connect(env);
+			struck.start(start, take * TAKE_S, TAKE_S);
+			struck.stop(end + 8 * DAMP_S);
+			continue;
 		}
 
-		let node: AudioNode = source;
-
+		const osc = context.createOscillator();
+		osc.type = take >= 0 ? 'triangle' : (voice.type as OscillatorType);
+		osc.frequency.setValueAtTime(hz, start);
+		if (voice.to)
+			osc.frequency.exponentialRampToValueAtTime(voice.to * shift, end);
+		if (voice.wobble) {
+			const lfo = context.createOscillator();
+			const depth = context.createGain();
+			lfo.frequency.value = voice.wobble.rate;
+			depth.gain.value = voice.wobble.depth;
+			lfo.connect(depth);
+			depth.connect(osc.detune);
+			lfo.start(start);
+			lfo.stop(end);
+		}
+		let node: AudioNode = osc;
 		if (voice.filter) {
 			const filter = context.createBiquadFilter();
-			filter.type = voice.filter.type ?? 'lowpass';
-			filter.Q.value = voice.filter.q ?? 1;
+			filter.type = 'lowpass';
 			filter.frequency.setValueAtTime(voice.filter.from, start);
-			if (voice.filter.to)
-				filter.frequency.exponentialRampToValueAtTime(voice.filter.to, end);
+			filter.frequency.exponentialRampToValueAtTime(voice.filter.to, end);
 			node.connect(filter);
 			node = filter;
 		}
-
-		const env = context.createGain();
-		const peak = voice.gain ?? 0.3;
 		// Short attack keeps it percussive; exponential release never reaches 0, so floor it.
 		env.gain.setValueAtTime(0.0001, start);
-		if (voice.rise) {
-			// A swell comes and goes evenly: a crowd's does not ring off.
-			env.gain.linearRampToValueAtTime(peak, start + voice.rise);
-			env.gain.linearRampToValueAtTime(0.0001, end);
-		} else {
-			env.gain.exponentialRampToValueAtTime(peak, start + 0.008);
-			env.gain.exponentialRampToValueAtTime(0.0001, end);
-		}
+		env.gain.exponentialRampToValueAtTime(voice.gain, start + 0.008);
+		env.gain.exponentialRampToValueAtTime(0.0001, end);
 		node.connect(env);
-		env.connect(out);
-
-		source.start(start);
-		source.stop(end + 0.02);
+		osc.start(start);
+		osc.stop(end + 0.02);
 	}
 }

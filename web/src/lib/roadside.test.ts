@@ -31,19 +31,10 @@ describe('the roadside sound ceiling (ADR-0064)', () => {
 });
 
 describe('the cowbell (#3022)', () => {
-	// SPEC's roadside: the TR-808's two square voices through one bandpass.
-	it('is two square voices, 540 and 800 Hz, rung through a bandpass', () => {
-		const { voices } = CUES.cowbell;
-		expect(voices.map((v) => [v.type, 'freq' in v && v.freq])).toEqual([
-			['square', 540],
-			['square', 800],
-		]);
-		for (const voice of voices) {
-			expect(voice.filter?.type).toBe('bandpass');
-			expect(voice.filter?.from).toBeGreaterThan(800);
-			expect(voice.filter?.from).toBeLessThan(1000);
-			// A struck bell, not a drone: over well inside half a second.
-			expect(voice.at + voice.dur).toBeLessThanOrEqual(0.4);
+	it('is a struck bell and no drone: over well inside half a second', () => {
+		for (const { type, at, dur } of CUES.cowbell.voices) {
+			expect(type).toBe('cowbell');
+			expect(at + dur).toBeLessThanOrEqual(0.4);
 		}
 	});
 

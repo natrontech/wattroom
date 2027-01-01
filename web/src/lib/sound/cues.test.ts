@@ -32,11 +32,16 @@ function fakeParam() {
 /** When each source was told to start, and where each cue was panned. */
 const starts: number[] = [];
 const pans: number[] = [];
+/** What was struck: how far into the instruments' file, and how much faster than recorded. */
+const struck: { from: number; rate: number }[] = [];
+/** The plain tones played. */
+const tones: string[] = [];
 
 function fakeNode() {
 	return {
 		connect: () => {},
 		start: (at: number) => void starts.push(at),
+		playbackRate: fakeParam(),
 		stop: () => {},
 		set buffer(_: unknown) {},
 		pan: {
@@ -67,16 +72,33 @@ class FakeAudioContext {
 	}
 	createGain = () => master;
 	createDynamicsCompressor = fakeNode;
-	createOscillator = fakeNode;
+	createOscillator = () => {
+		const node = fakeNode();
+		return Object.assign(node, {
+			start: (at: number) => {
+				starts.push(at);
+				tones.push(node.type);
+			},
+		});
+	};
 	createBiquadFilter = fakeNode;
 	createStereoPanner = fakeNode;
-	createBufferSource = fakeNode;
-	sampleRate = 8;
-	createBuffer = () => ({ getChannelData: () => new Float32Array(8) });
+	createBufferSource = () => {
+		const node = fakeNode();
+		return Object.assign(node, {
+			start: (at: number, from: number) => {
+				starts.push(at);
+				struck.push({ from, rate: node.playbackRate.value });
+			},
+		});
+	};
+	decodeAudioData = async () => ({});
 	resume = async () => {};
 }
 
 vi.stubGlobal('AudioContext', FakeAudioContext);
+const arrives = async () => ({ arrayBuffer: async () => new ArrayBuffer(8) });
+vi.stubGlobal('fetch', arrives);
 
 /** The ramp `glideTo` schedules for a ramp that reads as `ms` long. */
 const tau = (ms: number) => ms / 3000;
@@ -91,6 +113,14 @@ async function freshCues() {
 	const cues = await import('./cues');
 	const duck = await import('./duck');
 	return { ...cues, setDucked: duck.setDucking };
+}
+
+/** The same with its instruments here, as they are from the second sound on. */
+async function loadedCues() {
+	const cues = await freshCues();
+	cues.unlockCues();
+	await new Promise((done) => setTimeout(done));
+	return cues;
 }
 
 describe('cue ducking follows the SPEC envelope (#675)', () => {
@@ -294,31 +324,59 @@ describe('the suspended context', () => {
 	});
 });
 
-describe('the cowbell (#3022)', () => {
-	// The catalogue can say bandpass all it likes; the engine is what rings it.
-	it('rings through a bandpass, where every other cue takes the lowpass', async () => {
-		const filters: { type: string }[] = [];
-		class Recording extends FakeAudioContext {
-			createBiquadFilter = () => {
-				const filter = fakeNode();
-				filters.push(filter);
-				return filter;
-			};
-		}
-		vi.stubGlobal('AudioContext', Recording);
+describe('the instruments', () => {
+	beforeEach(() => {
+		vi.spyOn(console, 'debug').mockImplementation(() => {});
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		for (const list of [starts, struck, tones]) list.length = 0;
+		now = 5;
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.stubGlobal('fetch', arrives);
+	});
+
+	it('strikes each note on the take nearest it, at that note', async () => {
+		const cues = await loadedCues();
+		// C#5 and, seven semitones up, G#5: the C and the G were recorded.
+		cues.play('countdown');
+		cues.play('countdown', { semitones: 7 });
+		expect(struck.map((s) => s.from)).toEqual([3, 4.5]);
+		for (const { rate } of struck)
+			expect(12 * Math.log2(rate)).toBeCloseTo(1, 1);
+		expect(tones).toEqual([]);
+	});
+
+	it('holds the first sound until they are here', async () => {
 		const cues = await freshCues();
-		cues.play('cowbell');
-		expect(filters.map((filter) => filter.type)).toEqual([
-			'bandpass',
-			'bandpass',
-		]);
-		filters.length = 0;
-		cues.play('klaxon');
-		expect(filters.map((filter) => filter.type)).toEqual([
-			'lowpass',
-			'lowpass',
-		]);
-		vi.stubGlobal('AudioContext', FakeAudioContext);
+		cues.play('countdown');
+		expect(starts).toEqual([]);
+		await new Promise((done) => setTimeout(done));
+		expect(struck).toHaveLength(1);
+		expect(tones).toEqual([]);
+	});
+
+	// A dropped connection is one of the things a cue has to tell.
+	it.each([
+		['fail', () => Promise.reject(new Error('offline'))],
+		['hang', () => new Promise(() => {})],
+	])('plays a plain tone when they %s, and is not late', async (_, gone) => {
+		vi.useFakeTimers();
+		vi.stubGlobal('fetch', gone);
+		const cues = await freshCues();
+		cues.play('fault');
+		await vi.advanceTimersByTimeAsync(400);
+		expect(tones).toEqual(['triangle', 'triangle']);
+		expect(struck).toEqual([]);
+	});
+
+	it('asks for them again after a failure', async () => {
+		vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+		const cues = await loadedCues();
+		vi.stubGlobal('fetch', arrives);
+		cues.play('block');
+		await new Promise((done) => setTimeout(done));
+		expect(struck).toHaveLength(2);
 	});
 });
 
@@ -335,10 +393,10 @@ describe('when and where a cue sounds', () => {
 	});
 
 	it('starts inMs after the audio clock, to the millisecond', async () => {
-		const cues = await freshCues();
-		cues.play('shutter');
+		const cues = await loadedCues();
+		cues.play('match');
 		const soon = starts.splice(0);
-		cues.play('shutter', { inMs: 250 });
+		cues.play('match', { inMs: 250 });
 		const later = starts.splice(0);
 		expect(soon).toHaveLength(1);
 		expect(soon[0]).toBeCloseTo(5 + 0.01, 3);
@@ -346,22 +404,23 @@ describe('when and where a cue sounds', () => {
 	});
 
 	it('keeps every voice of a cue in step, however far ahead', async () => {
-		const cues = await freshCues();
+		const cues = await loadedCues();
 		cues.play('prime', { inMs: 400 });
 		expect(starts).toEqual([
 			expect.closeTo(5.41, 3),
-			expect.closeTo(5.41 + 0.14, 3),
+			expect.closeTo(5.41 + 0.12, 3),
+			expect.closeTo(5.41 + 0.24, 3),
 		]);
 	});
 
 	it('never schedules into the past', async () => {
-		const cues = await freshCues();
-		cues.play('shutter', { inMs: -500 });
+		const cues = await loadedCues();
+		cues.play('match', { inMs: -500 });
 		expect(starts[0]).toBeCloseTo(5.01, 3);
 	});
 
 	it('pans, and clamps short of one ear', async () => {
-		const cues = await freshCues();
+		const cues = await loadedCues();
 		cues.play('equip', { pan: -0.3 });
 		cues.play('equip', { pan: 1 });
 		cues.play('equip', { pan: -4 });
@@ -415,6 +474,7 @@ describe('a cue nobody can hear', () => {
 		cues.play('go');
 		cues.setVolume(0.5);
 		cues.play('go');
+		await new Promise((done) => setTimeout(done));
 		expect(made.n).toBe(1);
 		expect(starts.length).toBeGreaterThan(0);
 		vi.stubGlobal('AudioContext', FakeAudioContext);

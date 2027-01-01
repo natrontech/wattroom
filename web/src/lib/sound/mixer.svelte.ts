@@ -64,9 +64,9 @@ function clamp(v: unknown, lo: number, hi: number, fallback: number): number {
 let music = $state(70);
 let cues = $state(0.7);
 /**
- * What a ride's 3D world sounds like, 0–1: its wind, water and bells. Under
+ * What a ride's 3D world sounds like, 0–1: its birds, water and bells. Under
  * the cues fader, which silences both, and its own because a rider who is
- * tired of the wind still wants the countdown.
+ * tired of the birds still wants the countdown.
  */
 let world = $state(0.5);
 /**
