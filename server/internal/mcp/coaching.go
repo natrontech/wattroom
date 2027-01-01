@@ -295,10 +295,15 @@ func (s *Service) unplan(ctx context.Context, user db.User, args json.RawMessage
 	if _, err := s.viaAPI(ctx, user, http.MethodDelete, "/api/plan/"+store.UUIDString(id), nil); err != nil {
 		return nil, err
 	}
-	// plan_workout with these two puts it back.
-	return map[string]any{"unplanned": map[string]any{
-		"day": row.Day.Time.Format(time.DateOnly), "workoutId": store.UUIDString(row.WorkoutID),
-	}}, nil
+	// plan_workout with the day and the workoutId puts it back. One of
+	// WattRoom's library has a name alone: the rider plans it again.
+	out := map[string]any{"day": row.Day.Time.Format(time.DateOnly)}
+	if row.WorkoutID.Valid {
+		out["workoutId"] = store.UUIDString(row.WorkoutID)
+	} else {
+		out["workoutName"] = row.LibraryName
+	}
+	return map[string]any{"unplanned": out}, nil
 }
 
 // planBlock is plan_block: many days in one call, all or none. A refusal

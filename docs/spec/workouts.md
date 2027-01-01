@@ -165,11 +165,8 @@ session picker. Neither plans or starts anything by itself.
 watts (HR hold, above), written in bpm from the rider's own LTHR when they are
 listed. Zone 1 is a ceiling, the rest a band. Without an LTHR there are none:
 Workouts says so in one line that leads to the profile. They ride alone, so a
-session's picker does not list them. A saved or planned copy keeps the bpm of
-the day it was made.
-
-Planning a library workout on a day puts a copy on the rider's shelf first, or
-uses the same copy again: a plan names a shelf workout.
+session's picker does not list them. A saved copy keeps the bpm of the day it
+was made; a planned one is written from the LTHR of the day it is ridden.
 
 ## Effort (defaults — tune in alpha)
 
@@ -208,8 +205,8 @@ a reload find its search, focus, effort, week and time as they were.
 
 ## Your plan
 
-A rider's **plan** is their own workouts on days (#4615): a shelf workout on
-a date, seen by them alone and mailed to nobody. A crew's planned sessions
+A rider's **plan** is their own workouts on days (#4615): a workout of the
+shelf or the library on a date, seen by them alone and mailed to nobody. A crew's planned sessions
 are the crew's **schedule**, which mails the crew; the plan never does.
 
 - A plan is a **day**, the rider's own calendar date, with no time and no zone.
@@ -217,7 +214,9 @@ are the crew's **schedule**, which mails the crew; the plan never does.
   once: the crew schedule's bounds (crew.md), so the two plans agree on how
   far ahead a rider thinks. The server allows a day either side of its own,
   since the rider's date may be a zone ahead or behind.
-- A plan names a workout on the shelf; deleting the workout unplans it.
+- A plan names a shelf workout, and deleting that unplans it, or a library one
+  by its id, with the name and minutes of the day it was planned. A library
+  workout is planned without a copy on the shelf, and so is the ramp test.
 - Home leads with **today's ride** when one is planned: its name, its minutes,
   its blocks as a picture and the page's one filled button, unless a crew
   session is running: then joining it leads. With neither, Home leads with
@@ -230,9 +229,63 @@ are the crew's **schedule**, which mails the crew; the plan never does.
 - Home's _This week_ lists the planned rides from tomorrow on among the
   crews' sessions, one list in the order they are ridden, each day's after
   what has a time.
-- Workouts shows **your week**, today and six days on. A workout is planned
-  from its menu, unplanned with an undo.
+- Workouts shows **your week**, today and six days on. The **Plan** page shows
+  whole weeks, Monday to Sunday: this one, then as far as a ride may be
+  planned. Days gone by with nothing planned are left out. A workout is planned
+  from its menu or from a free day, moved, and unplanned with an undo.
+- On a free day with no training plan running, today's row names one workout for
+  the day's suggestion ([stats.md](stats.md)), one press to add.
+- When the suggestion asks for less than what is planned today, an **easier
+  ride** is offered beside it, on Plan and on Home: on a day to recover for
+  anything from Moderate up, on an easy day from Hard up. One press swaps it,
+  with an undo; the planned ride's own button stays. It never swaps by itself.
 - A coach the rider let plan writes it with the plan tools of
   [coach.md](coach.md) and reads it in `get_schedule`'s `plan`. What it plans
   reads **from Claude** (its app's name) in your week. A workout on a road
   reaches the coach as `Route ride`.
+
+## Training plans
+
+A **training plan** is a goal and the weeks to it: library workouts in the order
+a week rides them, written by hand in `web/src/lib/workout/training.ts`. Nothing
+generates one and none rewrites itself. The research, and what has none, is in
+[RESEARCH.md](../RESEARCH.md) §25.
+
+| Plan | Weeks | Rides a week | For |
+| --- | --- | --- | --- |
+| Back on the Bike | 4 | 3 | the first winter indoors, or after a break |
+| Build Your Base | 6 | 3 | three steady hours |
+| Raise Your FTP | 6 | 3 | more watts for an hour, a ramp test before and after |
+| VO₂ Block | 4 | 3 | a higher ceiling |
+| Climb a Long Pass | 8 | 3 | an hour uphill at one power |
+| Long Day Out | 8 | 3 | a gran fondo or a long tour |
+| Race Ready | 6 | 4 | attacks and a sprint |
+| Smoother Legs | 5 | 3 | any cadence from 55 to 110 rpm |
+
+Every plan keeps these, and `training.test.ts` holds them to it:
+
+- The same number of rides each week.
+- At most **two hard rides** a week (effort Hard or Very hard), in none of the
+  recovery weeks. Anything from Moderate up is marked for the phase it is in.
+- An easy week **at least every fourth**.
+- A week's Load grows by **a third at most** over the last week of work, once
+  that one is over **100**: from almost nothing a week may double.
+
+The rest:
+
+- A rider follows **one plan at a time**. It starts on a **Monday**, this one
+  only when today is it, or one of the three after, on the weekdays the rider
+  picks. Starting puts all its rides on their days, or none.
+- Every target follows the rider's FTP on the day it is ridden, so a ramp test in
+  week 1 sets the weeks after it.
+- A ride of it moves, swaps or is unplanned like any other, and the plan counts
+  what is left in it. A missed ride stays missed: nothing is pushed back.
+- **Progress** is the rides ridden on their day, and for each week the share of
+  its Load. The FTP of the day it started stands beside today's once they differ.
+- Stopping takes out the rides from today on. What was ridden stays.
+- Once over, its card stays for two weeks, then leaves.
+- **Fit** sets the plan's biggest week beside the rider's usual one (Fitness × 7):
+  over **1.5** times it is _more than you ride now_, under **0.8** _less_, else it
+  _fits_, and those that fit are listed first. Hidden through the cold start. It
+  never stops anyone from starting one.
+

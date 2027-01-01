@@ -7,16 +7,13 @@
 	import CadenceLane from '#lib/components/CadenceLane.svelte';
 	import EffortMark from '#lib/components/EffortMark.svelte';
 	import IntervalGraph from '#lib/components/IntervalGraph.svelte';
+	import { suggestWorkouts } from '#lib/workout/suggest.ts';
 	import TimeSelect from '#lib/components/TimeSelect.svelte';
 	import WorkoutSteps from '#lib/components/WorkoutSteps.svelte';
 	import WhenPicker from '#lib/components/WhenPicker.svelte';
 	import { nextHourInput } from '#lib/components/when.ts';
 	import ZoneDot from '#lib/components/ZoneDot.svelte';
-	import {
-		fetchProgression,
-		suggestedFocuses,
-		type Suggestion,
-	} from '#lib/progression.ts';
+	import { fetchProgression, type Progression } from '#lib/progression.ts';
 	import { untrack, type Snippet } from 'svelte';
 	import Bike from '@lucide/svelte/icons/bike';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -150,17 +147,25 @@
 	const shown = $derived(
 		found.filter((e) => fitsIn(durationSeconds(e.workout), limit)),
 	);
+	// SPEC's "suggested for today" (#222): a few with their hint, never a gate.
+	const SUGGESTED = 4;
+	let progression = $state.raw<Progression | null>(null);
+	void fetchProgression().then((r) => {
+		if (r.ok) progression = r.data;
+	});
 	// Grouped the way a rider thinks: what I rode lately, what today calls
 	// for, what I built, then the library. A flat list sorted by a recency
 	// number nobody can see reads as random.
 	const groups = $derived.by(() => {
 		const recent = shown.filter((e) => e.recent);
-		const today = shown.filter(
-			(e) => !e.recent && e.focus && suggested.includes(e.focus),
+		const today = suggestWorkouts(
+			shown.filter((e) => !e.recent && !e.yours),
+			progression?.load?.suggestion,
+			progression?.rides ?? [],
+			ftp,
+			SUGGESTED,
 		);
-		const yours = shown.filter(
-			(e) => !e.recent && e.yours && !today.includes(e),
-		);
+		const yours = shown.filter((e) => !e.recent && e.yours);
 		const rest = shown.filter(
 			(e) => !recent.includes(e) && !today.includes(e) && !yours.includes(e),
 		);
@@ -176,13 +181,6 @@
 		].filter((g) => g.entries.length > 0);
 	});
 
-	// SPEC's "suggested for today" marks matching shelf entries (#222) —
-	// a hint with its why; the recency ordering and every pick stay the rider's.
-	let suggestion = $state<Suggestion | null>(null);
-	void fetchProgression().then((r) => {
-		if (r.ok) suggestion = r.data?.load?.suggestion ?? null;
-	});
-	const suggested = $derived<string[]>(suggestedFocuses(suggestion));
 	// Until the rider picks, the first row they see: the groups are not the
 	// shelf's order, and the shelf lands after the picker opens, so the
 	// shelf's own first was a workout somewhere down the list.

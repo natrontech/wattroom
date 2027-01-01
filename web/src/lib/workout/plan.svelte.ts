@@ -1,6 +1,7 @@
 /**
- * The rider's own plan (#4615): shelf workouts on days of their week, seen by
- * them alone and mailed to nobody. The crew schedule is the plan a crew sees;
+ * The rider's own plan (#4615): workouts on days, and the training plan those
+ * days may belong to, seen by them alone and mailed to nobody. The crew
+ * schedule is the plan a crew sees;
  * this is the one Home reads to offer today's ride. An agent writes it over
  * MCP too, so it reads again when the window comes back, as the shelf does.
  */
@@ -11,16 +12,49 @@ export type PlannedRide = {
 	id: string;
 	/** The rider's own date, YYYY-MM-DD. */
 	day: string;
-	workoutId: string;
+	/** On the rider's shelf, or `libraryId`: one of WattRoom's own. */
+	workoutId?: string;
+	libraryId?: string;
 	workoutName: string;
 	/** The workout's length; absent where a road decides it. */
 	minutes?: number;
 	/** The coach that planned it, e.g. "Claude"; absent for the rider's own. */
 	coach?: string;
+	/** The training plan it belongs to. */
+	trainingId?: string;
 };
 
-/** How far the plan reads ahead: this week, today first. */
+/** What goes on a day: a shelf workout, or a library one as it is named now. */
+export type PlanWhat =
+	| { workoutId: string }
+	| { libraryId: string; name: string; minutes: number; trainingId?: string };
+
+/** The training plan a rider follows, or followed last. */
+export type Following = {
+	id: string;
+	/** One of `trainingPlans`. */
+	plan: string;
+	startDay: string;
+	endDay: string;
+	/** Their FTP the day they started. */
+	ftp: number;
+};
+
+/** A planned ride's own workout again, for an undo. */
+export const planWhat = (ride: PlannedRide): PlanWhat =>
+	ride.libraryId
+		? {
+				libraryId: ride.libraryId,
+				name: ride.workoutName,
+				minutes: ride.minutes ?? 1,
+				trainingId: ride.trainingId,
+			}
+		: { workoutId: ride.workoutId ?? '' };
+
+/** The week Home and Workouts show, today first. */
 export const PLAN_DAYS = 7;
+/** How far ahead a ride is planned (docs/spec/workouts.md "Your plan"). */
+export const PLAN_AHEAD_DAYS = 92;
 
 /** A date as the rider's own calendar names it, YYYY-MM-DD. */
 export function localDay(at: Date): string {
@@ -37,21 +71,42 @@ export function weekFrom(today: Date, days = PLAN_DAYS): string[] {
 	);
 }
 
-/** "Today", "Tomorrow", else the weekday and date: "Thu 19". */
-export function dayLabel(day: string, today: Date): string {
-	const [week0, week1] = weekFrom(today, 2);
-	if (day === week0) return 'Today';
-	if (day === week1) return 'Tomorrow';
+/** A local date as the moment it starts. */
+export function dayStart(day: string): Date {
 	const [y, m, d] = day.split('-').map(Number);
-	const at = new Date(y, m - 1, d);
-	return `${at.toLocaleDateString(undefined, { weekday: 'short' })} ${d}`;
+	return new Date(y, m - 1, d);
 }
 
+/** "Today", "Tomorrow", else the weekday and date, "Thu 19", and past a week the month too. */
+export function dayLabel(day: string, today: Date): string {
+	const week = weekFrom(today);
+	if (day === week[0]) return 'Today';
+	if (day === week[1]) return 'Tomorrow';
+	const at = dayStart(day);
+	return week.includes(day)
+		? `${at.toLocaleDateString(undefined, { weekday: 'short' })} ${at.getDate()}`
+		: at.toLocaleDateString(undefined, {
+				weekday: 'short',
+				day: 'numeric',
+				month: 'short',
+			});
+}
+
+/** The Monday of `at`'s week. */
+export const mondayOf = (at: Date): Date =>
+	new Date(
+		at.getFullYear(),
+		at.getMonth(),
+		at.getDate() - ((at.getDay() + 6) % 7),
+	);
+
 function createPlanStore() {
+	// From this week's Monday to as far ahead as a ride is planned.
 	let rides = $state<PlannedRide[]>([]);
+	let following = $state<Following | null>(null);
 	let loaded = $state(false);
 	let error = $state<string | null>(null);
-	// Whose plan the three above are. A sign-out reloads nothing, and a
+	// Whose plan those above are. A sign-out reloads nothing, and a
 	// passkey or the desktop shell signs the next rider in without a reload
 	// either: they saw the last rider's week until their own read answered.
 	let owner = $state<string | undefined>(undefined);
@@ -60,13 +115,16 @@ function createPlanStore() {
 	const mine = () => owner === account.me?.id;
 
 	async function read(asker: string | undefined): Promise<void> {
-		const days = weekFrom(new Date());
-		const res = await api<{ plans: PlannedRide[] }>(
-			`/api/plan?from=${days[0]}&to=${days[days.length - 1]}`,
+		const now = new Date();
+		const res = await api<{ plans: PlannedRide[]; training?: Following }>(
+			`/api/plan?from=${localDay(mondayOf(now))}&to=${weekFrom(now, PLAN_AHEAD_DAYS + 1).at(-1)}`,
 		);
 		// Signed out, or someone else signed in, while it was asked.
 		if (asker !== account.me?.id) return;
-		if (asker !== owner) rides = [];
+		if (asker !== owner) {
+			rides = [];
+			following = null;
+		}
 		owner = asker;
 		loaded = true;
 		if (!res.ok) {
@@ -74,7 +132,21 @@ function createPlanStore() {
 			return;
 		}
 		rides = res.data?.plans ?? [];
+		following = res.data?.training ?? null;
 		error = null;
+	}
+
+	/** One change to the plan, then the plan again. An error message, or null. */
+	async function change(
+		path: string,
+		method: 'POST' | 'PUT' | 'DELETE',
+		json?: unknown,
+	): Promise<string | null> {
+		const res = await api(path, { method, json });
+		if (!res.ok) return res.error.message;
+		await reading?.done;
+		await refresh();
+		return null;
 	}
 
 	function refresh(): Promise<void> {
@@ -99,8 +171,18 @@ function createPlanStore() {
 		window.addEventListener('focus', () => void fresh());
 
 	return {
+		/** Today's and the six days' after it. */
 		get rides(): PlannedRide[] {
+			if (!mine()) return [];
+			const week = weekFrom(new Date());
+			return rides.filter((r) => r.day >= week[0] && r.day <= week.at(-1)!);
+		},
+		/** Every ride from this week's Monday on. */
+		get all(): PlannedRide[] {
 			return mine() ? rides : [];
+		},
+		get following(): Following | null {
+			return mine() ? following : null;
 		},
 		get loaded(): boolean {
 			return mine() && loaded;
@@ -113,18 +195,11 @@ function createPlanStore() {
 		on(day: string): PlannedRide[] {
 			return mine() ? rides.filter((r) => r.day === day) : [];
 		},
-		/** Returns an error message, or null. */
-		async plan(workoutId: string, day: string): Promise<string | null> {
-			const res = await api('/api/plan', {
-				method: 'POST',
-				json: { workoutId, day },
-			});
-			if (!res.ok) return res.error.message;
-			await reading?.done;
-			await refresh();
-			return null;
-		},
-		/** Returns an error message, or null. */
+		// Each answers an error message, or null.
+		plan: (what: PlanWhat, day: string) =>
+			change('/api/plan', 'POST', { ...what, day }),
+		move: (id: string, day: string) =>
+			change(`/api/plan/${encodeURIComponent(id)}`, 'PUT', { day }),
 		async remove(id: string): Promise<string | null> {
 			const res = await api(`/api/plan/${encodeURIComponent(id)}`, {
 				method: 'DELETE',
@@ -133,6 +208,21 @@ function createPlanStore() {
 			rides = rides.filter((r) => r.id !== id);
 			return null;
 		},
+		/** Another workout in a planned ride's place, on its day and in its plan. */
+		async swap(ride: PlannedRide, what: PlanWhat): Promise<string | null> {
+			const placed = await this.plan(
+				'libraryId' in what ? { ...what, trainingId: ride.trainingId } : what,
+				ride.day,
+			);
+			return placed ?? this.remove(ride.id);
+		},
+		/** Starts a training plan laid out by `layOut`. */
+		follow: (laid: unknown) => change('/api/plan/training', 'POST', laid),
+		stop: (id: string) =>
+			change(
+				`/api/plan/training/${encodeURIComponent(id)}?from=${localDay(new Date())}`,
+				'DELETE',
+			),
 	};
 }
 
