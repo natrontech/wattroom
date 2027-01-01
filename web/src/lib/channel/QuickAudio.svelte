@@ -18,6 +18,7 @@
 	import WhatYouHear from '#lib/channel/WhatYouHear.svelte';
 	import RecentSounds from '#lib/sound/RecentSounds.svelte';
 	import { channelConnection } from '#lib/channel/connection.svelte.ts';
+	import { device } from '#lib/device.svelte.ts';
 	import {
 		openSoundPanel,
 		soundPanel,
@@ -86,7 +87,7 @@
 			<section>
 				{@render heading(
 					"Each rider's voice",
-					'Only for you. They are not told.',
+					`Only for you. ${device.coarse ? 'Hold' : 'Right-click'} a rider anywhere for the same.`,
 				)}
 				<RiderVolumes {av} />
 				<h3 class="mt-8 mb-3 text-base font-semibold">Recent sounds</h3>

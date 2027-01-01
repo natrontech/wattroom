@@ -93,4 +93,17 @@ describe('micMenu (#914)', () => {
 		list.at(-1)!.onSelect();
 		expect(soundPanel.open).toBe(true);
 	});
+
+	it('says which mic opens by itself beside Bluetooth headphones', () => {
+		const list = items(
+			micMenu(voice({ micId: '' }), () => {}, {
+				deviceId: 'built-in',
+				label: 'MacBook Pro Microphone',
+			}),
+		);
+		expect(list[1]).toMatchObject({
+			label: 'Automatic: MacBook Pro Microphone',
+			hint: 'on',
+		});
+	});
 });

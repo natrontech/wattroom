@@ -564,6 +564,8 @@ describe('switching mics', () => {
 		await chain.follow();
 		expect(tracks.map((t) => t.stop.mock.calls.length)).toEqual([1, 0]);
 		await chain.follow();
+		devices.defaultMic = ''; // the browser took the names back
+		await chain.follow();
 		expect(tracks).toHaveLength(2);
 	});
 

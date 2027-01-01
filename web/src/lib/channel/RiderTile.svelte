@@ -12,6 +12,8 @@
 	import StatusMark from '#lib/status-line/StatusMark.svelte';
 	import { hoverCard } from '#lib/rider-card/rider-card.svelte.ts';
 	import MicOff from '@lucide/svelte/icons/mic-off';
+	import VolumeX from '@lucide/svelte/icons/volume-x';
+	import { mixer } from '#lib/sound/mixer.svelte.ts';
 	import ScreenShare from '@lucide/svelte/icons/screen-share';
 	import Drum from '@lucide/svelte/icons/drum';
 	import Bike from '@lucide/svelte/icons/bike';
@@ -135,13 +137,7 @@
 	title={MENU_HINT}
 	data-testid="rider-tile"
 	{@attach contextMenu(() =>
-		menu
-			? menu()
-			: personMenu(rider.id, goto, {
-					you: rider.you,
-					volume:
-						rider.inVoice && !rider.you ? { name: rider.name } : undefined,
-				}),
+		menu ? menu() : personMenu(rider.id, goto, { you: rider.you }),
 	)}
 >
 	{#if rider.cameraOn && videoAttach}
@@ -219,6 +215,14 @@
 			<span class={VOICE_DOT} title="in voice" aria-label="in voice"></span>
 		{:else if rider.muted}
 			<MicOff size={12} class={MUTED_MARK} aria-label="muted" />
+		{/if}
+		{#if rider.inVoice && mixer.riderGain(rider.id) === 0}
+			<VolumeX
+				size={12}
+				class={MUTED_MARK}
+				aria-label="muted for you"
+				title="muted for you"
+			/>
 		{/if}
 		{#if rider.sharing}
 			<!-- The share need not move the stage (#664), so the tile says it. -->

@@ -509,9 +509,10 @@ export function createMicChain(host: MicChainHost) {
 		await opening.catch(() => {});
 		if (!chain) return;
 		const want = wanted();
+		// Without a name it says nothing: a browser can take the labels back.
+		const system = host.devices.defaultMic;
 		const moved =
-			want !== chain.mic ||
-			(!want && host.devices.defaultMic !== chain.defaultMic);
+			want !== chain.mic || (!want && !!system && system !== chain.defaultMic);
 		if (moved) await switchMic().catch(() => {});
 	}
 

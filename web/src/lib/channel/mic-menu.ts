@@ -1,7 +1,7 @@
 /**
  * The microphone, as an object (#914). Same rule as the rest of the mix
  * (#874): what belongs to one thing lives on that thing. Which microphone you
- * speak through is a choice, on the object it belongs to (#920). The list comes from `deviceOptions`,
+ * speak through is a choice, on the object it belongs to (#920). The list comes from `micOptions`,
  * so the menu and the panel cannot disagree about what an unnamed device is
  * called. No refresh call is needed — `av` re-reads devices on a
  * `devicechange` and when the permission grant makes labels readable (#658),
@@ -16,7 +16,7 @@ import Mic from '@lucide/svelte/icons/mic';
 import MicOff from '@lucide/svelte/icons/mic-off';
 import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 import type { MenuEntry } from '#lib/context-menu.svelte.ts';
-import { type Device, deviceOptions } from '#lib/channel/device-options.ts';
+import { type Device, micOptions } from '#lib/channel/device-options.ts';
 import { openSoundPanel } from '#lib/channel/sound-panel.svelte.ts';
 
 export interface MicVoice {
@@ -26,9 +26,13 @@ export interface MicVoice {
 	setMic: (id: string) => void | Promise<void>;
 }
 
-export function micMenu(voice: MicVoice, onMic: () => void): MenuEntry[] {
+export function micMenu(
+	voice: MicVoice,
+	onMic: () => void,
+	automatic?: Device | null,
+): MenuEntry[] {
 	// One entry is the system default alone: nothing to choose between.
-	const inputs = deviceOptions(voice.mics, 'Microphone');
+	const inputs = micOptions(voice.mics, automatic);
 	return [
 		{
 			label: voice.micOn ? 'Mute' : 'Unmute',

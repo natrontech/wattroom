@@ -4,8 +4,15 @@
 	// states while unfolded (#2745). Names are also what an admin drags to
 	// move a rider (#2730), so arrivals and departures glide rather than jump.
 	import RidingBars from '#lib/components/RidingBars.svelte';
-	import { contextMenu } from '#lib/context-menu.svelte.ts';
-	import type { LiveChannel } from '#lib/crews-live.ts';
+	import { goto } from '$app/navigation';
+	import { account } from '#lib/account.svelte.ts';
+	import {
+		contextMenu,
+		MENU_HINT,
+		type MenuEntry,
+	} from '#lib/context-menu.svelte.ts';
+	import type { LiveChannel, LiveOccupant } from '#lib/crews-live.ts';
+	import { personMenu } from '#lib/person-menu.ts';
 	import StatusMark from '#lib/status-line/StatusMark.svelte';
 	import { AWAY_STATES } from '#lib/away.ts';
 	import Headphones from '@lucide/svelte/icons/headphones';
@@ -23,6 +30,15 @@
 		open,
 		mover,
 	}: { channel: LiveChannel; open: boolean; mover: VoiceMover } = $props();
+
+	/** The person's own menu, and under it where an admin can move them. */
+	function menuOf(o: LiveOccupant): MenuEntry[] {
+		const moves = mover.menu(channel, o);
+		return [
+			...personMenu(o.id, goto, { you: o.id === account.me?.id }),
+			...(moves.length ? ['separator' as const, ...moves] : []),
+		];
+	}
 
 	const list = $derived(mover.occupants(channel));
 	const people = $derived(railPeople(list.map((o) => o.name)));
@@ -49,7 +65,8 @@
 			{@const grab = mover.grab(channel, o)}
 			<li
 				{...grab}
-				{@attach contextMenu(() => mover.menu(channel, o))}
+				title={MENU_HINT}
+				{@attach contextMenu(() => menuOf(o))}
 				in:enter={{ axis: 'y' }}
 				out:exit={{ axis: 'y' }}
 				animate:reorder
@@ -145,7 +162,7 @@
 				>
 					<span
 						{...mover.grab(channel, o)}
-						{@attach contextMenu(() => mover.menu(channel, o))}
+						{@attach contextMenu(() => menuOf(o))}
 						class="truncate"
 					>
 						{o.name}

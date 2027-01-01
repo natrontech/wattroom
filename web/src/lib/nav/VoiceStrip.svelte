@@ -8,7 +8,7 @@
 	// appear.
 	import { SvelteMap } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
-	import { contextMenu } from '#lib/context-menu.svelte.ts';
+	import { contextMenu, MENU_HINT } from '#lib/context-menu.svelte.ts';
 	import { personMenu } from '#lib/person-menu.ts';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import RidingBars from '#lib/components/RidingBars.svelte';
@@ -28,6 +28,8 @@
 	} from '#lib/channel/presence-marks.ts';
 	import { STRIP_MAX, orderBySpoke } from './voice-strip';
 	import MicOff from '@lucide/svelte/icons/mic-off';
+	import VolumeX from '@lucide/svelte/icons/volume-x';
+	import { mixer } from '#lib/sound/mixer.svelte.ts';
 
 	let { pathname }: { pathname: string } = $props();
 
@@ -113,7 +115,7 @@
 				<a
 					href={conn.address.home}
 					{@attach hoverCard(() => rider.id)}
-					title="{rider.name} · back to {conn.address.name}"
+					title="{rider.name} · back to {conn.address.name} · {MENU_HINT}"
 					{@attach contextMenu(() => personMenu(rider.id, goto))}
 					class="bg-surface-raised relative block aspect-[16/10] overflow-hidden rounded {tileFrame(
 						!!av.speaking[rider.id],
@@ -145,6 +147,13 @@
 					>
 						<span class="truncate">{rider.name}</span>
 						<StatusMark line={people.face(rider.id)?.statusLine} size={10} />
+						{#if av.voice[rider.id] && mixer.riderGain(rider.id) === 0}
+							<VolumeX
+								size={10}
+								class={MUTED_MARK}
+								aria-label="muted for you"
+							/>
+						{/if}
 						{#if av.voice[rider.id] === 'muted'}
 							<MicOff size={10} class={MUTED_MARK} />
 						{:else if av.voice[rider.id] === 'live'}

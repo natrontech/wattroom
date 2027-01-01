@@ -1158,6 +1158,30 @@ describe('createChannelAv', () => {
 				dispose();
 			});
 		});
+
+		// A system that moves its default without a word to the browser.
+		it('looks at the devices again when the rider is back at the window', async () => {
+			await withMicHardware(async (hw) => {
+				let av!: ReturnType<typeof createChannelAv>;
+				const dispose = $effect.root(() => {
+					av = createChannelAv(channelAddress('c', 'mfw', 'MFW'));
+				});
+				const usual = navigator.mediaDevices.enumerateDevices;
+				navigator.mediaDevices.enumerateDevices = async () =>
+					[
+						{
+							kind: 'audioinput',
+							deviceId: 'default',
+							label: 'Default - Jabra',
+						},
+					] as MediaDeviceInfo[];
+				window.dispatchEvent(new Event('focus'));
+				await vi.waitFor(() => expect(av.mics).toHaveLength(1));
+				navigator.mediaDevices.enumerateDevices = usual;
+				av.leave();
+				dispose();
+			});
+		});
 	});
 
 	// #4161, docs/spec/voice.md: while anything captures a Bluetooth headset's

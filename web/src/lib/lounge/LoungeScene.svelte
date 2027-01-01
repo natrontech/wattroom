@@ -10,6 +10,8 @@
 	import Bike from '@lucide/svelte/icons/bike';
 	import Drum from '@lucide/svelte/icons/drum';
 	import MicOff from '@lucide/svelte/icons/mic-off';
+	import VolumeX from '@lucide/svelte/icons/volume-x';
+	import { mixer } from '#lib/sound/mixer.svelte.ts';
 	import ScreenShare from '@lucide/svelte/icons/screen-share';
 	import Video from '@lucide/svelte/icons/video';
 	import WifiOff from '@lucide/svelte/icons/wifi-off';
@@ -1256,6 +1258,15 @@
 		if (!same(now, over)) over = now;
 	}
 
+	/** A right-click on a figure is a click on them; elsewhere, the browser's. */
+	function rightClick(e: MouseEvent & { currentTarget: HTMLElement }) {
+		const id = overAt(e)?.id;
+		if (!id) return;
+		e.preventDefault();
+		over = undefined;
+		touch(id, e);
+	}
+
 	function click(e: MouseEvent & { currentTarget: HTMLElement }) {
 		const hit = overAt(e);
 		if (!hit) {
@@ -1405,6 +1416,7 @@
 			r.away && awayState(r.awayReason).label.toLowerCase(),
 			r.speaking && 'talking',
 			r.muted && 'muted',
+			r.inVoice && mixer.riderGain(r.id) === 0 && 'muted for you',
 			r.riding && 'riding',
 			r.cameraOn && 'camera on',
 			r.sharing && 'sharing a screen',
@@ -1447,6 +1459,7 @@
 					width={roomW}
 					height={roomH}
 					onclick={click}
+					oncontextmenu={rightClick}
 					onpointermove={move}
 					onpointerleave={() => (over = undefined)}
 					style:cursor={over ? 'pointer' : 'default'}
@@ -1506,6 +1519,10 @@
 									</span>{/if}
 								<span class="min-w-0 truncate">{r.name}</span>
 								{#if r.muted}<MicOff
+										size={12}
+										class="text-muted shrink-0"
+									/>{/if}
+								{#if r.inVoice && mixer.riderGain(r.id) === 0}<VolumeX
 										size={12}
 										class="text-muted shrink-0"
 									/>{/if}

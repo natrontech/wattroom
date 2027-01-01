@@ -204,4 +204,14 @@ describe('device choices', () => {
 		await choices.changed();
 		expect(choices.defaultMic).toBe('Jabra - Link');
 	});
+
+	it('takes the first mic listed for the default where no browser says', async () => {
+		const choices = createDeviceChoices();
+		enumerated = ['Headset', 'Laptop'].map((label) => ({
+			...device('audioinput', label),
+			label,
+		}));
+		await choices.changed();
+		expect(choices.defaultMic).toBe('Headset');
+	});
 });
