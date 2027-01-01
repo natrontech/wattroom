@@ -66,21 +66,21 @@ function volumeItems(id: string): MenuEntry[] {
 			...RIDER_FADER,
 			value: Math.round(was * 100),
 			format: (value) => percent(value / 100),
-			onInput: (value) => av.setRiderGain(id, value / 100, name),
+			onInput: (value) => av.setRiderGain(id, value / 100),
 		},
 		was === 0
 			? {
 					label: 'Unmute for you',
 					icon: Volume2,
-					onSelect: () => av.setRiderGain(id, 1, name),
+					onSelect: () => av.setRiderGain(id, 1),
 				}
 			: {
 					label: 'Mute for you',
 					icon: VolumeX,
 					onSelect: () => {
-						av.setRiderGain(id, 0, name);
+						av.setRiderGain(id, 0);
 						toasts.push(`You no longer hear ${name ?? 'them'}.`, {
-							undo: () => av.setRiderGain(id, was, name),
+							undo: () => av.setRiderGain(id, was),
 						});
 					},
 				},

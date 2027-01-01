@@ -98,59 +98,34 @@ describe('mixer own-voice duck (#867)', () => {
 describe('mixer rider gain (#463)', () => {
 	beforeEach(() => (store.value = null));
 
-	it('is unity for anyone never adjusted, and lists nobody', async () => {
+	it('is unity for anyone never adjusted', async () => {
 		const mixer = await freshMixer();
 		expect(mixer.riderGain('anna')).toBe(1);
-		expect(mixer.mixedRiders).toEqual([]);
-	});
-
-	it('remembers a fader with the name it was set under', async () => {
-		const mixer = await freshMixer();
-		mixer.setRiderGain('anna', 1.5, 'Anna');
-		expect(mixer.riderGain('anna')).toBe(1.5);
-		expect(mixer.mixedRiders).toEqual([
-			{ id: 'anna', name: 'Anna', gain: 1.5 },
-		]);
 	});
 
 	it('clamps to 0–2, the range the WebAudio stage is limited for', async () => {
 		const mixer = await freshMixer();
-		mixer.setRiderGain('loud', 9, 'Loud');
-		mixer.setRiderGain('quiet', -1, 'Quiet');
+		mixer.setRiderGain('loud', 9);
+		mixer.setRiderGain('quiet', -1);
 		expect(mixer.riderGain('loud')).toBe(2);
 		expect(mixer.riderGain('quiet')).toBe(0);
 	});
 
 	it('persists per device and comes back after a reload', async () => {
 		const mixer = await freshMixer();
-		mixer.setRiderGain('anna', 0.5, 'Anna');
+		mixer.setRiderGain('anna', 0.5);
 		expect(stored().riders).toEqual({ anna: 0.5 });
-		expect(stored().names).toEqual({ anna: 'Anna' });
 
 		const reloaded = await freshMixer();
 		expect(reloaded.riderGain('anna')).toBe(0.5);
-		expect(reloaded.mixedRiders).toEqual([
-			{ id: 'anna', name: 'Anna', gain: 0.5 },
-		]);
 	});
 
 	it('forgets a rider set back to 100 % — unity is the default, not a mix', async () => {
 		const mixer = await freshMixer();
-		mixer.setRiderGain('anna', 1.5, 'Anna');
+		mixer.setRiderGain('anna', 1.5);
 		mixer.setRiderGain('anna', 1);
 		expect(mixer.riderGain('anna')).toBe(1);
-		expect(mixer.mixedRiders).toEqual([]);
 		expect(stored().riders).toEqual({});
-		expect(stored().names).toEqual({});
-	});
-
-	it('keeps the name when only the level changes', async () => {
-		const mixer = await freshMixer();
-		mixer.setRiderGain('anna', 1.5, 'Anna');
-		mixer.setRiderGain('anna', 0.8);
-		expect(mixer.mixedRiders).toEqual([
-			{ id: 'anna', name: 'Anna', gain: 0.8 },
-		]);
 	});
 
 	it('drops leftover unity entries and junk from an older store', async () => {
@@ -163,9 +138,9 @@ describe('mixer rider gain (#463)', () => {
 		expect(mixer.riderGain('anna')).toBe(1);
 		expect(mixer.riderGain('junk')).toBe(1);
 		expect(mixer.riderGain('high')).toBe(1);
-		expect(mixer.mixedRiders).toEqual([
-			{ id: 'ben', name: 'a rider who has left', gain: 1.2 },
-		]);
+		expect(mixer.riderGain('ben')).toBe(1.2);
+		mixer.setMusic(41);
+		expect(stored().riders).toEqual({ ben: 1.2 });
 	});
 });
 
@@ -199,10 +174,10 @@ describe('fader resolution (#509)', () => {
 	it('keeps every rider position, and still forgets the one at unity', async () => {
 		const mixer = await freshMixer();
 		for (const pct of positions(RIDER_FADER)) {
-			mixer.setRiderGain('anna', pct / 100, 'Anna');
+			mixer.setRiderGain('anna', pct / 100);
 			// The fader reads back the percent it was dragged to (#874's menu entry).
 			expect(Math.round(mixer.riderGain('anna') * 100)).toBe(pct);
-			expect(mixer.mixedRiders).toHaveLength(pct === 100 ? 0 : 1);
+			expect(stored().riders).toEqual(pct === 100 ? {} : { anna: pct / 100 });
 		}
 	});
 
@@ -212,7 +187,7 @@ describe('fader resolution (#509)', () => {
 		mixer.setCues(0.63);
 		mixer.setBoard(0.31);
 		mixer.setDuck(0.17);
-		mixer.setRiderGain('anna', 1.37, 'Anna');
+		mixer.setRiderGain('anna', 1.37);
 
 		const reloaded = await freshMixer();
 		expect(reloaded.music).toBe(43);
@@ -275,7 +250,7 @@ describe('mixer muted while away (#875)', () => {
 	it('leaves the faders honest, and is not a preference to persist', async () => {
 		const mixer = await freshMixer();
 		mixer.setMusic(80);
-		mixer.setRiderGain('anna', 1.5, 'Anna');
+		mixer.setRiderGain('anna', 1.5);
 		mixer.setMuted(true);
 
 		// The outputs read `muted`; the panel reads the levels (WhatYouHear,

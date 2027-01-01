@@ -4,7 +4,6 @@
 	// rider with a USB mic beside the built-in one picks it and tests it
 	// before going live on the wrong one.
 	import MicAndCamera from '#lib/channel/MicAndCamera.svelte';
-	import RiderVolumes from '#lib/channel/RiderVolumes.svelte';
 	import WhatYouHear from '#lib/channel/WhatYouHear.svelte';
 	import SettingRow from '#lib/components/SettingRow.svelte';
 	import SettingsSection from '#lib/components/SettingsSection.svelte';
@@ -51,10 +50,4 @@
 	hint="Only for you, on this device. Nobody else hears a change."
 >
 	<div class="py-4"><WhatYouHear {av} /></div>
-	{#if account.me?.avEnabled}
-		<div class="py-4">
-			<p class="mb-2 text-sm font-medium">Each rider's voice</p>
-			<RiderVolumes {av} />
-		</div>
-	{/if}
 </SettingsSection>
