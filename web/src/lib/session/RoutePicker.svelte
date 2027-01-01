@@ -37,6 +37,7 @@
 		routes,
 		error,
 		onRetry,
+		pick,
 		choice = $bindable(),
 		how = $bindable('together'),
 		racing = false,
@@ -46,6 +47,8 @@
 		routes: StoredRoute[] | null;
 		error: string | null;
 		onRetry: () => void;
+		/** The road it opens on: one the rider came from. */
+		pick?: string;
 		choice: RoadChoice | null;
 		how?: 'together' | 'race';
 		/** Whether a race can start here: now, from the screen you ride on. */
@@ -109,7 +112,8 @@
 	);
 
 	// The first route anyone may ride with the crew, until one is picked.
-	let pickedId = $state('');
+	// svelte-ignore state_referenced_locally
+	let pickedId = $state(pick ?? '');
 	const picked = $derived(
 		list.find((r) => r.id === pickedId) ?? list.find((r) => !r.ownerOnly),
 	);

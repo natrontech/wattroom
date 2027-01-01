@@ -239,6 +239,7 @@
 						length={road.length}
 						climbs={route.climbs}
 						{carry}
+						crew={route.ownerOnly ? undefined : route.name}
 						spectator={isSpectator(device)}
 					/>
 				</aside>

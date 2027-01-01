@@ -7,11 +7,12 @@
 	import WorkoutPreview from '#lib/components/WorkoutPreview.svelte';
 	import WorkoutShape from '#lib/components/WorkoutShape.svelte';
 	import type { RiddenWorkout } from '#lib/crew-workouts.ts';
-	import { formatClock, formatDuration, formatShortDate } from '#lib/format.ts';
+	import { formatDuration, formatShortDate } from '#lib/format.ts';
 	import SessionRecapCard from '#lib/session/SessionRecapCard.svelte';
 	import { segmentsDuration } from '#lib/workout/engine.ts';
 	import { parseSharedSegments } from '#lib/workout/shared.ts';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import Users from '@lucide/svelte/icons/users';
 
 	let {
 		workout,
@@ -57,10 +58,20 @@
 			aria-expanded={open}
 			class="hover:bg-ink/5 -mx-2 flex min-h-16 min-w-0 flex-1 basis-64 items-center gap-4 rounded px-2 py-2 text-left"
 		>
-			<!-- Kept empty where nobody here holds the workout, so names line up. -->
-			<span class="bg-ink/5 w-16 shrink-0 overflow-hidden rounded sm:w-28">
-				<WorkoutShape {segments} {ftp} class="h-10 w-full sm:h-12" />
-			</span>
+			<!-- A mark where nobody here holds the workout, so names line up. -->
+			{#if segments.length > 0}
+				<WorkoutShape
+					{segments}
+					{ftp}
+					class="h-10 w-16 shrink-0 sm:h-12 sm:w-28"
+				/>
+			{:else}
+				<span
+					class="text-muted grid h-10 w-16 shrink-0 place-items-center sm:h-12 sm:w-28"
+				>
+					<Users size={18} />
+				</span>
+			{/if}
 			<span class="min-w-0 flex-1">
 				<span
 					class="line-clamp-2 leading-6 font-semibold break-words"
@@ -95,7 +106,8 @@
 				{[
 					`${formatDuration(workout.seconds)} together`,
 					names,
-					segments.length && `${formatClock(segmentsDuration(segments))} long`,
+					segments.length &&
+						`${formatDuration(segmentsDuration(segments))} long`,
 				]
 					.filter(Boolean)
 					.join(' · ')}

@@ -59,7 +59,7 @@
 	import { account } from '#lib/account.svelte.ts';
 	import { useChannel } from '#lib/channel/context.ts';
 	import { goto } from '$app/navigation';
-	import { takePickerDoor } from '#lib/session/doors.ts';
+	import { onPickerDoor } from '#lib/session/picker-door.svelte.ts';
 	import { page } from '$app/state';
 	import { joinSessionPath, sessionPath } from '#lib/channel/address.ts';
 	import {
@@ -270,12 +270,14 @@
 	});
 	// The picker door (#4082): the editor, opened from this picker, comes
 	// back with it open on what the rider built.
-	$effect(() => {
-		const door = takePickerDoor(page.url);
-		if (!door) return;
-		goto(door.rest, { shallow: true, replace: true, state: page.state });
-		layers.openPicker(door.intent, door.pick, door.road);
-	});
+	onPickerDoor((door) =>
+		layers.openPicker(
+			door.intent,
+			door.pick,
+			door.road,
+			door.opens && { opens: door.opens },
+		),
+	);
 </script>
 
 {#if layers.tv}

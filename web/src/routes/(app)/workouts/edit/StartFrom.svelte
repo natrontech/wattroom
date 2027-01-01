@@ -5,9 +5,9 @@
 	 */
 	import Modal from '#lib/components/Modal.svelte';
 	import WorkoutShape from '#lib/components/WorkoutShape.svelte';
-	import { formatClock } from '#lib/format.ts';
 	import type { CustomWorkout } from '#lib/workout/custom.svelte.ts';
-	import { durationSeconds, flatten } from '#lib/workout/engine.ts';
+	import { flatten } from '#lib/workout/engine.ts';
+	import { workoutLength } from '#lib/workout/length.ts';
 	import { account } from '#lib/account.svelte.ts';
 	import EffortMark from '#lib/components/EffortMark.svelte';
 	import { libraryFor } from '#lib/workout/library.ts';
@@ -70,7 +70,7 @@
 							{entry.workout.name}
 						</span>
 						<span class="text-muted num block text-[13px]">
-							{formatClock(durationSeconds(entry.workout))} · {entry.focus}
+							{workoutLength(entry.workout)} · {entry.focus}
 							<EffortMark workout={entry.workout} {ftp} class="ml-2" />
 						</span>
 					</span>

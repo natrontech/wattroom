@@ -6,7 +6,7 @@
 	 */
 	import Modal from '#lib/components/Modal.svelte';
 	import { FREE_RIDE_NAME } from '#lib/ride/free-ride.svelte.ts';
-	import { lengthLabel } from '#lib/workout/road-workout.ts';
+	import { workoutLength } from '#lib/workout/length.ts';
 	import type { ShelfEntry } from '#lib/workout/shelf.ts';
 	import type { Workout } from '#lib/workout/types.ts';
 
@@ -62,7 +62,7 @@
 					<span class="text-muted num shrink-0 text-xs">
 						{entry.workout.name === current
 							? 'Riding now'
-							: lengthLabel(entry.workout)}
+							: workoutLength(entry.workout)}
 					</span>
 				</button>
 			</li>

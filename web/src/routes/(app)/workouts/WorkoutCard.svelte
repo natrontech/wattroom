@@ -8,9 +8,10 @@
 		MENU_HINT,
 		type MenuEntry,
 	} from '#lib/context-menu.svelte.ts';
+	import { cadenceRange } from '#lib/session/workout-chips.ts';
 	import { flatten } from '#lib/workout/engine.ts';
 	import type { Workout } from '#lib/workout/types.ts';
-	import { workoutLength } from './length';
+	import { workoutLength } from '#lib/workout/length.ts';
 
 	/**
 	 * One card for every workout on the shelf, curated or your own (#1525): its
@@ -22,6 +23,7 @@
 		workout,
 		ftp,
 		focus,
+		cadence = false,
 		menu,
 		onopen,
 		ride,
@@ -29,11 +31,15 @@
 		workout: Workout;
 		ftp: number;
 		focus?: string;
+		/** The rpm is its work, so the card says which. */
+		cadence?: boolean;
 		menu: () => MenuEntry[];
 		onopen: () => void;
 		/** The card's one verb. Under a mouse it waits for the pointer. */
 		ride: Snippet;
 	} = $props();
+
+	const rpm = $derived(cadence && cadenceRange(flatten(workout)));
 
 	// A road asks for no watts, so it has no shape.
 	const segments = $derived(
@@ -70,7 +76,7 @@
 				{workout.name}
 			</button>
 			<p class="text-muted num mt-0.5 text-[13px]">
-				{workoutLength(workout)}{focus ? ` · ${focus}` : ''}
+				{[workoutLength(workout), focus, rpm].filter(Boolean).join(' · ')}
 			</p>
 			<p class="text-muted mt-1 text-[13px]">
 				<EffortMark {workout} {ftp} />

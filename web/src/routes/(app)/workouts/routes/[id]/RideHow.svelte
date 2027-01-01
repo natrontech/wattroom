@@ -2,16 +2,19 @@
 	import Bike from '@lucide/svelte/icons/bike';
 	import ListOrdered from '@lucide/svelte/icons/list-ordered';
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
+	import Users from '@lucide/svelte/icons/users';
 	import type { Component } from 'svelte';
 	import { spectatorRideLine } from '#lib/device.svelte.ts';
 	import { formatKm } from '#lib/format.ts';
+	import { presence } from '#lib/presence.svelte.ts';
 	import { classedOf, type Climb } from '#lib/road/climbs.ts';
+	import WithCrew from '#lib/session/WithCrew.svelte';
 
 	/**
 	 * How to ride a route, beside its road (#3680): one row per way to ride,
 	 * which stretch of it, and the one primary. A way is a row only once its
-	 * flow works — Workout on it (#3681) and Plan it for a crew (#3682) add
-	 * theirs to WAYS — so nothing here is a disabled promise. On a phone the
+	 * flow works, so nothing here is a disabled promise. With a crew it opens
+	 * that crew's picker on this road, whose own stretches it asks there. On a phone the
 	 * primary comes first; on a desk it closes the column. A device that cannot
 	 * reach a trainer still sees how, its primary disabled with the reason.
 	 * Where the page draws the primary in a bar of its own, it hears what the
@@ -22,6 +25,7 @@
 		length,
 		climbs,
 		carry,
+		crew,
 		spectator = false,
 		onaction,
 	}: {
@@ -30,6 +34,8 @@
 		climbs: Climb[];
 		/** Where the owner's last ride alone stopped short, or null. */
 		carry: number | null;
+		/** The road's name, where it may ride with a crew: one from Strava rides with its owner alone (ADR-0063). */
+		crew?: string;
 		/** This device cannot reach a trainer (`device.spectator`). */
 		spectator?: boolean;
 		/** The page's own bar draws the primary between lg and xl (Routes). */
@@ -75,6 +81,7 @@
 			href: () => `/workouts?on=${encodeURIComponent(id)}`,
 		},
 	];
+	let asking = $state(false);
 	let way = $state('ride');
 	const chosen = $derived(WAYS.find((w) => w.key === way) ?? WAYS[0]);
 
@@ -200,4 +207,18 @@
 			</a>
 		{/if}
 	</div>
+	{#if crew && presence.crews.length > 0}
+		<button
+			onclick={() => (asking = true)}
+			class="btn btn-secondary -mt-3 w-full max-lg:order-first {onaction
+				? 'lg:max-xl:mt-0'
+				: ''}"
+		>
+			<Users size={15} /> Ride it with a crew
+		</button>
+	{/if}
 </div>
+
+{#if asking && crew}
+	<WithCrew name={crew} road={id} onclose={() => (asking = false)} />
+{/if}

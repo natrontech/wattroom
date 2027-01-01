@@ -28,6 +28,19 @@ describe('library', () => {
 		expect(new Set(ids).size).toBe(ids.length);
 	});
 
+	it('names no two alike: a planned ride is matched by its name', () => {
+		const names = library.map((entry) => entry.workout.name);
+		expect(new Set(names).size).toBe(names.length);
+	});
+
+	it('asks for a cadence in every block a Cadence workout is about', () => {
+		for (const { id, workout } of byFocus('Cadence'))
+			expect(
+				flatten(workout).filter((seg) => seg.cadenceLow !== undefined).length,
+				id,
+			).toBeGreaterThanOrEqual(3);
+	});
+
 	it('covers every focus', () => {
 		for (const focus of focuses) {
 			expect(
@@ -62,6 +75,7 @@ describe('library', () => {
 			Threshold: 1.05,
 			'VO₂ max': 1.2,
 			Anaerobic: 1.5,
+			Cadence: 0.95, // the rpm is the work
 			'Heart rate': 1,
 		};
 

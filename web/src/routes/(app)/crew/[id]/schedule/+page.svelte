@@ -46,12 +46,15 @@
 		type CrewPlan,
 	} from '#lib/crew-schedule.ts';
 	import { device } from '#lib/device.svelte.ts';
-	import { formatWhen } from '#lib/format.ts';
+	import { formatDuration, formatWhen } from '#lib/format.ts';
 	import { presence } from '#lib/presence.svelte.ts';
 	import { pingFollower } from '#lib/stale.ts';
 	import RsvpRow from '#lib/session/RsvpRow.svelte';
 	import SessionPicker from '#lib/session/SessionPicker.svelte';
-	import { takePickerDoor } from '#lib/session/doors.ts';
+	import {
+		onPickerDoor,
+		type PickerDoor,
+	} from '#lib/session/picker-door.svelte.ts';
 	import type { RsvpAnswer } from '#lib/session/rsvp.ts';
 	import { parseSharedSegments } from '#lib/workout/shared.ts';
 	import { serverNow } from '#lib/server-clock.ts';
@@ -124,10 +127,17 @@
 	// (#2572), so the plan is made where it will be listed.
 	// The editor, opened from this picker, comes back with it open on what
 	// the rider built (#4082).
-	const door = untrack(() => takePickerDoor(page.url));
-	let picking = $state(
-		untrack(() => page.url.searchParams.has('plan')) || !!door,
-	);
+	let asked = $state.raw<Partial<PickerDoor>>({});
+	let picking = $state(untrack(() => page.url.searchParams.has('plan')));
+	onPickerDoor((door) => {
+		asked = door;
+		picking = true;
+	});
+	/** What it opened on was for one plan: the next starts from nothing. */
+	function closePicker() {
+		picking = false;
+		asked = {};
+	}
 	const custom = customWorkouts();
 	const shelf = $derived(buildShelf(custom.all));
 
@@ -144,7 +154,7 @@
 		// the workout and the time chosen, and the picker says why under the
 		// field (#2613).
 		if (!res.ok) return res.error.message;
-		picking = false;
+		closePicker();
 		toasts.push(`${name} is planned for ${formatWhen(res.data.startsAt)}.`);
 		await reload();
 		// Its own row, marked and scrolled to: the list runs soonest first, so a
@@ -154,8 +164,8 @@
 		await goto(planPath(id, res.data.id), { replace: true, reset: false });
 	}
 
-	const minutes = (json: string) =>
-		Math.round(segmentsDuration(parseSharedSegments(json)) / 60);
+	const length = (json: string) =>
+		formatDuration(segmentsDuration(parseSharedSegments(json)));
 
 	const going = (entry: CrewPlan) => entry.going ?? [];
 	const answer = (entry: CrewPlan) => entry.yourAnswer ?? null;
@@ -322,7 +332,7 @@
 
 {#snippet meta(entry: CrewPlan)}
 	{[
-		`${minutes(entry.workoutJson)} min`,
+		length(entry.workoutJson),
 		planPlace(entry),
 		`planned by ${entry.createdBy}`,
 	]
@@ -537,7 +547,9 @@
 {#if picking}
 	<SessionPicker
 		{shelf}
-		pick={door?.pick}
+		pick={asked.pick}
+		road={asked.road}
+		opens={asked.opens}
 		shelfError={custom.error}
 		onRetryShelf={() => void custom.retry()}
 		intent="plan"
@@ -545,6 +557,6 @@
 		{busy}
 		usual={crewTime(plans ?? [])}
 		onPlan={plan}
-		onClose={() => (picking = false)}
-	></SessionPicker>
+		onClose={closePicker}
+	/>
 {/if}
