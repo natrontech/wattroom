@@ -35,7 +35,7 @@ class FakeSocket {
 vi.stubGlobal('WebSocket', FakeSocket);
 
 const { presence } = await import('#lib/presence.svelte.ts');
-const { riderLane } = await import('#lib/rider-lane.svelte.ts');
+const { REFUSAL_MS, riderLane } = await import('#lib/rider-lane.svelte.ts');
 
 describe('the rider’s lane on the lobby socket (#4425)', () => {
 	afterEach(() => {
@@ -161,6 +161,33 @@ describe('the rider’s lane on the lobby socket (#4425)', () => {
 		const open = socket;
 		window.dispatchEvent(new Event('online'));
 		expect(socket).toBe(open);
+	});
+
+	// A phone that slept: its socket is dead and the browser still says open.
+	it('dials afresh when asked, and the dead socket’s close is no second drop', () => {
+		presence.start();
+		socket!.open();
+		const dead = socket!;
+		riderLane.redial();
+		expect(riderLane.down).toBe(true);
+		expect(socket).not.toBe(dead);
+		socket!.open();
+		dead.onclose?.();
+		expect(riderLane.down).toBe(false);
+	});
+
+	it('keeps a refusal up long enough to read, whatever answers after it', () => {
+		vi.useFakeTimers();
+		const hear = (frame: object) =>
+			socket!.onmessage?.({ data: JSON.stringify(frame) });
+		presence.start();
+		socket!.open();
+		hear({ error: { code: 'remote_conflict', message: 'No ride.' } });
+		hear({ gear: { label: '+1', atEnd: false } });
+		expect(riderLane.remoteRefusal).toBe('No ride.');
+		vi.advanceTimersByTime(REFUSAL_MS);
+		expect(riderLane.remoteRefusal).toBeNull();
+		vi.useRealTimers();
 	});
 
 	it('is down when the server closes the socket', () => {

@@ -11,6 +11,32 @@ import (
 // the shifter's own gap.
 const remoteMinGap = 100 * time.Millisecond
 
+// bunched is how many frames may come right behind the first, since Wi-Fi
+// delivers what was sent apart together. Each tap on Easier or Harder is a gear
+// the rider asked for, as many as the riding screen's shifter queues
+// (SHIFTER.queue, web/src/lib/ride/shifter.ts), and the last of a riding
+// screen's answers is the one the phone must end on.
+const bunched = 3
+
+// remoteAhead is how far past remoteMinGap a press may run. Only the shifts:
+// a second TV or Pause in the same instant would undo the first.
+func remoteAhead(action string) time.Duration {
+	if action == "easier" || action == "harder" {
+		return bunched * remoteMinGap
+	}
+	return 0
+}
+
+// paced says whether a press at now keeps to one per min, counting up to ahead
+// of it as early rather than too many, and where the next is counted from.
+func paced(last, now time.Time, min, ahead time.Duration) (time.Time, bool) {
+	next := last.Add(min)
+	if next.Before(now) {
+		next = now
+	}
+	return next, next.Sub(now) <= ahead
+}
+
 // remote relays a phone remote's press to the one tab of the same rider that
 // holds the trainer (#3217). Not the tick and not the room: the holder's
 // sockets get it from here, through their own write queue.
@@ -21,7 +47,7 @@ func (h *Hub) remote(c *client, rm *channelState, rider protocol.Rider, cmd prot
 		h.writeError(c, "remote_validation_error", "That is not something the remote can do.")
 		return
 	}
-	if !rm.allow("remote:"+cmd.Action, rider.ID, h.now(), remoteMinGap) {
+	if !rm.allowAhead("remote:"+cmd.Action, rider.ID, h.now(), remoteMinGap, remoteAhead(cmd.Action)) {
 		h.writeError(c, "remote_rate_limited", "That was quick — give the remote a moment.")
 		return
 	}
@@ -113,7 +139,7 @@ func (h *Hub) fromHolder(c *client, rm *channelState, rider protocol.Rider, kind
 		}
 	}
 	rm.mu.Unlock()
-	if !rm.allow(kind, rider.ID, h.now(), remoteMinGap) {
+	if !rm.allowAhead(kind, rider.ID, h.now(), remoteMinGap, bunched*remoteMinGap) {
 		return
 	}
 	for _, other := range others {

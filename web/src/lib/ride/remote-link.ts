@@ -14,4 +14,10 @@ export type RemoteLink = {
 	readonly remoteRefusal: string | null;
 	/** This phone's socket dropped and dials again: a press goes nowhere. */
 	readonly down: boolean;
+	/**
+	 * Dials afresh after a press nobody answered: a phone that slept can hold a
+	 * dead socket the browser still calls open. A voice channel's socket has its
+	 * tick to tell by, so it needs none.
+	 */
+	redial?(): void;
 };

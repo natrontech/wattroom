@@ -10,6 +10,7 @@
 	 * their voice (ADR-0089): it says where the voice is, and the one tap that
 	 * moves it here.
 	 */
+	import Smartphone from '@lucide/svelte/icons/smartphone';
 	import { channelConnection } from '#lib/channel/connection.svelte.ts';
 	import { device } from '#lib/device.svelte.ts';
 	import PhoneRemote from '#lib/ride/PhoneRemote.svelte';
@@ -19,22 +20,25 @@
 	let open = $state(false);
 	const conn = $derived(channelConnection.current);
 	const live = $derived(conn?.live);
-	const offered = $derived(device.narrow && !!live?.pairing.elsewhere?.trainer);
+	const where = $derived(
+		device.narrow ? (live?.pairing.elsewhere?.trainer ?? '') : '',
+	);
 	const voiceElsewhere = $derived(
 		device.narrow ? (live?.pairing.elsewhere?.voice ?? '') : '',
 	);
 	const joining = $derived(conn?.av.status === 'connecting');
 </script>
 
-{#if (offered || voiceElsewhere) && live}
+{#if (where || voiceElsewhere) && live}
 	<div class="flex w-full flex-col gap-2 {cls}" data-testid="controller">
-		{#if offered}
+		{#if where}
+			<p class="text-muted text-base">Your ride is on your {where}.</p>
 			<button
 				type="button"
-				class="btn btn-accent btn-ride w-full text-2xl!"
+				class="btn btn-primary btn-ride w-full"
 				onclick={() => (open = true)}
 			>
-				Use as your remote
+				<Smartphone size={22} aria-hidden="true" /> Use as your remote
 			</button>
 		{/if}
 		{#if voiceElsewhere}
@@ -43,7 +47,7 @@
 			</p>
 			<button
 				type="button"
-				class="btn btn-accent btn-ride w-full text-2xl!"
+				class="btn btn-secondary btn-ride w-full"
 				disabled={joining}
 				onclick={() => void conn?.av.join({ take: true })}
 			>
@@ -51,7 +55,7 @@
 			</button>
 		{/if}
 	</div>
-	{#if open}
-		<PhoneRemote link={live} onclose={() => (open = false)} />
+	{#if open && where}
+		<PhoneRemote link={live} {where} cheer onclose={() => (open = false)} />
 	{/if}
 {/if}

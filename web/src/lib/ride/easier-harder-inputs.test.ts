@@ -105,17 +105,24 @@ describe('Easier / Harder from PgUp / PgDn and the phone (#3333, #4163)', () => 
 		const runner = createRemoteRunner({
 			shifts: () => true,
 			press: (dir, source) => r.shift.press(dir, source),
-			release: (source) => r.shift.release(source),
+			drop: (source) => r.shift.drop(source),
 			trim,
 		});
 		return {
 			trim,
-			tap(action: 'easier' | 'harder') {
-				runner.run({ action });
+			tap(action: 'easier' | 'harder', times = 1) {
+				for (let i = 0; i < times; i++) runner.run({ action });
 				vi.advanceTimersByTime(500);
 			},
 		};
 	}
+
+	// A quick thumb's taps reach the riding screen in one go over Wi-Fi.
+	it('counts every tap of a bunch the network delivers together', () => {
+		const r = ride('erg');
+		phone(r).tap('harder', 3);
+		expect(r.bias()).toBeCloseTo(1 + 3 * DEFAULTS.biasStep, 9);
+	});
 
 	it("trims the bias in ERG from the phone's Harder and Easier", () => {
 		const r = ride('erg');

@@ -122,7 +122,7 @@ export function bindShifters(
  * shifter is never bound there.
  */
 export function createRemoteRunner(
-	driver: Pick<ShiftDriver, 'press' | 'release'> & {
+	driver: Pick<ShiftDriver, 'press' | 'drop'> & {
 		/** The shifter takes the tap: this ride shifts. */
 		shifts(): boolean;
 		/** The bias trim's one step, for a ride that does not shift. */
@@ -141,7 +141,9 @@ export function createRemoteRunner(
 						break;
 					}
 					driver.press(dir, 'remote');
-					driver.release('remote');
+					// Dropped, not released: the debounce is for a bouncing switch,
+					// and it ate taps the network delivered together.
+					driver.drop('remote');
 					break;
 				}
 				default:
