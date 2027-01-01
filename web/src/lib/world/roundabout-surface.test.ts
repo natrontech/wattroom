@@ -6,10 +6,10 @@ import { HOME_ROADS, homeRoute } from '#lib/ride/home-roads.ts';
 import type { PaintedGate } from '#lib/road/gates.ts';
 import { compose } from './compose';
 import { DESIGNS } from './designs';
-import { road } from './geometry';
+import { ribbonOf, road } from './geometry';
 import { RIDE } from './look.test-helper';
 import { routeOfRoad } from './road-route';
-import { flatAt } from './road-surface';
+import { flatAt, liftOf } from './road-surface';
 import { sharedAt } from './shared-road';
 import { generate } from './world';
 import { BUILD_MS } from './world.test-helper';
@@ -17,7 +17,8 @@ import { BUILD_MS } from './world.test-helper';
 /**
  * At a roundabout the road is drawn level where it would bank into its turn
  * (world.ts). Riders and what is painted on the road lie on that asphalt,
- * never on the bank it no longer has: that was up to 8.4 cm off it.
+ * never on the bank it no longer has, which was up to 8.4 cm off it, and
+ * on the ring's asphalt where that is drawn over the road ridden.
  */
 
 const placeOf = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
@@ -30,26 +31,34 @@ describe.each([false, true])('at a roundabout, ridden in laps: %s', (loop) => {
 			const home = HOME_ROADS.find((h) => h.id === design.id)!;
 			const route = routeOfRoad((await homeRoute(home)).road);
 			const world = generate(route);
-			const ribbon = new THREE.Mesh(
-				road(world.ridden),
-				new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
-			);
-			ribbon.updateMatrixWorld();
+			// The road ridden, and the rings and arms drawn over it where it runs on them.
+			const asphalt = [
+				{ of: world.ridden, ridden: true },
+				...world.sides
+					.filter((s) => s.route.widen || s.route.level)
+					.map((s) => ({ of: s.route, ridden: false })),
+			].map(({ of, ridden }) => {
+				const ribbon = new THREE.Mesh(
+					road(of, { ...ribbonOf(of), lift: liftOf(of, ridden) }),
+					new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
+				);
+				ribbon.updateMatrixWorld();
+				return ribbon;
+			});
 			const ray = new THREE.Raycaster();
 			const down = new THREE.Vector3(0, -1, 0);
 			/** Metres `p` lies over the asphalt straight under or over it. */
 			const over = (p: THREE.Vector3) => {
 				ray.set(new THREE.Vector3(p.x, p.y + 2, p.z), down);
-				const [hit] = ray.intersectObject(ribbon);
+				const [hit] = ray.intersectObjects(asphalt);
 				return hit ? p.y - hit.point.y : Infinity;
 			};
 
-			// Where the road eases out of its bank beside a ring, and is drawn itself: neither on the ring nor hidden under an arm.
+			// On the ring, on its arms and where the road eases back into its bank.
 			const spots: number[] = [];
 			for (let m = 0; m < route.length; m += 10)
-				if (flatAt(world.ridden, m) > 0.05 && sharedAt(world.ridden, m) === 0)
-					spots.push(m);
-			expect(spots.length).toBeGreaterThan(10);
+				if (flatAt(world.ridden, m) > 0.05) spots.push(m);
+			expect(spots.length).toBeGreaterThan(30);
 
 			let m = spots[0];
 			let gates: PaintedGate[] = [];
@@ -98,7 +107,8 @@ describe.each([false, true])('at a roundabout, ridden in laps: %s', (loop) => {
 				);
 				const near = (what: string, p: THREE.Vector3, lift: number) => {
 					const off = over(p) - lift;
-					if (Math.abs(off) > 0.015)
+					// The ring's asphalt hides a zone ring 3 cm under it.
+					if (off < -0.02 || off > 0.03)
 						bad.push(`${what} at ${m} m: ${off.toFixed(3)} m`);
 				};
 				near('you', placeOf(marks.you), 0);
@@ -108,7 +118,9 @@ describe.each([false, true])('at a roundabout, ridden in laps: %s', (loop) => {
 				);
 				near('ghost', new THREE.Vector3().setFromMatrixPosition(ghost), 0);
 				near('trail', new THREE.Vector3().fromBufferAttribute(line, 0), 0.03);
-				near('chalk', placeOf(marks.chalk), 0.03);
+				// On the ring itself a stamp can lie past the asphalt's inner edge, over its shoulder: the ridden line cuts inside the ring there.
+				if (sharedAt(world.ridden, m) === 0)
+					near('chalk', placeOf(marks.chalk), 0.03);
 				// The words' own near edge, a metre either side of the road's middle.
 				for (const x of [-1, 1])
 					near(

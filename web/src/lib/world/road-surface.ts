@@ -59,6 +59,8 @@ export function surfaceOf(route: Route, lift = ROAD_LIFT) {
 		const p = own(d, u);
 		const s = seat?.(d, p.x, p.z);
 		if (s) p.y += (s.y - p.y) * s.w;
+		// At a roundabout the asphalt under you is the ring's, drawn over the road ridden (liftOf): what lies on the road is lifted onto it, or the ring hides it.
+		p.y += (RING_RISE - SIDE_SINK) * flatAt(route, d);
 		return p;
 	};
 }
