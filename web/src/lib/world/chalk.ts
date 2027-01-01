@@ -5,7 +5,9 @@
 import * as THREE from 'three';
 import type { Chalk } from '#lib/channel/bunch-view.ts';
 import type { RoadsideStamp } from '#lib/protocol.ts';
+import { at } from '#lib/road/along.ts';
 import { type Route } from '#lib/road/route.ts';
+import { roundaboutsOf } from './designed';
 import { disposeTree } from './dispose';
 import { tag } from './family';
 import { FONT, paintedTexture } from './furniture';
@@ -81,6 +83,22 @@ function draw(
 	}
 }
 
+/**
+ * How far left of the road's middle a stamp at metre `m` lies. The road ridden
+ * cuts up to 2 m inside a roundabout's ring, so there the stamp moves right by
+ * as much, or it would hang over the ring's inner edge. A bunch rides over it
+ * there: its line leaves no room for a stamp beside it.
+ */
+function besideAt(road: Route, m: number) {
+	let cut = 0;
+	for (const ring of roundaboutsOf(road.scene))
+		for (const d of [m - ALONG / 2, m, m + ALONG / 2]) {
+			const p = at(road, d);
+			cut = Math.max(cut, ring.r - Math.hypot(p.x - ring.x, p.z - ring.z));
+		}
+	return BESIDE - cut;
+}
+
 /** One stamp on the road beside the riders' line at its metre, reading up the road. */
 function stampMesh(road: Route, m: number, c: Chalk, chalk: string) {
 	// On a road with two ends it lies whole on its lap: the next lap's start may be a mountain away.
@@ -100,7 +118,7 @@ function stampMesh(road: Route, m: number, c: Chalk, chalk: string) {
 			polygonOffsetFactor: -2,
 		}),
 	);
-	layPaint(mesh, paint, road, u, BESIDE);
+	layPaint(mesh, paint, road, u, besideAt(road, u));
 	mesh.userData.stamp = c.stamp;
 	return tag('dressing', mesh, 'chalk');
 }
