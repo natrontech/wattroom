@@ -108,45 +108,11 @@ export function channelAvApi(parts: AvParts) {
 		get quality() {
 			return av.quality;
 		},
-		get micLevel() {
-			return chain.level;
-		},
-		get transmitting() {
-			return chain.transmitting;
-		},
-		get gateThreshold() {
-			return chain.threshold;
-		},
-		/** What is gating you right now — the stored value, doubled by music. */
-		get effectiveGateThreshold() {
-			return chain.effectiveThreshold;
-		},
-		/** The gate follows the room's noise floor (SPEC); the mark is not the rider's. */
-		get gateAuto() {
-			return chain.auto;
-		},
-		get noiseSuppression() {
-			return chain.noiseSuppression;
-		},
-		get noiseFault() {
-			return chain.noiseFault;
-		},
-		get noiseLoading() {
-			return chain.noiseLoading;
-		},
-		/** The open mic sends pure digital silence. */
-		get micSilent() {
-			return chain.silent;
-		},
-		/** The mic in use by name, when the rider's pick would not open. */
-		get micInstead() {
-			return chain.instead;
-		},
-		setGateThreshold: mic.setThreshold,
-		setGateAuto: mic.setAuto,
-		setNoiseSuppression: mic.setNoiseSuppression,
-		get micTesting() {
-			return chain.testing;
+		/** The mic itself: its level, its line, its filter and its test. The
+		 *  settings page runs one with no call (`mic-check.ts`), so what draws a
+		 *  mic takes the mic and not the call. */
+		get mic() {
+			return mic;
 		},
 		/** The browser muted this tab; one press fixes it (#645). */
 		get playbackBlocked() {
@@ -204,7 +170,6 @@ export function channelAvApi(parts: AvParts) {
 			output.applySink();
 			chain.applySink();
 		},
-		toggleMicTest: mic.toggleTest,
 		setTalk: mic.setTalk,
 		setDeckPlaying: mic.setDeckPlaying,
 		/**

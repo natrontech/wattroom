@@ -23,7 +23,7 @@ export interface MicHost {
 	conn: AvConn;
 	devices: DeviceChoices;
 	/** Who is talking, measured off the voice on its way out (#987). */
-	talk: Speaking;
+	talk: Pick<Speaking, 'level' | 'drop' | 'riders'>;
 	/** Who is in voice and whether their mic is open (#151). */
 	setVoice(id: string, state: 'live' | 'muted' | null): void;
 	/** Record a device the browser refused. */
@@ -117,16 +117,6 @@ export function createMic(host: MicHost) {
 		async toggleTest() {
 			if (chain.testing) chain.stopTest();
 			else await restartTest();
-		},
-		setThreshold(next: number) {
-			// Tuning mid-sentence must land on this breath, not the next tick.
-			chain.setThreshold(next);
-		},
-		setAuto(on: boolean) {
-			chain.setAuto(on);
-		},
-		setNoiseSuppression(on: boolean) {
-			chain.setNoiseSuppression(on);
 		},
 		setTalk(held: boolean) {
 			chain.setTalk(held);

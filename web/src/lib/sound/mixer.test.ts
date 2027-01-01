@@ -278,7 +278,7 @@ describe('mixer muted while away (#875)', () => {
 		mixer.setRiderGain('anna', 1.5, 'Anna');
 		mixer.setMuted(true);
 
-		// The outputs read `muted`; the panel reads the levels (MixFaders,
+		// The outputs read `muted`; the panel reads the levels (WhatYouHear,
 		// RiderVolume), or a step out would show every slider at zero.
 		expect(mixer.music).toBe(80);
 		expect(mixer.riderGain('anna')).toBe(1.5);

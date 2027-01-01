@@ -28,3 +28,11 @@ export const RIDER_FADER: Fader = { min: 0, max: 200, step: 1 };
 
 /** Cue level and duck depth, both plain 0–1 gains. */
 export const UNIT_FADER: Fader = { min: 0, max: 1, step: 0.01 };
+
+/** A 0–1 level as a rider reads it. */
+export const percent = (gain: number): string =>
+	gain === 0 ? 'Off' : `${Math.round(gain * 100)}%`;
+
+/** How far the rest drops under a voice: the depth is what is LEFT of it. */
+export const lowered = (depth: number): string =>
+	depth === 1 ? 'Off' : `−${Math.round((1 - depth) * 100)}%`;

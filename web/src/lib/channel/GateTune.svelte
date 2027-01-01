@@ -1,29 +1,27 @@
 <script lang="ts">
-	// Level and gate on one axis (#289). Automatic, the meter shows the mark
-	// that is gating you right now; set by hand, its track is the slider, so
-	// tuning is "drag the mark under my voice". The line under it says what
-	// the gate is doing, because a closed gate looks identical to a dead mic.
+	// Your level and the line it has to pass, on one axis (#289). Every text
+	// here is about that line, which is on screen, and none says "gate". The
+	// words over the meter are what the crew gets right now, because a mic
+	// that sends nothing looks identical to a dead one.
 	//
-	// Rendered by both homes of the gate (#477): the Sound panel and
-	// /settings/equipment.
+	// Placed by the app, the meter shows the line that is holding you right
+	// now; placed by hand, its track is the slider.
 	import GateMeter from '#lib/channel/GateMeter.svelte';
-	import type { channelAvApi } from '#lib/channel/av-api.ts';
+	import type { Mic } from '#lib/channel/av-mic.ts';
 
-	let { voice }: { voice: ReturnType<typeof channelAvApi> } = $props();
+	let { mic, micOn }: { mic: Mic; micOn: boolean } = $props();
 
-	const metering = $derived(voice.micOn || voice.micTesting);
+	const chain = $derived(mic.chain);
+	const metering = $derived(micOn || chain.testing);
 	const raised = $derived(
-		!voice.gateAuto && voice.effectiveGateThreshold !== voice.gateThreshold,
+		!chain.auto && chain.effectiveThreshold !== chain.threshold,
 	);
 
 	// A test plays the rider back to themselves, so it ends with the panel that
 	// can stop it: closed over a running one, they went on hearing it.
 	$effect(() => {
-		const { toggleMicTest } = voice;
-		const tested = voice;
-		return () => {
-			if (tested.micTesting) void toggleMicTest();
-		};
+		const tested = mic.chain;
+		return () => tested.stopTest();
 	});
 </script>
 
@@ -33,80 +31,83 @@
 	on: boolean,
 	set: (on: boolean) => void,
 )}
-	<label class="mt-2 flex min-h-6 items-start gap-2 pointer-coarse:min-h-11">
+	<label class="flex min-h-6 items-start gap-2.5 pointer-coarse:min-h-11">
 		<input
 			type="checkbox"
+			class="mt-0.5"
 			checked={on}
 			onchange={(e) => set(e.currentTarget.checked)}
 		/>
-		<span>
+		<span class="text-sm">
 			{label}
-			<span class="text-muted block">{hint}</span>
+			<span class="text-muted block text-[13px] leading-snug">{hint}</span>
 		</span>
 	</label>
 {/snippet}
 
-<span class="text-sm">Level and gate</span>
-<!-- No mark for an automatic gate that is not running: there is no room to
-     measure, and the last hand-set one is not what will gate the rider. -->
+<div class="flex min-h-9 items-center gap-3 in-[.riding]:-mb-1">
+	<p class="min-w-0 flex-1 text-sm font-medium" data-testid="mic-says">
+		{#if !metering}
+			<span class="text-muted">Your mic is off</span>
+		{:else if chain.silent}
+			<span class="text-danger">No sound from this mic</span>
+		{:else if chain.transmitting}
+			<span class="text-ok">
+				{chain.testing ? 'The crew would hear this' : 'The crew hears you'}
+			</span>
+		{:else}
+			Quiet, so nothing is sent
+		{/if}
+	</p>
+	{#if !micOn}
+		<button
+			onclick={() => void mic.toggleTest()}
+			class="btn btn-secondary shrink-0"
+		>
+			{chain.testing ? 'Stop the test' : 'Test my mic'}
+		</button>
+	{/if}
+</div>
+<!-- No line while nothing is measured: the app places it from the room, and
+     the last hand-set one is not what will hold the rider. -->
 <GateMeter
-	level={voice.micLevel}
-	effective={metering || !voice.gateAuto
-		? voice.effectiveGateThreshold
-		: undefined}
-	setting={voice.gateThreshold}
-	transmitting={voice.transmitting}
-	onThreshold={voice.gateAuto ? undefined : voice.setGateThreshold}
-	class="mt-1.5 min-h-5 in-[.riding]:min-h-11"
+	level={chain.level}
+	effective={metering || !chain.auto ? chain.effectiveThreshold : undefined}
+	setting={chain.threshold}
+	transmitting={chain.transmitting}
+	onThreshold={chain.auto ? undefined : chain.setThreshold}
 />
-<!-- One status line (#4170). SPEC doubles a hand-set gate under music; the
-     mark shows where it actually sits, and the line says why it moved. -->
 <p class="text-muted mt-1 text-[13px] leading-snug">
+	{#if chain.testing}
+		You hear yourself, the crew does not.
+	{/if}
 	{#if !metering}
-		Turn your mic on or test it to see your level.
-	{:else if voice.micSilent}
-		<span class="text-danger">No sound from this mic.</span>
-		Check its mute switch, or pick another.
+		Test it to see how loud you are and what the crew would hear.
+	{:else if chain.silent}
+		Check its mute switch, or pick another mic.
+	{:else if raised}
+		The line sits higher while music plays, so the music is not sent.
 	{:else}
-		{#if voice.transmitting}<span class="text-ok">Gate open</span>{:else}Gate
-			closed{/if}
-		·
-		{raised
-			? 'held higher under music'
-			: voice.transmitting
-				? voice.micTesting
-					? 'the call would hear this'
-					: 'the call hears you'
-				: voice.gateAuto
-					? 'opens when you speak'
-					: 'speak up or drag the mark left'}
+		Anything louder than the line is sent.
 	{/if}
 </p>
-{#if !voice.micOn}
-	<button
-		onclick={() => void voice.toggleMicTest()}
-		class="btn btn-secondary mt-3"
-	>
-		{voice.micTesting ? 'Stop the test, you hear yourself' : 'Test my mic'}
-	</button>
-{/if}
-<div class="mt-3 text-[13px]">
+<div class="mt-4 flex flex-col gap-3">
 	{@render toggle(
-		'Automatic gate',
-		voice.gateAuto
-			? 'Follows the noise around you.'
-			: 'Off: drag the mark to just under your voice.',
-		voice.gateAuto,
-		voice.setGateAuto,
+		'Remove background noise',
+		chain.noiseSuppression && chain.noiseLoading
+			? 'Loading. Your mic works without it until then.'
+			: chain.noiseSuppression && chain.noiseFault
+				? 'This computer cannot run it, so your mic works without it.'
+				: 'Takes out your fan, drivetrain and breathing.',
+		chain.noiseSuppression,
+		chain.setNoiseSuppression,
 	)}
 	{@render toggle(
-		'Noise cancellation',
-		voice.noiseSuppression && voice.noiseLoading
-			? 'Loading. The gate works alone until it is in.'
-			: voice.noiseSuppression && voice.noiseFault
-				? 'Not running on this machine, so the gate works alone.'
-				: 'Takes out fan, drivetrain and breathing.',
-		voice.noiseSuppression,
-		voice.setNoiseSuppression,
+		'Place the line for me',
+		chain.auto
+			? 'Just above the noise in your room.'
+			: 'Off: drag the line to just below your talking voice.',
+		chain.auto,
+		chain.setAuto,
 	)}
 </div>

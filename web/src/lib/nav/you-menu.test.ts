@@ -71,8 +71,8 @@ describe('youMenu (#898)', () => {
 	});
 });
 
-// The dip belongs to the same mix, and reads the way the Sound panel's fader
-// reads: right is off (#904).
+// The drop belongs to the same mix, and reads the way the Sound panel's fader
+// reads: right is more (#904).
 describe('youMenu duck', () => {
 	it('offers no dip outside a voice channel — there is no voice to dip under', () => {
 		connection.current = null;
@@ -80,21 +80,21 @@ describe('youMenu duck', () => {
 			youMenu(() => {})
 				.filter(isSlider)
 				.map((fader) => fader.label),
-		).toEqual(['Cue sounds']);
+		).toEqual(['App sounds']);
 	});
 
-	it('is the depth, off at the top, and never disagrees with the panel', () => {
+	it('is how far it drops, off at the bottom, and never disagrees with the panel', () => {
 		connection.current = { av: {} };
 		mixer.setDuck(0.7);
 		const duck = youMenu(() => {}).filter(isSlider)[1];
 		expect([duck.label, duck.value, duck.format(duck.value)]).toEqual([
-			'Duck under voice',
-			70,
+			'Music when someone talks',
+			30,
 			'\u221230%',
 		]);
-		expect(duck.format(100)).toBe('off');
+		expect(duck.format(0)).toBe('Off');
 		duck.onInput(25);
-		expect(mixer.duck).toBeCloseTo(0.25);
+		expect(mixer.duck).toBeCloseTo(0.75);
 		mixer.setDuck(0.75);
 		connection.current = null;
 	});

@@ -124,7 +124,7 @@
 					});
 			}
 			voice.push({
-				label: 'Sound…',
+				label: 'Sound and camera…',
 				icon: Sliders,
 				onSelect: openSoundPanel,
 			});

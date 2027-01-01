@@ -1427,6 +1427,20 @@ input[type='range'].gate-slider::-webkit-slider-runnable-track {
 input[type='range'].gate-slider::-moz-range-track {
 	background: transparent;
 }
+/* And its thumb is the line itself, which the text beside it says to drag. */
+input[type='range'].gate-slider::-webkit-slider-thumb {
+	width: 6px;
+	height: 24px;
+	margin-top: -10px;
+	border-width: 1px;
+	border-radius: 3px;
+}
+input[type='range'].gate-slider::-moz-range-thumb {
+	width: 6px;
+	height: 24px;
+	border-width: 1px;
+	border-radius: 3px;
+}
 
 /* Spinners are unusable at the sizes these inputs run at, and they fight tabular-nums. */
 input[type='number'] {

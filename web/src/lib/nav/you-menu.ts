@@ -18,20 +18,21 @@ import type { MenuEntry, MenuSlider } from '#lib/context-menu.svelte.ts';
 import { channelConnection } from '#lib/channel/connection.svelte.ts';
 import { deviceOptions } from '#lib/channel/device-options.ts';
 import { play } from '#lib/sound/cues.ts';
+import { lowered, percent } from '#lib/sound/fader.ts';
 import { mixer } from '#lib/sound/mixer.svelte.ts';
 import { statusEditor } from '#lib/status-line/editor.svelte.ts';
 
 /** Percent, like every other fader in a menu; `mixer.cues` is a 0–1 gain. */
 const cueFader = (): MenuSlider => ({
 	kind: 'slider',
-	label: 'Cue sounds',
+	label: 'App sounds',
 	icon: Bell,
 	min: 0,
 	max: 100,
 	step: 1,
 	value: Math.round(mixer.cues * 100),
-	format: (percent) => `${percent}%`,
-	onInput: (percent) => mixer.setCues(percent / 100),
+	format: (value) => percent(value / 100),
+	onInput: (value) => mixer.setCues(value / 100),
 	// On release, not on every input: a level you cannot hear is not a level
 	// you can set, and playing through a drag is a machine gun.
 	onChange: () => play('block'),
@@ -43,21 +44,21 @@ const cueFader = (): MenuSlider => ({
  * cues dip too — and it is not one rider's. Offered only in a voice channel,
  * because outside one there is no voice to dip under.
  *
- * Right is off, exactly as the Sound panel's fader reads: two homes for one
- * control must not disagree about which way is louder.
+ * Right is more, exactly as the Sound panel's fader reads: two homes for one
+ * control must not disagree about which way it goes.
  */
 function duckFader(): MenuSlider | undefined {
 	if (!channelConnection.current) return undefined;
 	return {
 		kind: 'slider',
-		label: 'Duck under voice',
+		label: 'Music when someone talks',
 		icon: ChevronsDown,
 		min: 0,
 		max: 100,
 		step: 1,
-		value: Math.round(mixer.duck * 100),
-		format: (percent) => (percent === 100 ? 'off' : `−${100 - percent}%`),
-		onInput: (percent) => mixer.setDuck(percent / 100),
+		value: Math.round((1 - mixer.duck) * 100),
+		format: (value) => lowered(1 - value / 100),
+		onInput: (value) => mixer.setDuck(1 - value / 100),
 	};
 }
 
