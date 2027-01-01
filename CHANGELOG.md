@@ -17,6 +17,19 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2027.01.4] - 2027-01-01
+
+### Added
+
+- The phone remote is redesigned: your gear or target in big figures over Easier and Harder, one switch for what the big screen shows, and only the controls that work right now. Quick taps all count, and a phone that was asleep reconnects by itself or tells you when your riding screen is not answering. (#4901)
+- The Sound and camera panel is smaller: your mic and camera, and what you hear. Right-click (or hold) a rider to set how loud you hear them. For recent sounds, tap the caption that pops up when one plays. (#4900)
+- The Plan page has eight training plans, from Back on the Bike to Raise Your FTP and Climb a Long Pass. Pick a start and your days, see each week fill as you ride, and move a ride when life gets in the way. Suggestions now look at how hard your last week was, and on a tired day an easier ride is offered in place of a hard one you had planned. (#4897)
+
+### Fixed
+
+- Reloading the page no longer takes you out of your voice channel or your session, whatever page you are on. If you were away you stay away, with the same reason, and your mic stays shut until you press I'm back. Sitting out the music survives a reload too. (#4902)
+- Chalk at a roundabout lies on the road, not on the island's edge (#4898)
+
 ## [2027.01.3] - 2027-01-01
 
 ### Added
@@ -4977,7 +4990,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.3...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.4...HEAD
+[2027.01.4]: https://github.com/natrontech/wattroom/compare/2027.01.3...2027.01.4
 [2027.01.3]: https://github.com/natrontech/wattroom/compare/2027.01.2...2027.01.3
 [2027.01.2]: https://github.com/natrontech/wattroom/compare/2027.01.1...2027.01.2
 [2027.01.1]: https://github.com/natrontech/wattroom/compare/2026.12.18...2027.01.1
