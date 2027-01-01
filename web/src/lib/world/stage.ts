@@ -655,7 +655,7 @@ export function buildStage(
 			'road',
 			new THREE.Mesh(
 				paintLines(
-					route,
+					world.ridden,
 					linesOf(route, world.arches, finish).filter(
 						(l) => l.kind !== 'finish' || !home,
 					),
