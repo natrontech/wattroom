@@ -17,6 +17,13 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2027.01.10] - 2027-01-02
+
+### Fixed
+
+- The sounds of a ride are new, and all of them are real recordings. Outside you hear birds, brooks, rain, cows and church bells instead of a hum, and the countdown, climbs, sprints and gear shifts play softly on a marimba instead of beeping. (#4921)
+- On your own route's real map, a street you ride more than once no longer sinks into the ground in places. Each time you come back to it, it is the same road at the same height. (#4920)
+
 ## [2027.01.9] - 2027-01-01
 
 ### Fixed
@@ -5029,7 +5036,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.9...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.10...HEAD
+[2027.01.10]: https://github.com/natrontech/wattroom/compare/2027.01.9...2027.01.10
 [2027.01.9]: https://github.com/natrontech/wattroom/compare/2027.01.8...2027.01.9
 [2027.01.8]: https://github.com/natrontech/wattroom/compare/2027.01.7...2027.01.8
 [2027.01.7]: https://github.com/natrontech/wattroom/compare/2027.01.6...2027.01.7
