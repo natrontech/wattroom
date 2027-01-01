@@ -443,6 +443,8 @@ interface MicHardware {
 	asked(): string[];
 	/** How many captures the browser handed out are still running (#4161). */
 	running(): number;
+	/** Another app holds this mic: its open is refused. */
+	refuse(id: string): void;
 	/** The next capture is the grant that names the devices: these, after it. */
 	nameOnGrant(devices: Partial<MediaDeviceInfo>[]): void;
 }
@@ -465,7 +467,7 @@ function withMicHardware<T>(
 			graphs += 1;
 		}
 		createMediaStreamSource() {
-			return { connect() {} };
+			return { connect() {}, disconnect() {} };
 		}
 		createGain() {
 			return { gain: { value: 0, setTargetAtTime() {} }, connect() {} };
@@ -487,6 +489,7 @@ function withMicHardware<T>(
 	let capture: FakeCapture | null = null;
 	const captures: FakeCapture[] = [];
 	const asked: string[] = [];
+	let busy = 'none';
 	let devices = initialDevices;
 	let named: Partial<MediaDeviceInfo>[] | null = null;
 	const listeners = new Map<string, () => unknown>();
@@ -499,6 +502,8 @@ function withMicHardware<T>(
 			}) => {
 				asked.push(constraints.audio.deviceId?.exact ?? '');
 				if (refuse) throw refuse;
+				if (constraints.audio.deviceId?.exact === busy)
+					throw new DOMException('in use', 'NotReadableError');
 				capture = new FakeCapture();
 				captures.push(capture);
 				if (named) [devices, named] = [named, null];
@@ -520,6 +525,9 @@ function withMicHardware<T>(
 		graphs: () => graphs,
 		asked: () => asked,
 		running: () => captures.filter((c) => !c.stopped).length,
+		refuse(id) {
+			busy = id;
+		},
 		nameOnGrant(next) {
 			named = next;
 		},
@@ -1271,6 +1279,24 @@ describe('createChannelAv', () => {
 			);
 		});
 
+		// The silent one: the picker used to name a mic the call was not on.
+		it('stays on the mic it had when the picked one refuses, and the picker says so', async () => {
+			await withMicHardware(async (hw) => {
+				let av!: ReturnType<typeof createChannelAv>;
+				const dispose = $effect.root(() => {
+					av = createChannelAv(channelAddress('c', 'mfw', 'MFW'));
+				});
+				await av.join();
+				hw.refuse('pods');
+				await av.setMic('pods');
+				expect(av.micId).toBe('');
+				expect(av.micOn).toBe(true);
+				expect(hw.running()).toBe(1);
+				expect(av.error?.message).toMatch(/microphone/i);
+				dispose();
+			}, airpods);
+		});
+
 		it('keeps the rider’s own pick, the headset’s too, and remembers it', async () => {
 			await withMicHardware(async (hw) => {
 				let av!: ReturnType<typeof createChannelAv>;
@@ -1838,16 +1864,19 @@ describe('the duck effect surviving av.speaking changing shape mid-conversation'
 			dispose();
 		});
 
-		it('says why when the switch is refused', async () => {
+		it('says why when the switch is refused, and the picker goes back', async () => {
 			let av!: ReturnType<typeof createChannelAv>;
 			const dispose = $effect.root(() => {
 				av = createChannelAv(channelAddress('c', 'mfw', 'MFW'));
 			});
 			await av.join();
+			await av.setCam('built-in');
 			refuseSwitches(true);
 			await av.setCam('usb-cam');
 			refuseSwitches(false);
 			expect(av.error?.message).toMatch(/camera/i);
+			expect(av.camId).toBe('built-in');
+			await av.setCam('');
 			dispose();
 		});
 	});

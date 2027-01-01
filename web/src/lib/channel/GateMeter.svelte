@@ -10,7 +10,7 @@
 	let {
 		level = 0,
 		effective,
-		setting = effective,
+		setting,
 		transmitting = false,
 		onThreshold,
 		class: cls = '',
@@ -18,10 +18,11 @@
 	}: {
 		/** Own mic level this instant, analyser RMS 0..1. */
 		level?: number;
-		/** The threshold actually gating you — doubled while music plays. */
-		effective: number;
-		/** The threshold you set, when it can differ from the effective one. */
-		setting?: number;
+		/** The mark actually gating you: the room's, or yours doubled under
+		 *  music. None while nothing is gating you. */
+		effective?: number;
+		/** The threshold you set: where the slider's thumb sits. */
+		setting: number;
 		/** The gate's verdict right now: is audio leaving this machine? */
 		transmitting?: boolean;
 		/** Given, the meter's track becomes the threshold slider. */
@@ -40,7 +41,9 @@
 		`calc(${HALF_THUMB}px + (100% - ${2 * HALF_THUMB}px) * ${pct / 100})`;
 
 	// Only worth a mark of its own when it is somewhere the thumb is not.
-	const marked = $derived(!onThreshold || effective !== setting);
+	const mark = $derived(
+		onThreshold && effective === setting ? undefined : effective,
+	);
 </script>
 
 <div
@@ -52,8 +55,8 @@
 	<div
 		role="img"
 		aria-label={transmitting
-			? 'the call hears you'
-			: 'below the gate, the call hears nothing'}
+			? 'gate open, your voice gets through'
+			: 'gate closed, nothing gets through'}
 		class="bg-muted/25 absolute top-1/2 h-1 -translate-y-1/2 overflow-hidden rounded-full"
 		style="left: {HALF_THUMB}px; right: {HALF_THUMB}px"
 	>
@@ -64,11 +67,11 @@
 			style="width: {gatePct(level)}%"
 		></div>
 	</div>
-	{#if marked}
+	{#if mark !== undefined}
 		<!-- The gate, on the level's own scale. -->
 		<div
 			class="bg-ink/70 absolute top-1/2 h-3 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
-			style="left: {travel(gatePct(effective))}"
+			style="left: {travel(gatePct(mark))}"
 		></div>
 	{/if}
 	{#if onThreshold}

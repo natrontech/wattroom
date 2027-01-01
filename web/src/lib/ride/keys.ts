@@ -247,8 +247,8 @@ export function bindNavKeys(padBound: (key: string) => boolean): () => void {
 /**
  * The ride key a press asks for, by `key` so a layout that types ? with Shift
  * still gets it. Never with Cmd, Ctrl or Alt. Arrows, Space and the shift keys
- * are not ride keys: the pane divider, the graph's editKeys, push-to-talk and
- * the shifter keep them.
+ * are not ride keys: the pane divider, the graph's editKeys, a
+ * focused button and the shifter keep them.
  */
 export function rideKeyOf(
 	event: Pick<

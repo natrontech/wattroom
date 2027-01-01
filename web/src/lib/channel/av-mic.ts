@@ -100,29 +100,23 @@ export function createMic(host: MicHost) {
 	return {
 		chain,
 		tryOpen,
-		/** Switching mid-transmission rebuilds the capture chain in place. */
+		/** An open mic or a running test moves to the pick in place. */
 		async setDevice(id: string) {
 			devices.setMic(id);
-			if (chain.testing) {
-				chain.stopTest();
-				await restartTest();
-			} else if (av.micOn) {
-				try {
-					await chain.open();
-				} catch (cause) {
-					// Dropped to muted — and told why, the way a join is (#824).
-					av.micOn = false;
-					setVoice(conn.me, 'muted');
-					failedMedia(cause, 'microphone');
-				}
+			try {
+				await chain.switchMic();
+				if ((av.micOn || chain.testing) && chain.pick === id) av.error = null;
+			} catch (cause) {
+				if (devices.micId !== id) return; // picked another meanwhile
+				// It would not open, so the rider is still on the mic they had
+				// and the picker goes back to it. And told why (#824).
+				devices.setMic(chain.pick);
+				failedMedia(cause, 'microphone');
 			}
 		},
 		async toggleTest() {
 			if (chain.testing) chain.stopTest();
 			else await restartTest();
-		},
-		setMode(next: 'gate' | 'ptt') {
-			chain.setMode(next);
 		},
 		setThreshold(next: number) {
 			// Tuning mid-sentence must land on this breath, not the next tick.
@@ -134,8 +128,8 @@ export function createMic(host: MicHost) {
 		setNoiseSuppression(on: boolean) {
 			chain.setNoiseSuppression(on);
 		},
-		setPtt(held: boolean) {
-			chain.setPttHeld(held);
+		setTalk(held: boolean) {
+			chain.setTalk(held);
 		},
 		/**
 		 * The channel's deck, as the tick reports it. Whether it raises this

@@ -22,6 +22,8 @@ describe('mic capture constraints (#555)', () => {
 describe('the browser suppressor', () => {
 	const devices = (micId: string): MicDevices => ({
 		micId,
+		sinkId: '',
+		defaultMic: '',
 		besideBluetooth: null,
 		forgetMicIfUnplugged: () => {},
 		heardNothing: () => {},

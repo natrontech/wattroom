@@ -93,7 +93,7 @@ export function createChannelAv(address: PlaceAddress, seat?: VoiceSeatHost) {
 	// whether that moved the rider, so the reactive write happens on a change.
 	const talk = createSpeaking(riderOf);
 	const output = createRiderOutput(
-		() => devices.outId,
+		() => devices.sinkId,
 		(identity, open) => {
 			if (talk.talking(identity, open)) av.speaking = { ...talk.riders };
 		},

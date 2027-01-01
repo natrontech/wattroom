@@ -5,7 +5,6 @@ import { roadHash } from '#lib/road/road.ts';
 import { rememberRodeIn } from '#lib/crew-lounge.ts';
 import { account } from '#lib/account.svelte.ts';
 import { createProfileStore } from '#lib/profile.svelte.ts';
-import { spaceBelongsTo } from '#lib/channel/ptt-keys.ts';
 import { gearsEnabled } from '#lib/ride/gears-enabled.ts';
 import { EASIER_HARDER_OFF, shiftAnswer } from '#lib/ride/easier-harder.ts';
 import { bindShifters, createRemoteRunner } from '#lib/ride/keys.ts';
@@ -332,34 +331,6 @@ function connect(address: PlaceAddress): Connection {
 			effort: () => effortOf(ride.effort, live.tick?.game, account.me?.id),
 		});
 		followMoves({ address, live, av });
-
-		// PTT keys work on EVERY page while in voice — and a keyup lost to
-		// navigation or focus loss must never leave the mic hot (audit #219).
-		$effect(() => {
-			if (typeof window === 'undefined') return;
-			const key = (event: KeyboardEvent, held: boolean) => {
-				if (av.mode !== 'ptt' || event.code !== 'Space') return;
-				// A text field, or a control the keyboard is on, keeps its
-				// Space (ptt-keys.ts, audit 2026-09-09).
-				if (spaceBelongsTo(event.target)) return;
-				event.preventDefault();
-				if (!held || !event.repeat) av.setPtt(held);
-			};
-			const down = (e: KeyboardEvent) => key(e, true);
-			const up = (e: KeyboardEvent) => key(e, false);
-			const release = () => av.pttHeld && av.setPtt(false);
-			window.addEventListener('keydown', down);
-			window.addEventListener('keyup', up);
-			window.addEventListener('blur', release);
-			document.addEventListener('visibilitychange', release);
-			return () => {
-				release();
-				window.removeEventListener('keydown', down);
-				window.removeEventListener('keyup', up);
-				window.removeEventListener('blur', release);
-				document.removeEventListener('visibilitychange', release);
-			};
-		});
 
 		// Easier / Harder from the keys and any clicker, on every page while
 		// this channel's ride shifts (#3329) — a clicker cannot see the page.

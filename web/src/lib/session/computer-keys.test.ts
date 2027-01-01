@@ -6,8 +6,8 @@ import { PAGE_ASK, claimPageTurn, railPress } from './computer-pages';
 
 /**
  * ← and → turn the bike computer's page, and nothing else does (ADR-0071):
- * PgUp/PgDn and the shift keys are Harder/Easier, Space is push-to-talk, a
- * pad's key is the soundboard's, and an arrow something else already took —
+ * PgUp/PgDn and the shift keys are Harder/Easier, Space presses a focused button,
+ * a pad's key is the soundboard's, and an arrow something else already took —
  * the pane divider, the interval graph's edit keys — is theirs.
  */
 let heard: (1 | -1 | null)[] = [];
@@ -37,7 +37,7 @@ describe('the page keys', () => {
 	});
 
 	it.each([
-		['push-to-talk', { key: ' ', code: 'Space' }],
+		['a button', { key: ' ', code: 'Space' }],
 		['Harder', { key: 'PageUp' }],
 		['Easier', { key: 'PageDown' }],
 		['a shift key', { key: '.' }],

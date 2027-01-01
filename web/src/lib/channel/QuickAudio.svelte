@@ -7,9 +7,8 @@
 	// cog is a navigation out of the voice channel onto a page that also
 	// holds FTP.
 	//
-	// A shortcut, never the only way (ux.md): /settings/equipment keeps the full page,
-	// with push-to-talk's explanation and the rest. A modal
-	// rather than a popover because the targets have to survive being tapped
+	// A shortcut, never the only way (ux.md): /settings/equipment keeps the
+	// full page. A modal rather than a popover because the targets have to survive being tapped
 	// from a bike, and `Modal` already keeps the jukebox dock clear of it.
 	//
 	// It rises from the you-panel that opens it, over the sidebar, and leaves
@@ -25,7 +24,6 @@
 	import MixFaders from '#lib/channel/MixFaders.svelte';
 	import RiderVolumes from '#lib/channel/RiderVolumes.svelte';
 	import { channelConnection } from '#lib/channel/connection.svelte.ts';
-	import { canHoldToTalk } from '#lib/channel/ptt-keys.ts';
 	import { device } from '#lib/device.svelte.ts';
 	import HandheldMicNote from '#lib/channel/HandheldMicNote.svelte';
 	import {
@@ -85,60 +83,7 @@
 				{#if device.coarse}
 					<HandheldMicNote />
 				{:else}
-					<!-- Two big targets, not radios: this is tapped at 160 bpm (ux.md). -->
-					<div class="bg-ink/6 mt-2 flex gap-1 rounded-lg p-1">
-						<button
-							onclick={() => voice.setMode('gate')}
-							aria-pressed={voice.mode === 'gate'}
-							class="btn flex-1 rounded-lg px-2 whitespace-nowrap {voice.mode ===
-							'gate'
-								? 'bg-ink/15'
-								: 'btn-ghost'}"
-						>
-							Voice activation
-						</button>
-						<!-- Space is the key, and the button says so (#1879); where there
-						     is no key to hold, the mode is not offered. -->
-						{#if canHoldToTalk()}
-							<button
-								onclick={() => voice.setMode('ptt')}
-								aria-pressed={voice.mode === 'ptt'}
-								class="btn flex-1 rounded-lg px-2 whitespace-nowrap {voice.mode ===
-								'ptt'
-									? 'bg-ink/15'
-									: 'btn-ghost'}"
-							>
-								Push to talk <span class="text-xs font-normal">Space</span>
-							</button>
-						{/if}
-					</div>
-					<div class="mt-4">
-						<GateTune
-							micOn={voice.micOn}
-							micLevel={voice.micLevel}
-							transmitting={voice.transmitting}
-							voiceMode={voice.mode}
-							gateThreshold={voice.gateThreshold}
-							effectiveThreshold={voice.effectiveGateThreshold}
-							onGateThreshold={(t) => voice.setGateThreshold(t)}
-							micTesting={voice.micTesting}
-							gateAuto={voice.gateAuto}
-							onGateAuto={(on) => voice.setGateAuto(on)}
-							noiseSuppression={voice.noiseSuppression}
-							onNoiseSuppression={(on) => voice.setNoiseSuppression(on)}
-							noiseFault={voice.noiseFault}
-						/>
-					</div>
-					{#if !voice.micOn}
-						<button
-							onclick={() => void voice.toggleMicTest()}
-							class="btn btn-secondary mt-3"
-						>
-							{voice.micTesting
-								? 'Stop the test, you hear yourself'
-								: 'Test my mic'}
-						</button>
-					{/if}
+					<div class="mt-2"><GateTune {voice} /></div>
 				{/if}
 			</section>
 			<!-- The camera sits here too (#945): the you-panel puts its button
@@ -155,6 +100,7 @@
 					micId={voice.micId}
 					camId={voice.camId}
 					outId={voice.outId}
+					micInstead={voice.micInstead}
 					canPickOutput={voice.canPickOutput}
 					onDevice={(kind, id) =>
 						kind === 'mic'

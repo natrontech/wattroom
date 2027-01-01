@@ -57,7 +57,7 @@ describe('Talk on the holding tab (#4163)', () => {
 			handedOff: false,
 			away: false,
 			held: [] as boolean[],
-			setPtt(held: boolean) {
+			setTalk(held: boolean) {
 				mic.held.push(held);
 			},
 			toggleMic: vi.fn(async () => {
