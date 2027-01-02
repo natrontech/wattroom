@@ -26,6 +26,8 @@ export interface SummaryCard {
 	riders: LiveRider[];
 	ftp: number;
 	execution: number | undefined;
+	/** The ride's live stats at the close: its time inside the bands. */
+	stats: ReturnType<typeof createRecording>['live'];
 	/** A race's results per Category (#3779): only on the tick, and only
 	 *  for the game's linger, so the card keeps them. */
 	race?: RaceBracket[];
@@ -212,6 +214,7 @@ export function createSummary(deps: {
 						: (rodeIn.get(deps.sessionId() ?? '') ?? []),
 				ftp: deps.ftp(),
 				execution: deps.myExecution(),
+				stats: deps.recording.live,
 			}));
 		// The race's card may ride a tick after the close.
 		if (!card.race) {

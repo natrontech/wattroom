@@ -150,18 +150,12 @@ describe('roadCard', () => {
 describe('lineCue', () => {
 	const open: StartLine = { ready: { jan: {} } };
 	it('sounds the line opening, a rider stepping on and off, and a trainer coming ready', () => {
-		expect(lineCue(null, open)).toEqual({ id: 'block' });
-		expect(lineCue(open, { ready: { jan: {}, kim: {} } })).toEqual({
-			id: 'join',
-			shift: 5,
-		});
-		expect(lineCue({ ready: { jan: {}, kim: {} } }, open)).toEqual({
-			id: 'leave',
-			shift: 5,
-		});
-		expect(
-			lineCue(open, { ready: { jan: {}, kim: { trainer: true } } }),
-		).toEqual({ id: 'equip' });
+		expect(lineCue(null, open)).toBe('invite');
+		expect(lineCue(open, { ready: { jan: {}, kim: {} } })).toBe('join');
+		expect(lineCue({ ready: { jan: {}, kim: {} } }, open)).toBe('leave');
+		expect(lineCue(open, { ready: { jan: {}, kim: { trainer: true } } })).toBe(
+			'equip',
+		);
 	});
 	it('stays quiet when nothing changed, and when the line goes', () => {
 		expect(lineCue(open, { ready: { jan: {} } })).toBeNull();

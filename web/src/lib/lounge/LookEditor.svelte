@@ -9,6 +9,7 @@
 	import Ban from '@lucide/svelte/icons/ban';
 	import Bike from '@lucide/svelte/icons/bike';
 	import Dices from '@lucide/svelte/icons/dices';
+	import Lock from '@lucide/svelte/icons/lock';
 	import Face from '@lucide/svelte/icons/face-slightly-smiling';
 	import Footprints from '@lucide/svelte/icons/footprints';
 	import PawPrint from '@lucide/svelte/icons/paw-print';
@@ -20,6 +21,8 @@
 	import Wand from '@lucide/svelte/icons/wand-sparkles';
 	import X from '@lucide/svelte/icons/x';
 	import { account } from '#lib/account.svelte.ts';
+	import { levelFromXp } from '#lib/level.ts';
+	import { unlockLevel } from '#lib/lounge/unlocks.ts';
 	import { palette } from '#lib/palette.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import {
@@ -64,6 +67,7 @@
 	let { onclose }: { onclose: () => void } = $props();
 
 	const id = account.me?.id ?? '';
+	const level = $derived(levelFromXp(account.me?.totalXp ?? 0));
 	const saved = hairOutOfBeanie(lookOf(id, account.me?.loungeLook));
 	let look = $state<Look>(saved);
 	let history = $state<Look[]>([]);
@@ -266,7 +270,13 @@
 <!-- Choices drawn on you: each tile is you wearing it. -->
 {#snippet tiles(
 	label: string,
-	options: { n: number; name: string; changes: Partial<Look> }[],
+	options: {
+		n: number;
+		name: string;
+		changes: Partial<Look>;
+		/** The level it opens at, for what not everybody has. */
+		opensAt?: number;
+	}[],
 	current: number,
 	crop: Crop,
 )}
@@ -279,22 +289,26 @@
 				12}px, 1fr))"
 		>
 			{#each options as o (o.n)}
+				{@const locked = (o.opensAt ?? 0) > level}
 				<button
 					type="button"
 					onclick={() => set(o.changes)}
+					disabled={locked}
 					aria-pressed={current === o.n}
-					title={o.name}
+					title={locked ? `${o.name}: opens at level ${o.opensAt}` : o.name}
 					class="group flex flex-col items-center gap-1 rounded-lg p-1.5 transition-colors {current ===
 					o.n
 						? 'bg-ink/15'
-						: 'hover:bg-ink/6'}"
+						: 'enabled:hover:bg-ink/6'}"
 				>
 					<canvas
 						{@attach thumb({ ...look, ...o.changes }, crop)}
 						width={crop.w}
 						height={crop.h}
 						aria-hidden="true"
-						class="rounded-sm [image-rendering:pixelated]"
+						class="rounded-sm [image-rendering:pixelated] {locked
+							? 'opacity-50'
+							: ''}"
 						style:width="{crop.w * crop.scale}px"
 						style:height="{crop.h * crop.scale}px"
 					></canvas>
@@ -305,6 +319,9 @@
 							: 'text-muted group-hover:text-ink'}"
 					>
 						{o.name}
+						{#if locked}<span class="flex items-center justify-center gap-1">
+								<Lock size={11} aria-hidden="true" /> Level {o.opensAt}
+							</span>{/if}
 					</span>
 				</button>
 			{/each}
@@ -402,7 +419,7 @@
 							role="radio"
 							aria-checked={stage === s.id}
 							onclick={() => (stage = s.id)}
-							class="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] pointer-coarse:min-h-11 {stage ===
+							class="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] pointer-coarse:min-h-11 {stage ===
 							s.id
 								? 'bg-ink/15 text-ink'
 								: 'text-muted hover:text-ink'}"
@@ -416,7 +433,12 @@
 					<button
 						type="button"
 						onclick={() =>
-							set(hairOutOfBeanie({ ...shuffledLook(), skin: look.skin }))}
+							set(
+								hairOutOfBeanie({
+									...shuffledLook(Math.random, level),
+									skin: look.skin,
+								}),
+							)}
 						class="btn btn-ghost btn-sm"
 					>
 						<Dices size={14} /> Surprise me
@@ -445,9 +467,9 @@
 							role="tab"
 							aria-selected={tab === t.id}
 							onclick={() => (tab = t.id)}
-							class="-mb-px flex min-w-0 flex-1 flex-col items-center gap-0.5 border-b-2 px-1 py-1.5 text-xs md:flex-none md:flex-row md:gap-1.5 md:px-3 md:py-2 md:text-sm pointer-coarse:min-h-11 {tab ===
+							class="-mb-px flex min-w-0 flex-1 flex-col items-center gap-0.5 border-b-2 px-1 py-1.5 text-xs font-medium md:flex-none md:flex-row md:gap-1.5 md:px-3 md:py-2 md:text-sm pointer-coarse:min-h-11 {tab ===
 							t.id
-								? 'border-ink text-ink font-medium'
+								? 'border-ink text-ink'
 								: 'text-muted hover:text-ink border-transparent'}"
 						>
 							<t.icon size={16} />
@@ -575,7 +597,12 @@
 								'Hat',
 								[
 									{ n: -1, name: 'None', changes: hatOf(-1) },
-									...HATS.map((name, n) => ({ n, name, changes: hatOf(n) })),
+									...HATS.map((name, n) => ({
+										n,
+										name,
+										changes: hatOf(n),
+										opensAt: unlockLevel('hat', n),
+									})),
 								],
 								look.hatColour ? look.hat : -1,
 								HEAD,
@@ -586,7 +613,12 @@
 							{@render swatches('Scarf', 'scarf', CLOTHES, { name: 'None' })}
 							{@render tiles(
 								'Pet',
-								PETS.map((name, n) => ({ n, name, changes: { pet: n } })),
+								PETS.map((name, n) => ({
+									n,
+									name,
+									changes: { pet: n },
+									opensAt: unlockLevel('pet', n),
+								})),
 								look.pet,
 								PETS_CROP,
 							)}
@@ -604,7 +636,12 @@
 				<button
 					type="button"
 					onclick={() =>
-						set(hairOutOfBeanie({ ...shuffledLook(), skin: look.skin }))}
+						set(
+							hairOutOfBeanie({
+								...shuffledLook(Math.random, level),
+								skin: look.skin,
+							}),
+						)}
 					aria-label="Surprise me"
 					class="icon-btn btn-ghost"
 				>

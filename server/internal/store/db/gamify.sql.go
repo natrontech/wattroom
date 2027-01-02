@@ -11,40 +11,43 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const addLoungeXp = `-- name: AddLoungeXp :execrows
+const addLoungeXp = `-- name: AddLoungeXp :one
 insert into xp_events (user_id, source, amount, ref, at)
 select $1, 'lounge',
-    case when coalesce((
+    least($2::int, greatest(0, $3::int - coalesce((
         select sum(x.amount) from xp_events x
-        where x.user_id = $1 and x.source = 'lounge' and x.at >= $2
-    ), 0) >= $3 then 0 else 1 end,
-    $4, $5
+        where x.user_id = $1 and x.source = 'lounge' and x.at >= $4
+    ), 0)))::int,
+    $5, $6
 on conflict (user_id, source, ref) do nothing
+returning amount
 `
 
 type AddLoungeXpParams struct {
 	UserID     pgtype.UUID
-	DayStart   pgtype.Timestamptz
+	Xp         int32
 	DailyCap   int32
+	DayStart   pgtype.Timestamptz
 	Ref        string
 	HappenedAt pgtype.Timestamptz
 }
 
-// Five full minutes in voice (docs/SPEC.md XP sources). Pays 1 XP until the
-// day's cap is reached, then records the block at 0 — lounge hours keep
-// counting toward Lounge Lizard after the XP stops.
-func (q *Queries) AddLoungeXp(ctx context.Context, arg AddLoungeXpParams) (int64, error) {
-	result, err := q.db.Exec(ctx, addLoungeXp,
+// Five full minutes in voice (docs/SPEC.md XP sources). Pays the block's XP
+// up to what is left of the day's cap, then records it at 0 — lounge hours
+// keep counting toward Lounge Lizard after the XP stops. No row for a minute
+// already paid.
+func (q *Queries) AddLoungeXp(ctx context.Context, arg AddLoungeXpParams) (int32, error) {
+	row := q.db.QueryRow(ctx, addLoungeXp,
 		arg.UserID,
-		arg.DayStart,
+		arg.Xp,
 		arg.DailyCap,
+		arg.DayStart,
 		arg.Ref,
 		arg.HappenedAt,
 	)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+	var amount int32
+	err := row.Scan(&amount)
+	return amount, err
 }
 
 const addXpEvent = `-- name: AddXpEvent :execrows

@@ -13,6 +13,7 @@
 		openMenu,
 		type MenuEntry,
 	} from '#lib/context-menu.svelte.ts';
+	import { bandText } from '#lib/workout/block.ts';
 	import { ZONE_BG, zoneOfStep } from '#lib/components/zones.ts';
 	import { formatClock } from '#lib/format.ts';
 	import {
@@ -62,9 +63,15 @@
 		if (step.type === 'sprint') return 'all out';
 		if (step.type === 'road') return 'SIM';
 		if (step.type === 'steady') {
-			return step.watts !== undefined
-				? `${step.watts} W`
-				: `${Math.round((step.target ?? 0) * 100)}% FTP`;
+			return [
+				step.watts !== undefined
+					? `${step.watts} W`
+					: `${Math.round((step.target ?? 0) * 100)}% FTP`,
+				bandText(step.cadenceLow, step.cadenceHigh, 'rpm', 0)?.text,
+				bandText(step.hrLow, step.hrHigh, 'bpm', 0)?.text,
+			]
+				.filter(Boolean)
+				.join(' · ');
 		}
 		return `${Math.round(step.from * 100)} → ${Math.round(step.to * 100)}% FTP`;
 	}

@@ -1,6 +1,7 @@
 <script lang="ts" generics="T extends string | boolean">
 	// A choice of a few, side by side, that acts at once. More than fit on a
-	// phone wrap inside the track.
+	// phone wrap inside the track. One weight, picked or not: a bolder label is
+	// a wider one, and the track grew under the pointer.
 	import type { Icon } from '#lib/icons.ts';
 
 	let {
@@ -37,9 +38,9 @@
 			aria-pressed={on}
 			title={option.title}
 			{disabled}
-			class="flex min-h-8 items-center gap-1.5 rounded-md px-3 text-[13px] disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:min-h-11 {on
-				? 'bg-ink/15 text-ink font-semibold'
-				: 'text-muted hover:text-ink font-medium'}"
+			class="flex min-h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:min-h-11 {on
+				? 'bg-ink/15 text-ink'
+				: 'text-muted hover:text-ink'}"
 		>
 			{#if option.icon}<option.icon size={14} />{/if}
 			{option.label}

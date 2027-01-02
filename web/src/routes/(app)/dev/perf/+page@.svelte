@@ -138,7 +138,8 @@
 							...SITTER,
 							id: String(i),
 							speaking: i === 1,
-							doing: (['read', 'sip', 'phone', 'nap'] as const)[i],
+							doing: (['read', 'sip', 'phone', ''] as const)[i],
+							away: i === 3 ? '' : undefined,
 							emote: i === 0 ? (params.get('emote') ?? undefined) : undefined,
 						})),
 						floor: [

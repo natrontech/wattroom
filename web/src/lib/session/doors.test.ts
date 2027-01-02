@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	backFrom,
 	buildFromPicker,
+	pickerDoor,
 	startDoor,
 	takePickerDoor,
 	withPick,
@@ -21,6 +22,28 @@ describe('the start door (#4224)', () => {
 		expect(
 			takePickerDoor(at(startDoor('/crew/c1/v/v1/training', 'w7'))),
 		).toMatchObject({ pick: 'w7', road: undefined });
+	});
+});
+
+describe('the door to a crew', () => {
+	it('opens its Schedule on a workout, or on a road alone', () => {
+		const plan = pickerDoor('/crew/c1/schedule', 'plan', 'w7');
+		expect(takePickerDoor(at(plan))).toMatchObject({
+			intent: 'plan',
+			pick: 'w7',
+			road: undefined,
+			opens: undefined,
+		});
+		const road = takePickerDoor(
+			at(pickerDoor('/crew/c1', 'start', undefined, 'r3')),
+		)!;
+		expect(road).toMatchObject({
+			intent: 'start',
+			road: 'r3',
+			opens: 'roads',
+		});
+		expect(road.rest.search).toBe('');
+		expect(road.pick).toBeUndefined();
 	});
 });
 

@@ -17,7 +17,7 @@ export const liveNumbersLine =
  * same thing in its list.
  */
 export const routePrivacyLine =
-	'A route’s map is sealed and only you can open it. A crew you ride it with sees its road — heights and turns, never where it is or its two ends — and a file from Strava rides with you alone. Deleting the route, or your account, erases it.';
+	'A route’s map is sealed and only you can open it. If your rides upload to Strava, the map goes with them, without its first and last km, until you turn that off in your profile. A crew you ride it with sees its road — heights and turns, never where it is or its two ends — and a file from Strava rides with you alone. Deleting the route, or your account, erases it.';
 
 /**
  * Where a route's name travels (#3055), beside the box that renames it: the

@@ -2,8 +2,8 @@
 	import { learnCrewFaces } from '#lib/crew.ts';
 	// What the crew has ridden together (#2455, ADR-0058), derived from its
 	// last 90 days of recaps, then what it has planned next. "Plan it again"
-	// puts a ridden workout back on the schedule, in one of the crew's voice
-	// channels or none yet; starting it is the channel's.
+	// puts a ridden workout back on the schedule. A plan names no voice channel
+	// (WATTROOM.md): its session is the crew's own.
 	import { refreshAll } from '$app/navigation';
 	import { navigating } from '$app/state';
 	import BackLink from '#lib/components/BackLink.svelte';
@@ -68,16 +68,14 @@
 	let planning = $state<string | null>(null);
 	let when = $state('');
 	const usual = $derived(crewTime(data.plans));
-	let channel = $state('');
 	let busy = $state(false);
 	let refusal = $state<string | null>(null);
 
-	// The Schedule's picker, in one row (#2628): the next hour to start
-	// from, the crew's usual time on another day, the first voice channel or none yet.
+	// The Schedule's picker, in one row (#2628): the next hour to start from,
+	// the crew's usual time on another day.
 	function open(name: string) {
 		planning = name;
 		when = nextHourInput(usual);
-		channel = data.voice[0]?.id ?? '';
 		refusal = null;
 	}
 
@@ -88,7 +86,6 @@
 			workoutName: name,
 			workoutJson: json,
 			startsAt: new Date(when).toISOString(),
-			channelId: channel || undefined,
 		});
 		busy = false;
 		if (!res.ok) {
@@ -208,18 +205,6 @@
 										<WhenPicker bind:value={when} {usual} />
 									</div>
 								</div>
-								<label class="block min-w-0">
-									<span class="eyebrow">Where</span>
-									<select
-										bind:value={channel}
-										class="input input-xs mt-1 block w-full max-w-64 text-[13px]"
-									>
-										{#each data.voice as v (v.id)}
-											<option value={v.id}>{v.name}</option>
-										{/each}
-										<option value="">No channel yet</option>
-									</select>
-								</label>
 								<button
 									onclick={() => void plan(workout.name, json)}
 									disabled={busy || !when}

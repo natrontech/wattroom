@@ -269,3 +269,31 @@ func TestWeightConfirmDueAsksOnlyARiderWhoRaces(t *testing.T) {
 		t.Fatalf("the tap moved the weight: %d kg, changed %v", row.WeightKg, row.WeightChangedAt)
 	}
 }
+
+// The map switch is on until the rider turns it off, and a save that does not name it
+// leaves it as it stands.
+func TestTheStravaMapIsOnUntilTurnedOff(t *testing.T) {
+	s := testService(t)
+	cookie := signedIn(t, s, testUser(t, s))
+	patch := func(extra string) any {
+		t.Helper()
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPatch, "/api/me",
+			strings.NewReader(`{"displayName":"auth-test","ftpWatts":200,"weightKg":75`+extra+`}`))
+		req.AddCookie(cookie)
+		w := httptest.NewRecorder()
+		s.handleUpdateMe(w, req)
+		var me map[string]any
+		if err := json.NewDecoder(w.Body).Decode(&me); err != nil || w.Code != http.StatusOK {
+			t.Fatalf("PATCH: %d %v", w.Code, err)
+		}
+		return me["stravaMap"]
+	}
+	for _, step := range []struct {
+		body string
+		want bool
+	}{{"", true}, {`,"stravaMap":false`, false}, {"", false}, {`,"stravaMap":true`, true}} {
+		if got := patch(step.body); got != step.want {
+			t.Errorf("after %q the map switch is %v, want %v", step.body, got, step.want)
+		}
+	}
+}

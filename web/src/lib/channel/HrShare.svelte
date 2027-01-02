@@ -42,9 +42,8 @@
 		// Read before the write: the view recomputes from the flag it sets.
 		const next = view.next;
 		error = conn.profile.update({ shareHr: next });
-		// Heard as well as seen (ux.md): the rider is on the bike, and the
-		// pitch says which way it went — lower is off, as a pause is.
-		if (!error) play('block', { semitones: next ? 0 : -5 });
+		// Heard as well as seen (ux.md): the rider is on the bike.
+		if (!error) play(next ? 'on' : 'off');
 	}
 </script>
 

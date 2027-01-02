@@ -9,6 +9,7 @@
 	import Banner from '#lib/components/Banner.svelte';
 	import RouteProfile from '#lib/components/RouteProfile.svelte';
 	import RouteLandMap from '#lib/components/RouteLandMap.svelte';
+	import RouteRealMap from '#lib/components/RouteRealMap.svelte';
 	import RouteRow from '#lib/components/RouteRow.svelte';
 	import RouteShape from '#lib/components/RouteShape.svelte';
 	import RouteStatRow from '#lib/components/RouteStatRow.svelte';
@@ -32,6 +33,7 @@
 		type RouteBounds,
 	} from '#lib/road/route-filter.ts';
 	import { shapeLine, statRow, type StoredRoute } from '#lib/road/stored.ts';
+	import { workoutFound } from '#lib/workout/search.ts';
 	import RideHow from './[id]/RideHow.svelte';
 
 	/**
@@ -91,6 +93,9 @@
 	});
 
 	let bounds = $state<RouteBounds>({ km: null, up: null, hours: null });
+	// A list longer than a screen is found by name.
+	const LONG = 8;
+	let query = $state('');
 
 	// A source is a tab only where it has roads; one source needs no tabs.
 	const r = $derived(page.url.searchParams.get('r'));
@@ -101,7 +106,11 @@
 	);
 	const rows = $derived(source === 'yours' ? routes : homes);
 	const shown = $derived(
-		(rows ?? []).filter((x) => fitsBounds(x, times[x.id] ?? null, bounds)),
+		(rows ?? []).filter(
+			(x) =>
+				workoutFound(query, x.name) &&
+				fitsBounds(x, times[x.id] ?? null, bounds),
+		),
 	);
 	const selected = $derived(shown.find((x) => x.id === r) ?? shown[0] ?? null);
 	const selectedId = $derived(selected?.id ?? null);
@@ -230,15 +239,24 @@
 						<button
 							onclick={() => (chosen = s.key)}
 							aria-pressed={source === s.key}
-							class="rounded px-3 py-1.5 text-sm pointer-coarse:min-h-11 {source ===
+							class="rounded px-3 py-1.5 text-sm font-medium pointer-coarse:min-h-11 {source ===
 							s.key
-								? 'bg-ink/10 text-ink font-medium'
+								? 'bg-ink/10 text-ink'
 								: 'text-muted hover:bg-ink/5 hover:text-ink'}"
 						>
 							{s.label}
 						</button>
 					{/each}
 				</div>
+			{/if}
+			{#if (routes?.length ?? 0) > LONG}
+				<input
+					bind:value={query}
+					type="search"
+					placeholder="Find a route"
+					aria-label="Find a route"
+					class="input w-48 max-sm:w-full"
+				/>
 			{/if}
 			<!-- Each an "at most"; field-sizing keeps the three on a phone's line. -->
 			<div class="flex flex-wrap gap-2">
@@ -289,9 +307,14 @@
 						</li>
 					{:else}
 						<li class="text-muted px-3 py-4 text-sm">
-							No route fits those limits.
+							No route {query.trim()
+								? `matches “${query.trim()}” within those limits`
+								: 'fits those limits'}.
 							<button
-								onclick={() => (bounds = { km: null, up: null, hours: null })}
+								onclick={() => {
+									query = '';
+									bounds = { km: null, up: null, hours: null };
+								}}
 								class="btn btn-secondary btn-xs text-ink mt-2 flex"
 							>
 								Show every route
@@ -344,9 +367,13 @@
 							<Skeleton class="h-[220px] sm:h-[280px]" />
 						{/if}
 					{/snippet}
-					<!-- WattRoom's designed loops on the land they run through; a rider's own road keeps its outline. -->
+					<!-- WattRoom's designed loops on the land they run through, a rider's own route on the real one; where there is neither, its outline. -->
 					{#if road && homeRoad(selected.id)}
 						<RouteLandMap {road}>{@render outline()}</RouteLandMap>
+					{:else if road}
+						<RouteRealMap id={selected.id} {road} climbs={selected.climbs}>
+							{@render outline()}
+						</RouteRealMap>
 					{:else}
 						{@render outline()}
 					{/if}
@@ -369,6 +396,7 @@
 								length={road.length}
 								climbs={selected.climbs}
 								carry={selected.carryOnM ?? null}
+								crew={selected.ownerOnly ? undefined : selected.name}
 								spectator={isSpectator(device)}
 								onaction={isSpectator(device) ? undefined : (a) => (action = a)}
 							/>

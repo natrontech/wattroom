@@ -7,6 +7,7 @@ import type {
 	SoloGameControl,
 	SoloGameFrame,
 	ViewState,
+	XpNews,
 } from '#lib/protocol.ts';
 import { answerer } from '#lib/ride/answer-gap.ts';
 
@@ -22,6 +23,7 @@ import { answerer } from '#lib/ride/answer-gap.ts';
  * pause and view.
  */
 let send: ((msg: LobbyClientMessage) => void) | null = null;
+let dialAgain: (() => void) | null = null;
 // Not $state: nothing renders it, and the effect that claims must not
 // depend on what it writes.
 let claim: { riding: boolean; tab: string; device: string } = {
@@ -34,10 +36,14 @@ let gear = $state.raw<GearState | null>(null);
 let pause = $state.raw<PauseState | null>(null);
 let view = $state.raw<ViewState | null>(null);
 let refusal = $state<string | null>(null);
+let refusalOver: ReturnType<typeof setTimeout> | undefined;
+/** How long a refusal stays up, as a voice channel's does (live.svelte.ts). */
+export const REFUSAL_MS = 6_000;
 // Dropped, not merely unopened: the first dial of a page is no fault.
 let down = $state(false);
 const listeners = new Set<(cmd: RemoteCommand) => void>();
 const games = new Set<(frame: SoloGameFrame) => void>();
+const earners = new Set<(news: XpNews) => void>();
 
 /** Whether a lobby frame is the lane's rather than a presence ping. */
 export function isLaneFrame(frame: LobbyLane): boolean {
@@ -48,7 +54,8 @@ export function isLaneFrame(frame: LobbyLane): boolean {
 		frame.pause ||
 		frame.view ||
 		frame.game ||
-		frame.error
+		frame.error ||
+		frame.xp
 	);
 }
 
@@ -65,19 +72,21 @@ export const riderLane = {
 	 * The lobby socket opened: say what this screen rides, which also asks
 	 * where the rider's ride is. Resent on every open, as a sensor claim is.
 	 */
-	opened(next: (msg: LobbyClientMessage) => void) {
+	opened(next: (msg: LobbyClientMessage) => void, redial?: () => void) {
 		send = next;
+		dialAgain = redial ?? null;
 		down = false;
 		say({ ride: claim });
 	},
 	/** The socket closed: nothing sends until it opens again. */
 	closed() {
-		send = null;
+		send = dialAgain = null;
 		down = true;
 	},
 	/** The socket stopped for good (signed out): forget the ride elsewhere. */
 	reset() {
-		send = null;
+		send = dialAgain = null;
+		clearTimeout(refusalOver);
 		down = false;
 		elsewhere = '';
 		gear = pause = view = null;
@@ -85,6 +94,10 @@ export const riderLane = {
 	},
 	/** A frame the hub sent on the lane. */
 	heard(frame: LobbyLane) {
+		if (frame.xp) {
+			for (const hear of earners) hear(frame.xp);
+			return;
+		}
 		if (frame.ride) {
 			elsewhere = frame.ride.device;
 			if (!elsewhere) gear = pause = view = null;
@@ -92,7 +105,13 @@ export const riderLane = {
 		if (frame.gear) gear = frame.gear;
 		if (frame.pause) pause = frame.pause;
 		if (frame.view) view = frame.view;
-		refusal = frame.error?.message ?? null;
+		// Its own time up: an answer to the press before it took a refusal down
+		// in the same instant, and nobody read it.
+		if (frame.error) {
+			refusal = frame.error.message;
+			clearTimeout(refusalOver);
+			refusalOver = setTimeout(() => (refusal = null), REFUSAL_MS);
+		}
 		if (frame.remote) for (const hear of listeners) hear(frame.remote);
 		if (frame.game) for (const hear of games) hear(frame.game);
 	},
@@ -127,6 +146,15 @@ export const riderLane = {
 	},
 	get down() {
 		return down;
+	},
+	redial() {
+		dialAgain?.();
+	},
+
+	/** XP this rider just earned, whatever page they are on. */
+	onXp(hear: (news: XpNews) => void) {
+		earners.add(hear);
+		return () => void earners.delete(hear);
 	},
 
 	// The riding screen's half.

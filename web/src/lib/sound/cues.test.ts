@@ -6,6 +6,7 @@ import {
 	DUCK_HOLD_MS,
 	DUCK_RELEASE_MS,
 } from '#lib/sound/ducking.ts';
+import { CUES } from '#lib/sound/cue-catalogue.ts';
 
 /**
  * Enough of an AudioContext for the master bus to exist: what this test
@@ -32,11 +33,14 @@ function fakeParam() {
 /** When each source was told to start, and where each cue was panned. */
 const starts: number[] = [];
 const pans: number[] = [];
+/** How far into its file each one started, in seconds. */
+const froms: number[] = [];
 
 function fakeNode() {
 	return {
 		connect: () => {},
 		start: (at: number) => void starts.push(at),
+		playbackRate: fakeParam(),
 		stop: () => {},
 		set buffer(_: unknown) {},
 		pan: {
@@ -59,6 +63,16 @@ function fakeNode() {
 
 const master = fakeNode();
 
+/** Two seconds of it: 40 ms of an encoder's silence, then the sound. */
+const samples = new Float32Array(2000).fill(0.5).fill(0.001, 0, 40);
+const recording = {
+	numberOfChannels: 1,
+	length: 2000,
+	sampleRate: 1000,
+	duration: 2,
+	getChannelData: () => samples,
+};
+
 class FakeAudioContext {
 	state = 'running';
 	destination = {};
@@ -67,16 +81,24 @@ class FakeAudioContext {
 	}
 	createGain = () => master;
 	createDynamicsCompressor = fakeNode;
-	createOscillator = fakeNode;
-	createBiquadFilter = fakeNode;
 	createStereoPanner = fakeNode;
-	createBufferSource = fakeNode;
-	sampleRate = 8;
-	createBuffer = () => ({ getChannelData: () => new Float32Array(8) });
+	createBufferSource = () =>
+		Object.assign(fakeNode(), {
+			start: (at: number, from: number) => {
+				starts.push(at);
+				froms.push(from);
+			},
+		});
+	decodeAudioData = async () => recording;
 	resume = async () => {};
 }
 
 vi.stubGlobal('AudioContext', FakeAudioContext);
+const arrives = async () => ({
+	ok: true,
+	arrayBuffer: async () => new ArrayBuffer(8),
+});
+vi.stubGlobal('fetch', arrives);
 
 /** The ramp `glideTo` schedules for a ramp that reads as `ms` long. */
 const tau = (ms: number) => ms / 3000;
@@ -92,6 +114,9 @@ async function freshCues() {
 	const duck = await import('./duck');
 	return { ...cues, setDucked: duck.setDucking };
 }
+
+/** Long enough for a sound to be fetched, decoded and started. */
+const settled = () => new Promise((done) => setTimeout(done));
 
 describe('cue ducking follows the SPEC envelope (#675)', () => {
 	beforeEach(() => {
@@ -294,30 +319,87 @@ describe('the suspended context', () => {
 	});
 });
 
-describe('the cowbell (#3022)', () => {
-	// The catalogue can say bandpass all it likes; the engine is what rings it.
-	it('rings through a bandpass, where every other cue takes the lowpass', async () => {
-		const filters: { type: string }[] = [];
-		class Recording extends FakeAudioContext {
-			createBiquadFilter = () => {
-				const filter = fakeNode();
-				filters.push(filter);
-				return filter;
-			};
-		}
-		vi.stubGlobal('AudioContext', Recording);
+describe('the pack', () => {
+	beforeEach(() => {
+		vi.spyOn(console, 'debug').mockImplementation(() => {});
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		starts.length = froms.length = 0;
+		now = 5;
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.stubGlobal('fetch', arrives);
+	});
+
+	it('has one recording for every sound, and no more', () => {
+		const files = Object.keys(import.meta.glob('./pack/*.mp3'));
+		expect(files.sort()).toEqual(
+			Object.keys(CUES)
+				.map((id) => `./pack/${id}.mp3`)
+				.sort(),
+		);
+	});
+
+	it('starts a sound past its encoder’s silence, so a count lands on its second', async () => {
 		const cues = await freshCues();
-		cues.play('cowbell');
-		expect(filters.map((filter) => filter.type)).toEqual([
-			'bandpass',
-			'bandpass',
-		]);
-		filters.length = 0;
-		cues.play('klaxon');
-		expect(filters.map((filter) => filter.type)).toEqual([
-			'lowpass',
-			'lowpass',
-		]);
+		cues.playCountdownTick(3);
+		await settled();
+		expect(froms).toEqual([0.04]);
+	});
+
+	// A dropped connection is one of the things a sound has to tell.
+	it('has them all here once one was asked for, whatever the network does next', async () => {
+		const cues = await freshCues();
+		cues.play('join');
+		await settled();
+		vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+		cues.play('fault');
+		await settled();
+		expect(starts).toHaveLength(2);
+	});
+
+	it('asks again for one that failed', async () => {
+		vi.stubGlobal('fetch', async () => ({ ok: false, status: 503 }));
+		const cues = await freshCues();
+		cues.play('go');
+		await settled();
+		expect(starts).toEqual([]);
+		vi.stubGlobal('fetch', arrives);
+		await new Promise((done) => setTimeout(done, 70));
+		cues.play('go');
+		await settled();
+		expect(starts).toHaveLength(1);
+	});
+
+	it.each([
+		[300, 1],
+		[1500, 0],
+	])('one that took %i ms to get here plays %i times', async (ms, times) => {
+		vi.useFakeTimers();
+		vi.stubGlobal('fetch', async () => {
+			await new Promise((done) => setTimeout(done, ms));
+			return arrives();
+		});
+		const cues = await freshCues();
+		cues.play('count-3');
+		await vi.advanceTimersByTimeAsync(ms);
+		expect(starts).toHaveLength(times);
+	});
+
+	it('drops what nobody could hear yet, instead of playing it all on the first tap', async () => {
+		vi.useFakeTimers();
+		let tap = () => {};
+		class Shut extends FakeAudioContext {
+			state = 'suspended';
+			resume = () => new Promise<void>((done) => (tap = done));
+		}
+		vi.stubGlobal('AudioContext', Shut);
+		const cues = await freshCues();
+		cues.play('join');
+		await vi.advanceTimersByTimeAsync(60_000);
+		tap();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(starts).toEqual([]);
 		vi.stubGlobal('AudioContext', FakeAudioContext);
 	});
 });
@@ -336,36 +418,49 @@ describe('when and where a cue sounds', () => {
 
 	it('starts inMs after the audio clock, to the millisecond', async () => {
 		const cues = await freshCues();
-		cues.play('shutter');
-		const soon = starts.splice(0);
-		cues.play('shutter', { inMs: 250 });
-		const later = starts.splice(0);
-		expect(soon).toHaveLength(1);
-		expect(soon[0]).toBeCloseTo(5 + 0.01, 3);
-		expect(later[0] - soon[0]).toBeCloseTo(0.25, 3);
-	});
-
-	it('keeps every voice of a cue in step, however far ahead', async () => {
-		const cues = await freshCues();
-		cues.play('prime', { inMs: 400 });
+		cues.play('match');
+		cues.play('split', { inMs: 250 });
+		cues.play('equip', { inMs: -500 });
+		await settled();
 		expect(starts).toEqual([
-			expect.closeTo(5.41, 3),
-			expect.closeTo(5.41 + 0.14, 3),
+			expect.closeTo(5.01, 3),
+			expect.closeTo(5.26, 3),
+			expect.closeTo(5.01, 3),
 		]);
 	});
 
-	it('never schedules into the past', async () => {
+	it('says the same thing once when two places say it at once', async () => {
 		const cues = await freshCues();
-		cues.play('shutter', { inMs: -500 });
-		expect(starts[0]).toBeCloseTo(5.01, 3);
+		cues.play('join');
+		cues.play('join');
+		cues.play('leave');
+		await settled();
+		expect(starts).toHaveLength(2);
+	});
+
+	// The end of a ride brings up to three of them in a second.
+	it('lets the big ones take turns, and nothing else wait', async () => {
+		const cues = await freshCues();
+		cues.play('finish');
+		cues.play('medal');
+		cues.play('level-up');
+		cues.play('chat');
+		await settled();
+		expect(starts).toEqual([
+			expect.closeTo(5.01, 3),
+			expect.closeTo(7.01, 3),
+			expect.closeTo(9.01, 3),
+			expect.closeTo(5.01, 3),
+		]);
 	});
 
 	it('pans, and clamps short of one ear', async () => {
 		const cues = await freshCues();
 		cues.play('equip', { pan: -0.3 });
-		cues.play('equip', { pan: 1 });
-		cues.play('equip', { pan: -4 });
-		cues.play('equip');
+		cues.play('pass', { pan: 1 });
+		cues.play('lamp', { pan: -4 });
+		cues.play('join');
+		await settled();
 		expect(pans).toEqual([-0.3, cues.PAN_LIMIT, -cues.PAN_LIMIT, 0]);
 	});
 });
@@ -415,6 +510,7 @@ describe('a cue nobody can hear', () => {
 		cues.play('go');
 		cues.setVolume(0.5);
 		cues.play('go');
+		await settled();
 		expect(made.n).toBe(1);
 		expect(starts.length).toBeGreaterThan(0);
 		vi.stubGlobal('AudioContext', FakeAudioContext);

@@ -172,7 +172,9 @@
 			: null,
 	);
 	const climb = $derived(raced(climbView(view), ghost?.since));
-	const map = $derived(mapView(view));
+	/** The route its world and its map are of. */
+	const from = $derived(road ? { id: road.id, cut: road.borrowed } : undefined);
+	const map = $derived(mapView(view, from));
 	watchClimbCues(
 		() => climb,
 		() => ghost?.call,
@@ -282,14 +284,15 @@
 	const summited = $derived(free.repeats && metres >= EVEREST_M);
 	let wasSummited = untrack(() => summited);
 	$effect(() => {
-		if (summited && !wasSummited) play('fanfare');
+		if (summited && !wasSummited) play('medal', { say: 'Everest climbed' });
 		wasSummited = summited;
 	});
 	// The crew past Everest together (#3193): the same fanfare, once a session.
 	const crewSummited = $derived((together ?? 0) >= EVEREST_M);
 	let wasCrewSummited = untrack(() => crewSummited);
 	$effect(() => {
-		if (crewSummited && !wasCrewSummited) play('fanfare');
+		if (crewSummited && !wasCrewSummited)
+			play('medal', { say: 'Everest climbed together' });
 		wasCrewSummited = crewSummited;
 	});
 
@@ -563,6 +566,7 @@
 			{@const on = road}
 			<RideWorld
 				road={on.profile}
+				{from}
 				loop={on.loop}
 				metre={() => ({
 					m: road?.m ?? on.m,
@@ -593,12 +597,20 @@
 
 <RideNarrator {view} {watts} {ftp} {stale} />
 
+{#snippet miniMapView()}{#if map}<RoadMap
+			mini
+			view={map}
+			mates={around.map((mate) => ({ m: mate.ridden, label: mate.label }))}
+		/>{/if}{/snippet}
 {#snippet roadMapView()}{#if map}<RoadMap
 			view={map}
 			mates={around.map((mate) => ({ m: mate.ridden, label: mate.label }))}
 		/>{/if}{/snippet}
 <RidingSurface
 	roadMap={map ? roadMapView : undefined}
+	miniMap={map && !(device.narrow && setup && !free.recording)
+		? miniMapView
+		: undefined}
 	class="flex-1 {worldClass} {extra}"
 	world={inWorld && !inRoom ? worldSlot : undefined}
 	room={inRoom ? roomSlot : undefined}

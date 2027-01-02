@@ -1,5 +1,7 @@
 import { feltGrade } from '#lib/ride/ride-grade.ts';
 import { ZONE_NAMES, zoneOf } from '#lib/components/zones.ts';
+import { formatClock } from '#lib/format.ts';
+import type { HudSnapshot } from '#lib/hud/feed.ts';
 import type { RoadReadout } from '#lib/road/readout.ts';
 import type { TracePoint } from '#lib/components/trace.ts';
 import { toleranceBand } from '#lib/workout/guards.ts';
@@ -38,12 +40,16 @@ export interface Block {
 	label: string;
 	watts: number;
 	secondsLeft: number;
+	/** How much of it is behind the rider, 0–1. */
+	done?: number;
 	/** Optional cadence band for this block (#66) — display-only. */
 	cadenceLow?: number;
 	cadenceHigh?: number;
 	/** Optional HR band, bpm (#67) — display-only, never scored (ADR-0008). */
 	hrLow?: number;
 	hrHigh?: number;
+	/** Heart rate is the target and the watts follow it (#67): the heart leads the HUD. */
+	hold?: boolean;
 	/** The watts a rider counts as on target — execution's own band. */
 	band: { low: number; high: number } | null;
 	/** "rep 3 of 5": which pass of a repeated step this is. Absent outside one. */
@@ -63,6 +69,18 @@ export interface Block {
 	road?: RoadReadout;
 }
 
+/** What a block asks of your legs or your heart, and where you are against it. */
+export interface Band {
+	/** "85–95 rpm" */
+	text: string;
+	unit: string;
+	low?: number;
+	high?: number;
+	/** −1 under it, 1 over it, 0 in it or with nothing measured. */
+	side: -1 | 0 | 1;
+	inBand: boolean;
+}
+
 /**
  * A block's cadence or HR band as a rider reads it, coloured by their own live
  * value (#66, #67 — display-only, never scored). Shared by the TV strip and
@@ -75,7 +93,7 @@ export function bandText(
 	high: number | undefined,
 	unit: string,
 	value: number,
-): { text: string; unit: string; inBand: boolean } | null {
+): Band | null {
 	const text =
 		low !== undefined && high !== undefined
 			? `${low}–${high} ${unit}`
@@ -85,19 +103,50 @@ export function bandText(
 					? `over ${low} ${unit}`
 					: null;
 	if (!text) return null;
-	const inBand =
-		value > 0 &&
-		(low === undefined || value >= low) &&
-		(high === undefined || value <= high);
-	return { text, unit, inBand };
+	const side =
+		value > 0 && low !== undefined && value < low
+			? -1
+			: value > 0 && high !== undefined && value > high
+				? 1
+				: 0;
+	return { text, unit, low, high, side, inBand: value > 0 && side === 0 };
 }
 
-export function blockBands(block: Block | null, cadence: number, hr: number) {
+/** The block's cadence band against your rpm; null where it asks for none. */
+export const cadenceBand = (
+	block: Pick<Block, 'cadenceLow' | 'cadenceHigh'> | null | undefined,
+	rpm: number,
+) => (block ? bandText(block.cadenceLow, block.cadenceHigh, 'rpm', rpm) : null);
+
+/** The block's heart-rate band against your bpm; null where it asks for none. */
+export const heartBand = (
+	block: Pick<Block, 'hrLow' | 'hrHigh'> | null | undefined,
+	bpm: number,
+) => (block ? bandText(block.hrLow, block.hrHigh, 'bpm', bpm) : null);
+
+/** Whether this second is inside each band, for the live stats: absent where none is asked or measured. */
+export function bandHits(
+	segment: Pick<Block, 'cadenceLow' | 'cadenceHigh' | 'hrLow' | 'hrHigh'>,
+	rpm: number,
+	bpm: number,
+): { inCadence?: boolean; inHeart?: boolean } {
+	const legs = rpm > 0 ? cadenceBand(segment, rpm) : null;
+	const heart = bpm > 0 ? heartBand(segment, bpm) : null;
+	return {
+		...(legs && { inCadence: legs.inBand }),
+		...(heart && { inHeart: heart.inBand }),
+	};
+}
+
+export function blockBands(
+	block: Pick<Block, 'cadenceLow' | 'cadenceHigh' | 'hrLow' | 'hrHigh'> | null,
+	cadence: number,
+	hr: number,
+) {
 	if (!block) return [];
-	return [
-		bandText(block.cadenceLow, block.cadenceHigh, 'rpm', cadence),
-		bandText(block.hrLow, block.hrHigh, 'bpm', hr),
-	].filter((b) => b !== null);
+	return [cadenceBand(block, cadence), heartBand(block, hr)].filter(
+		(b) => b !== null,
+	);
 }
 
 const samePath = (a: number[], b: number[]) =>
@@ -254,6 +303,9 @@ export function describeBlock(
 				? lastBlock(segments[info.segmentIndex - 1], trace, ftp, info.bias)
 				: null,
 		secondsLeft: Math.round(info.secondsRemainingInSegment),
+		done:
+			info.secondsIntoSegment /
+			(info.secondsIntoSegment + info.secondsRemainingInSegment || 1),
 		trainer:
 			info.segment.kind === 'road'
 				? {
@@ -266,6 +318,7 @@ export function describeBlock(
 		cadenceHigh: info.segment.cadenceHigh,
 		hrLow: info.segment.hrLow,
 		hrHigh: info.segment.hrHigh,
+		hold: info.segment.hrHold,
 		next: upcoming
 			? {
 					label: blockLabel(upcoming, workout, ftp),
@@ -304,26 +357,58 @@ export const nextText = (next: NonNullable<Block['next']>): string =>
 		.filter(Boolean)
 		.join(' · ');
 
-/** How long the next block runs, as NEXT says it (D16): "15 s", "5 min". */
+/** How long the next block runs, as NEXT says it (D16): "15 s", "5 min", "4:45 min". */
 export const nextFor = (seconds: number): string =>
-	seconds < 60 ? `${seconds} s` : `${Math.round(seconds / 60)} min`;
+	seconds < 60
+		? `${seconds} s`
+		: `${seconds % 60 ? formatClock(seconds) : seconds / 60} min`;
+
+/** NEXT on the ride's HUDs: how long first, so a narrow one cuts the name and never the length. */
+export const nextFirst = (next: NonNullable<Block['next']>): string =>
+	[nextFor(next.seconds), next.watts > 0 ? `${next.watts} W` : '', next.label]
+		.filter(Boolean)
+		.join(' · ');
 
 /**
  * What a block on the ride's interval graph says it is (#4159): its target,
- * trimmed by the bias as slot 1's is, and its length in NEXT's words. A ramp
- * gives both ends; a sprint and a road block have no watts to ask.
+ * trimmed by the bias as slot 1's is, its length in NEXT's words, and the
+ * cadence or heart rate it asks for. A ramp gives both ends; a sprint and a
+ * road block have no watts to ask, and a heart-rate hold asks for the heart's.
  */
 export function blockWords(
 	seg: Segment,
 	ftp: number,
 	bias = 1,
-): [target: string, length: string] {
+): [target: string, length: string, cadence?: string] {
 	const length = nextFor(seg.seconds);
+	const heart = seg.hrHold && bandText(seg.hrLow, seg.hrHigh, 'bpm', 0);
+	const rpm = bandText(seg.cadenceLow, seg.cadenceHigh, 'rpm', 0);
+	if (heart) return rpm ? [heart.text, length, rpm.text] : [heart.text, length];
 	if (seg.kind === 'sprint') return ['Sprint', length];
 	if (seg.kind === 'road') return ['Road', length];
 	const from = Math.round((seg.watts ?? (seg.fromFraction ?? 0) * ftp) * bias);
 	const to = Math.round(
 		(seg.watts ?? (seg.toFraction ?? seg.fromFraction ?? 0) * ftp) * bias,
 	);
-	return [from === to ? `${from} W` : `${from}–${to} W`, length];
+	const target = from === to ? `${from} W` : `${from}–${to} W`;
+	return rpm ? [target, length, rpm.text] : [target, length];
+}
+
+/** A riding surface's block, as the HUD is sent it. */
+export function hudBlock(
+	block: Block | null | undefined,
+): HudSnapshot['block'] {
+	if (!block) return undefined;
+	const { label, secondsLeft, done = 0, next } = block;
+	return {
+		label,
+		left: secondsLeft,
+		done,
+		next: next ? nextFirst(next) : undefined,
+		cadenceLow: block.cadenceLow,
+		cadenceHigh: block.cadenceHigh,
+		hrLow: block.hrLow,
+		hrHigh: block.hrHigh,
+		hold: block.hold,
+	};
 }

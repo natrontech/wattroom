@@ -2,6 +2,7 @@
 // little wind in the trees, and a dithered fade for anything that gets
 // between the camera and you — nothing generated ever blocks the view.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { smoothstep } from './rand';
 
 // A greyscale ramp for the figures' MeshToonMaterial: nearest-filtered, so the bands are hard.
@@ -37,6 +38,67 @@ const WIND = /* glsl */ `
 	float sway = sin(uTime * 1.3 + root.x * 0.07 + root.z * 0.05) * uWind * (position.y / 12.0) * (position.y / 12.0);
 	transformed.x += sway;
 	transformed.z += sway * 0.6;`;
+
+/**
+ * How loose a cloth's vertex hangs, 0 at its pole to 1 at its free end,
+ * carried in its red (`cloth`): the batched models hold no attribute of
+ * their own. Eight steps, each CLOTH over any colour; the shader takes them
+ * out again before the colour is used.
+ */
+const CLOTH = 8;
+const LOOSE = 7;
+const UNCLOTH = /* glsl */ `
+	#include <color_vertex>
+	float loose = floor(color.r / ${CLOTH.toFixed(1)});
+	vColor.r *= (color.r - loose * ${CLOTH.toFixed(1)}) / max(color.r, 1e-5);
+	loose /= ${LOOSE.toFixed(1)};
+	vLoose = loose;`;
+/** A wave runs out along the cloth, wider and sagging a little towards its free end; each flag on its own beat. */
+const FLUTTER = /* glsl */ `
+	#include <begin_vertex>
+	if (loose > 0.0) {
+		#ifdef USE_BATCHING
+			vec3 pole = (batchingMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+		#else
+			vec3 pole = modelMatrix[3].xyz;
+		#endif
+		// An arch's flags stand 2.2 m apart in one model.
+		float beat = uTime * 5.0 + dot(pole.xz, vec2(0.7, 1.3)) + 2.1 * floor(position.x / 2.2) - loose * 5.5;
+		transformed.z += loose * 0.2 * sin(beat);
+		transformed.y -= loose * loose * 0.1 + loose * 0.04 * cos(beat);
+	}`;
+
+/** Cloth is lit through: with the sun behind it a flag was a black board. */
+const THROUGH = /* glsl */ `
+	#include <normal_fragment_begin>
+	#if NUM_DIR_LIGHTS > 0
+		if (vLoose > 0.0 && dot(normal, directionalLights[0].direction) < 0.0) normal = -normal;
+	#endif`;
+
+/** A flag's cloth, `w` × `h`, its top corner at the pole at (x, y): a strip both ways out that the shader waves (`cloth`). */
+export function cloth(
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	color: string,
+): THREE.BufferGeometry {
+	const front = new THREE.PlaneGeometry(w, h, LOOSE, 1);
+	const back = front.clone().rotateY(Math.PI);
+	const g = mergeGeometries([front, back])!.toNonIndexed();
+	front.dispose();
+	back.dispose();
+	g.deleteAttribute('uv');
+	const c = new THREE.Color(color);
+	const pos = g.attributes.position;
+	const paint = new Float32Array(pos.count * 3);
+	for (let i = 0; i < pos.count; i++) {
+		const loose = Math.round((pos.getX(i) / w + 0.5) * LOOSE);
+		paint.set([c.r + loose * CLOTH, c.g, c.b], i * 3);
+	}
+	g.setAttribute('color', new THREE.BufferAttribute(paint, 3));
+	return g.translate(x + w / 2, y - h / 2, 0);
+}
 
 /** Metres off the camera→rider sightline inside which the dressing dithers away, and outside which it is whole (#3220 O7). */
 const FADE_M = [2.5, 6.0] as const;
@@ -129,6 +191,8 @@ export function flat(
 	opts: {
 		wind?: boolean;
 		fade?: boolean;
+		/** Its flags wave (`cloth`). */
+		cloth?: boolean;
 		/** A tree's darkest and lightest green, foot to tip: where it stands in snow, its tip is white and its skirts keep their green under a dusting. None: snowed all over. */
 		snow?: { lo: string; hi: string };
 		/** Faces marked LIT are drawn their own colour, a tunnel's lamps: flat, never a glow. */
@@ -183,9 +247,15 @@ export function flat(
 				#endif`
 						: ''
 				}
-				#include <opaque_fragment>`,
+				#include <opaque_fragment>
+				${
+					opts.lit
+						? `// A ceiling's own steps, a gallery's ribs, take no ink (diorama.ts): seen along it, a line broke up across the view.
+				if (toSky < -0.9) gl_FragColor.a = 0.25;`
+						: ''
+				}`,
 			);
-		if (!opts.wind && !opts.fade) return;
+		if (!opts.wind && !opts.fade && !opts.cloth) return;
 		Object.assign(s.uniforms, sight);
 		s.vertexShader = s.vertexShader
 			.replace(
@@ -208,6 +278,21 @@ export function flat(
 				#endif
 				vWorld = (modelMatrix * wp).xyz;`,
 			);
+		if (opts.cloth) {
+			s.vertexShader = s.vertexShader
+				.replace(
+					'#include <common>',
+					'#include <common>\nvarying float vLoose;',
+				)
+				.replace('#include <color_vertex>', UNCLOTH)
+				.replace('#include <begin_vertex>', FLUTTER);
+			s.fragmentShader = s.fragmentShader
+				.replace(
+					'#include <common>',
+					'#include <common>\nvarying float vLoose;',
+				)
+				.replace('#include <normal_fragment_begin>', THROUGH);
+		}
 		if (opts.fade)
 			s.fragmentShader = s.fragmentShader
 				.replace(
@@ -220,6 +305,6 @@ export function flat(
 				);
 	};
 	m.customProgramCacheKey = () =>
-		`flat-${opts.wind ? 'w' : ''}${opts.fade ? 'f' : ''}${opts.lit ? 'l' : ''}${opts.snow ? `${opts.snow.lo}${opts.snow.hi}` : ''}`;
+		`flat-${opts.wind ? 'w' : ''}${opts.fade ? 'f' : ''}${opts.cloth ? 'c' : ''}${opts.lit ? 'l' : ''}${opts.snow ? `${opts.snow.lo}${opts.snow.hi}` : ''}`;
 	return m;
 }

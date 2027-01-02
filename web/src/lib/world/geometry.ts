@@ -2,7 +2,7 @@
 // materials, so one world can be drawn in any art style.
 import * as THREE from 'three';
 import { Biome } from './biome';
-import { type RoutePoint } from '#lib/road/along.ts';
+import { wrapAngle, type RoutePoint } from '#lib/road/along.ts';
 import { type Route } from '#lib/road/route.ts';
 import { lightsUniforms, POOL, type Lights } from './lights';
 import type { Palette, Style } from './styles';
@@ -13,7 +13,7 @@ import { meetingAt } from './crossings';
 import { sceneOf } from './designed';
 import { smoothstep } from './rand';
 import { sharedAt } from './shared-road';
-import { flatAt, ROAD_LIFT, seatOf, yOf } from './road-surface';
+import { flatAt, ROAD_LIFT, seatOf, SHARED_SINK, yOf } from './road-surface';
 import { BANK_SPAN_M, banksOf, bendsOf } from './terrain/road-frame';
 import {
 	FORMATION,
@@ -39,6 +39,12 @@ export { EXAG, ROAD_LIFT, surfaceOf, yOf } from './road-surface';
 /** A ploughed bank's height over the asphalt at the formation's edge, and the metres of height either side of the snowline over which the snow comes in. */
 const SNOW_BANK_M = 0.9;
 const SNOW_EASE_M = 12;
+/** How high the ploughed bank stands at `ele` metres above the sea, in a scene whose snow lies from `snowline` up. */
+export const snowBankAt = (snowline: number | undefined, ele: number) =>
+	snowline === undefined
+		? 0
+		: SNOW_BANK_M *
+			smoothstep(snowline - SNOW_EASE_M, snowline + SNOW_EASE_M, ele);
 
 /** A road's galleries and tunnels in metres along it (designed.ts), found once a road: under a roof no bank is ploughed up. */
 const roofs = new WeakMap<Route, [number, number][]>();
@@ -154,6 +160,7 @@ export function terrain(
 	g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 	g.setAttribute('ao', new THREE.BufferAttribute(ao, 1));
 	g.setAttribute('cover', new THREE.BufferAttribute(cover, 4, true));
+	g.setAttribute('slope', new THREE.BufferAttribute(mesh.slope, 1));
 	g.setIndex(new THREE.BufferAttribute(index, 1));
 	g.computeBoundingSphere();
 	return g;
@@ -244,6 +251,8 @@ export function road(
 		rows?: readonly [from: number, to: number];
 		/** Whether its first end and its last are rounded off: a side road's that ends at another road's edge is cut square (side-roads.ts). */
 		caps?: readonly [boolean, boolean];
+		/** The colour of what grows on its verge at (x, z): roadMaterial draws the verge in it. */
+		grass?: (x: number, z: number) => THREE.Color;
 	} = {},
 ): THREE.BufferGeometry {
 	const half = (opts.width ?? ROAD_W) / 2;
@@ -258,7 +267,8 @@ export function road(
 		shoulder > 0 ? [-SHOULDER_DROP, 0, 0, 0, -SHOULDER_DROP] : [0, 0, 0];
 	const cols = offs.length;
 	const snowline = sceneOf(route.scene)?.climate.snowline;
-	const roofed = snowline === undefined ? [] : roofedOf(route);
+	const roofed = snowline === undefined && !opts.grass ? [] : roofedOf(route);
+	const underRoof = (d: number) => roofed.some(([a, b]) => d >= a && d <= b);
 	const [from, to] = opts.rows ?? [0, Infinity];
 	// A road that goes round is one strip round (#4534): rows before its first and past its last wrap, so its start line is lit, banked and walked as any other row.
 	const rows = ribbonRows(route, step);
@@ -304,11 +314,7 @@ export function road(
 		const tx = Math.sin(p.heading);
 		const tz = Math.cos(p.heading);
 		// In a designed road's snow the plough has thrown a bank up along both edges.
-		const banked =
-			snowline === undefined || roofed.some(([a, b]) => d >= a && d <= b)
-				? 0
-				: SNOW_BANK_M *
-					smoothstep(snowline - SNOW_EASE_M, snowline + SNOW_EASE_M, p.ele);
+		const banked = underRoof(d) ? 0 : snowBankAt(snowline, p.ele);
 		const wide = route.widen?.(d) ?? 1;
 		for (let c = 0; c < cols; c++) {
 			// Its paint is laid by its own width (uv), so a road drawn wider carries its edge lines out with it.
@@ -382,6 +388,109 @@ export function road(
 	const g = strip(out.pos, out.uv, cols, out.hidden, cuts);
 	g.setAttribute('bare', new THREE.Float32BufferAttribute(out.bare, 2));
 	g.setAttribute('normal', new THREE.Float32BufferAttribute(out.normal, 3));
+	if (opts.grass) {
+		const grass: number[] = [];
+		for (let i = 0; i < out.pos.length / 3; i++) {
+			// Either half of the ribbon takes its own side's, read out past its edge.
+			const c = i % cols;
+			const mid = (cols - 1) / 2;
+			const at = (i - c + (c < mid ? 0 : cols - 1)) * 3;
+			const from = (i - c + mid) * 3;
+			const [x, z] = [0, 2].map(
+				(k) => out.pos[from + k] + 1.5 * (out.pos[at + k] - out.pos[from + k]),
+			);
+			// And whether rain falls on it: a road under a roof is dry.
+			grass.push(
+				...opts.grass(x, z).toArray(),
+				underRoof(out.uv[i * 2 + 1]) ? 0 : 1,
+			);
+		}
+		g.setAttribute('grass', new THREE.Float32BufferAttribute(grass, 4));
+	}
+	g.computeBoundingSphere();
+	return g;
+}
+
+/** The turn from one drawn row to the next past which a bend shows as corners, radians, and the steps each row's gap is then drawn in. */
+const CORNER = 0.06;
+const FINER = 3;
+const BATCH = 25;
+
+/**
+ * A stretch of road(), its hairpins round: rows 2 m apart turn up to 10° in
+ * one, and the edge line ran round it as a chain of straight bits. Rows of
+ * their own between, on the curve through the four round them, after the
+ * road's; heights stay on the straight between two rows, where everything
+ * that stands on the road reads them (road-surface.ts). Gaps are
+ * drawn finer by the BATCH, so its pieces come in a few sizes (piece-pool.ts).
+ */
+export function rounded(g: THREE.BufferGeometry, cols: number) {
+	const pos = g.attributes.position;
+	const index = g.index!.array;
+	const quads = 6 * (cols - 1);
+	const drawn = new Set<number>();
+	for (let i = 0; i < index.length; i += quads) drawn.add(index[i] / cols);
+	const mid = (cols - 1) / 2;
+	const way = (r: number) => {
+		const [a, b] = [r * cols + mid, (r + 1) * cols + mid];
+		return Math.atan2(pos.getX(b) - pos.getX(a), pos.getZ(b) - pos.getZ(a));
+	};
+	// The gaps either side of a corner; and more, straight ones, up to a whole number of BATCHes.
+	const bent = new Set<number>();
+	for (const r of drawn)
+		if (drawn.has(r - 1) && Math.abs(wrapAngle(way(r) - way(r - 1))) > CORNER)
+			bent.add(r - 1).add(r);
+	if (bent.size === 0) return g;
+	const room = Math.ceil(bent.size / BATCH) * BATCH;
+	for (const r of drawn) if (bent.size < room) bent.add(r);
+	const all = Object.entries(g.attributes).map(([name, a]) => ({
+		name,
+		size: a.itemSize,
+		from: a.array,
+		to: Array.from(a.array),
+	}));
+	const idx: number[] = [];
+	let rows = pos.count / cols;
+	for (const r of drawn) {
+		const [before, after] = [drawn.has(r - 1), drawn.has(r + 1)];
+		const parts = bent.has(r) ? FINER : 1;
+		let last = r;
+		for (let n = 1; n <= parts; n++) {
+			const next = n === parts ? r + 1 : rows++;
+			for (let c = 0; c < cols - 1; c++) {
+				const [a, b] = [last * cols + c, next * cols + c];
+				idx.push(a, a + 1, b, a + 1, b + 1, b);
+			}
+			last = next;
+			if (n === parts) break;
+			const t = n / FINER;
+			for (const { name, size, from, to } of all)
+				for (let i = 0; i < cols * size; i++) {
+					const b = from[r * cols * size + i];
+					const c = from[(r + 1) * cols * size + i];
+					if (name !== 'position' || i % 3 === 1 || b === c) {
+						to.push(b + (c - b) * t);
+						continue;
+					}
+					// Past the stretch's own end, on as it bends there.
+					let a = from[(r - 1) * cols * size + i];
+					let d = from[(r + 2) * cols * size + i];
+					if (!before) a = after ? 3 * b - 3 * c + d : 2 * b - c;
+					if (!after) d = 3 * c - 3 * b + a;
+					to.push(
+						b +
+							0.5 *
+								t *
+								(c -
+									a +
+									t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))),
+					);
+				}
+		}
+	}
+	for (const { name, size, to } of all)
+		g.setAttribute(name, new THREE.Float32BufferAttribute(to, size));
+	g.setIndex(idx);
 	g.computeBoundingSphere();
 	return g;
 }
@@ -511,9 +620,6 @@ const WARM = 64;
 /** Rows past a piece's end its bank reads: banksOf spans BANK_SPAN_M and a segment. */
 const BEND_ROWS = Math.ceil(BANK_SPAN_M / 2) + 2;
 
-/** Metres a later pass sinks under an earlier one it is easing onto, so the earlier draws over it (#4531). */
-const SHARED_SINK = 0.06;
-
 /**
  * The ribbon's normals (#4556): the asphalt's, edge to edge, is its row's
  * cross-section (`across`, leftward, banked) crossed with the road's way
@@ -598,6 +704,32 @@ const MOUTH_EVERY_M = 2;
 const MOUTH_WITHIN_M = ROAD_W / 2 - 0.6;
 
 /**
+ * A road in the rain: darker, the sky in it the flatter you look along it,
+ * whole in the puddles that stand in the wheel ruts and at the edges.
+ */
+const WET = /* glsl */ `
+	uniform vec3 uWet;
+	float wetHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+	float wetNoise(vec2 p) {
+		vec2 i = floor(p), f = fract(p);
+		f = f * f * (3.0 - 2.0 * f);
+		return mix(mix(wetHash(i), wetHash(i + vec2(1.0, 0.0)), f.x), mix(wetHash(i + vec2(0.0, 1.0)), wetHash(i + vec2(1.0, 1.0)), f.x), f.y);
+	}
+	// road: metres across and along it; here: how much of it is asphalt.
+	vec3 wetRoad(vec3 c, vec2 road, vec3 at, float here) {
+		vec3 look = cameraPosition - at;
+		float far = length(look);
+		float glance = 1.0 - clamp(look.y / far, 0.0, 1.0);
+		float rut = 1.0 - smoothstep(0.2, 0.8, abs(abs(abs(road.x) - ${(ROAD_W / 4).toFixed(2)}) - 0.8));
+		float n = wetNoise(vec2(road.x / 1.1, road.y / 5.5)) + 0.16 * rut + 0.1 * smoothstep(${(ROAD_W / 2 - 1).toFixed(2)}, ${(ROAD_W / 2).toFixed(2)}, abs(road.x));
+		float f = fwidth(n) + 1e-4;
+		float puddle = smoothstep(0.86 - f, 0.86 + f, n) * (1.0 - smoothstep(90.0, 180.0, far));
+		float film = 0.06 + 0.5 * glance * glance * glance * glance;
+		return mix(c, mix(c * 0.74, uWet, mix(film * 0.5, film + 0.16, puddle)), here);
+	}
+`;
+
+/**
  * The road as paint on the ribbon (#3674, ADR-0092): flat asphalt, flat
  * off-white lines, a gravel shoulder outside each edge line, then the verge.
  * Lit by the sky like everything else, never glowing (ADR-0072). Every edge
@@ -615,6 +747,7 @@ export function roadMaterial(
 	gravel = false,
 ): THREE.MeshLambertMaterial {
 	const m = new THREE.MeshLambertMaterial();
+	m.userData.softLight = true;
 	/** Half the surface's width: the edge of the asphalt, or of the gravel. */
 	const half = (gravel ? GRAVEL_W : ROAD_W) / 2;
 	const edgeAt = gravel ? half : ROAD_W / 2 + 0.9;
@@ -626,20 +759,19 @@ export function roadMaterial(
 			value: new THREE.Color(gravel ? (c.shoulder ?? c.verge) : c.asphalt),
 		};
 		s.uniforms.uLine = { value: new THREE.Color(c.line) };
-		s.uniforms.uVerge = { value: new THREE.Color(c.verge) };
-		s.uniforms.uShoulder = {
-			value: new THREE.Color(gravel ? c.verge : (c.shoulder ?? c.verge)),
-		};
+		s.uniforms.uShoulder = { value: new THREE.Color(c.shoulder ?? c.verge) };
+		s.uniforms.uWet = { value: new THREE.Color(c.wet ?? '#000') };
 		s.vertexShader = s.vertexShader
 			.replace(
 				'#include <common>',
-				'#include <common>\nattribute vec2 bare;\nvarying vec2 vBare;\nvarying vec2 vRoad;\nvarying vec3 vLampAt;',
+				'#include <common>\nattribute vec2 bare;\nattribute vec4 grass;\nvarying vec4 vGrass;\nvarying vec2 vBare;\nvarying vec2 vRoad;\nvarying vec3 vLampAt;',
 			)
 			.replace(
 				'#include <begin_vertex>',
 				`#include <begin_vertex>
 				vRoad = uv;
 				vBare = bare;
+				vGrass = grass;
 				vec4 lampAt = vec4(transformed, 1.0);
 				#ifdef USE_BATCHING
 					lampAt = batchingMatrix * lampAt;
@@ -652,15 +784,17 @@ export function roadMaterial(
 				`#include <common>
 				varying vec2 vRoad;
 				varying vec2 vBare;
+				varying vec4 vGrass;
 				varying vec3 vLampAt;
 				${POOL}
-				uniform vec3 uAsphalt; uniform vec3 uLine; uniform vec3 uVerge; uniform vec3 uShoulder;
+				uniform vec3 uAsphalt; uniform vec3 uLine; uniform vec3 uShoulder;
 				uniform float uSnowY; uniform vec3 uSnow;
 				// A stripe of half width h at distance d, one pixel fw wide at least, at the share of it the stripe covers.
 				float paint(float d, float h, float fw) {
 					float w = max(h, 0.5 * fw);
 					return (1.0 - smoothstep(w - 0.5 * fw, w + 0.5 * fw, d)) * h / w;
-				}`,
+				}
+				${c.wet && !gravel ? WET : ''}`,
 			)
 			.replace(
 				'vec4 diffuseColor = vec4( diffuse, opacity );',
@@ -697,21 +831,22 @@ export function roadMaterial(
 				edge *= mix(1.0, mouthDash, joined * mouth);
 				// Its formation takes my lines and its shoulder my verge, its asphalt everything; the pass joined keeps its paint, and gives only its shoulder.
 				float line = max(edge, centre) * (1.0 - theirEdge * (1.0 - joined));
-				vec3 col = mix(uAsphalt, uShoulder, shoulder);
+				vec3 col = mix(uAsphalt, ${gravel ? 'vGrass.rgb' : 'uShoulder'}, shoulder);
 				col = mix(col, uLine, line * (1.0 - shoulder));
 				// And no verge of mine on its formation: a green wedge on its shoulder at each corner of a junction.
 				float theirForm = 1.0 - smoothstep(${FORMATION.toFixed(2)} - 0.5 * fo, ${FORMATION.toFixed(2)} + 0.5 * fo, o);
-				col = mix(col, uVerge, verge * (1.0 - theirEdge));
+				col = mix(col, vGrass.rgb, verge * (1.0 - theirEdge));
 				// At a junction the two shoulders meet where the higher lies, and each verge runs on to the other's: one L round the corner, nothing to recolour.
 				float atMouth = step(1.5, abs(vBare.y));
-				col = mix(col, uShoulder, verge * theirForm * (1.0 - theirEdge) * (1.0 - atMouth));
+				col = mix(col, ${gravel ? 'vGrass.rgb' : 'uShoulder'}, verge * theirForm * (1.0 - theirEdge) * (1.0 - atMouth));
 				col = mix(col, uSnow, shoulder * smoothstep(uSnowY - ${SNOW_EASE_M.toFixed(1)}, uSnowY + ${SNOW_EASE_M.toFixed(1)}, vLampAt.y));
 				col = mix(col, uAsphalt, theirs * mix(1.0, shoulder, joined));
 				vec4 diffuseColor = vec4(col, opacity);`,
 			)
 			.replace(
 				'#include <opaque_fragment>',
-				`float pool = lampPool(vLampAt); // a third of the way to amber, the lounge's pool
+				`${c.wet && !gravel ? 'outgoingLight = wetRoad(outgoingLight, vRoad, vLampAt, (1.0 - theirs) * (1.0 - shoulder) * vGrass.a);' : ''}
+				float pool = lampPool(vLampAt); // a third of the way to amber, the lounge's pool
 				outgoingLight = mix(outgoingLight, uAmber, pool / 3.0);
 				#include <opaque_fragment>`,
 			)
@@ -724,7 +859,7 @@ export function roadMaterial(
 			);
 	};
 	m.customProgramCacheKey = () =>
-		`road-${c.asphalt}-${c.line}-${c.verge}-${c.shoulder}-${snow?.y}-${snow?.color}-${gravel}`;
+		`road-${c.asphalt}-${c.line}-${c.verge}-${c.shoulder}-${c.wet}-${snow?.y}-${snow?.color}-${gravel}`;
 	return m;
 }
 

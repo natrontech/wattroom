@@ -65,7 +65,7 @@
 			portrait: true,
 			title: 'Your phone is the remote',
 			body: 'Shift, skip, pause and change the view without leaving the bars.',
-			alt: 'A phone as the rider’s remote during a workout: 3D, Flat and Map along the top; Camera, Photo, TV, Flag, Pause, +1 min, Skip and End below; and big Easier and Harder buttons under the thumb',
+			alt: 'A phone as the rider’s remote during a workout: End ride at the top, what the big screen shows, Camera and Photo, then +1 min, Pause and Skip; and the target in big figures over Easier and Harder under the thumb',
 		},
 	];
 

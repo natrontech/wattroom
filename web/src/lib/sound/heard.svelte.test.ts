@@ -7,9 +7,9 @@ describe('heard', () => {
 
 	it('keeps the newest first, in the call site’s words or the cue’s name', () => {
 		hear('leave', 'Sven stepped away', 1000);
-		hear('block', undefined, 5000);
+		hear('pause', undefined, 5000);
 		expect(heard.list.map((h) => h.text)).toEqual([
-			'Block change',
+			'Paused',
 			'Sven stepped away',
 		]);
 	});
@@ -31,8 +31,9 @@ describe('heard', () => {
 	it('leaves out what the screen already shows: own presses and countdown ticks', () => {
 		hear('shift-up');
 		hear('shutter');
-		hear('countdown');
-		hear('lead-in');
+		hear('count-3');
+		hear('lead-1');
+		hear('on');
 		expect(heard.list).toHaveLength(0);
 	});
 

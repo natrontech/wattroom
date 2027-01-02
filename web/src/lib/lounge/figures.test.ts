@@ -144,6 +144,30 @@ describe('who sits where in the lounge', () => {
 		expect(crew.seated.find(Boolean)!.muted).toBe(true);
 	});
 
+	it('keeps whoever is away in their place, asleep: no headphones, no emote, nothing in hand', () => {
+		const gone = {
+			away: true,
+			awayReason: 'shower',
+			muted: true,
+			emote: 'wave',
+		};
+		const desk = PLACES.find((p) => p.doing === 'type')!;
+		const riders = [
+			rider('a', { ...gone, seat: 2 }),
+			rider('b', { ...gone, seat: desk.seat }),
+		];
+		for (let sec = 0; sec < 1000; sec += 50) {
+			const crew = crewOf(riders, 0, 400, 260, undefined, { sec, music: true });
+			for (const f of [crew.seated[1], crew.placed[0].f])
+				expect(f).toMatchObject({
+					away: 'shower',
+					muted: false,
+					emote: undefined,
+					doing: '',
+				});
+		}
+	});
+
 	it('hands a towel to whoever just stopped riding, and takes it back', () => {
 		const on = [{ id: 'a', riding: 'free' }, { id: 'b' }];
 		const off = [{ id: 'a' }, { id: 'b' }];
@@ -486,6 +510,19 @@ describe('walking to a place', () => {
 		const off = frame([rider('a', { seat: 6 }), rider('b')], t + 1);
 		const bike = riding.bikes.find((b) => b.rider?.id === 'b')!;
 		expect(off.walking).toMatchObject([{ x: bike.x, y: bike.y }]);
+	});
+
+	it('walks someone off their trainer to a seat awake, and has them asleep once there', () => {
+		const frame = room();
+		const riding = [rider('a', { riding: true, watts: 150 }), rider('b')];
+		for (const t of [0, 3]) frame(riding, t);
+		const gone = [rider('a', { riding: true, away: true }), rider('b')];
+		const off = frame(gone, 4);
+		expect(walkers(off)).toEqual(['a']);
+		expect(off.walking![0].f.away).toBeUndefined();
+		const there = frame(gone, 4 + WALK_MAX_SEC);
+		expect(walkers(there)).toEqual([]);
+		expect(there.seated.find((f) => f?.id === 'a')?.away).toBe('');
 	});
 
 	it('walks nobody for a resize, or for someone back within moments', () => {

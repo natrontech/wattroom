@@ -32,7 +32,7 @@ update users
 set email = null, email_verified_at = null, email_pending = null,
     email_verify_hash = null, email_verify_expires = null, notify_planned = false
 where id = $1
-returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at
+returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at, strava_map
 `
 
 // Removing the address takes the verification and anything in flight with
@@ -82,6 +82,7 @@ func (q *Queries) ClearUserEmail(ctx context.Context, id pgtype.UUID) (User, err
 		&i.FigureAskedAt,
 		&i.LoungeLook,
 		&i.LastActiveAt,
+		&i.StravaMap,
 	)
 	return i, err
 }
@@ -92,7 +93,7 @@ insert into users (id, display_name, avatar_url, ftp_watts, weight_kg, email_req
 values (coalesce($1::uuid, gen_random_uuid()), $2,
         $3, $4, $5, true, 'default', 'default')
 on conflict (id) do update set id = excluded.id
-returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at
+returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at, strava_map
 `
 
 type CreateUserParams struct {
@@ -164,6 +165,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.FigureAskedAt,
 		&i.LoungeLook,
 		&i.LastActiveAt,
+		&i.StravaMap,
 	)
 	return i, err
 }
@@ -190,7 +192,7 @@ func (q *Queries) EmailVerifiedElsewhere(ctx context.Context, arg EmailVerifiedE
 }
 
 const getUser = `-- name: GetUser :one
-select id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at from users where id = $1
+select id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at, strava_map from users where id = $1
 `
 
 func (q *Queries) GetUser(ctx context.Context, id pgtype.UUID) (User, error) {
@@ -237,6 +239,7 @@ func (q *Queries) GetUser(ctx context.Context, id pgtype.UUID) (User, error) {
 		&i.FigureAskedAt,
 		&i.LoungeLook,
 		&i.LastActiveAt,
+		&i.StravaMap,
 	)
 	return i, err
 }
@@ -275,7 +278,7 @@ func (q *Queries) GetUserAvatarSetAt(ctx context.Context, userID pgtype.UUID) (p
 }
 
 const getUserByIcsToken = `-- name: GetUserByIcsToken :one
-select id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at from users where ics_token = $1
+select id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at, strava_map from users where ics_token = $1
 `
 
 func (q *Queries) GetUserByIcsToken(ctx context.Context, icsToken string) (User, error) {
@@ -322,6 +325,7 @@ func (q *Queries) GetUserByIcsToken(ctx context.Context, icsToken string) (User,
 		&i.FigureAskedAt,
 		&i.LoungeLook,
 		&i.LastActiveAt,
+		&i.StravaMap,
 	)
 	return i, err
 }
@@ -423,7 +427,7 @@ with saved as (
         set mime = excluded.mime, image = excluded.image, set_at = excluded.set_at
 )
 update users set avatar_url = $5 where id = $1
-returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at
+returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at, strava_map
 `
 
 type SetUserAvatarParams struct {
@@ -487,6 +491,7 @@ func (q *Queries) SetUserAvatar(ctx context.Context, arg SetUserAvatarParams) (U
 		&i.FigureAskedAt,
 		&i.LoungeLook,
 		&i.LastActiveAt,
+		&i.StravaMap,
 	)
 	return i, err
 }
@@ -512,7 +517,7 @@ func (q *Queries) SetUserAvatarURL(ctx context.Context, arg SetUserAvatarURLPara
 }
 
 const setUserCheers = `-- name: SetUserCheers :one
-update users set cheers = $2 where id = $1 returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at
+update users set cheers = $2 where id = $1 returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at, strava_map
 `
 
 type SetUserCheersParams struct {
@@ -565,6 +570,7 @@ func (q *Queries) SetUserCheers(ctx context.Context, arg SetUserCheersParams) (U
 		&i.FigureAskedAt,
 		&i.LoungeLook,
 		&i.LastActiveAt,
+		&i.StravaMap,
 	)
 	return i, err
 }
@@ -572,7 +578,7 @@ func (q *Queries) SetUserCheers(ctx context.Context, arg SetUserCheersParams) (U
 const setUserFigure = `-- name: SetUserFigure :one
 update users set build = $2, height_cm = $3, skin = $4,
     figure_asked_at = coalesce(figure_asked_at, now())
-where id = $1 returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at
+where id = $1 returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at, strava_map
 `
 
 type SetUserFigureParams struct {
@@ -633,12 +639,13 @@ func (q *Queries) SetUserFigure(ctx context.Context, arg SetUserFigureParams) (U
 		&i.FigureAskedAt,
 		&i.LoungeLook,
 		&i.LastActiveAt,
+		&i.StravaMap,
 	)
 	return i, err
 }
 
 const setUserHomeCrew = `-- name: SetUserHomeCrew :one
-update users set home_crew_id = $2 where id = $1 returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at
+update users set home_crew_id = $2 where id = $1 returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at, strava_map
 `
 
 type SetUserHomeCrewParams struct {
@@ -691,12 +698,13 @@ func (q *Queries) SetUserHomeCrew(ctx context.Context, arg SetUserHomeCrewParams
 		&i.FigureAskedAt,
 		&i.LoungeLook,
 		&i.LastActiveAt,
+		&i.StravaMap,
 	)
 	return i, err
 }
 
 const setUserLoungeLook = `-- name: SetUserLoungeLook :one
-update users set lounge_look = $2 where id = $1 returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at
+update users set lounge_look = $2 where id = $1 returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at, strava_map
 `
 
 type SetUserLoungeLookParams struct {
@@ -748,6 +756,7 @@ func (q *Queries) SetUserLoungeLook(ctx context.Context, arg SetUserLoungeLookPa
 		&i.FigureAskedAt,
 		&i.LoungeLook,
 		&i.LastActiveAt,
+		&i.StravaMap,
 	)
 	return i, err
 }
@@ -755,7 +764,7 @@ func (q *Queries) SetUserLoungeLook(ctx context.Context, arg SetUserLoungeLookPa
 const setVerifiedEmail = `-- name: SetVerifiedEmail :one
 update users set email = $1::text, email_verified_at = now()
 where id = $2
-returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at
+returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at, strava_map
 `
 
 type SetVerifiedEmailParams struct {
@@ -811,6 +820,7 @@ func (q *Queries) SetVerifiedEmail(ctx context.Context, arg SetVerifiedEmailPara
 		&i.FigureAskedAt,
 		&i.LoungeLook,
 		&i.LastActiveAt,
+		&i.StravaMap,
 	)
 	return i, err
 }
@@ -819,7 +829,7 @@ const startEmailVerification = `-- name: StartEmailVerification :one
 update users
 set email_pending = $2, email_verify_hash = $3, email_verify_expires = $4
 where id = $1
-returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at
+returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at, strava_map
 `
 
 type StartEmailVerificationParams struct {
@@ -880,6 +890,7 @@ func (q *Queries) StartEmailVerification(ctx context.Context, arg StartEmailVeri
 		&i.FigureAskedAt,
 		&i.LoungeLook,
 		&i.LastActiveAt,
+		&i.StravaMap,
 	)
 	return i, err
 }
@@ -918,7 +929,7 @@ func (q *Queries) UnsubscribePlanned(ctx context.Context, arg UnsubscribePlanned
 }
 
 const updateUserAppearance = `-- name: UpdateUserAppearance :one
-update users set accent_palette = $2, color_scheme = $3 where id = $1 returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at
+update users set accent_palette = $2, color_scheme = $3 where id = $1 returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at, strava_map
 `
 
 type UpdateUserAppearanceParams struct {
@@ -971,6 +982,7 @@ func (q *Queries) UpdateUserAppearance(ctx context.Context, arg UpdateUserAppear
 		&i.FigureAskedAt,
 		&i.LoungeLook,
 		&i.LastActiveAt,
+		&i.StravaMap,
 	)
 	return i, err
 }
@@ -978,13 +990,14 @@ func (q *Queries) UpdateUserAppearance(ctx context.Context, arg UpdateUserAppear
 const updateUserProfile = `-- name: UpdateUserProfile :one
 update users
 set display_name = $2, ftp_watts = $3, weight_kg = $4, strava_upload = $5,
-    notify_planned = $6, lthr = $9::smallint,
+    strava_map = $9::bool,
+    notify_planned = $6, lthr = $10::smallint,
     ftp_source = $7, weight_source = $8,
     weight_changed_at = case when weight_kg <> $4 then now() else weight_changed_at end,
-    weight_confirmed_at = case when weight_kg <> $4 or $10::bool
+    weight_confirmed_at = case when weight_kg <> $4 or $11::bool
         then now() else weight_confirmed_at end
 where id = $1
-returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at
+returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at, strava_map
 `
 
 type UpdateUserProfileParams struct {
@@ -996,6 +1009,7 @@ type UpdateUserProfileParams struct {
 	NotifyPlanned bool
 	FtpSource     *string
 	WeightSource  *string
+	StravaMap     bool
 	Lthr          *int16
 	WeightClaimed bool
 }
@@ -1022,6 +1036,7 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 		arg.NotifyPlanned,
 		arg.FtpSource,
 		arg.WeightSource,
+		arg.StravaMap,
 		arg.Lthr,
 		arg.WeightClaimed,
 	)
@@ -1067,6 +1082,7 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 		&i.FigureAskedAt,
 		&i.LoungeLook,
 		&i.LastActiveAt,
+		&i.StravaMap,
 	)
 	return i, err
 }
@@ -1089,7 +1105,7 @@ func (q *Queries) UpdateUserTimezone(ctx context.Context, arg UpdateUserTimezone
 }
 
 const userByEmailVerifyHash = `-- name: UserByEmailVerifyHash :one
-select id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at from users where email_verify_hash = $1 and email_verify_expires > now()
+select id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at, strava_map from users where email_verify_hash = $1 and email_verify_expires > now()
 `
 
 // A read-only peek at the row a confirmation link is about to promote, so the
@@ -1140,12 +1156,13 @@ func (q *Queries) UserByEmailVerifyHash(ctx context.Context, emailVerifyHash []b
 		&i.FigureAskedAt,
 		&i.LoungeLook,
 		&i.LastActiveAt,
+		&i.StravaMap,
 	)
 	return i, err
 }
 
 const userByVerifiedEmail = `-- name: UserByVerifiedEmail :one
-select id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at from users
+select id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at, strava_map from users
 where lower(email) = lower($1::text) and email_verified_at is not null
 `
 
@@ -1197,6 +1214,7 @@ func (q *Queries) UserByVerifiedEmail(ctx context.Context, email string) (User, 
 		&i.FigureAskedAt,
 		&i.LoungeLook,
 		&i.LastActiveAt,
+		&i.StravaMap,
 	)
 	return i, err
 }
@@ -1223,7 +1241,7 @@ set email = email_pending,
     email_verify_hash = null,
     email_verify_expires = null
 where email_verify_hash = $1 and email_verify_expires > now()
-returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at
+returning id, display_name, avatar_url, ftp_watts, weight_kg, created_at, strava_upload, email, notify_planned, unsub_token, friend_code, ics_token, accent_palette, color_scheme, email_verified_at, email_pending, email_verify_hash, email_verify_expires, email_required, timezone, lthr, ftp_source, weight_source, recover_hash, recover_expires, pending_crew_code, home_crew_id, status_emoji, status_emoji_id, status_text, status_expires_at, cheers, weight_changed_at, weight_confirmed_at, build, height_cm, skin, figure_asked_at, lounge_look, last_active_at, strava_map
 `
 
 // Single use and time-bounded: the row that matches is also the row that
@@ -1272,6 +1290,7 @@ func (q *Queries) VerifyEmail(ctx context.Context, emailVerifyHash []byte) (User
 		&i.FigureAskedAt,
 		&i.LoungeLook,
 		&i.LastActiveAt,
+		&i.StravaMap,
 	)
 	return i, err
 }

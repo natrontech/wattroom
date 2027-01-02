@@ -28,6 +28,7 @@
 		toGo,
 		view,
 		ticks = [],
+		mini = false,
 	}: {
 		/** The land's map (land-map.ts). */
 		map: LandMapOf;
@@ -47,6 +48,8 @@
 		view?: MapBox;
 		/** Kilometre markers: each its kilometre and its metres along `line`, drawn as large on screen at any zoom. */
 		ticks?: { km: number; m: number }[];
+		/** The ride's small map: the land, the loop and the dots, larger and without a word. */
+		mini?: boolean;
 	} = $props();
 	const uid = $props.id();
 	const MAP = $derived(map.data);
@@ -130,7 +133,7 @@
 			: Math.max(v.w / mw, v.h / mh),
 	);
 	/** A mark's metre: Wattalp's, at this land's scale and the view's. */
-	const u = $derived(s * f);
+	const u = $derived(s * f * (mini ? 2.5 : 1));
 	/**
 	 * The names grow, zoomed in, to READ_PX on screen where the whole land's
 	 * are smaller: read at arm's length, and never more than the zoom spreads
@@ -284,48 +287,50 @@
 					{...PX}
 				/>
 			{/each}
-			<!-- The places the loop rides, in white capitals with a soft dark
+			{#if !mini}
+				<!-- The places the loop rides, in white capitals with a soft dark
 			     edge so they read on snow and meadow alike. -->
-			<g
-				class="font-display"
-				fill="var(--world-px-road-line)"
-				stroke="var(--world-px-ridge)"
-				stroke-opacity="0.7"
-				paint-order="stroke"
-				stroke-linejoin="round"
-				font-weight="700"
-			>
-				{#each named as l (l.kind + l.name)}
-					{#if l.kind === 'pass'}
-						<path
-							d="M{l.x - 70 * u},{l.z + 50 * u}L{l.x},{l.z - 70 * u}L{l.x +
-								70 * u},{l.z + 50 * u}Z"
-							fill="var(--world-px-road-line)"
-							stroke="var(--world-px-ridge)"
-							stroke-width={20 * u}
-						/>
-					{:else}
-						<circle
-							cx={l.x}
-							cy={l.z}
-							r={45 * u}
-							fill="var(--world-px-road-line)"
-							stroke="var(--world-px-ridge)"
-							stroke-width={20 * u}
-						/>
-					{/if}
-					<text
-						x={l.x + (l.tx - l.x) * tf}
-						y={l.z + (l.tz - l.z) * tf}
-						text-anchor={l.anchor}
-						font-size={l.kind === 'pass' ? T.pass : T.village}
-						letter-spacing={(l.kind === 'pass' ? T.pass : T.village) * 0.12}
-						stroke-width={(l.kind === 'pass' ? T.pass : T.village) * 0.2}
-					>
-						{l.name.toUpperCase()}
-					</text>
-				{/each}
-			</g>
+				<g
+					class="font-display"
+					fill="var(--world-px-road-line)"
+					stroke="var(--world-px-ridge)"
+					stroke-opacity="0.7"
+					paint-order="stroke"
+					stroke-linejoin="round"
+					font-weight="700"
+				>
+					{#each named as l (l.kind + l.name)}
+						{#if l.kind === 'pass'}
+							<path
+								d="M{l.x - 70 * u},{l.z + 50 * u}L{l.x},{l.z - 70 * u}L{l.x +
+									70 * u},{l.z + 50 * u}Z"
+								fill="var(--world-px-road-line)"
+								stroke="var(--world-px-ridge)"
+								stroke-width={20 * u}
+							/>
+						{:else}
+							<circle
+								cx={l.x}
+								cy={l.z}
+								r={45 * u}
+								fill="var(--world-px-road-line)"
+								stroke="var(--world-px-ridge)"
+								stroke-width={20 * u}
+							/>
+						{/if}
+						<text
+							x={l.x + (l.tx - l.x) * tf}
+							y={l.z + (l.tz - l.z) * tf}
+							text-anchor={l.anchor}
+							font-size={l.kind === 'pass' ? T.pass : T.village}
+							letter-spacing={(l.kind === 'pass' ? T.pass : T.village) * 0.12}
+							stroke-width={(l.kind === 'pass' ? T.pass : T.village) * 0.2}
+						>
+							{l.name.toUpperCase()}
+						</text>
+					{/each}
+				</g>
+			{/if}
 			<!-- Start and finish: a chequered flag on its pole, beside the
 			     roundabout rather than over it, and how far it is still: drawn at
 			     Wattalp's size and scaled, so its type is Wattalp's too. -->
@@ -356,7 +361,7 @@
 						/>
 					{/each}
 				{/each}
-				{#if toGo !== undefined}
+				{#if toGo !== undefined && !mini}
 					<text
 						data-testid="map-to-go"
 						x="280"
@@ -413,20 +418,22 @@
 						stroke-width={2.5 * k}
 						{...PX}
 					/>
-					<text
-						data-testid="map-mate-label"
-						x={mate.x + 130 * u}
-						y={mate.z + 65 * u}
-						font-size={T.village}
-						font-weight="600"
-						fill="var(--color-ink)"
-						stroke="var(--color-surface)"
-						stroke-width={T.village * 0.25}
-						paint-order="stroke"
-						stroke-linejoin="round"
-					>
-						{mate.label}
-					</text>
+					{#if !mini}
+						<text
+							data-testid="map-mate-label"
+							x={mate.x + 130 * u}
+							y={mate.z + 65 * u}
+							font-size={T.village}
+							font-weight="600"
+							fill="var(--color-ink)"
+							stroke="var(--color-surface)"
+							stroke-width={T.village * 0.25}
+							paint-order="stroke"
+							stroke-linejoin="round"
+						>
+							{mate.label}
+						</text>
+					{/if}
 				{/each}
 			</g>
 			<!-- Where you are: in watt, the one thing on the map that glows. -->
@@ -479,70 +486,76 @@
 					{...PX}
 				/>
 			{/if}
-			<!-- The map's name, as a game's island map writes it, and a quiet
+			{#if !mini}
+				<!-- The map's name, as a game's island map writes it, and a quiet
 			     north and scale. -->
-			<g
-				class="font-display"
-				fill="var(--world-px-road-line)"
-				stroke="var(--world-px-ridge)"
-				stroke-opacity="0.6"
-				paint-order="stroke"
-				stroke-linejoin="round"
-			>
-				<text
-					x={v.x + 250 * u}
-					y={v.z + 640 * u}
-					font-size={480 * u}
-					font-weight="800"
-					letter-spacing={20 * u}
-					stroke-width={70 * u}
-				>
-					{MAP.name.toUpperCase()}
-				</text>
 				<g
-					transform="translate({v.x + v.w - 380 * u} {v.z +
-						480 * u}) scale({u})"
+					class="font-display"
+					fill="var(--world-px-road-line)"
+					stroke="var(--world-px-ridge)"
+					stroke-opacity="0.6"
+					paint-order="stroke"
+					stroke-linejoin="round"
 				>
-					<path d="M0,-230L110,90L0,40L-110,90Z" stroke-width="40" />
 					<text
-						y="280"
-						text-anchor="middle"
-						font-size="170"
-						font-weight="700"
-						stroke-width="45"
+						x={v.x + 250 * u}
+						y={v.z + 640 * u}
+						font-size={480 * u}
+						font-weight="800"
+						letter-spacing={20 * u}
+						stroke-width={70 * u}
 					>
-						N
+						{MAP.name.toUpperCase()}
 					</text>
-				</g>
-				<!-- The scale bar: `bar` metres of the map, drawn in a mark's metres. -->
-				<g
-					transform="translate({v.x + 300 * u} {v.z +
-						v.h -
-						300 * u}) scale({u})"
-				>
-					<path d="M0,0h{barLength}" stroke-width="80" stroke-linecap="butt" />
-					<path
-						d="M0,0h{barLength}"
-						stroke="var(--world-px-road-line)"
-						stroke-opacity="1"
-						stroke-width="45"
-						stroke-dasharray="{barLength / 4} {barLength / 4}"
-						stroke-linecap="butt"
-					/>
-					{#each [0, 1, 2] as i (i)}
+					<g
+						transform="translate({v.x + v.w - 380 * u} {v.z +
+							480 * u}) scale({u})"
+					>
+						<path d="M0,-230L110,90L0,40L-110,90Z" stroke-width="40" />
 						<text
-							x={(i * barLength) / 2}
-							y="-110"
+							y="280"
 							text-anchor="middle"
-							font-size="150"
+							font-size="170"
 							font-weight="700"
-							stroke-width="40"
+							stroke-width="45"
 						>
-							{tick((i * bar) / 2, i === 2)}
+							N
 						</text>
-					{/each}
+					</g>
+					<!-- The scale bar: `bar` metres of the map, drawn in a mark's metres. -->
+					<g
+						transform="translate({v.x + 300 * u} {v.z +
+							v.h -
+							300 * u}) scale({u})"
+					>
+						<path
+							d="M0,0h{barLength}"
+							stroke-width="80"
+							stroke-linecap="butt"
+						/>
+						<path
+							d="M0,0h{barLength}"
+							stroke="var(--world-px-road-line)"
+							stroke-opacity="1"
+							stroke-width="45"
+							stroke-dasharray="{barLength / 4} {barLength / 4}"
+							stroke-linecap="butt"
+						/>
+						{#each [0, 1, 2] as i (i)}
+							<text
+								x={(i * barLength) / 2}
+								y="-110"
+								text-anchor="middle"
+								font-size="150"
+								font-weight="700"
+								stroke-width="40"
+							>
+								{tick((i * bar) / 2, i === 2)}
+							</text>
+						{/each}
+					</g>
 				</g>
-			</g>
+			{/if}
 		</g>
 		<rect
 			x={mx}

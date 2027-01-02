@@ -9,6 +9,7 @@
  */
 
 import { micBesideBluetooth } from '#lib/channel/bluetooth-mic.ts';
+import { systemDefault } from '#lib/channel/device-options.ts';
 import { device } from '#lib/device.svelte.ts';
 
 const DEVICES_KEY = 'wattroom.devices.v1';
@@ -21,7 +22,14 @@ export type DeviceChoices = ReturnType<typeof createDeviceChoices>;
 // same pick. `createDeviceChoices` stays exported for the tests.
 let shared: DeviceChoices | undefined;
 export function deviceChoices(): DeviceChoices {
-	return (shared ??= createDeviceChoices());
+	if (shared) return shared;
+	const choices = (shared = createDeviceChoices());
+	// Here and not only in a call: a mic plugged in on the settings page, or
+	// after hanging up, never showed up in the pickers.
+	navigator.mediaDevices?.addEventListener?.('devicechange', () =>
+		choices.changed(),
+	);
+	return choices;
 }
 
 export function createDeviceChoices() {
@@ -75,6 +83,49 @@ export function createDeviceChoices() {
 					outId,
 				);
 
+	async function refresh() {
+		try {
+			list = await navigator.mediaDevices.enumerateDevices();
+		} catch {
+			list = [];
+		}
+		if (awayMic && mics().some((d) => d.deviceId === awayMic)) {
+			micId = awayMic;
+			awayMic = '';
+			persist();
+		}
+	}
+
+	/**
+	 * A chosen mic that is no longer plugged in stops being chosen (#640),
+	 * so the next open lands on the default instead of failing on an exact
+	 * deviceId. Only judged against a list that NAMES its devices: before
+	 * permission, enumerateDevices hands back blank ids, and a blank list
+	 * must not un-choose a headset that is sitting right there. A mic
+	 * another app holds, or a permission blip, must not forget the rider's
+	 * pick for good either (#824) — absence from a named list is the only
+	 * thing that counts as unplugged.
+	 *
+	 * Was written out twice before #892 — once on a failed capture, once on
+	 * devicechange — which is two places for the #824 subtlety to drift.
+	 *
+	 * Set aside, not forgotten (#4220): a headset that drops for a moment
+	 * is the pick again when the list names it, so a rejoin after it
+	 * opens the headset and not the computer's own mic.
+	 */
+	function forgetMicIfUnplugged() {
+		const known = mics();
+		if (
+			micId &&
+			known.some((d) => d.deviceId) &&
+			!known.some((d) => d.deviceId === micId)
+		) {
+			awayMic = micId;
+			micId = '';
+			persist();
+		}
+	}
+
 	return {
 		get micId() {
 			return micId;
@@ -84,6 +135,24 @@ export function createDeviceChoices() {
 		},
 		get outId() {
 			return outId;
+		},
+		/**
+		 * The speakers to ask for: the pick while it is plugged in, else the
+		 * system's. A sink that went away plays nothing in Chrome, and the
+		 * pick plays again once it is listed.
+		 */
+		get sinkId() {
+			const outs = list.filter((d) => d.kind === 'audiooutput');
+			const gone =
+				outs.some((d) => d.deviceId) && !outs.some((d) => d.deviceId === outId);
+			return gone ? '' : outId;
+		},
+		/**
+		 * The system's default mic right now, by name: what Chromium says it is,
+		 * else the first listed, which is the default by the standard.
+		 */
+		get defaultMic() {
+			return systemDefault(mics()) || (mics()[0]?.label ?? '');
 		},
 		get mics() {
 			return mics();
@@ -123,46 +192,12 @@ export function createDeviceChoices() {
 			outId = id;
 			persist();
 		},
-		async refresh() {
-			try {
-				list = await navigator.mediaDevices.enumerateDevices();
-			} catch {
-				list = [];
-			}
-			if (awayMic && mics().some((d) => d.deviceId === awayMic)) {
-				micId = awayMic;
-				awayMic = '';
-				persist();
-			}
-		},
-		/**
-		 * A chosen mic that is no longer plugged in stops being chosen (#640),
-		 * so the next open lands on the default instead of failing on an exact
-		 * deviceId. Only judged against a list that NAMES its devices: before
-		 * permission, enumerateDevices hands back blank ids, and a blank list
-		 * must not un-choose a headset that is sitting right there. A mic
-		 * another app holds, or a permission blip, must not forget the rider's
-		 * pick for good either (#824) — absence from a named list is the only
-		 * thing that counts as unplugged.
-		 *
-		 * Was written out twice before #892 — once on a failed capture, once on
-		 * devicechange — which is two places for the #824 subtlety to drift.
-		 *
-		 * Set aside, not forgotten (#4220): a headset that drops for a moment
-		 * is the pick again when the list names it, so a rejoin after it
-		 * opens the headset and not the computer's own mic.
-		 */
-		forgetMicIfUnplugged() {
-			const known = mics();
-			if (
-				micId &&
-				known.some((d) => d.deviceId) &&
-				!known.some((d) => d.deviceId === micId)
-			) {
-				awayMic = micId;
-				micId = '';
-				persist();
-			}
+		refresh,
+		forgetMicIfUnplugged,
+		/** The browser says a device came or went, or the default moved. */
+		async changed() {
+			await refresh();
+			forgetMicIfUnplugged();
 		},
 	};
 }

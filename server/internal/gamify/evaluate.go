@@ -128,7 +128,7 @@ func (t *tallies) have(key string) (int, bool) {
 		return t.night, true
 	case key200Rides:
 		return int(t.rides), true
-	case keyLounge:
+	case keyWarmSeat, keyLounge, keyStammgast, keyFurniture:
 		return int(t.voiceMinutes()), true
 	case keyDJ:
 		return int(t.tracksPlayed()), true
@@ -141,11 +141,12 @@ func (t *tallies) have(key string) (int, bool) {
 }
 
 // evaluate awards every counted achievement the rider has reached and not
-// yet earned. Runs after each ledger row — a handful of reads per event.
-func (s *Service) evaluate(ctx context.Context, userID pgtype.UUID) error {
+// yet earned, and names the ones it awarded. Runs after each ledger row — a
+// handful of reads per event.
+func (s *Service) evaluate(ctx context.Context, userID pgtype.UUID) (awarded []string, err error) {
 	t, err := s.tally(ctx, userID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for _, a := range Catalogue {
 		if a.Need == 0 {
@@ -155,44 +156,48 @@ func (s *Service) evaluate(ctx context.Context, userID pgtype.UUID) error {
 			continue
 		}
 		if have, _ := t.have(a.Key); have >= a.Need {
-			if err := s.award(ctx, userID, a); err != nil {
-				return err
+			won, err := s.award(ctx, userID, a)
+			if err != nil {
+				return awarded, err
+			}
+			if won {
+				awarded = append(awarded, a.Key)
 			}
 		}
 	}
-	return nil
+	return awarded, nil
 }
 
-// award records the achievement and pays it in one transaction; an
-// achievement already on the shelf pays nothing — the primary key and the
-// ledger's (user, source, ref) both refuse a second copy.
-func (s *Service) award(ctx context.Context, userID pgtype.UUID, a Achievement) error {
+// award records the achievement and pays it in one transaction, and says
+// whether it was new; an achievement already on the shelf pays nothing — the
+// primary key and the ledger's (user, source, ref) both refuse a second copy.
+func (s *Service) award(ctx context.Context, userID pgtype.UUID, a Achievement) (bool, error) {
 	tx, err := s.store.Pool.Begin(ctx)
 	if err != nil {
-		return fmt.Errorf("gamify: begin: %w", err)
+		return false, fmt.Errorf("gamify: begin: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	q := s.store.Queries.WithTx(tx)
 	at := pgtype.Timestamptz{Time: s.now(), Valid: true}
 	n, err := q.AwardAchievement(ctx, db.AwardAchievementParams{UserID: userID, Key: a.Key, EarnedAt: at})
 	if err != nil {
-		return fmt.Errorf("gamify: award %s: %w", a.Key, err)
+		return false, fmt.Errorf("gamify: award %s: %w", a.Key, err)
 	}
 	if n == 0 {
-		return nil
+		return false, nil
 	}
 	_, err = q.AddXpEvent(ctx, db.AddXpEventParams{
 		UserID: userID, Source: sourceAchievement, Amount: int32(a.XP), //nolint:gosec // 100–500
 		Ref: a.Key, At: at,
 	})
 	if err != nil {
-		return fmt.Errorf("gamify: pay %s: %w", a.Key, err)
+		return false, fmt.Errorf("gamify: pay %s: %w", a.Key, err)
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("gamify: commit: %w", err)
+		return false, fmt.Errorf("gamify: commit: %w", err)
 	}
 	s.log.Info("achievement earned", "rider", store.UUIDString(userID), "key", a.Key)
-	return nil
+	return true, nil
 }
 
 // rideAchievements judges one saved ride against the per-ride entries.
@@ -211,17 +216,19 @@ func rideAchievements(f stats.RideFacts) []string {
 }
 
 func (s *Service) rideSaved(ctx context.Context, userID pgtype.UUID, f stats.RideFacts) {
+	var badges []string
 	for _, key := range rideAchievements(f) {
 		a, ok := byKey(key)
 		if !ok {
 			continue
 		}
-		if err := s.award(ctx, userID, a); err != nil {
+		won, err := s.award(ctx, userID, a)
+		if err != nil {
 			s.log.Error("ride achievement failed", "err", err, "key", key)
 		}
+		if won {
+			badges = append(badges, key)
+		}
 	}
-	if err := s.evaluate(ctx, userID); err != nil {
-		s.log.Error("achievement check failed", "err", err, "rider", store.UUIDString(userID))
-	}
-	s.tellStanding(ctx, userID)
+	s.settle(ctx, userID, true, badges)
 }

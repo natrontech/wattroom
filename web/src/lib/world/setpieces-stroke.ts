@@ -18,7 +18,7 @@ import type {
 	Ctx,
 	Piece,
 	PieceKind,
-	Sign,
+	PlannedSign,
 	SignLook,
 	Standing,
 } from './setpieces';
@@ -51,17 +51,28 @@ const SIZE: Partial<Record<PieceKind | 'herd', Size>> = {
 	herd: 'medium',
 	chapel: 'landmark',
 };
+/** What a map shows where it stands: none is invented on a real place (real/town.ts draws its own). */
+const MAPPED = new Set<PieceKind>(['house', 'barn', 'chapel', 'hut']);
 /** Where a piece is tried along the road from where it was planned, nearest first. */
 const SHIFTS = [0, 15, -15, 30, -30, 45, -45, 60, -60];
 /** A stretch this steep over STEEP_M gets the danger sign (#4240): Swiss roads sign steep grades from about 8 %. */
 const STEEP = 0.08;
 const STEEP_M = 200;
-/** Metres from the road's centre to each of a KOM arch's posts (furniture.ts ARCH_POSTS). */
+/** Bars in the profile on a climb's board. */
+const PROFILE_BARS = 24;
+/** A climb this long counts its kilometres down on stones, and how far from the road's centre they stand: behind the parapet or guard stones at its formation's edge. */
+const STONES_M = 3000;
+const STONE_OFF = 6.1;
+/** Metres from the road's centre to each of a KOM arch's posts (furniture.ts POST_M). */
 const ARCH_POST_M = 4.4;
 /** Where a sign is tried along the road from where it was planned, nearest first, sooner for its own traffic first. */
 const SIGN_SHIFTS = [0, 10, -10, 20, -20, 30, -30];
 /** Where a danger sign or a mirror stands: just past the edge line, inside furniture's clearance. */
 const SIGN_OFF = 4.6;
+/** Where a pass's sign stands: its near leg past the guard stones and parapets at the formation's edge (structures.ts roadEdges). */
+const PASS_SIGN_OFF = 6.9;
+/** Metres before its portal a tunnel's plate stands: past where the portal's cutting is kept clear. */
+const TUNNEL_SIGN_M = 35;
 /** Road furniture is planned in stretches this long, each worked out as one. */
 const STRETCH_M = 200;
 /** Street lamps through a village: this far each way from its middle, this far apart, on the fountain's side. */
@@ -138,7 +149,7 @@ export type Plan = {
 	key: (a: number, b: number, d: number) => number;
 	tileNames: (x: number, z: number) => Names;
 	groups: Map<string, Group[]>;
-	signs: { sign: Omit<Sign, 'y'>; line: number; pass: Passing }[];
+	signs: PlannedSign[];
 	arches: Omit<Arch, 'y'>[];
 	named: (names: Names) => void;
 	/** Whether stroke k may stand something reaching `reach` metres at (x, z): clear of every other road (setpieces.ts offOthers). */
@@ -349,7 +360,8 @@ export function planStroke(line: Line, k: number, plan: Plan) {
 				if (
 					!ground.clearOf(x, z, need) ||
 					!free(x, z, k) ||
-					biomeAt(x, z) === null
+					biomeAt(x, z) === null ||
+					(MAPPED.has(kind) && ground.scene?.mappedAt?.(x, z))
 				)
 					continue;
 				const turn =
@@ -393,6 +405,7 @@ export function planStroke(line: Line, k: number, plan: Plan) {
 		lines: string[],
 		sw: number,
 		sh: number,
+		heights?: readonly number[],
 	) {
 		// The profile's length is rounded to the centimetre: a foot at the stroke's end may read past it by that much.
 		if (s < 0 || s > r.length + 0.01) return;
@@ -409,7 +422,8 @@ export function planStroke(line: Line, k: number, plan: Plan) {
 		const z = p.z - p.lz * off * dir;
 		const turn = dir > 0 ? turnBy(p.along, deg(180)) : p.along;
 		signs.push({
-			sign: { x, z, turn, lines, look, w: sw, h: sh },
+			sign: { x, z, turn, lines, look, w: sw, h: sh, heights },
+			road: p.h,
 			line: k,
 			// A sign's face is seen by its own traffic only: its words and its direction are its identity.
 			pass: {
@@ -680,11 +694,30 @@ export function planStroke(line: Line, k: number, plan: Plan) {
 				'climb',
 				[
 					`${(len / 1000).toFixed(1)} km`,
-					`${((cl.gainM / len) * 100).toFixed(1)} % avg`,
+					`${((cl.gainM / len) * 100).toFixed(1)} %`,
 				],
-				1.8,
-				1.0,
+				2.6,
+				1.7,
+				Array.from(
+					{ length: PROFILE_BARS + 1 },
+					(_, i) => w.at(foot + (dir * len * i) / PROFILE_BARS).h,
+				),
 			);
+			// A stone each kilometre from the top down: how far still, and how steep the next one is.
+			if (len >= STONES_M)
+				for (let km = 1; km * 1000 < len - 200; km++) {
+					const m = top - dir * km * 1000;
+					const next = (w.at(m + dir * 1000).h - w.at(m).h) / 10;
+					sign(
+						m,
+						dir,
+						STONE_OFF,
+						'stone',
+						[`${km} km`, `${Math.max(0, next).toFixed(0)} %`],
+						1,
+						1.3,
+					);
+				}
 			const inside = pins
 				.filter((d) => (d - foot) * dir > 0 && (top - d) * dir > 0)
 				.sort((a, b) => (a - b) * dir);
@@ -736,7 +769,10 @@ export function planStroke(line: Line, k: number, plan: Plan) {
 					) ?? s;
 			const q = w.at(gate);
 			plan.named(here);
-			const top = `${Math.round(p.h)} m`;
+			// A real pass has a name already, and the map does not say it: its height alone.
+			const real = ground.scene?.real;
+			const top = `${Math.round(p.h + (real?.datum ?? 0))} m`;
+			const words = real ? [top] : [here.pass, top];
 			const g = filed(s);
 			const at = (
 				kind: KitKind & PieceKind,
@@ -768,16 +804,36 @@ export function planStroke(line: Line, k: number, plan: Plan) {
 				at('flag', 'kit', -14 + f * 5, -1, 11, 10, sub(3e6, 3 + f), {
 					flag: f,
 				});
-			sign(s - 30, 1, 5.2, 'pass', [here.pass, top], 2.6, 1.1);
-			sign(s + 30, -1, 5.2, 'pass', [here.pass, top], 2.6, 1.1);
+			sign(s - 30, 1, PASS_SIGN_OFF, 'pass', words, 2.6, 1.1);
+			sign(s + 30, -1, PASS_SIGN_OFF, 'pass', words, 2.6, 1.1);
 			if (posts(gate))
 				arches.push({
 					x: q.x,
 					z: q.z,
 					turn: q.along,
-					label: `KOM · ${here.pass.toUpperCase()}`,
+					label: real
+						? `KOM · ${((cl.topM - cl.startM) / 1000).toFixed(1)} KM`
+						: `KOM · ${here.pass.toUpperCase()}`,
 				});
 		}
+	}
+
+	// A tunnel's plate before either portal, its name and its length.
+	for (const [from, to, name] of c.ground.scene?.tunnels ?? []) {
+		const near = ([x, z]: [number, number]) => {
+			let best = { s: -1, d: 30 };
+			for (let s = 0; s <= r.length; s += 10) {
+				const p = w.at(s);
+				const d = Math.hypot(p.x - x, p.z - z);
+				if (d < best.d) best = { s, d };
+			}
+			return best.s;
+		};
+		const [a, b] = [near(from), near(to)].sort((p, q) => p - q);
+		if (a < 0 || b === a) continue;
+		const words = [name, `${Math.round((b - a) / 10) * 10} m`];
+		sign(a - TUNNEL_SIGN_M, 1, PASS_SIGN_OFF, 'tunnel', words, 3, 1.1);
+		sign(b + TUNNEL_SIGN_M, -1, PASS_SIGN_OFF, 'tunnel', words, 3, 1.1);
 	}
 
 	// Villages on this stroke: a fountain, a bench, a linden, and a sign each way on the way in.
@@ -840,15 +896,24 @@ export function planStroke(line: Line, k: number, plan: Plan) {
 				p.z + p.lz * (FORMATION + 8) * side,
 			) >
 		4;
+	// Whether a pole at `s` would stand before a sign on its side, as its own traffic comes to read it.
+	const beforeSign = (s: number, side: number) =>
+		signs.some(({ line, pass }) => {
+			const to = (pass.along - s) * -side;
+			return line === k && pass.side === side && to > -2 && to < 20;
+		});
+	// None on a bridge: its parapet is the road's edge there, and a post stood in the deck.
+	const onDeck = (s: number) => !!line.open?.[w.at(s).seg];
 	for (let a = 0; a <= r.length; a += STRETCH_M) {
 		const g = filed(a + STRETCH_M / 2);
 		g.step(() => {
 			for (let s = a; s < a + STRETCH_M && s <= r.length; s += 25) {
 				const p = w.at(s);
-				if (p.h <= 1100) continue;
+				if (p.h <= 1100 || onDeck(s)) continue;
 				if (ridden && p.h >= snowline) {
 					const side = Math.round(s / 25) % 2 === 0 ? 1 : -1;
-					put(g, 'marker', 'furniture', s, side, 4.4, 0, 8e6 + s, null);
+					if (!beforeSign(s, side))
+						put(g, 'marker', 'furniture', s, side, 4.4, 0, 8e6 + s, null);
 					continue;
 				}
 				const fall =
@@ -856,10 +921,11 @@ export function planStroke(line: Line, k: number, plan: Plan) {
 					heightAt(p.x - p.lx * 8, p.z - p.lz * 8)
 						? 1
 						: -1;
-				put(g, 'snowpole', 'furniture', s, fall, 4.4, 0, 5e6 + s, null);
+				if (!beforeSign(s, fall))
+					put(g, 'snowpole', 'furniture', s, fall, 4.4, 0, 5e6 + s, null);
 			}
 			for (let s = a; s < a + STRETCH_M && s <= r.length; s += 25)
-				for (const side of [-1, 1]) {
+				for (const side of onDeck(s) ? [] : [-1, 1]) {
 					const p = w.at(s);
 					if (s % 50 !== 0 && !dropsAway(p, side)) continue;
 					const x = p.x + p.lx * 3.7 * side;

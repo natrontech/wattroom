@@ -80,6 +80,10 @@ export function channelAvApi(parts: AvParts) {
 		get away() {
 			return av.away;
 		},
+		/** Whether coming back opens the mic. */
+		get micBeforeAway() {
+			return conn.micBeforeAway;
+		},
 		setAway: publish.setAway,
 		get sharing() {
 			return av.sharing;
@@ -108,41 +112,11 @@ export function channelAvApi(parts: AvParts) {
 		get quality() {
 			return av.quality;
 		},
-		get micLevel() {
-			return chain.level;
-		},
-		get transmitting() {
-			return chain.transmitting;
-		},
-		get mode() {
-			return chain.mode;
-		},
-		get gateThreshold() {
-			return chain.threshold;
-		},
-		/** What is gating you right now — the stored value, doubled by music. */
-		get effectiveGateThreshold() {
-			return chain.effectiveThreshold;
-		},
-		get pttHeld() {
-			return chain.pttHeld;
-		},
-		/** The gate follows the room's noise floor (SPEC); the mark is not the rider's. */
-		get gateAuto() {
-			return chain.auto;
-		},
-		get noiseSuppression() {
-			return chain.noiseSuppression;
-		},
-		get noiseFault() {
-			return chain.noiseFault;
-		},
-		setMode: mic.setMode,
-		setGateThreshold: mic.setThreshold,
-		setGateAuto: mic.setAuto,
-		setNoiseSuppression: mic.setNoiseSuppression,
-		get micTesting() {
-			return chain.testing;
+		/** The mic itself: its level, its line, its filter and its test. The
+		 *  settings page runs one with no call (`mic-check.ts`), so what draws a
+		 *  mic takes the mic and not the call. */
+		get mic() {
+			return mic;
 		},
 		/** The browser muted this tab; one press fixes it (#645). */
 		get playbackBlocked() {
@@ -189,23 +163,25 @@ export function channelAvApi(parts: AvParts) {
 		refreshDevices: devices.refresh,
 		setMic: mic.setDevice,
 		async setCam(id: string) {
+			const before = devices.camId;
 			devices.setCam(id);
-			await publish.switchCam(id);
+			// Refused: the picker goes back with the picture.
+			if (!(await publish.switchCam(id, before)) && devices.camId === id)
+				devices.setCam(before);
 		},
 		setOut(id: string) {
 			devices.setOut(id);
 			output.applySink();
+			chain.applySink();
 		},
-		toggleMicTest: mic.toggleTest,
-		setPtt: mic.setPtt,
 		setDeckPlaying: mic.setDeckPlaying,
 		/**
 		 * Applies the mixer's per-rider gain live (#179, #463). One fader per
 		 * rider, however many tabs they are connected from; a short ramp, so a
 		 * dragged slider does not zipper.
 		 */
-		setRiderGain(id: string, v: number, name?: string) {
-			mixer.setRiderGain(id, v, name);
+		setRiderGain(id: string, v: number) {
+			mixer.setRiderGain(id, v);
 			output.applyGains();
 		},
 		/**

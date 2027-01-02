@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import type { Road } from '#lib/road/road.ts';
 import ComputerMap from './ComputerMap.svelte';
-import { bestTurn, mapView, shapeOf } from './map-view';
+import { bestTurn, hudMap, mapView, shapeOf } from './map-view';
 
 /** A road that climbs 8 % for 1.5 km and bends right by 90° at the top. */
 const heights = [
@@ -31,6 +31,31 @@ describe('the MAP page as the crew tier draws it (#3645, ADR-0063)', () => {
 	it('carries the classed climbs and the dot as the lap rides it', () => {
 		expect(mapView(view(700))!.climbs).toHaveLength(1);
 		expect(mapView(view(700, true))!.m).toBe(road.length - 700);
+	});
+
+	it('says which route it is of to its owner alone, and which way round', () => {
+		expect(mapView(view(700))!.from).toBeUndefined();
+		const from = { id: 'r' };
+		expect(mapView(view(700), from)!.from!.turned).toBe(false);
+		expect(mapView(view(700, true), from)!.from!.turned).toBe(true);
+		expect(
+			mapView(view(700, true), { ...from, turned: true })!.from!.turned,
+		).toBe(false);
+	});
+
+	it('is small enough for the HUD feed, ends kept, the dot as the lap rides it', () => {
+		const long: Road = {
+			length: 40_000,
+			heights: Array(2001).fill(500),
+			turns: Array(2000).fill(0.1),
+		};
+		const whole = shapeOf(long);
+		const small = hudMap({ road: long, m: 10_000 });
+		expect(small.x.length).toBeLessThanOrEqual(161);
+		expect(small.x).toHaveLength(small.z.length);
+		expect(small.x.at(-1)).toBe(whole.x.at(-1));
+		expect(small.at).toBe(0.25);
+		expect(hudMap({ road: long, m: 10_000, reverse: true }).at).toBe(0.75);
 	});
 
 	it('draws the road and the dot, with no word of a place', () => {

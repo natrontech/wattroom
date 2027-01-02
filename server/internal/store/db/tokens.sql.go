@@ -12,7 +12,7 @@ import (
 )
 
 const connectionByAccessHash = `-- name: ConnectionByAccessHash :one
-select u.id, u.display_name, u.avatar_url, u.ftp_watts, u.weight_kg, u.created_at, u.strava_upload, u.email, u.notify_planned, u.unsub_token, u.friend_code, u.ics_token, u.accent_palette, u.color_scheme, u.email_verified_at, u.email_pending, u.email_verify_hash, u.email_verify_expires, u.email_required, u.timezone, u.lthr, u.ftp_source, u.weight_source, u.recover_hash, u.recover_expires, u.pending_crew_code, u.home_crew_id, u.status_emoji, u.status_emoji_id, u.status_text, u.status_expires_at, u.cheers, u.weight_changed_at, u.weight_confirmed_at, u.build, u.height_cm, u.skin, u.figure_asked_at, u.lounge_look, u.last_active_at, coalesce(t.can_write, false)::boolean as can_write, t.name as app
+select u.id, u.display_name, u.avatar_url, u.ftp_watts, u.weight_kg, u.created_at, u.strava_upload, u.email, u.notify_planned, u.unsub_token, u.friend_code, u.ics_token, u.accent_palette, u.color_scheme, u.email_verified_at, u.email_pending, u.email_verify_hash, u.email_verify_expires, u.email_required, u.timezone, u.lthr, u.ftp_source, u.weight_source, u.recover_hash, u.recover_expires, u.pending_crew_code, u.home_crew_id, u.status_emoji, u.status_emoji_id, u.status_text, u.status_expires_at, u.cheers, u.weight_changed_at, u.weight_confirmed_at, u.build, u.height_cm, u.skin, u.figure_asked_at, u.lounge_look, u.last_active_at, u.strava_map, coalesce(t.can_write, false)::boolean as can_write, t.name as app
 from users u
 join api_tokens t on t.user_id = u.id
 where t.access_hash = $1 and t.client_id is not null and t.access_expires_at > now()
@@ -69,6 +69,7 @@ func (q *Queries) ConnectionByAccessHash(ctx context.Context, accessHash []byte)
 		&i.User.FigureAskedAt,
 		&i.User.LoungeLook,
 		&i.User.LastActiveAt,
+		&i.User.StravaMap,
 		&i.CanWrite,
 		&i.App,
 	)
@@ -215,7 +216,7 @@ func (q *Queries) GetOAuthClient(ctx context.Context, id string) (GetOAuthClient
 }
 
 const getUserByTokenHash = `-- name: GetUserByTokenHash :one
-select u.id, u.display_name, u.avatar_url, u.ftp_watts, u.weight_kg, u.created_at, u.strava_upload, u.email, u.notify_planned, u.unsub_token, u.friend_code, u.ics_token, u.accent_palette, u.color_scheme, u.email_verified_at, u.email_pending, u.email_verify_hash, u.email_verify_expires, u.email_required, u.timezone, u.lthr, u.ftp_source, u.weight_source, u.recover_hash, u.recover_expires, u.pending_crew_code, u.home_crew_id, u.status_emoji, u.status_emoji_id, u.status_text, u.status_expires_at, u.cheers, u.weight_changed_at, u.weight_confirmed_at, u.build, u.height_cm, u.skin, u.figure_asked_at, u.lounge_look, u.last_active_at from users u
+select u.id, u.display_name, u.avatar_url, u.ftp_watts, u.weight_kg, u.created_at, u.strava_upload, u.email, u.notify_planned, u.unsub_token, u.friend_code, u.ics_token, u.accent_palette, u.color_scheme, u.email_verified_at, u.email_pending, u.email_verify_hash, u.email_verify_expires, u.email_required, u.timezone, u.lthr, u.ftp_source, u.weight_source, u.recover_hash, u.recover_expires, u.pending_crew_code, u.home_crew_id, u.status_emoji, u.status_emoji_id, u.status_text, u.status_expires_at, u.cheers, u.weight_changed_at, u.weight_confirmed_at, u.build, u.height_cm, u.skin, u.figure_asked_at, u.lounge_look, u.last_active_at, u.strava_map from users u
 join api_tokens t on t.user_id = u.id
 where t.token_hash = $1 and t.client_id is null
 `
@@ -265,6 +266,7 @@ func (q *Queries) GetUserByTokenHash(ctx context.Context, tokenHash []byte) (Use
 		&i.FigureAskedAt,
 		&i.LoungeLook,
 		&i.LastActiveAt,
+		&i.StravaMap,
 	)
 	return i, err
 }

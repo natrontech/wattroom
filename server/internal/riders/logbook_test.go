@@ -3,9 +3,11 @@ package riders
 import (
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/natrontech/wattroom/server/internal/gamify"
 	"github.com/natrontech/wattroom/server/internal/store/db"
 )
 
@@ -24,11 +26,21 @@ func TestTheLogbookIsTheRidersOwn(t *testing.T) {
 		}
 	}
 
+	// What the lounge paid today, and not what it paid the day before.
+	for ref, ago := range map[string]time.Duration{"today": 0, "yesterday": 24 * time.Hour} {
+		if _, err := h.store.Queries.AddXpEvent(t.Context(), db.AddXpEventParams{
+			UserID: h.users.ByToken["alice"].ID, Source: "lounge", Amount: 10, Ref: ref,
+			At: pgtype.Timestamptz{Time: time.Now().Add(-ago), Valid: true},
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	status, book := h.get(t, "alice", "/api/me/logbook")
 	if status != http.StatusOK {
 		t.Fatalf("alice's logbook: %d %v", status, book)
 	}
-	want := map[string]float64{"totalXp": 500, "rides": 2, "rideSec": 3600, "voiceSec": 600, "streakWeeks": 1}
+	want := map[string]float64{"totalXp": 520, "loungeXpToday": 10, "loungeXpCap": gamify.LoungeDailyCap, "rides": 2, "rideSec": 3600, "voiceSec": 600, "streakWeeks": 1}
 	for key, value := range want {
 		if book[key] != value {
 			t.Errorf("%s = %v, want %v (whole book %v)", key, book[key], value, book)

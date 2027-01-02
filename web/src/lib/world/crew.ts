@@ -23,8 +23,8 @@ import { outfitOf, type Outfit } from './outfit';
 import { collides, type Viewer } from '#lib/wardrobe/guard.ts';
 import { LOUNGE } from '#lib/lounge/palette.ts';
 import { DEFAULT_DARK_ID, themeById } from '#lib/themes.ts';
-import { yOf } from './geometry';
-import { ROAD_W } from './terrain/road-profile';
+import { EXAG, surfaceOf } from './geometry';
+import { BANK_MAX, ROAD_W } from './terrain/road-profile';
 import { chevronGeometry, makeCar } from './team-car';
 import { heartGeometry } from './cheer';
 import { makeTrail } from './trail';
@@ -88,6 +88,8 @@ function zoneRing(across: number, along: number): THREE.BufferGeometry {
 	);
 	return new THREE.ShapeGeometry(shape, 48).rotateX(-Math.PI / 2);
 }
+/** The full ring's height over the rider's foot: above a banked road, never half-buried. */
+const RING_UP = 0.16;
 /** How far a sprite's ring shrinks from the 3D figure's: about the sprite's own wheelbase. */
 const HUG = 0.7;
 /** Seconds a new figure rides before it is first drawn, so it arrives in its riding posture. */
@@ -160,9 +162,11 @@ const inputOf = (r: SimRider, route: Route): RideInput => ({
 	grade: at(route, r.d).grade * (r.reverse ? -1 : 1),
 });
 
+const surfaces = new WeakMap<Route, ReturnType<typeof surfaceOf>>();
+
 /**
  * On the road `d` metres along it, facing the way it rides and `lane`
- * metres left of its middle as it faces, leaning with the grade.
+ * metres left of its middle as it faces, both wheels on the slope as it is drawn.
  */
 export function placeOn(
 	o: THREE.Object3D,
@@ -175,8 +179,19 @@ export function placeOn(
 	const heading = reverse ? p.heading + Math.PI : p.heading;
 	const grade = reverse ? -p.grade : p.grade;
 	const { lx, lz } = leftOf(heading);
-	o.position.set(p.x + lx * lane, yOf(route, p.ele) + 0.12, p.z + lz * lane);
-	o.rotation.set(-Math.atan(grade / 100) * 0.6, heading, 0, 'YXZ');
+	// On the asphalt as it is drawn, banked with it: at the centre line's height the ring and the shadow sank into a bend's high side.
+	let surface = surfaces.get(route);
+	if (!surface) surfaces.set(route, (surface = surfaceOf(route)));
+	const way = reverse ? -1 : 1;
+	const { y } = surface(d, lane * way);
+	// No steeper than a road banks: where two passes' asphalts meet at a step, the rise a metre over is that step's.
+	const roll = THREE.MathUtils.clamp(
+		Math.atan(surface(d, (lane + 1) * way).y - y),
+		-BANK_MAX,
+		BANK_MAX,
+	);
+	o.position.set(p.x + lx * lane, y, p.z + lz * lane);
+	o.rotation.set(-Math.atan((grade / 100) * EXAG), heading, roll, 'YXZ');
 }
 
 /**
@@ -276,7 +291,7 @@ export function makeCrew(
 				polygonOffsetUnits: -6,
 			}),
 		);
-		ring.position.y = 0.16; // above a banked road, never half-buried
+		ring.position.y = RING_UP;
 		// Ahead of the front wheel at the ring's far end, where neither figure nor trail covers it (forward is +Z).
 		const digit = digits.mesh();
 		digit.position.set(0, 0.17, RING_ALONG - 0.2);
@@ -339,7 +354,8 @@ export function makeCrew(
 					)
 				: null;
 		if (avatar) g.add(tag('figures', avatar.mesh, 'avatar'));
-		shadow.visible &&= !avatar;
+		// Under a sprite it hugs the wheels, as the ring does.
+		if (avatar) shadow.scale.set(0.7, 1, 0.8);
 		group.add(g);
 		const view: View = {
 			group: g,
@@ -470,6 +486,8 @@ export function makeCrew(
 			// ground does: at full size it read as a hoop round the rider.
 			const hug = v.avatar ? HUG : 1;
 			v.ring.scale.set(hug, 1, hug * 0.75);
+			// And lies under them: hugging, no bank buries it, and as high as the full ring it cut across the pedals from the side.
+			v.ring.position.y = v.avatar ? 0 : RING_UP;
 			v.digit.scale.setScalar(hug);
 			v.digit.position.z = (RING_ALONG - 0.2) * hug * 0.75;
 			v.chevron.visible = !overview && !!r.coach;

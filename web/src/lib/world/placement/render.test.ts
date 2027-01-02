@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { at, curvature, leftOf } from '#lib/road/along.ts';
-import { toRoute } from '#lib/road/route.ts';
+import { at, leftOf, wrapAngle } from '#lib/road/along.ts';
+import { toRoute, type Route } from '#lib/road/route.ts';
 import { STYLES } from '../test-styles';
 import { CAMERA } from '../camera';
 import { exponentialFog, propVisibility, terrainVisibility } from '../fog';
@@ -112,6 +112,16 @@ describe('O7 fade class', () => {
 		expect(fadeClass({ ...FAMILY, flag0: 'stock' })).toEqual(['flag0']);
 	});
 });
+
+/** Signed curvature (1/m, positive turning left) at sample i. */
+function curvature(r: Route, i: number): number {
+	const n = r.x.length;
+	const a = Math.max(0, i - 2);
+	const b = Math.min(n - 1, i + 2);
+	const h1 = Math.atan2(r.x[i] - r.x[a], r.z[i] - r.z[a]);
+	const h2 = Math.atan2(r.x[b] - r.x[i], r.z[b] - r.z[i]);
+	return wrapAngle(h2 - h1) / (((b - a) / 2) * r.step);
+}
 
 describe('O7 sightline, with the real rig', () => {
 	const route = toRoute(syntheticPoints());

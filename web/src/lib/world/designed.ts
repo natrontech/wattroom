@@ -16,6 +16,9 @@ import type { Road } from '#lib/road/road.ts';
 import { toRoute, type Route } from '#lib/road/route.ts';
 import { DESIGNS } from './designs';
 import { smoothstep } from './rand';
+import type { RealPlace } from './real/data';
+import { realScene } from './real/registry';
+import type { Line as GroundLine } from './terrain/lines';
 import { FORMATION } from './terrain/road-profile';
 import {
 	designPoint,
@@ -31,9 +34,10 @@ export type Water = {
 	/**
 	 * Running water, a stream down a hillside: the outline is its left bank
 	 * down it and its right bank back, and each cross-section has its own
-	 * level and its share of white water, 1 where it falls.
+	 * level, its share of white water, 1 where it falls, and whether a road
+	 * lies over it.
 	 */
-	run?: { levels: number[]; foam: number[] };
+	run?: { levels: number[]; foam: number[]; roofed: boolean[] };
 	/** How its bed falls from the shore: metres down a metre out, to `deep` at the most, past the freeboard (FREEBOARD_M). */
 	bed?: {
 		slope: number;
@@ -54,7 +58,21 @@ export type Water = {
  * generator would mow.
  */
 export type Cover =
-	'moor' | 'dry' | 'alp' | 'scree' | 'fields' | 'wood' | 'gravel';
+	| 'moor'
+	| 'dry'
+	| 'alp'
+	| 'scree'
+	| 'fields'
+	| 'wood'
+	| 'gravel'
+	// And what a real place's map lays (real/scene.ts): it knows where each of these starts and stops, whatever the slope or the height says.
+	| 'forest'
+	| 'scrub'
+	| 'meadow'
+	| 'town'
+	| 'rock'
+	| 'ice'
+	| 'water';
 /** Where a scene's snow lies from and its trees stand to, metres above sea: the generator's own where not given. */
 export type Climate = { snowline?: number; treeline?: number };
 
@@ -71,6 +89,8 @@ export type PlaceNames = {
 		z: number;
 		/** Its harbour's spot on the bank, in the world's frame (harbour.ts). */
 		harbour?: [number, number];
+		/** Its houses stand already, a real village's (real/houses.ts): it brings its name, its lamps and its fountain, and builds none. */
+		built?: boolean;
 	}[];
 };
 
@@ -86,8 +106,17 @@ export type Scene = {
 	/** Its galleries, each from one spot on the road to another, in the world's frame: the road roofed over against the mountain, open to the valley between pillars. */
 	galleries: [from: [number, number], to: [number, number]][];
 	/** Its tunnels, each from one portal on the road to the other, in the world's frame: the road through the hill, the ground left closed over it. */
-	tunnels: [from: [number, number], to: [number, number]][];
+	tunnels: [from: [number, number], to: [number, number], name: string][];
 	waters: Water[];
+	/** Where its map says the road ridden is carried and where it runs through the hill, in metres along it, every pass of it: a real place's, whose ground alone does not tell. Absent, the ground says (world.ts bridgesOf) and the tunnels' spots do. */
+	carried?: {
+		bridges: [from: number, to: number][];
+		tunnels: [from: number, to: number][];
+	};
+	/** Whether the map shows what stands at (x, z): there nothing is invented, no farm and no village. */
+	mappedAt?(x: number, z: number): boolean;
+	/** What a real map has built, its houses and streets (real/scene.ts). */
+	real?: RealPlace;
 	/** Whether (x, z) lies in a stream's channel, its bed and the level ground beside it: under a bridge the road's fill gives way to it (terrain/ground.ts). */
 	channelAt?(x: number, z: number): boolean;
 };
@@ -98,8 +127,12 @@ export type Scene = {
  * all, so it is laid once that ground is known (terrain/ground.ts).
  */
 export type Layout = Scene & {
-	/** The scene with its streams, laid on `ground`: the land as `shape` has it. `key` names that ground, the place's salt. */
-	laid(key: string, ground: (x: number, z: number) => number): Scene;
+	/** The scene with its streams, laid on `ground`: the land as `shape` has it. `key` names that ground, the place's salt. `roads`: the lines that ground is shaped by, which a real place's streams run under. */
+	laid(
+		key: string,
+		ground: (x: number, z: number) => number,
+		roads?: readonly Pick<GroundLine, 'x' | 'z' | 'h'>[],
+	): Scene;
 };
 
 /** A point on the design's map, metres east and north, as a road's corners are. */
@@ -136,6 +169,8 @@ export type Feature =
 			course: readonly Spot[];
 			/** Metres wide: 7 where not given. */
 			width?: number;
+			/** Metres wide at each spot of its course, as a map measured it: it ends where its course does, and a wide river's banks slope down into it. */
+			widths?: readonly number[];
 			/** Metres its bed lies under the land it runs down: STREAM_CUT_M where not given. A valley's river runs in banks of its own, a road over it on a bridge. */
 			cut?: number;
 			/** Its water's level at each spot of its course, falling: drawn, not read off the land. A valley's river, whose land is its own floor. */
@@ -144,6 +179,8 @@ export type Feature =
 			plain?: { bank: number; slope: number };
 			/** Metres of gravel either side of its water, the bars a mountain river lays down: none where not given. */
 			gravel?: number;
+			/** Whether its first spot is where the map's line for it starts, and not a shore it runs out of: it widens from nothing there. */
+			springs?: boolean;
 	  }
 	| {
 			kind: 'land';
@@ -200,7 +237,7 @@ export type Designed = {
 	/** Galleries: each from one spot on the road to another. */
 	galleries?: readonly (readonly [Spot, Spot])[];
 	/** Tunnels: each from one portal on a loop's road to the other. */
-	tunnels?: readonly (readonly [Spot, Spot])[];
+	tunnels?: readonly (readonly [Spot, Spot, name: string])[];
 };
 
 /**
@@ -238,8 +275,8 @@ function rounded(
 	return line;
 }
 
-type Box = [x0: number, z0: number, x1: number, z1: number];
-const boxOf = (pts: readonly [number, number][]): Box => {
+export type Box = [x0: number, z0: number, x1: number, z1: number];
+export const boxOf = (pts: readonly [number, number][]): Box => {
 	const b: Box = [Infinity, Infinity, -Infinity, -Infinity];
 	for (const [x, z] of pts) {
 		b[0] = Math.min(b[0], x);
@@ -250,11 +287,11 @@ const boxOf = (pts: readonly [number, number][]): Box => {
 	return b;
 };
 /** Metres from (x, z) to a box: 0 inside it. */
-const offBox = (b: Box, x: number, z: number) =>
+export const offBox = (b: Box, x: number, z: number) =>
 	Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - z, 0, z - b[3]));
 
 /** Metres from (x, z) to the nearest point of a line's segments. */
-function offLine(
+export function offLine(
 	pts: readonly [number, number][],
 	closed: boolean,
 	x: number,
@@ -310,7 +347,7 @@ export function wetWithin(
 }
 
 /** Whether (x, z) lies inside a closed outline: a ray east crosses it an odd number of times. */
-function inside(pts: readonly [number, number][], x: number, z: number) {
+export function inside(pts: readonly [number, number][], x: number, z: number) {
 	if (pts.length < INSIDE_CELLS_FROM) return crossesOdd(pts, x, z);
 	let cells = insideCells.get(pts);
 	if (!cells) insideCells.set(pts, (cells = cellsOf(pts)));
@@ -374,13 +411,15 @@ const RIVER_DEEP_M = 4;
 /** Metres an island's knoll stands over the water at the most. */
 const ISLE_M = 14;
 
-type Part = {
+export type Part = {
 	shape(x: number, z: number, h: number, d: number): number;
 	waterAt?(x: number, z: number): number | null;
 	/** The ground it lays by hand at (x, z), over the design's own covers: a river's gravel bars. */
 	coverAt?(x: number, z: number): Cover | null;
 	/** Whether (x, z) lies in its channel: a stream's. */
 	channelAt?(x: number, z: number): boolean;
+	/** The 64 m cells of the land it shapes (streamCell): a stream's. */
+	cells?: Iterable<number>;
 	water?: Water;
 };
 type Solid = Exclude<Feature, { kind: 'stream' | 'land' }>;
@@ -395,6 +434,13 @@ const STREAM_DEEP_M = 0.6;
 const STREAM_ON_M = 400;
 /** Where a road crosses a stream, its water lies this far under the asphalt at the most: a slab's 0.9 m deck and a metre of air under it. */
 export const STREAM_UNDER_M = 2;
+/** A brook narrower than this runs under a road in a pipe, PIPE_UNDER_M under the asphalt: a mapped road crosses one every kilometre, and each had a stone bridge 36 m long. */
+export const PIPED_M = 4;
+const PIPE_UNDER_M = 1.3;
+/** Its water follows the ground this far over its level: beside a road, whose fill reaches over its trench here and there, it went under the grass for a few metres. */
+export const BROOK_UP_M = 0.5;
+/** Running water lies this far over the highest ground across it, metres, where its level is higher. */
+export const FILM_M = 0.12;
 /** A road crosses a stream where it passes this near a cross-section's centre: half its 10 m step, and a little. */
 const CROSSING_M = 6;
 /** Metres past its banks a stream reads the land beside it, to lie no higher than the higher side: in its swale. */
@@ -415,6 +461,10 @@ const SWALE_M = 9;
 export const CHANNEL_M = 5;
 /** Past the swale its gully's sides rise no steeper than this. */
 const GULLY_SLOPE = 0.7;
+/** A mapped stream starts, and ends where it meets no water, as a trickle on the land as it lies: metres over which it grows from that, and as many times its half width where that is more; and half its width there. */
+const TRICKLE = { over: 24, wide: 6, half: 0.15 };
+/** Half as wide as this no water starts or ends on dry land: the map's line for it is cut there, and it keeps its width. */
+const CUT_HALF_M = 5;
 /** The fall along a stream at which its water starts to whiten, and at which it is a waterfall. */
 const FOAM = [0.2, 0.6] as const;
 
@@ -464,8 +514,21 @@ function stepped(pts: readonly [number, number][], step: number) {
 	return out;
 }
 
+/** Metres a side of the cells a stream's land is known by, and a spot's. */
+const STREAM_CELL = 64;
+export const streamCell = (x: number, z: number) =>
+	Math.floor(x / STREAM_CELL) * 100_003 + Math.floor(z / STREAM_CELL);
+
+/**
+ * A mapped river this many metres wide to a side is drawn as wide as the map
+ * has it, and its bed keeps this far inside that: the ground first rises
+ * where a vertex every 10 m can no longer cut a tooth into the water's edge.
+ * A narrow one keeps its width, as a stream does.
+ */
+const BRIM = { from: 7, to: 13, in: 4.5 };
+
 /** A stream, laid on the ground it runs down. */
-function stream(
+export function stream(
 	f: Extract<Feature, { kind: 'stream' }>,
 	world: World,
 	ground: (x: number, z: number) => number,
@@ -476,7 +539,7 @@ function stream(
 	const all = stepped(rounded(f.course.map(world), false), STREAM_STEP_M);
 	const wet = (p: readonly [number, number]) => standing(p[0], p[1]) !== null;
 	// Drawn short of the water it runs into, it runs on the way it was going until it meets it: never a dry gap at its mouth.
-	if (all.length > 1 && !all.some((p, i) => i > 0 && wet(p))) {
+	if (!f.widths && all.length > 1 && !all.some((p, i) => i > 0 && wet(p))) {
 		const [a, b] = all.slice(-2);
 		const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
 		const on: [number, number][] = [];
@@ -499,17 +562,42 @@ function stream(
 	const n = course.length;
 	// Water runs down: where the land rises again the stream has cut through it.
 	const levels: number[] = [];
+	/** The cross-sections a road lies over. */
+	const roofed: boolean[] = [];
 	let level = Infinity;
-	const drawn = f.levels && levelsAlong(f.course, f.levels, n);
-	const half = (f.width ?? 7) / 2;
+	const drawn =
+		f.levels &&
+		levelsAlong(f.course, f.levels, f.widths ? all.length : n).slice(0, n);
+	// Half its width at each cross-section: its water's, and its bed's. And how much of it there is there: none where the map's line for it starts or ends on dry land.
+	const halves = f.widths
+		? levelsAlong(f.course, f.widths, all.length)
+				.slice(0, n)
+				.map((w) => w / 2)
+		: new Array<number>(n).fill((f.width ?? 7) / 2);
+	const starts = f.springs && halves[0] < CUT_HALF_M;
+	const stops = f.widths && end < 0 && halves[n - 1] < CUT_HALF_M;
+	const full = halves.map((h, i) => {
+		const over = Math.max(TRICKLE.over, TRICKLE.wide * h) / STREAM_STEP_M;
+		return (
+			(starts ? smoothstep(0, over, i) : 1) *
+			(stops ? smoothstep(0, over, n - 1 - i) : 1)
+		);
+	});
+	const sheets = halves.map(
+		(h, i) => TRICKLE.half + (h - TRICKLE.half) * full[i],
+	);
+	const beds = f.widths
+		? sheets.map((h) => h - BRIM.in * smoothstep(BRIM.from, BRIM.to, h))
+		: sheets;
+	const [half, sheet] = [Math.max(...beds), Math.max(...sheets)];
 	course.forEach(([x, z], i) => {
 		// The land it runs down: on a spine, where the land falls away on both sides, the higher of the two beside its swale, so it runs in a bed cut into the spine and never on a wall stood on it.
 		const a = course[Math.max(0, i - 1)];
 		const b = course[Math.min(n - 1, i + 1)];
 		const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
 		const [sx, sz] = [
-			(-(b[1] - a[1]) / len) * (half + SPINE_M),
-			((b[0] - a[0]) / len) * (half + SPINE_M),
+			(-(b[1] - a[1]) / len) * (beds[i] + SPINE_M),
+			((b[0] - a[0]) / len) * (beds[i] + SPINE_M),
 		];
 		const land = Math.min(
 			ground(x, z),
@@ -517,14 +605,18 @@ function stream(
 		);
 		// Under a road it is dug down to run clear of the deck, and runs on from there no higher: a bridge, never a dam. Not under a road through the hill, which the stream runs over.
 		const over = road(x, z, land - TUNNEL_UNDER_M);
-		const under = over === null ? Infinity : over - STREAM_UNDER_M;
+		const under =
+			over === null
+				? Infinity
+				: over - (2 * sheets[i] < PIPED_M ? PIPE_UNDER_M : STREAM_UNDER_M);
 		levels.push(
 			(level = Math.min(
 				level,
-				drawn ? drawn[i] : land - (f.cut ?? STREAM_CUT_M),
+				drawn ? drawn[i] : land - (f.cut ?? STREAM_CUT_M) * full[i],
 				under,
 			)),
 		);
+		roofed.push(under < Infinity);
 		// And eased down to that over the stretch before it: a run, not a step at the bridge.
 		if (under < Infinity)
 			for (let k = i - 1; k >= 0 && levels[k] > level + (i - k) * DIG_FALL; k--)
@@ -560,7 +652,7 @@ function stream(
 	for (let i = 0; i < n - 1; i += SPAN)
 		boxes.push(boxOf(course.slice(i, Math.min(n, i + SPAN + 1))));
 	// And the boxes each cell of the land lies within REACH of, in order: a spot walks only those, not every stretch of every stream on the map (a world's build spent half its ground there).
-	const CELL = 64;
+	const CELL = STREAM_CELL;
 	const cellKey = (i: number, j: number) => i * 100_003 + j;
 	const byCell = new Map<number, number[]>();
 	boxes.forEach((b, k) => {
@@ -613,8 +705,11 @@ function stream(
 		if (at < 0) return null;
 		return {
 			off: Math.sqrt(best),
+			half: beds[at] + (beds[at + 1] - beds[at]) * share,
+			sheet: sheets[at] + (sheets[at + 1] - sheets[at]) * share,
 			level: levels[at] + (levels[at + 1] - levels[at]) * share,
 			fall: (levels[at] - levels[at + 1]) / STREAM_STEP_M,
+			full: full[at] + (full[at + 1] - full[at]) * share,
 		};
 	};
 	const left: [number, number][] = [];
@@ -625,42 +720,49 @@ function stream(
 		const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
 		const nx = -(b[1] - a[1]) / len;
 		const nz = (b[0] - a[0]) / len;
-		left.push([p[0] + nx * half, p[1] + nz * half]);
-		right.push([p[0] - nx * half, p[1] - nz * half]);
+		left.push([p[0] + nx * sheets[i], p[1] + nz * sheets[i]]);
+		right.push([p[0] - nx * sheets[i], p[1] - nz * sheets[i]]);
 	});
 	const floor = (f.cut ?? STREAM_CUT_M) - 1.5;
+	/** The land with its bed cut into it whole. */
+	const dug = (h: number, s: NonNullable<ReturnType<typeof near>>) => {
+		// Its bed, deeper where it falls: the ground between two vertices is a straight line, and the water must lie over it.
+		const bed = s.level - STREAM_DEEP_M - 2 * s.fall;
+		const out = s.off - s.half;
+		if (out <= 3) return bed;
+		// A valley's river lies in its floor: a hollow of the land's beside it is filled to its swale and floor, never a wall it runs along the top of.
+		if (out <= SWALE_M) return plain ? bed : Math.min(h, bed);
+		let land = Math.min(h, bed + GULLY_SLOPE * (out - SWALE_M));
+		// Its floor, flat to the valley's sides and rising up them; let go of over the last PLAIN_EASE_M.
+		if (plain) {
+			const cap = Math.max(
+				bed + GULLY_SLOPE * (out - SWALE_M),
+				s.level + floor + plain.slope * Math.max(0, out - plain.bank),
+			);
+			const w = 1 - smoothstep(plain.bank, plain.bank + PLAIN_EASE_M, out);
+			land = Math.min(land, h + (Math.min(h, cap) - h) * w);
+			const fill = Math.min(
+				s.level + floor,
+				bed + GULLY_SLOPE * (out - SWALE_M),
+			);
+			if (land < fill) land += (fill - land) * w;
+		}
+		return land;
+	};
 	return {
 		shape(x, z, h) {
 			const s = near(x, z, REACH);
-			if (!s) return h;
-			// Its bed, deeper where it falls: the ground between two vertices is a straight line, and the water must lie over it.
-			const bed = s.level - STREAM_DEEP_M - 2 * s.fall;
-			const out = s.off - half;
-			if (out <= 3) return bed;
-			// A valley's river lies in its floor: a hollow of the land's beside it is filled to its swale and floor, never a wall it runs along the top of.
-			if (out <= SWALE_M) return plain ? bed : Math.min(h, bed);
-			let land = Math.min(h, bed + GULLY_SLOPE * (out - SWALE_M));
-			// Its floor, flat to the valley's sides and rising up them; let go of over the last PLAIN_EASE_M.
-			if (plain) {
-				const cap = Math.max(
-					bed + GULLY_SLOPE * (out - SWALE_M),
-					s.level + floor + plain.slope * Math.max(0, out - plain.bank),
-				);
-				const w = 1 - smoothstep(plain.bank, plain.bank + PLAIN_EASE_M, out);
-				land = Math.min(land, h + (Math.min(h, cap) - h) * w);
-				const fill = Math.min(
-					s.level + floor,
-					bed + GULLY_SLOPE * (out - SWALE_M),
-				);
-				if (land < fill) land += (fill - land) * w;
-			}
-			return land;
+			return s ? h + (dug(h, s) - h) * s.full : h;
 		},
 		waterAt(x, z) {
-			const s = near(x, z, half);
-			return s && s.level;
+			const s = near(x, z, sheet);
+			return s && s.off <= s.sheet ? s.level : null;
 		},
-		channelAt: (x, z) => near(x, z, half + CHANNEL_M) !== null,
+		channelAt(x, z) {
+			const s = near(x, z, half + CHANNEL_M);
+			return s !== null && s.off <= s.half + CHANNEL_M;
+		},
+		cells: byCell.keys(),
 		...(f.gravel && {
 			coverAt: (x: number, z: number) =>
 				near(x, z, half + f.gravel!) ? ('gravel' as const) : null,
@@ -668,7 +770,7 @@ function stream(
 		water: {
 			level: levels[n - 1],
 			outline: [...left, ...right.reverse()],
-			run: { levels, foam },
+			run: { levels, foam, roofed },
 		},
 	};
 }
@@ -942,10 +1044,9 @@ function build(d: Designed): Built {
 	const galleries = (d.galleries ?? []).map(
 		([a, b]): Scene['galleries'][number] => [world(a), world(b)],
 	);
-	const tunnels = (d.tunnels ?? []).map(([a, b]): Scene['tunnels'][number] => [
-		world(a),
-		world(b),
-	]);
+	const tunnels = (d.tunnels ?? []).map(
+		([a, b, name]): Scene['tunnels'][number] => [world(a), world(b), name],
+	);
 	const bare = sceneFrom(parts, covers, climate, names, galleries, tunnels);
 	// A harbour's terrace: the bank cut down to a level shelf a little over its lake, where its boathouse stands and its jetty starts (harbour.ts).
 	const terraces = (names.hamlets ?? []).flatMap((h) => {
@@ -1048,18 +1149,28 @@ function build(d: Designed): Built {
 function roadsOver(
 	d: Designed,
 ): (x: number, z: number, above: number) => number | null {
-	const lines = DESIGNS.filter(
-		(k) => k === d || d.others?.includes(k.id),
-	).flatMap((k) => {
-		const own = build(k).line;
-		return [
-			own,
-			...(k.spurs ?? []).flatMap((s) => (isLane(s) ? [] : [spur(s, own)])),
-		];
-	});
+	return linesOver(
+		DESIGNS.filter((k) => k === d || d.others?.includes(k.id)).flatMap((k) => {
+			const own = build(k).line;
+			return [
+				own,
+				...(k.spurs ?? []).flatMap((s) => (isLane(s) ? [] : [spur(s, own)])),
+			];
+		}),
+	);
+}
+
+/** roadsOver, of any lines. */
+export function linesOver(
+	lines: readonly {
+		x: ArrayLike<number>;
+		z: ArrayLike<number>;
+		ele: ArrayLike<number>;
+	}[],
+): (x: number, z: number, above: number) => number | null {
 	const CELL = 32;
 	const key = (i: number, j: number) => i * 100_003 + j;
-	const cells = new Map<number, [Route, number][]>();
+	const cells = new Map<number, [(typeof lines)[number], number][]>();
 	for (const l of lines)
 		for (let k = 0; k + 1 < l.x.length; k++) {
 			const [ax, az, bx, bz] = [l.x[k], l.z[k], l.x[k + 1], l.z[k + 1]];
@@ -1378,8 +1489,8 @@ export function othersOf(id: string | undefined): Route[] {
 	];
 }
 
-/** A design's scene, by its id: what the ground and its worker shape the land with, once the ground has laid its streams. */
+/** A design's scene, by its id, or a real place's (real/registry.ts): what the ground and its worker shape the land with, once the ground has laid its streams. */
 export function sceneOf(id: string | undefined): Layout | undefined {
 	const d = id === undefined ? undefined : DESIGNS.find((k) => k.id === id);
-	return d && build(d).scene;
+	return d ? build(d).scene : realScene(id);
 }

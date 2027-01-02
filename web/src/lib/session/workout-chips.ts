@@ -35,3 +35,11 @@ export function bandChips(segments: Segment[]): string[] {
 	}
 	return [...chips];
 }
+
+/** From the lowest rpm a workout asks for to the highest: "55–105 rpm". */
+export function cadenceRange(segments: Segment[]): string {
+	const rpm = segments.flatMap((seg) =>
+		[seg.cadenceLow, seg.cadenceHigh].filter((n) => n !== undefined),
+	);
+	return rpm.length ? `${Math.min(...rpm)}–${Math.max(...rpm)} rpm` : '';
+}

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createLiveStats } from './live-stats.svelte';
-import { NormPowerMinSeconds } from '#lib/protocol.ts';
+import { steadySpeed } from '#lib/road/pace.ts';
+import {
+	BikeKg,
+	NormPowerMinSeconds,
+	PaceDefaultCdA,
+	ReferenceRiderKg,
+} from '#lib/protocol.ts';
 import { normalizedPower, zoneSeconds } from './stats';
 
 const FTP = 250;
@@ -34,7 +40,10 @@ describe('live stats agree with stats.ts', () => {
 		['20:01', NormPowerMinSeconds + 1],
 	])('at %s', (_, seconds) => {
 		const watts = ride(seconds);
-		const live = createLiveStats(() => FTP);
+		const live = createLiveStats(
+			() => FTP,
+			() => 75,
+		);
 		for (const w of watts) live.push({ watts: w });
 		const samples = watts.map((w) => ({ watts: w }));
 		const now = live.current;
@@ -55,7 +64,10 @@ describe('live stats agree with stats.ts', () => {
 
 	it('takes the rolling formula past 20 minutes, not the average', () => {
 		const watts = ride(NormPowerMinSeconds + 1);
-		const live = createLiveStats(() => FTP);
+		const live = createLiveStats(
+			() => FTP,
+			() => 75,
+		);
 		for (const w of watts) live.push({ watts: w });
 		expect(live.current.normPower).toBeGreaterThan(
 			lastAverage(watts, watts.length),
@@ -65,7 +77,10 @@ describe('live stats agree with stats.ts', () => {
 
 describe('createLiveStats', () => {
 	it('averages what it has before a window fills', () => {
-		const live = createLiveStats(() => FTP);
+		const live = createLiveStats(
+			() => FTP,
+			() => 75,
+		);
 		live.push({ watts: 100 });
 		live.push({ watts: 200 });
 		expect(live.current.power3).toBe(150);
@@ -73,14 +88,20 @@ describe('createLiveStats', () => {
 	});
 
 	it('scores an hour exactly at FTP as a Load of 100', () => {
-		const live = createLiveStats(() => FTP);
+		const live = createLiveStats(
+			() => FTP,
+			() => 75,
+		);
 		for (let s = 0; s < 3600; s++) live.push({ watts: FTP });
 		expect(live.current.intensity).toBe(1);
 		expect(live.current.load).toBeCloseTo(100, 10);
 	});
 
 	it('starts the block over on a new block and scores only targeted seconds', () => {
-		const live = createLiveStats(() => FTP);
+		const live = createLiveStats(
+			() => FTP,
+			() => 75,
+		);
 		live.push({ watts: 300, block: 0 });
 		live.push({ watts: 100, block: 1 });
 		expect(live.current.blockAverage).toBe(100);
@@ -93,7 +114,10 @@ describe('createLiveStats', () => {
 	});
 
 	it('forgets the ride on reset', () => {
-		const live = createLiveStats(() => FTP);
+		const live = createLiveStats(
+			() => FTP,
+			() => 75,
+		);
 		for (const w of ride(90)) live.push({ watts: w, block: 2, target: 200 });
 		live.reset();
 		live.push({ watts: 120 });
@@ -101,5 +125,64 @@ describe('createLiveStats', () => {
 		expect(live.current.power30).toBe(120);
 		expect(live.current.normPower).toBe(120);
 		expect(live.current.blockExecution).toBeNull();
+	});
+});
+
+describe('speed and distance', () => {
+	const flat = (watts: number, kg: number) =>
+		steadySpeed(watts, 0, kg + BikeKg, PaceDefaultCdA) * 3.6;
+	const settled = (kg: number, watts = 200) => {
+		const live = createLiveStats(
+			() => FTP,
+			() => kg,
+		);
+		for (let i = 0; i < 300; i++) live.push({ watts });
+		return live;
+	};
+
+	it('off a road is what the watts hold on the flat', () => {
+		expect(settled(70).current.speedKph).toBeCloseTo(flat(200, 70), 1);
+		// No weight on the account yet: the reference rider's.
+		expect(settled(0).current.speedKph).toBeCloseTo(
+			flat(200, ReferenceRiderKg),
+			1,
+		);
+	});
+
+	it('on a road is the dot’s, whatever the watts', () => {
+		const live = createLiveStats(
+			() => FTP,
+			() => 70,
+		);
+		for (let i = 0; i < 100; i++) live.push({ watts: 300, mps: 5 });
+		expect(live.current.speedKph).toBe(18);
+		expect(live.current.km).toBeCloseTo(0.5, 9);
+	});
+
+	it('a new ride starts from a standstill', () => {
+		const live = settled(70);
+		live.reset();
+		expect(live.current.km).toBe(0);
+		live.push({ watts: 200 });
+		expect(live.current.speedKph).toBeLessThan(10);
+	});
+});
+
+describe('time inside the bands', () => {
+	it('counts only the seconds a block asked and a sensor answered', () => {
+		const live = createLiveStats(
+			() => FTP,
+			() => 70,
+		);
+		live.push({ watts: 200 });
+		expect(live.current.onCadence).toBeNull();
+		live.push({ watts: 200, inCadence: true });
+		live.push({ watts: 200, inCadence: false, inHeart: true });
+		live.push({ watts: 200 });
+		expect(live.current.onCadence).toBe(0.5);
+		expect(live.current.onHeart).toBe(1);
+		live.reset();
+		live.push({ watts: 200 });
+		expect(live.current.onHeart).toBeNull();
 	});
 });

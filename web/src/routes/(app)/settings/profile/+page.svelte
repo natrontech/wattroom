@@ -15,12 +15,12 @@
 	import PasskeyList from '#lib/components/PasskeyList.svelte';
 	import SettingRow from '#lib/components/SettingRow.svelte';
 	import SettingsSection from '#lib/components/SettingsSection.svelte';
+	import LevelBar from '#lib/components/LevelBar.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import { account, unchosen } from '#lib/account.svelte.ts';
 	import { EMAIL_IS_FOR } from '#lib/auth/address.ts';
 	import { isLastWayIn } from '#lib/auth/last-way-in.ts';
 	import { compressImage } from '#lib/chat/media.ts';
-	import { levelFromXp, xpForLevel } from '#lib/level.ts';
 	import { hrZoneRanges, ZONE_BG } from '#lib/components/zones.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { createProfileStore, PROFILE_LIMITS } from '#lib/profile.svelte.ts';
@@ -167,9 +167,7 @@
 
 	const measured = $derived(profile.current.ftpMeasuredAt);
 
-	// Level header facts (#253) — docs/SPEC.md thresholds via $lib/level.
 	const xp = $derived(account.me?.totalXp ?? 0);
-	const level = $derived(levelFromXp(xp));
 
 	// The rider's own picture (#1353). Shrunk here first: a phone photo is
 	// several MB and the server caps an upload at 2; an avatar never draws
@@ -246,23 +244,15 @@
 		{#if account.me}
 			<!-- The ring round the picture is the road to the next level (#253). -->
 			<div class="setting-row max-sm:flex-wrap">
-				<div class="flex min-w-0 items-center gap-4">
+				<div class="flex min-w-0 flex-1 items-center gap-4">
 					<Avatar
 						name={account.me.displayName}
 						avatarUrl={account.me.avatarUrl}
 						{xp}
 						size={64}
 					/>
-					<div class="min-w-0">
-						<p class="text-sm font-medium">
-							Level <span class="num">{level}</span>
-						</p>
-						<p class="text-muted mt-0.5 text-[13px]">
-							<span class="num">
-								{(xpForLevel(level + 1) - xp).toLocaleString()}
-							</span>
-							XP to level {level + 1}
-						</p>
+					<div class="max-w-sm min-w-0 flex-1">
+						<LevelBar {xp} />
 						{#if pictureError}
 							<p class="text-danger mt-1 text-[13px]" role="alert">
 								{pictureError}
@@ -532,7 +522,7 @@
 			</SettingRow>
 		{/if}
 		<ProviderConnections
-			onUploadToggle={async (on) => {
+			onStravaToggle={async (change) => {
 				// The account's stored values, not the form's live ones,
 				// the way Notifications sends them (#2165): a checkbox
 				// commits a checkbox. It used to PATCH whatever was in
@@ -548,7 +538,7 @@
 					displayName: me.displayName,
 					ftpWatts: me.ftpWatts,
 					weightKg: me.weightKg,
-					stravaUpload: on,
+					...change,
 				});
 				return err?.message ?? null;
 			}}

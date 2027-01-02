@@ -59,8 +59,22 @@ the protocol do not change.
 
 **Cadence bands (#66, shipped)**: `steady` steps may carry `cadenceLow` and/or
 `cadenceHigh` (rpm) — "under 60" is `{ "cadenceHigh": 60 }`, "over 100" is
-`{ "cadenceLow": 100 }`. Display-only: the player shows the band next to the
-power target, coloured in/out of band; the execution score stays power-based.
+`{ "cadenceLow": 100 }`. Every riding surface shows the band
+on your cadence, coloured in or out of it at once; the execution score stays
+power-based. **The cue (defaults — tune in alpha)**: after **10 s** out of the
+band, or into a new block, an arrow and plucked strokes that speed up
+(`cadence-faster`) or slow down (`cadence-slower`) say which way back, and
+`cadence-good` says you are back. At
+most once a **minute**: riders of other apps ask to turn theirs off. A trainer
+that reports no cadence is never told off.
+
+**Time on target**: the share of a ride's seconds inside the bands its blocks
+asked for, cadence and heart rate each its own, counting only seconds a sensor
+answered. It is shown to the rider alone, in the rail's details and on the
+closing card, where a heart-rate ride leads with it. It is no score: it feeds
+no execution, XP, medal or ranking (ADR-0008), and the saved ride does not keep
+it.
+
 Bounds 30–150 rpm; a `cadenceLow` at or under the spiral guard's 50 rpm trip
 is refused at validation — a workout must not fight a safety feature.
 
@@ -112,28 +126,92 @@ A workout may also carry top-level `"unscored": true`, which says its execution 
 beats with each tick, when the next block starts at least **15 % of FTP** above
 where this one ends, to the whole percent (default, tune in alpha). A block
 shorter than **20 s** counts nothing in, so 15/15s stay quiet. Never into or out
-of a sprint (its klaxon is its own) or a road block, on a road whose blocks end
+of a sprint (its call is its own) or a road block, on a road whose blocks end
 at metres, or on the ramp test; and no tick sounds while a sprint the coach
 armed is on. Riding alone and in a session alike; a pause never says a second
-twice. The tick is a cue of its own (`lead-in`), in the block tone's voice and
-key and under its loudness: the start's sharper ticks stay a start's and a
+twice. The ticks are sounds of their own (`lead-3` to `lead-1`), rising into
+`harder` and softer than it: the start's clearer count stays a start's and a
 sprint's.
+
+**A new block** sounds `harder` when it asks more watts than the last and
+`easier` when it asks fewer. The same watts, or a road block, which asks none,
+is `split`. A sprint block has its gun, and what follows one is `easier`.
+
+## The library
+
+At least **50** workouts, from **20 min to 3 h**, at least three in every
+length the time select offers and in every week of a plan. Each says the weeks
+it is for: **base**, **build**, **peak**, **taper**, **recovery**, and a
+recovery week holds nothing over Light.
+
+A block carries a cadence only where it changes the workout: **55–65 rpm** on a
+torque block, **70–80** on a seated climb, **85–95** at sweet spot and
+threshold, **95–110** at VO₂ max, **100–120** on anaerobic efforts and on spin
+drills. Recovery and endurance riding is at the cadence the rider likes.
+
+Each has one **focus**: Recovery, Endurance, Tempo, Sweet spot, Threshold, VO₂
+max, Anaerobic, **Cadence** or Heart rate. Cadence is for workouts where the
+rpm is the work (torque, spin-ups, changing gear), never above **95 % of FTP**.
+The editor offers the same bands as chips, with **95–110** called Quick. What
+the studies say for and against low-cadence work is in
+[RESEARCH.md](../RESEARCH.md) §24, and no copy promises more than they do.
+
+Unfiltered, Workouts shows one row of each focus, spread from its shortest to
+its longest, and **All** opens the rest. The session picker groups the library
+by focus too. A workout's details list it **step by step** in the rider's own
+watts, a repeat once with its count, and draw the cadence under the picture
+when it asks for more than one.
+
+**Ride with a crew** on a workout, and on a route others may ride, lists the
+rider's crews: **Plan** opens that crew's schedule picker on it, **Start** its
+session picker. Neither plans or starts anything by itself.
+
+**Heart-rate workouts** hold a heart zone ([stats.md](stats.md)) instead of
+watts (HR hold, above), written in bpm from the rider's own LTHR when they are
+listed. Zone 1 is a ceiling, the rest a band. Without an LTHR there are none:
+Workouts says so in one line that leads to the profile. They ride alone, so a
+session's picker does not list them. A saved copy keeps the bpm of the day it
+was made; a planned one is written from the LTHR of the day it is ridden.
+
+## Effort (defaults — tune in alpha)
+
+How hard a workout is, **1 to 5**, read off its steps, so your own and an
+imported one are rated as the library is. Every place that lists workouts shows
+it as five steps and a word.
+
+`score = 100 × Σ hours × min(share of FTP, 1.4)⁵`
+
+| Level | Word      | Score from |
+| ----- | --------- | ---------- |
+| 1     | Easy      | 0          |
+| 2     | Light     | 8          |
+| 3     | Moderate  | 25         |
+| 4     | Hard      | 43         |
+| 5     | Very hard | 75         |
+
+Planned Load ([stats.md](stats.md)) stands beside it in a workout's details and
+says what the ride costs; it squares the intensity, which ranks three easy
+hours over twice as hard as five 3-minute efforts at 115 %. The 5th power, the
+cap (a sprint counts at it) and the edges are our own choice, set so the
+library ranks as a coach would rank it; no study stands behind the numbers. A
+workout with a `road` step has no watts to read and is not rated.
+`$lib/workout/effort.ts` holds them.
 
 ## Finding a workout by time (defaults — tune in alpha)
 
 One select beside the search, on Workouts and in the session picker: **Any
-time**, up to **45 min**, **1 h**, **90 min**. An "at most", as the Routes
+time**, up to **30 min**, **45 min**, **1 h**, **90 min**, **2 h**. An "at most", as the Routes
 view's chips are ([roads.md](roads.md)), on the workout's length to the nearest
 minute. On Workouts the curated list then runs longest first, so the workout
 that fills the time leads. A route ride has no length of its own and shows
 under Any time alone. The choice is not kept, except that Back to Workouts and
-a reload find its search, focus and time as they were. `$lib/workout/search.ts`
-holds the times; nothing shorter until the library has more under half an hour.
+a reload find its search, focus, effort, week and time as they were.
+`$lib/workout/search.ts` holds the times.
 
 ## Your plan
 
-A rider's **plan** is their own workouts on days (#4615): a shelf workout on
-a date, seen by them alone and mailed to nobody. A crew's planned sessions
+A rider's **plan** is their own workouts on days (#4615): a workout of the
+shelf or the library on a date, seen by them alone and mailed to nobody. A crew's planned sessions
 are the crew's **schedule**, which mails the crew; the plan never does.
 
 - A plan is a **day**, the rider's own calendar date, with no time and no zone.
@@ -141,7 +219,9 @@ are the crew's **schedule**, which mails the crew; the plan never does.
   once: the crew schedule's bounds (crew.md), so the two plans agree on how
   far ahead a rider thinks. The server allows a day either side of its own,
   since the rider's date may be a zone ahead or behind.
-- A plan names a workout on the shelf; deleting the workout unplans it.
+- A plan names a shelf workout, and deleting that unplans it, or a library one
+  by its id, with the name and minutes of the day it was planned. A library
+  workout is planned without a copy on the shelf, and so is the ramp test.
 - Home leads with **today's ride** when one is planned: its name, its minutes,
   its blocks as a picture and the page's one filled button, unless a crew
   session is running: then joining it leads. With neither, Home leads with
@@ -154,9 +234,62 @@ are the crew's **schedule**, which mails the crew; the plan never does.
 - Home's _This week_ lists the planned rides from tomorrow on among the
   crews' sessions, one list in the order they are ridden, each day's after
   what has a time.
-- Workouts shows **your week**, today and six days on. A workout is planned
-  from its menu, unplanned with an undo.
+- Workouts shows **your week**, today and six days on. The **Plan** page shows
+  whole weeks, Monday to Sunday: this one, then as far as a ride may be
+  planned. Days gone by with nothing planned are left out. A workout is planned
+  from its menu or from a free day, moved, and unplanned with an undo.
+- On a free day with no training plan running, today's row names one workout for
+  the day's suggestion ([stats.md](stats.md)), one press to add.
+- When the suggestion asks for less than what is planned today, an **easier
+  ride** is offered beside it, on Plan and on Home: on a day to recover for
+  anything from Moderate up, on an easy day from Hard up. One press swaps it,
+  with an undo; the planned ride's own button stays. It never swaps by itself.
 - A coach the rider let plan writes it with the plan tools of
   [coach.md](coach.md) and reads it in `get_schedule`'s `plan`. What it plans
   reads **from Claude** (its app's name) in your week. A workout on a road
   reaches the coach as `Route ride`.
+
+## Training plans
+
+A **training plan** is a goal and the weeks to it: library workouts in the order
+a week rides them, written by hand in `web/src/lib/workout/training.ts`. Nothing
+generates one and none rewrites itself. The research, and what has none, is in
+[RESEARCH.md](../RESEARCH.md) §25.
+
+| Plan | Weeks | Rides a week | For |
+| --- | --- | --- | --- |
+| Back on the Bike | 4 | 3 | the first winter indoors, or after a break |
+| Build Your Base | 6 | 3 | three steady hours |
+| Raise Your FTP | 6 | 3 | more watts for an hour, a ramp test before and after |
+| VO₂ Block | 4 | 3 | a higher ceiling |
+| Climb a Long Pass | 8 | 3 | an hour uphill at one power |
+| Long Day Out | 8 | 3 | a gran fondo or a long tour |
+| Race Ready | 6 | 4 | attacks and a sprint |
+| Smoother Legs | 5 | 3 | any cadence from 55 to 110 rpm |
+
+Every plan keeps these, and `training.test.ts` holds them to it:
+
+- The same number of rides each week.
+- At most **two hard rides** a week (effort Hard or Very hard), in none of the
+  recovery weeks. Anything from Moderate up is marked for the phase it is in.
+- An easy week **at least every fourth**.
+- A week's Load grows by **a third at most** over the last week of work, once
+  that one is over **100**: from almost nothing a week may double.
+
+The rest:
+
+- A rider follows **one plan at a time**. It starts on a **Monday**, this one
+  only when today is it, or one of the three after, on the weekdays the rider
+  picks. Starting puts all its rides on their days, or none.
+- Every target follows the rider's FTP on the day it is ridden, so a ramp test in
+  week 1 sets the weeks after it.
+- A ride of it moves, swaps or is unplanned like any other, and the plan counts
+  what is left in it. A missed ride stays missed: nothing is pushed back.
+- **Progress** is the rides ridden on their day, and for each week the share of
+  its Load. The FTP of the day it started stands beside today's once they differ.
+- Stopping takes out the rides from today on. What was ridden stays.
+- Once over, its card stays for two weeks, then leaves.
+- **Fit** sets the plan's biggest week beside the rider's usual one (Fitness × 7):
+  over **1.5** times it is _more than you ride now_, under **0.8** _less_, else it
+  _fits_, and those that fit are listed first. Hidden through the cold start. It
+  never stops anyone from starting one.

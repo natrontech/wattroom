@@ -28,6 +28,7 @@
 	import { gradeAt } from '#lib/road/at-metre.ts';
 	import { turnedRound } from '#lib/road/road.ts';
 	import type { SkylineView } from '#lib/road/skyline.ts';
+	import { blockBands, type Block } from '#lib/workout/block.ts';
 
 	let {
 		view,
@@ -44,7 +45,10 @@
 		ftp: number;
 		stale?: boolean;
 		/** The workout block now riding, when there is a workout. */
-		block?: { index: number; label: string } | null;
+		block?: Pick<
+			Block,
+			'index' | 'label' | 'cadenceLow' | 'cadenceHigh' | 'hrLow' | 'hrHigh'
+		> | null;
 		/** The moments queue's latest event (#3210): a finish, a result, a PR. */
 		moment?: MomentEvent | null;
 		/** The other riders on the session, for "Anna joined". */
@@ -107,7 +111,12 @@
 	$effect(() => {
 		const index = block?.index ?? null;
 		if (lastBlock !== undefined && block && index !== lastBlock)
-			narrator.polite(blockLine(block.label));
+			narrator.polite(
+				blockLine(
+					block.label,
+					blockBands(block, 0, 0).map((b) => b.text),
+				),
+			);
 		lastBlock = index;
 	});
 

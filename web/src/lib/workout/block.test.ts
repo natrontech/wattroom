@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { blockWords, describeBlock, leadIn, ridesTheRoad } from './block';
+import {
+	bandHits,
+	blockWords,
+	cadenceBand,
+	describeBlock,
+	hudBlock,
+	leadIn,
+	ridesTheRoad,
+} from './block';
 import { flatten, targetAt } from './engine';
 import type { Segment, Workout, WorkoutStep } from './types';
 
@@ -27,6 +35,31 @@ describe('describeBlock under a trim', () => {
 			expect(block.watts).toBe(now.targetWatts);
 			expect(block.next?.watts).toBe(next.targetWatts);
 		}
+	});
+
+	it('says how much of the block is behind the rider', () => {
+		const at = (t: number) =>
+			describeBlock(targetAt(segments, ftp, t), segments, workout, ftp).done;
+		expect(at(60)).toBe(0);
+		expect(at(75)).toBe(0.25);
+	});
+
+	it('sends the HUD the block, what is left of it and what comes', () => {
+		const block = describeBlock(
+			targetAt(segments, ftp, 75),
+			segments,
+			workout,
+			ftp,
+		);
+		expect(hudBlock(block)).toEqual({
+			label: block.label,
+			left: block.secondsLeft,
+			done: 0.25,
+			// How long first: a narrow HUD cuts the name, never the length.
+			next: `1 min · ${block.next!.watts} W · ${block.next!.label}`,
+		});
+		expect(hudBlock({ ...block, next: null })?.next).toBeUndefined();
+		expect(hudBlock(null)).toBeUndefined();
 	});
 
 	it('trims a block given in absolute watts too, as targetAt does', () => {
@@ -140,6 +173,23 @@ it('describes road steps as unscored SIM blocks, including the previous and next
 
 // #4159: each block on the ride's graph says its target and its length, the
 // target trimmed as slot 1's is, a ramp's from both ends.
+describe('cadenceBand', () => {
+	const side = (rpm: number, low?: number, high?: number) => {
+		const band = cadenceBand({ cadenceLow: low, cadenceHigh: high }, rpm);
+		return band && [band.side, band.inBand];
+	};
+	it('says which way back into the band', () => {
+		expect(side(84, 85, 95)).toEqual([-1, false]);
+		expect(side(85, 85, 95)).toEqual([0, true]);
+		expect(side(96, 85, 95)).toEqual([1, false]);
+		expect(side(70, undefined, 60)).toEqual([1, false]);
+	});
+	it('blames nobody while nothing is measured, and is absent without a band', () => {
+		expect(side(0, 85, 95)).toEqual([0, false]);
+		expect(side(90)).toBeNull();
+	});
+});
+
 describe('blockWords', () => {
 	const seg = (s: Partial<Segment>): Segment => ({
 		kind: 'steady',
@@ -160,6 +210,15 @@ describe('blockWords', () => {
 		expect(at({ watts: 300, seconds: 45 })).toEqual(['300 W', '45 s']);
 		expect(at({ kind: 'sprint', seconds: 15 })).toEqual(['Sprint', '15 s']);
 		expect(at({ kind: 'road' })).toEqual(['Road', '10 min']);
+	});
+	it('says a length to the second, and the cadence or heart rate asked for', () => {
+		const at = (s: Partial<Segment>) =>
+			blockWords(seg({ fromFraction: 0.6, toFraction: 0.6, ...s }), 250);
+		expect(at({ seconds: 285 })).toEqual(['150 W', '4:45 min']);
+		expect(at({ cadenceLow: 85, cadenceHigh: 95 })[2]).toBe('85–95 rpm');
+		expect(at({ hrLow: 120, hrHigh: 140, hrHold: true })[0]).toBe(
+			'120–140 bpm',
+		);
 	});
 	it('trims the target by the bias, as slot 1 does', () => {
 		const steady = seg({ fromFraction: 0.6, toFraction: 0.6 });
@@ -245,5 +304,17 @@ describe('leadIn', () => {
 		expect(before(harder, 3, { unscored: true })).toBe(0);
 		expect(before(harder, 3, { byMetre: true })).toBe(0);
 		expect(before([steady(60, 0.5)])).toBe(0);
+	});
+});
+
+describe('bandHits', () => {
+	const block = { cadenceLow: 85, cadenceHigh: 95, hrHigh: 140 };
+	it('says in or out for each band asked, and nothing where none is measured', () => {
+		expect(bandHits(block, 90, 150)).toEqual({
+			inCadence: true,
+			inHeart: false,
+		});
+		expect(bandHits(block, 0, 0)).toEqual({});
+		expect(bandHits({}, 90, 150)).toEqual({});
 	});
 });

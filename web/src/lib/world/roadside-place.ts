@@ -13,7 +13,7 @@
 import { at, leftOf } from '#lib/road/along.ts';
 import type { Route } from '#lib/road/route.ts';
 import { Biome } from './biome';
-import { wetWithin } from './designed';
+import { sceneOf, wetWithin } from './designed';
 import { EXAG, yOf } from './geometry';
 import { kitSpec, PIECE_MODELS, PROP_KINDS, type KitKind } from './props/kit';
 import { tileOf } from './props/tiles';
@@ -62,6 +62,28 @@ const RANK: Record<ArtName, number> = {
 	bush: 4,
 };
 
+/** From where a sign is read: metres before it, and metres from it toward the road's middle. */
+const READ_M = 45;
+const READ_ACROSS_M = 5.5;
+
+/** Whether something reaching `r` metres round (x, z) stands between a sign and the rider coming up to read it. */
+export function hidesSign(
+	s: { x: number; z: number; turn: readonly [number, number] },
+	x: number,
+	z: number,
+	r: number,
+): boolean {
+	const [cos, sin] = s.turn;
+	// Its face looks along (sin, cos); the road is on its reader's left.
+	const ex = sin * READ_M - cos * READ_ACROSS_M;
+	const ez = cos * READ_M + sin * READ_ACROSS_M;
+	const t = ((x - s.x) * ex + (z - s.z) * ez) / (ex * ex + ez * ez);
+	// And a little way behind it: a bush there looks as if it grew out of the board.
+	if (t < -0.15 || t > 1) return false;
+	// Half the board's own width as well, narrowing to the eye.
+	return Math.hypot(x - s.x - ex * t, z - s.z - ez * t) < r + 1.3 * (1 - t);
+}
+
 /** Half a thing's width, metres: the most a sprite facing the eye reaches across, toward the road too. */
 export const reach = (art: number) => (ART[art].w / 2) * ART_M;
 
@@ -84,6 +106,8 @@ export const BAND_M = 60;
 const STEP_M = 3;
 /** Where a village turns out, either side of its middle. */
 const VILLAGE_M = 110;
+/** How far the crowd at a line reaches, either side of it. */
+const CROWD_M = 42;
 /** The stand noise above which the road runs through a forest (props/forest.ts: above 0 a group). */
 const FOREST_CUT = 0.05;
 
@@ -164,8 +188,15 @@ function obstacleOf(kind: string, x: number, z: number, scale = 1): Obstacle {
 }
 
 /** The roadside of `route` through `world`: `spots(b)` is what stretch b stands. */
-export function roadsidePlacer(route: Route, world: World) {
+export function roadsidePlacer(
+	route: Route,
+	world: World,
+	/** The lines under the road's arches (lines.ts): each has a crowd. */
+	lines: readonly { m: number }[] = [],
+) {
 	const villages = world.villageNames.map((v) => v.d);
+	const { town } = world;
+	const mapped = town && sceneOf(route.scene);
 	const nearVillage = (d: number) =>
 		villages.some((v) => Math.abs(v - d) < VILLAGE_M);
 	const last = Math.max(0, Math.ceil(route.length / BLOCK_M) - 1);
@@ -204,6 +235,13 @@ export function roadsidePlacer(route: Route, world: World) {
 						lz: l.lz,
 					});
 				};
+				// The crowd at a line, close on both sides, thickest at the arch and clear of its posts.
+				const line = Math.min(...lines.map((l) => Math.abs(l.m - d)));
+				if (line < CROWD_M) {
+					if (line > 1.5 && noise(n) < 0.75 - (0.5 * line) / CROWD_M)
+						put(d, edge + 0.3 + noise(n + 1) * 1.6, pick(PEOPLE, n + 2));
+					continue;
+				}
 				if (nearVillage(d)) {
 					// The village turns out: a few at the verge, now and then.
 					if (noise(n) < 0.16)
@@ -211,11 +249,14 @@ export function roadsidePlacer(route: Route, world: World) {
 					continue;
 				}
 				// The world's stand noise a little way out decides: in a group a forest, in a gap a meadow.
-				const forest =
-					world.standAt(
-						p.x + lx * side * (edge + 8),
-						p.z + lz * side * (edge + 8),
-					) > FOREST_CUT;
+				const [fx, fz] = [
+					p.x + lx * side * (edge + 8),
+					p.z + lz * side * (edge + 8),
+				];
+				// On a real place the map has.
+				const forest = mapped
+					? world.biomeAt(fx, fz) === Biome.Forest
+					: world.standAt(fx, fz) > FOREST_CUT;
 				if (forest) {
 					put(
 						d,
@@ -306,15 +347,18 @@ export function roadsidePlacer(route: Route, world: World) {
 		const known = clearOnes.get(b);
 		if (known) return known;
 		const blocks = obstacles(b);
+		const signs = tilesOf(b).flatMap(([i, j]) => world.tile(i, j).signs);
 		const out = raw(b).filter((c) => {
 			const name = ART[c.art].name;
 			const biome = world.biomeAt(c.x, c.z);
 			if (
 				biome === null ||
 				biome === Biome.Water ||
-				biome === Biome.Rock ||
-				biome === Biome.Snow ||
-				biome === Biome.Frost
+				// Nothing grows on rock or snow; people stand there.
+				(name !== 'person' &&
+					(biome === Biome.Rock ||
+						biome === Biome.Snow ||
+						biome === Biome.Frost))
 			)
 				return false;
 			// Above the trees: pasture, bushes and people, no tree.
@@ -323,11 +367,22 @@ export function roadsidePlacer(route: Route, world: World) {
 				(name === 'spruce' || name === 'leafy')
 			)
 				return false;
+			// Nothing on a bog but its own grass: its pools are drawn, and a bush would stand in one.
+			if (biome === Biome.Moor && name !== 'person') return false;
 			// Its foot on land and its crown over it: none leaning out over a stream it stands beside.
 			if (wetWithin(world.waterAt, c.x, c.z, reach(c.art))) return false;
 			if (!world.clearOf(c.x, c.z, FORMATION + reach(c.art))) return false;
+			// Nor between a sign and whoever rides up to it; people move on.
+			if (
+				name !== 'person' &&
+				signs.some((s) => hidesSign(s, c.x, c.z, reach(c.art)))
+			)
+				return false;
 			// Nothing grows under a gallery's roof, nor near enough to reach through its wall or in between its pillars.
 			if (world.roofedAt?.(c.x, c.z, reach(c.art))) return false;
+			// Nor in a real place's houses or on its streets, and no herd between them.
+			if (town?.blocks(c.x, c.z, reach(c.art))) return false;
+			if (name === 'cow' && mapped?.coverAt(c.x, c.z) === 'town') return false;
 			const foot = FOOT[name];
 			return blocks.every(
 				(o) => Math.hypot(o.x - c.x, o.z - c.z) >= o.r + foot,

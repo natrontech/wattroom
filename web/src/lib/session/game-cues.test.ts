@@ -11,8 +11,6 @@ const state = (over: Partial<GameState> = {}): GameState => ({
 	...over,
 });
 
-const ids = (cues: { id: string; shift?: number }[]) => cues.map((c) => c.id);
-
 describe('gameCues', () => {
 	it('says nothing on the first look — a game in progress is not a change', () => {
 		expect(gameCues(null, state({ round: 4, calledZone: 3 }), ME)).toEqual([]);
@@ -29,7 +27,7 @@ describe('gameCues', () => {
 		const now = state({
 			riders: { a: { eliminated: true }, b: { eliminated: true }, c: {} },
 		});
-		expect(ids(gameCues(before, now, ME))).toEqual(['elimination']);
+		expect(gameCues(before, now, ME)).toEqual(['elimination']);
 	});
 
 	it('does not re-announce a rider who was already out', () => {
@@ -38,12 +36,10 @@ describe('gameCues', () => {
 	});
 
 	describe('a life burning', () => {
-		it('is your own business, pitched above being knocked out', () => {
+		it('is your own business, and no knock-out', () => {
 			const before = state({ riders: { [ME]: { lives: 3 } } });
 			const now = state({ riders: { [ME]: { lives: 2 } } });
-			expect(gameCues(before, now, ME)).toEqual([
-				{ id: 'elimination', shift: 12 },
-			]);
+			expect(gameCues(before, now, ME)).toEqual(['life-lost']);
 		});
 
 		it('stays quiet for everyone else — eight riders would be noise', () => {
@@ -57,7 +53,7 @@ describe('gameCues', () => {
 			const now = state({
 				riders: { [ME]: { lives: 0, eliminated: true } },
 			});
-			expect(ids(gameCues(before, now, ME))).toEqual(['elimination']);
+			expect(gameCues(before, now, ME)).toEqual(['elimination']);
 		});
 	});
 
@@ -68,7 +64,7 @@ describe('gameCues', () => {
 				mode: 'team-relay',
 				riders: { [ME]: { onFront: true } },
 			});
-			expect(ids(gameCues(before, now, ME))).toEqual(['handoff']);
+			expect(gameCues(before, now, ME)).toEqual(['handoff']);
 		});
 
 		it('does not fire while you stay on front', () => {
@@ -92,14 +88,15 @@ describe('gameCues', () => {
 	it('announces a called zone moving — 5 s before it costs a life', () => {
 		const before = state({ mode: 'floor-is-lava', calledZone: 2 });
 		const now = state({ mode: 'floor-is-lava', calledZone: 4 });
-		expect(ids(gameCues(before, now, ME))).toEqual(['block']);
+		expect(gameCues(before, now, ME)).toEqual(['harder']);
+		expect(gameCues(now, before, ME)).toEqual(['easier']);
 	});
 
 	describe('a ramp round', () => {
 		it('announces the line climbing', () => {
-			expect(
-				ids(gameCues(state({ round: 1 }), state({ round: 2 }), ME)),
-			).toEqual(['block']);
+			expect(gameCues(state({ round: 1 }), state({ round: 2 }), ME)).toEqual([
+				'harder',
+			]);
 		});
 
 		it('leaves Watt Golf alone — its run-in already counts the hole in', () => {
@@ -108,17 +105,17 @@ describe('gameCues', () => {
 			expect(gameCues(before, now, ME)).toEqual([]);
 		});
 
-		it("sounds Sprint Roulette's klaxon when a window appears, and only then (#1587)", () => {
+		it("calls Sprint Roulette's sprint when a window appears, and only then (#1587)", () => {
 			const quiet = state({ mode: 'sprint-roulette', round: 1 });
 			const armed = state({
 				mode: 'sprint-roulette',
 				round: 2,
 				roundEndsAtMs: 20_000,
 			});
-			expect(ids(gameCues(quiet, armed, ME))).toEqual(['klaxon']);
-			// The window is still up: no second klaxon on the next tick.
+			expect(gameCues(quiet, armed, ME)).toEqual(['sprint']);
+			// The window is still up: no second call on the next tick.
 			expect(gameCues(armed, armed, ME)).toEqual([]);
-			// The round number alone is not the klaxon.
+			// The round number alone is not the call.
 			expect(
 				gameCues(quiet, state({ mode: 'sprint-roulette', round: 2 }), ME),
 			).toEqual([]);
@@ -131,7 +128,7 @@ describe('gameCues', () => {
 		it('sounds once, when the game reaches done', () => {
 			const before = state({ phase: 'running' });
 			const now = state({ phase: 'done', podium });
-			expect(ids(gameCues(before, now, ME))).toEqual(['fanfare']);
+			expect(gameCues(before, now, ME)).toEqual(['podium']);
 		});
 
 		it('does not repeat while the game sits on done', () => {

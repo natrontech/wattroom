@@ -11,16 +11,17 @@ import "unicode/utf8"
 // business.
 //
 // The view-* actions are the riding screen's view switch, one segment each
-// (#4223): 3D, Flat, Map and Room. Flag, TV and End are the now bar's ⚑, TV
-// mode (a toggle) and End ride. The phone offers what the bar offers and
-// nothing else: one list of the ride's controls, web/src/lib/ride/ride-controls.ts.
+// (#4223): 3D, Flat, Map and Room. TV and End are the now bar's TV mode (a
+// toggle) and End ride. The phone offers what the bar offers and nothing
+// else: one list of the ride's controls, web/src/lib/ride/ride-controls.ts.
+// Nothing sends or offers flag since the phone lost its Flag; it stays a word
+// of the set for a page loaded before that, whose view is refused without it.
 //
-// Taps never hold: a lost release under Talk's 1 s keepalive measured up to 5
-// phantom shifts, so Easier and Harder are one tap each. Only Talk holds, as
-// talk-down, a talk-keepalive while it lasts, and talk-up. Sync presses
-// nothing: the phone sends it when it opens, and the holder answers with its
-// gear and pause state. Skip and Extend are the riding screen's Skip block and
-// +1 min (#4425), on a workout whose clock the rider alone owns.
+// Nothing holds: a lost release measured up to 5 phantom shifts, so Easier and
+// Harder are one tap each. Sync presses nothing: the phone sends it when it
+// opens, and the holder answers with its gear and pause state. Skip and Extend
+// are the riding screen's Skip block and +1 min (#4425), on a workout whose
+// clock the rider alone owns.
 type RemoteCommand struct {
 	// One of RemoteActions.
 	Action string `json:"action"`
@@ -31,7 +32,6 @@ type RemoteCommand struct {
 // reach the room's map of allowances.
 var RemoteActions = []string{
 	"camera", "photo", "cheer-back",
-	"talk-down", "talk-keepalive", "talk-up",
 	"easier", "harder", "pause", "resume",
 	"view-3d", "view-flat", "view-map", "view-room",
 	"sync",
@@ -87,7 +87,7 @@ type PauseState struct {
 
 // ViewState is the holding tab's answer about where its rider looks (#4223)
 // and which of the now bar's controls it offers. It travels the way GearState
-// does, so the phone's view row, Camera, Photo, Flag, TV and End say what the
+// does, so the phone's view row, Camera, Photo, TV and End say what the
 // riding screen shows and offers now.
 type ViewState struct {
 	// The view switch's pressed segment: "3d", "flat", "map" or "room".
@@ -99,12 +99,13 @@ type ViewState struct {
 	Camera string `json:"camera,omitempty"`
 	// Pictures taken on this ride, so the phone's Photo can say it took one.
 	Pictures int `json:"pictures,omitempty"`
-	// Flags marked on this ride, so the phone's Flag can say it took one.
+	// Flags marked on this ride: only a page loaded before the phone lost its
+	// Flag still counts them.
 	Flags int `json:"flags,omitempty"`
 	// TV mode is up on the riding screen.
 	TV bool `json:"tv,omitempty"`
 	// The remote actions the riding screen offers now: the view segments
-	// its switch draws, and Flag, TV and End where its now bar has them.
+	// its switch draws, and TV and End where its now bar has them.
 	Offers []string `json:"offers,omitempty"`
 }
 

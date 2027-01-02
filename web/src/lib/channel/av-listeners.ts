@@ -12,8 +12,10 @@ import { GESTURES } from '#lib/sound/cues.ts';
  *   need a rejoin (#214).
  * - Audio will not start without a gesture behind it (#645), and a rejoin
  *   that never gets one is blocked from the start.
- * - A chosen mic that is unplugged stops being chosen (#640), so the next
- *   open lands on the default instead of failing on an exact deviceId.
+ * - A device comes or goes, or the system's default moves. The open mic and
+ *   the voices playing follow, because neither does so by itself: a headset
+ *   picked and plugged back in was the pick again while the call went on
+ *   hearing the laptop.
  *
  * Idempotent, and it has to be: `leave()` removes the listeners and the
  * sidebar's Join voice reuses this instance (#824).
@@ -65,8 +67,7 @@ export function createListeners(host: ListenerHost) {
 	/**
 	 * Any click or key, anywhere, is a gesture the browser will accept, so
 	 * most riders never see the strip at all. The cue bus's list (cues.ts): a
-	 * touch counts when it lifts, and a rider who only ever presses Space to
-	 * talk pressed a key, not a pointer. Kept until a gesture finds both
+	 * touch counts when it lifts, and a key is one too. Kept until a gesture finds both
 	 * graphs running: `once` on pointerdown lost the call's sound to a refused
 	 * first ask, and a phone's first tap is one.
 	 */
@@ -80,14 +81,11 @@ export function createListeners(host: ListenerHost) {
 			document.removeEventListener(gesture, onGesture);
 	}
 
-	/**
-	 * Only judged against a list that names its devices: before permission,
-	 * enumerateDevices hands back blank ids, and a blank list must not
-	 * un-choose a headset that is sitting right there.
-	 */
 	const onDeviceChange = async () => {
-		await devices.refresh();
-		devices.forgetMicIfUnplugged();
+		await devices.changed();
+		output.applySink();
+		chain.applySink();
+		await chain.follow();
 	};
 
 	function listen() {
@@ -96,6 +94,9 @@ export function createListeners(host: ListenerHost) {
 		for (const gesture of GESTURES)
 			document.addEventListener(gesture, onGesture);
 		navigator.mediaDevices?.addEventListener('devicechange', onDeviceChange);
+		// Not every system tells the browser that only the default moved, and
+		// a rider who moved it comes back to this window.
+		window.addEventListener('focus', onDeviceChange);
 	}
 	listen();
 
@@ -117,6 +118,7 @@ export function createListeners(host: ListenerHost) {
 				'devicechange',
 				onDeviceChange,
 			);
+			window.removeEventListener('focus', onDeviceChange);
 		},
 	};
 }

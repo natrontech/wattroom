@@ -14,7 +14,8 @@
 	// (#412) — one definition, so the desktop and the phone cannot drift.
 	import RidingBars from '#lib/components/RidingBars.svelte';
 	import ZoneDot from '#lib/components/ZoneDot.svelte';
-	import { zoneOf } from '#lib/components/zones.ts';
+	import ProgressBar from '#lib/components/ProgressBar.svelte';
+	import { fillPct, ZONE_BG, zoneOf } from '#lib/components/zones.ts';
 	import { wkg } from '#lib/format.ts';
 	import { useChannel } from '#lib/channel/context.ts';
 	import { contextMenu } from '#lib/context-menu.svelte.ts';
@@ -38,7 +39,18 @@
 
 	const channel = useChannel();
 	const menuOf = (rider: LiveRider) => crewMenu(channel, rider);
+	// With no camera on, a picture frame is an empty box round small words: the
+	// crew is rows, as on the TV, their watts large enough to read from the bike.
+	const pictured = $derived(
+		!!onFollow || riders.some((rider) => channel.videoOf(rider.id)),
+	);
 </script>
+
+{#snippet numbers(rider: LiveRider)}
+	{#if rider.stale}No signal{:else}{wkg(rider.watts, rider.kg)} w/kg · {rider.cadence}
+		rpm{#if rider.hr > 0}
+			· {rider.hr} bpm{/if}{/if}
+{/snippet}
 
 {#snippet tile(rider: LiveRider, followed: boolean)}
 	{@const zone = zoneOf(rider.watts, rider.ftp)}
@@ -95,37 +107,77 @@
 	     all keep. This strip printed it under every crewmate without one. -->
 	{#if !followed}
 		<p class="text-muted num mt-1 truncate text-xs">
-			{#if rider.stale}No signal{:else}{wkg(rider.watts, rider.kg)} w/kg · {rider.cadence}
-				rpm{#if rider.hr > 0}
-					· {rider.hr} bpm{/if}{/if}
+			{@render numbers(rider)}
 		</p>
 	{/if}
 {/snippet}
 
-<div class="flex gap-2 overflow-x-auto {pad}">
-	{#each riders as rider (rider.id)}
-		{@const followed = rider.id === followedId}
-		{#if onFollow}
-			<!-- The whole tile is the target: following is a tap on a bike, not a
+{#if !pictured}
+	<ul aria-label="the crew" class="w-96 max-w-full space-y-5 {pad}">
+		{#each riders as rider (rider.id)}
+			<li
+				{@attach contextMenu(() => menuOf(rider))}
+				class="flex items-center gap-4"
+				data-testid="crew-tile"
+			>
+				<div class="min-w-0 flex-1">
+					<p class="flex items-baseline justify-between gap-3">
+						<span
+							class="truncate text-[max(18px,2.2vh)] leading-7 font-semibold"
+							data-testid="crew-name"
+						>
+							{rider.name}
+						</span>
+						<span class="text-ink/75 num shrink-0 text-base">
+							{@render numbers(rider)}
+						</span>
+					</p>
+					<ProgressBar
+						pct={rider.stale ? 0 : fillPct(rider.watts, rider.ftp)}
+						h="h-2.5"
+						fill="{ZONE_BG[
+							zoneOf(rider.watts, rider.ftp)
+						]} transition-[width] duration-(--dur-live) ease-live"
+						class="mt-1.5"
+					/>
+				</div>
+				<span
+					class="font-display w-[3ch] shrink-0 text-right text-5xl leading-none font-bold tabular-nums {rider.stale
+						? 'text-muted'
+						: 'text-ink'}"
+					data-testid="crew-watts"
+				>
+					{rider.stale ? '—' : rider.watts}
+				</span>
+			</li>
+		{/each}
+	</ul>
+{:else}
+	<div class="flex gap-2 overflow-x-auto {pad}">
+		{#each riders as rider (rider.id)}
+			{@const followed = rider.id === followedId}
+			{#if onFollow}
+				<!-- The whole tile is the target: following is a tap on a bike, not a
 			     press on a 10 px label (ux.md). -->
-			<button
-				onclick={() => onFollow(rider.id)}
-				{@attach contextMenu(() => menuOf(rider))}
-				aria-pressed={followed}
-				title="follow {rider.name}"
-				class="w-44 shrink-0 text-left"
-				data-testid="crew-tile"
-			>
-				{@render tile(rider, followed)}
-			</button>
-		{:else}
-			<div
-				{@attach contextMenu(() => menuOf(rider))}
-				class="w-44 shrink-0"
-				data-testid="crew-tile"
-			>
-				{@render tile(rider, followed)}
-			</div>
-		{/if}
-	{/each}
-</div>
+				<button
+					onclick={() => onFollow(rider.id)}
+					{@attach contextMenu(() => menuOf(rider))}
+					aria-pressed={followed}
+					title="follow {rider.name}"
+					class="w-44 shrink-0 text-left"
+					data-testid="crew-tile"
+				>
+					{@render tile(rider, followed)}
+				</button>
+			{:else}
+				<div
+					{@attach contextMenu(() => menuOf(rider))}
+					class="w-44 shrink-0"
+					data-testid="crew-tile"
+				>
+					{@render tile(rider, followed)}
+				</div>
+			{/if}
+		{/each}
+	</div>
+{/if}

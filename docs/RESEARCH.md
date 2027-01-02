@@ -1072,6 +1072,54 @@ Two of three one-path runs stalled (concealment, and about 100 ms taken out of t
 
 Not reproduced: the order flip on a local LiveKit. Eight unmutes over loopback all arrived in order, so a unit test pins the flipped order instead. The doubled sound was never heard here: `--mute-audio` keeps the element's output out of reach.
 
+### 22.9 Noise cancellation that took the voice
+
+Report, 2027-01-01: noise cancellation is a black box with nothing to adjust, and it almost mutes some riders. §22.3 chose a 40 dB limit on `say` voices. This run used real ones: three speakers of [EARS](https://github.com/facebookresearch/ears_dataset) (48 kHz; regular, fast, soft, strained and whispered) over [ESC-50](https://github.com/karolpiczak/ESC-50)'s vacuum cleaner, washing machine and breathing, through a synthetic room, at a desk (15 and 8 dB over the noise) and across it (3 dB). Tier: **measured**, on Linux. No rider's voice, and the noises are stand-ins for a fan and a drivetrain.
+
+What the model does at 40 dB, before Chrome's AGC, as the share of speech frames that lose over 12 dB and the median loss:
+
+| Voice | Desk, fan | Desk, bike | Across the room, bike |
+| --- | --- | --- | --- |
+| Regular | 4 %, 3.3 dB | 15 %, 5.5 dB | 32 %, 8.5 dB |
+| Soft | 6 %, 5.3 dB | 12 %, 4.4 dB | 30 %, 7.6 dB |
+| Strained | 7 %, 4.3 dB | 8 %, 4.2 dB | 25 %, 6.7 dB |
+
+Part of it is by design: under −10 dB local SNR libDF zeroes the whole frame ([`apply_stages`](https://github.com/Rikorose/DeepFilterNet/blob/main/libDF/src/tract.rs)), and only the limit brings anything back. Chrome's AGC evens out the mics before the model, to between −23 and −31 dBFS, and the model then takes 2 to 4 dB of the speech's energy in noise. So the crew heard a rider across the room 11 dB under one at a desk.
+
+The limit, through Chrome's own capture, the model and the shipped DSP (nine scenes; DNSMOS SIG rates the voice, BAK the background):
+
+| | 12 | 15 | 18 | 25 | **28** | 30 | 40 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Desk: PESQ-WB | 1.99 | 2.08 | 2.15 | 2.21 | **2.20** | 2.18 | 2.12 |
+| Desk: SIG, BAK | 2.95, 2.52 | 3.20, 2.88 | 3.32, 3.11 | 3.38, 3.61 | **3.37, 3.75** | 3.36, 3.81 | 3.34, 3.96 |
+| Across: PESQ-WB | 1.33 | 1.39 | 1.43 | 1.52 | **1.53** | 1.53 | 1.48 |
+| Across: SIG, BAK | 1.62, 1.42 | 1.81, 1.55 | 2.07, 1.78 | 2.75, 2.43 | **2.85, 2.63** | 2.86, 2.76 | 3.00, 3.40 |
+| Across: words lost | 2 % | 4 % | 7 % | 14 % | **16 %** | 16 % | 18 % |
+| Across: voice over noise | 13 dB | 16 | 18 | 24 | **27** | 28 | 36 |
+
+28 dB is Standard: on PESQ's plateau, with the most noise gone. 15 is Light, for the voice that loses words. 40 stays as Strong.
+
+**The lift.** Toward −26 dBFS, at most 10 dB, after the gate. The spread between the ten scenes' voices went from 11.1 dB to 2.6, a voice at a desk in a quiet room moved by 0.1 dB, and PESQ did not move (2.16 with and without, at 25 dB). Following the 20 ms level instead of the mean power lifted everybody by 4 to 9 dB, because the soft ends of words count as much as the vowels.
+
+In a real call through LiveKit, at the listener, `main` against this as shipped:
+
+| Scene | Voice | Noise between words | PESQ-WB |
+| --- | --- | --- | --- |
+| Desk, quiet | −23.1 → −23.1 dBFS | −71 → −70 dBFS | 3.62 → 3.72 |
+| Across, bike, regular | −33.1 → −24.9 | −66 → −50 | 1.61 → 1.68 |
+| Across, bike, soft | −32.2 → −24.3 | −65 → −50 | 1.46 → 1.47 |
+
+That noise is the price: 25 dB under the voice, where it was 33, until the gate shuts.
+
+**Tried and dropped.**
+
+- A limit that eases off while the mic hears a pitch: 15 dB under a voice and 25 between words scored PESQ 1.82 on the desk's bike mix, where a fixed 18 scored 1.87.
+- Telling the rider it is too aggressive, from pitched frames well over the room that the model took. It agreed with the truth at r = 0.6 and rated a clean desk voice worse than one on a bike, so the meter shows both levels and the rider judges.
+
+**The delay** between the model's output and its input is 1952 samples in Chrome, whenever the source starts: 1440 in the model, 512 to gather 128-sample quanta into its 480. The strength is a sum of the two, so a package update has to measure it again. Each Off and back on adds about 10 MB to the worklet's Wasm memory until the mic closes.
+
+Not measured: a real fan and trainer, a real mic, and whether 28 or 40 is nicer to listen to. That is the crew's ears.
+
 ## 23. Zwift controllers without BikeControl (research for #4540; run of 2026-11-12)
 
 **Question.** Jan, 2026-11-12: a Zwift Click, Play or Ride reaches WattRoom only
@@ -1184,6 +1232,35 @@ Zwift protocol and need no change to WATTROOM.md.
 > **feat(ble): a locked Zwift controller says so instead of going quiet**
 > Scope: a Click v2 or Ride v2 that stops sending events after connecting is shown as "Locked by Zwift: open the Zwift app once today, or pair it through BikeControl." WattRoom never sends the vendor message and never bridges for Zwift's app.
 > Acceptance: a fixture of a silent controller produces the hint, never a failed shift.
+
+## 24. What to put in a varied workout library (run of 2027-01-01)
+
+**Question.** Jan, 2027-01-01: more kinds of workout, with cadence targets among
+them. What does research support, and what may the copy claim?
+
+**Short answer: offer low and high cadence work, and never say it is better.**
+Short intervals and hard starts have some evidence behind them, from small
+groups.
+
+- **Low cadence: mixed.** For: 24 trained women rode 8 weeks of sprints and high-intensity intervals, and 50–70 rpm improved aerobic capacity more than over 80 rpm ([Hebisz and Hebisz 2024](https://doi.org/10.1371/journal.pone.0311833)); low-cadence intervals also did well in [Paton 2009](https://pubmed.ncbi.nlm.nih.gov/19675486/) (60–70 rpm) and in [uphill intervals at 60 rpm, 2012](https://pubmed.ncbi.nlm.nih.gov/21479957/). Against: 40 rpm at moderate intensity gave trained veterans nothing over their own cadence ([2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC3907705/)). The torque workouts stay at 55–65 rpm and under 95 % of FTP, and say to stop when the knees complain.
+- **Hard starts.** A fast start to each interval gave higher oxygen uptake at a lower perceived effort in 11 skiers ([2020](https://pubmed.ncbi.nlm.nih.gov/31621643/)). VO₂ Hard Start is built on it.
+- **Short intervals** (40/20, 30/15, 15/15) keep a rider near their VO₂ max in small pieces. A 2015 study by Rønnestad found them better than long ones over 10 weeks; we read its abstract only, so the copy gives no number.
+- **No source** backs the exact lengths of the climbing, ladder and lead-out workouts. They are our own, written from common coaching practice.
+
+## 25. What a training plan may promise (run of 2027-01-01)
+
+**Question.** Jan, 2027-01-01: training plans with a goal, and recommendations
+from a rider's numbers and fatigue. Which rules have a source, and which are ours?
+
+**Short answer: two hard rides a week, an easy week every fourth, a light last
+week.** The taper is well measured and mostly easy riding has support. The rest
+is coaching practice, and the exact numbers are our own defaults.
+
+- **Taper.** A meta-analysis of 27 studies found the largest gain from two weeks with the volume cut by 41–60 % and the intensity and the number of rides kept ([Bosquet 2007](https://pubmed.ncbi.nlm.nih.gov/17762369/)); a later one on endurance athletes agrees, up to 21 days ([Wang 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10171681/)). The plans taper for one week: they are 4 to 8 weeks long and 3 or 4 rides a week, so there is less to shed.
+- **Mostly easy.** A review finds most endurance athletes do a large share of their training at low intensity, and trials favour easy riding plus some hard riding over much of it at threshold, for well-trained and recreational athletes ([Stöggl and Sperlich 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4621419/); we read its abstract only). It names no number of hard rides a week: two is common coaching practice, and our default.
+- **An easy week every third or fourth** is a convention among coaches ([BikeRadar](https://www.bikeradar.com/advice/fitness-and-training/training-periodisation/)), not a measured optimum.
+- **A day between hard rides** is a common rule of thumb. We found no source for a number of hours, so the app says a day between rides is worth keeping and stops nobody.
+- **No source**: a hard ride as 80 % of FTP for 20 minutes, a week growing by a third at most, and a plan that fits at 0.8 to 1.5 times the usual week. They are defaults to tune.
 
 ## Ranked risks to the plan
 

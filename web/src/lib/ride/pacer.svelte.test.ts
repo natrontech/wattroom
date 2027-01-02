@@ -55,12 +55,12 @@ describe('the pacer on a solo route ride (#3281)', () => {
 		return { ride, pacer };
 	}
 
-	it('is off until a Category is picked, and the pick sounds its horn', () => {
+	it('is off until a Category is picked, and the pick rings its bell', () => {
 		const { ride, pacer } = riding();
 		ride.seconds = 10;
 		expect(pacer.rider).toBeNull();
 		pacer.pick('C');
-		expect(played).toEqual(['horn']);
+		expect(played).toEqual(['bell']);
 		expect(pacer.rider).toEqual({
 			m: line[10],
 			mps: line[11] - line[10],
@@ -93,7 +93,7 @@ describe('the pacer on a solo route ride (#3281)', () => {
 		expect(pacer.rider).toBeNull();
 	});
 
-	it('sounds its horn at a hairpin it rounds near you, not far off', async () => {
+	it('rings its bell at a hairpin it rounds near you, not far off', async () => {
 		const near = riding();
 		near.pacer.pick('C');
 		played.length = 0;
@@ -104,7 +104,7 @@ describe('the pacer on a solo route ride (#3281)', () => {
 			// An effect in a bare root runs a microtask after the write.
 			await tick();
 		}
-		expect(played).toEqual(['horn']);
+		expect(played).toEqual(['bell']);
 		stop();
 
 		played.length = 0;

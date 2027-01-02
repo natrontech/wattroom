@@ -19,6 +19,7 @@ import type { PaintedGate } from '#lib/road/gates.ts';
 import type { BunchView } from '#lib/channel/bunch-view.ts';
 import type { RoadMate } from '#lib/channel/road-mates.ts';
 import type { RaceReadout } from '#lib/race/race-view.ts';
+import type { RouteRef } from '#lib/world/real/load.ts';
 
 /**
  * `StageSource` is the minimum `pickStage` needs; the channel adds what the
@@ -59,6 +60,8 @@ export interface ChannelContext {
 	/** The session's road the way the bunch rides it, and where you are on it: what the world draws (#3663). Null off one. */
 	readonly ridden: {
 		road: Road;
+		/** The route it is, for what stands along it. */
+		from: RouteRef;
 		m: number;
 		mps: number;
 		/** The bunch laps the road: it has no finish. */

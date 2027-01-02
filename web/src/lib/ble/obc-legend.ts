@@ -22,7 +22,6 @@ export const OBC_NAMES: Readonly<
 	0x16: { action: 'Menu', click: 'Y' },
 	0x18: { action: 'Steer Left', click: '←' },
 	0x19: { action: 'Steer Right', click: '→' },
-	0x21: { action: 'Push to Talk' },
 	0x24: { action: 'Screenshot' },
 	0x30: { action: 'Increase Difficulty' },
 	0x31: { action: 'Decrease Difficulty' },

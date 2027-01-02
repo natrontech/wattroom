@@ -57,6 +57,7 @@ func (x *export) profile() (map[string]any, error) {
 		"lthr":            user.Lthr,
 		"timezone":        user.Timezone,
 		"stravaUpload":    user.StravaUpload,
+		"stravaMap":       user.StravaMap,
 		"emailVerifiedAt": timeOrNil(user.EmailVerifiedAt),
 		// The last five columns a rider can see and could not take (#2089):
 		// the code they hand friends, the address a confirmation link is

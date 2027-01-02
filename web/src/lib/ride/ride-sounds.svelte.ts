@@ -2,8 +2,11 @@ import type { SprintState } from '#lib/protocol.ts';
 import { serverNow } from '#lib/server-clock.ts';
 import { changes } from '#lib/sound/changes.ts';
 import { play, playCountdownTick, playLeadInTick } from '#lib/sound/cues.ts';
-import type { GuardPhase } from '#lib/workout/guards.ts';
+import { DEFAULTS, type GuardPhase } from '#lib/workout/guards.ts';
 import type { RideState } from '#lib/workout/ride-state.ts';
+import { createBandOff } from '#lib/workout/band-off.svelte.ts';
+import { cadenceBand } from '#lib/workout/block.ts';
+import type { Segment } from '#lib/workout/types.ts';
 
 /**
  * What a ride says out loud to the rider on it: a block change, their own
@@ -30,11 +33,18 @@ export interface RideSoundDeps {
 	spiral: () => boolean | undefined;
 	/** The block you are in while the session runs; undefined otherwise. */
 	block: () => number | undefined;
+	/** What that block asks, W: whether the next one is harder or easier. */
+	watts: () => number | null | undefined;
 	/**
 	 * The 3-2-1 before a harder block (`leadIn`, block.ts): the second to say,
 	 * `0` when none is near, `undefined` while the clock stands.
 	 */
 	leadIn?: () => number | undefined;
+	/**
+	 * Which side of the block's cadence band the legs are on (#66), while the
+	 * clock runs: said once the rider has been off it for `BAND_GRACE_MS`.
+	 */
+	cadenceSide?: () => -1 | 0 | 1 | undefined;
 	/**
 	 * The count-in into the start, in seconds left — `0` the moment it hands
 	 * over to the running clock, `undefined` when nothing is counting in
@@ -69,7 +79,12 @@ export interface SoloSession {
 	spiralActive?: boolean;
 	trainerGone?: boolean;
 	leadIn?: number;
-	info: { segmentIndex: number };
+	info: {
+		segmentIndex: number;
+		segment?: Segment;
+		targetWatts?: number | null;
+	};
+	sample?: { cadence?: number } | null;
 	countdownRemaining: number;
 }
 
@@ -99,7 +114,14 @@ export function soloRideSounds(
 				? s.info.segmentIndex
 				: undefined;
 		},
+		watts: () => session()?.info.targetWatts,
 		leadIn: () => session()?.leadIn,
+		cadenceSide: () => {
+			const s = session();
+			return s?.state === 'running'
+				? cadenceBand(s.info.segment, s.sample?.cadence ?? 0)?.side
+				: undefined;
+		},
 		countdown: () => {
 			const s = session();
 			return s?.state === 'countdown'
@@ -111,6 +133,9 @@ export function soloRideSounds(
 		ended: () => session()?.state === 'done',
 	};
 }
+
+/** The cadence cue says it at most this often (docs/spec/workouts.md). */
+const CADENCE_CALL_MS = 60_000;
 
 export function createRideSounds(deps: RideSoundDeps) {
 	// The start is the biggest state change in the product, so it is counted
@@ -140,15 +165,30 @@ export function createRideSounds(deps: RideSoundDeps) {
 
 	// A block change is the most frequent "your legs do something different"
 	// there is. Only while the session runs: the index going to undefined at
-	// the end is the end, not a block.
+	// the end is the end, not a block. Up and down are two sounds: a rider
+	// with their eyes shut knows which it was. A road block asks no watts, so
+	// it is neither. A sprint's gun says its own block, and what follows one
+	// is easier whatever it asks.
+	let asked = 0;
+	let sprinting = false;
 	const heardBlock = changes<number | null>((index, previous) => {
-		if (index !== null && previous !== null)
-			play('block', { say: 'New block: the target changed' });
+		if (index === null || previous === null) return;
+		const sprint = deps.sprint();
+		sprinting = !!sprint && serverNow() < sprint.endsAtMs + 1000;
+		if (sprinting) return;
+		const watts = deps.watts() ?? 0;
+		if (!watts || !asked || watts === asked)
+			play('split', { say: 'New block' });
+		else if (watts > asked) play('harder', { say: 'New block: harder' });
+		else play('easier', { say: 'New block: easier' });
 	});
-	$effect(() => heardBlock(deps.block() ?? null));
+	$effect(() => {
+		heardBlock(deps.block() ?? null);
+		asked = deps.watts() || (sprinting ? Infinity : 0);
+	});
 
 	// The 3-2-1 before a harder block, for a rider whose eyes are elsewhere;
-	// the block cue above is its landing. A pause keeps the last second said,
+	// `harder` above is its landing. A pause keeps the last second said,
 	// so resuming does not say it again. A sprint the coach armed over it has
 	// the ear: two counts to two zeros say neither.
 	let heardLeadIn = 0;
@@ -161,13 +201,32 @@ export function createRideSounds(deps: RideSoundDeps) {
 		if (left > 0) playLeadInTick(left);
 	});
 
+	// Off the cadence the block asks for, and back on it: a rider spinning at
+	// the wrong rpm is looking at the road, not at the number.
+	// At most one call a minute, and its answer: more is nagging.
+	const cadence = createBandOff(() => deps.cadenceSide?.(), deps.block);
+	let cadenceCalled = -Infinity;
+	let calling = false;
+	const heardCadence = changes<number>((side) => {
+		if (side) {
+			calling = Date.now() - cadenceCalled >= CADENCE_CALL_MS;
+			if (calling) cadenceCalled = Date.now();
+		}
+		if (!calling) return;
+		// The band went with its block, or the ride paused: no answer to give.
+		if (!side && deps.cadenceSide?.() === undefined) return;
+		play(
+			side < 0 ? 'cadence-faster' : side ? 'cadence-slower' : 'cadence-good',
+		);
+	});
+	$effect(() => heardCadence(cadence.side));
+
 	// The spiral release (docs/SPEC.md): the target drops on purpose, and
 	// comes back — said the way auto-pause is, since it feels the same.
 	const heardSpiral = changes<boolean>((on) => {
 		// Ended by a pause, not by the target coming back.
 		if (!on && deps.guard() !== 'running') return;
-		play(on ? 'block' : 'go', {
-			semitones: on ? -5 : 0,
+		play(on ? 'pause' : 'resume', {
 			say: on ? 'Cadence collapsed: targets off' : 'Targets back on',
 		});
 	});
@@ -188,20 +247,26 @@ export function createRideSounds(deps: RideSoundDeps) {
 	// Your own guard (#1412): auto-pause is the state change the rider cannot
 	// see coming — it fires when they have stopped looking — and the resume
 	// countdown exists so picking up is not a jump-scare (docs/SPEC.md).
+	let counting: ReturnType<typeof setInterval> | undefined;
+	$effect(() => () => clearInterval(counting));
 	const heardGuard = changes<GuardPhase | undefined>((next, previous) => {
+		clearInterval(counting);
 		if (next === 'autopaused')
-			play('block', {
-				semitones: -5,
-				say: 'Auto-paused: you stopped pedalling',
-			});
-		else if (next === 'resuming') playCountdownTick(3);
-		else if (next === 'running' && previous === 'resuming')
+			play('pause', { say: 'Auto-paused: you stopped pedalling' });
+		else if (next === 'resuming') {
+			let left = DEFAULTS.resumeCountdown;
+			playCountdownTick(left);
+			counting = setInterval(() => {
+				if (--left > 0) playCountdownTick(left);
+				else clearInterval(counting);
+			}, 1000);
+		} else if (next === 'running' && previous === 'resuming')
 			play('go', { say: 'Resumed' });
 	});
 	$effect(() => heardGuard(deps.guard()));
 
-	// The sprint announces itself from here (#1412): the klaxon, the gun and
-	// the fanfare lived in the overlay only the Training place draws, so a
+	// The sprint announces itself from here (#1412): the call, the gun and
+	// the podium lived in the overlay only the Training place draws, so a
 	// rider on Chat or Members when the coach armed one heard nothing for all
 	// fifteen seconds — the one moment WATTROOM.md lets the app go loud.
 	// Timed on the server's clock, like the overlay and the ERG flip.
@@ -226,10 +291,10 @@ export function createRideSounds(deps: RideSoundDeps) {
 		if (!heardSprint || heardSprint.startsAtMs !== sprint.startsAtMs) {
 			heardSprint = {
 				startsAtMs: sprint.startsAtMs,
-				stage: 'klaxon',
+				stage: 'called',
 				second: -1,
 			};
-			play('klaxon');
+			play('sprint');
 		}
 		const heard = heardSprint;
 		if (now < sprint.startsAtMs) {
@@ -239,20 +304,20 @@ export function createRideSounds(deps: RideSoundDeps) {
 				playCountdownTick(left);
 			}
 		} else if (now < sprint.endsAtMs) {
-			if (heard.stage === 'klaxon') {
+			if (heard.stage === 'called') {
 				heard.stage = 'live';
 				play('go');
 			}
 		} else if (heard.stage === 'live') {
 			heard.stage = 'podium';
-			play('fanfare');
+			play('podium', { say: 'The sprint is over' });
 		}
 	});
 
 	// The end is the phase change nobody announced (audit 2026-09-09): the
 	// instrument vanishes, and a rider mid-interval read that as a crash.
 	const heardEnd = changes<boolean>((over) => {
-		if (over) play('fanfare');
+		if (over) play('finish', { say: 'Ride finished' });
 	});
 	$effect(() => {
 		if (deps.ended) heardEnd(deps.ended());

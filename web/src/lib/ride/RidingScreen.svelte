@@ -219,7 +219,13 @@
 	});
 	// The climb card on a road (#3645): CLIMB opens by itself, and says so.
 	const climb = $derived(landed(climbView(skyline), ahead?.lands));
-	const map = $derived(mapView(skyline));
+	/** The route its world and its map are of. */
+	const from = $derived(
+		session.road
+			? { id: session.road.routeId, cut: session.road.cut }
+			: undefined,
+	);
+	const map = $derived(mapView(skyline, from));
 	// A climb is called only where the trainer rides the grade (#4426): in a
 	// workout's ERG block the watts are the work, and the CLIMB page waits
 	// to be asked.
@@ -296,6 +302,7 @@
 			{@const on = session.road}
 			<RideWorld
 				road={on.road}
+				{from}
 				loop={on.loop}
 				metre={() => ({
 					m: session.road?.along ?? on.along,
@@ -327,6 +334,7 @@
 	     rider who is climbing back onto the bike, not the one still walking
 	     to it. A session's own count-in screen (ADR-0046). -->
 	<CountdownScreen
+		class="-mx-4 -my-5 sm:-mx-6"
 		remaining={countIn.remaining}
 		title={workout.name}
 		note={block && !open
@@ -340,6 +348,7 @@
 		{/snippet}
 	</CountdownScreen>
 {:else}
+	{#snippet miniMapView()}{#if map}<RoadMap mini view={map} />{/if}{/snippet}
 	{#snippet roadMapView()}{#if map}<RoadMap view={map} />{/if}{/snippet}
 	{#snippet glance()}
 		<RideRail
@@ -351,7 +360,11 @@
 			stats={session.live}
 			block={open ? null : block}
 			road={session.road?.readout}
-			speedKph={session.road ? session.road.mps * 3.6 : undefined}
+			speedKph={session.state === 'autopaused'
+				? 0
+				: session.road
+					? session.road.mps * 3.6
+					: undefined}
 			cadence={session.sample?.cadence ?? 0}
 			hr={session.sample?.heartRate ?? 0}
 			elapsed={session.live.seconds}
@@ -362,6 +375,7 @@
 	{/snippet}
 	<RidingSurface
 		roadMap={map ? roadMapView : undefined}
+		miniMap={map ? miniMapView : undefined}
 		clean={inWorld && cleanView.on && !signalLost && !noCrashSafety}
 		onshow={cleanView.toggle}
 		cleanLine={block?.road && roadRidden ? roadLine(block.road) : undefined}

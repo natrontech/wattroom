@@ -13,6 +13,7 @@ import (
 	"github.com/muktihari/fit/profile/typedef"
 
 	"github.com/natrontech/wattroom/server/internal/protocol"
+	"github.com/natrontech/wattroom/server/internal/road"
 )
 
 var update = os.Getenv("UPDATE_GOLDEN") == "1"
@@ -212,6 +213,58 @@ func roadFixture() Ride {
 	return Ride{StartedAt: time.Date(2026, 10, 25, 7, 0, 0, 0, time.UTC), Samples: samples, Road: true}
 }
 
+// flatFixture is a ride on no road, with the speed and distance its watts hold
+// on the flat and no height.
+func flatFixture() Ride {
+	ride := fixture()
+	ride.OnTheFlat(83)
+	return ride
+}
+
+// placedFixture is roadFixture with a map between hidden ends. The line is
+// invented, across open ocean, so no route reaches the file (ADR-0063).
+func placedFixture() Ride {
+	ride := roadFixture()
+	for i := 30; i < 90; i++ {
+		ride.Samples[i].Place = &road.LatLon{Lat: -48.8767 + float64(i)*0.00007, Lon: -123.3933}
+	}
+	return ride
+}
+
+// The speed off a road is the HUD's: what the watts hold on the flat, from a
+// standstill, with a distance that is its sum and no height or place.
+func TestARideOnNoRoadCarriesItsFlatSpeed(t *testing.T) {
+	samples := make([]protocol.RiderMetrics, 300)
+	for i := range samples {
+		samples[i].Watts = 200
+	}
+	ride := FromMetrics(time.Date(2026, 12, 31, 7, 0, 0, 0, time.UTC), samples, nil)
+	ride.OnTheFlat(78)
+	data, err := Encode(ride)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fit, err := decoder.New(bytes.NewReader(data)).Decode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	activity := filedef.NewActivity(fit.Messages...)
+	last := activity.Records[len(activity.Records)-1]
+	want := road.SteadySpeed(200, 0, 78, protocol.PaceDefaultCdA, 0)
+	if got := last.EnhancedSpeedScaled(); math.Abs(got-want) > 0.05 {
+		t.Errorf("settled at %.2f m/s, want %.2f", got, want)
+	}
+	if early := activity.Records[1].EnhancedSpeedScaled(); early >= want/2 {
+		t.Errorf("the second record is at %.2f m/s, want a standing start", early)
+	}
+	if got := activity.Sessions[0].TotalDistance; got == 0 || got != last.Distance {
+		t.Errorf("session distance %d cm, last record %d", got, last.Distance)
+	}
+	if !math.IsNaN(last.EnhancedAltitudeScaled()) || !math.IsNaN(last.PositionLatDegrees()) {
+		t.Error("a ride on no road carries a height or a place")
+	}
+}
+
 // TestGoldenFile pins the bytes. Regenerate deliberately with UPDATE_GOLDEN=1.
 // CI's server job decodes every file in testdata with Garmin's own FIT SDK
 // (scripts/fit-sdk-check.py, #2330), so these are also the files that check
@@ -221,6 +274,8 @@ func TestGoldenFile(t *testing.T) {
 		"ride.fit":   fixture(),
 		"paused.fit": pausedFixture(),
 		"road.fit":   roadFixture(),
+		"flat.fit":   flatFixture(),
+		"placed.fit": placedFixture(),
 	}
 	for name, ride := range goldens {
 		t.Run(name, func(t *testing.T) { checkGolden(t, name, ride) })

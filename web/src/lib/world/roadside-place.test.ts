@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { HOME_ROADS } from '#lib/ride/home-roads.ts';
 import type { Road } from '#lib/road/road.ts';
+import { at, leftOf } from '#lib/road/along.ts';
 import { toRoute, type Route } from '#lib/road/route.ts';
 import { Biome } from './biome';
 import { yOf } from './geometry';
@@ -19,6 +20,7 @@ import {
 	type Spot,
 } from './roadside-place';
 import { syntheticPoints } from './synthetic';
+import { linesOf } from './lines';
 import { FORMATION } from './terrain/road-profile';
 import { generate, type World } from './world';
 import { BUILD_MS, longLoopPoints } from './world.test-helper';
@@ -143,12 +145,14 @@ function roadDistance(world: World, x: number, z: number, r: number): number {
 	return best;
 }
 
+const linesAt = (c: Case) => linesOf(c.route, c.world.arches, true);
+
 /** Every case's spots, placed once: placing is deterministic (the last test holds it to that). */
 const placed = new WeakMap<Case, Spot[][]>();
 const all = (c: Case) => {
 	let spots = placed.get(c);
 	if (!spots) {
-		const placer = roadsidePlacer(c.route, c.world);
+		const placer = roadsidePlacer(c.route, c.world, linesAt(c));
 		spots = c.stretches.map((b) => placer.spots(b));
 		placed.set(c, spots);
 	}
@@ -174,6 +178,22 @@ beforeAll(async () => {
 }, BUILD_MS * 4);
 
 describe('where the roadside stands', () => {
+	it('turns a crowd out at every finish and every top', () => {
+		for (const c of cases) {
+			const people = all(c)
+				.flat()
+				.filter((s) => ART[s.art].name === 'person');
+			for (const l of linesAt(c)) {
+				if (!c.stretches.includes(Math.floor((l.m - 1) / BLOCK_M))) continue;
+				const p = at(c.route, l.m);
+				const near = people.filter(
+					(s) => Math.hypot(s.x - p.x, s.z - p.z) < 50,
+				).length;
+				expect(near, `${c.name} at ${l.kind} ${l.m}`).toBeGreaterThan(4);
+			}
+		}
+	}, 120_000);
+
 	it('keeps every thing its half width off every road, round hairpins and where a road comes back by itself', () => {
 		for (const c of cases) {
 			const worst = all(c)
@@ -185,6 +205,42 @@ describe('where the roadside stands', () => {
 				.reduce((a, b) => Math.min(a, b), Infinity);
 			expect(worst, c.name).toBeGreaterThanOrEqual(-0.05);
 		}
+	}, 120_000);
+
+	it('stands no tree between a sign and the rider coming up a straight to it', () => {
+		let read = 0;
+		for (const c of cases) {
+			const trees = all(c)
+				.flat()
+				.filter((s) => /spruce|leafy/.test(ART[s.art].name));
+			for (const d of c.stretches.flatMap((b) =>
+				Array.from({ length: 24 }, (_, k) => b * BLOCK_M + 60 + k * 10),
+			)) {
+				if (d > c.route.length) continue;
+				const [far, near] = [at(c.route, d - 40), at(c.route, d)];
+				if (Math.abs(far.heading - near.heading) > 0.05) continue;
+				const right = leftOf(far.heading);
+				const [ex, ez] = [far.x - 1.75 * right.lx, far.z - 1.75 * right.lz];
+				for (const s of c.world.tile(...tileOf(near.x, near.z)).signs) {
+					const [dx, dz] = [s.x - ex, s.z - ez];
+					// Beside this row, and facing this way.
+					if (Math.hypot(s.x - near.x, s.z - near.z) > 9) continue;
+					if (s.turn[1] * dx + s.turn[0] * dz > 0) continue;
+					read++;
+					const hidden = trees.filter((t) => {
+						const k = ((t.x - ex) * dx + (t.z - ez) * dz) / (dx * dx + dz * dz);
+						return (
+							k > 0 &&
+							k < 1 &&
+							Math.hypot(t.x - ex - dx * k, t.z - ez - dz * k) <
+								reach(t.art) * 0.8
+						);
+					});
+					expect(hidden, `${c.name}: ${s.lines} at ${d} m`).toEqual([]);
+				}
+			}
+		}
+		expect(read).toBeGreaterThan(10);
 	}, 120_000);
 
 	it('stands nothing in anything else', () => {
@@ -329,7 +385,7 @@ describe('where the roadside stands', () => {
 	it('stands the same things in the same places whichever stretch is built first, on every screen', () => {
 		for (const c of cases) {
 			const forward = all(c);
-			const fresh = roadsidePlacer(c.route, generate(c.route));
+			const fresh = roadsidePlacer(c.route, generate(c.route), linesAt(c));
 			const backward = [...c.stretches]
 				.reverse()
 				.map((b) => fresh.spots(b))

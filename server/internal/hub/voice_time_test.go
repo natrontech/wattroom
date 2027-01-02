@@ -113,7 +113,7 @@ func TestAStandingReachesEveryChannelTheRiderIsIn(t *testing.T) {
 	lounge.seen["kim"] = kim.rider
 	upstairs.departedRiders["kim"] = kim.rider
 
-	h.SetStanding("kim", 1400, 3)
+	h.SetStanding("kim", 1400, 3, nil)
 
 	for _, got := range []protocol.Rider{kim.rider, kimPhone.rider, lounge.seen["kim"], upstairs.departedRiders["kim"]} {
 		if got.TotalXp != 1400 || got.StreakWeeks != 3 {
@@ -126,7 +126,7 @@ func TestAStandingReachesEveryChannelTheRiderIsIn(t *testing.T) {
 
 	// A read that raced an older one lands second: the level stays, the
 	// streak is what the newer read says.
-	h.SetStanding("kim", 1200, 3)
+	h.SetStanding("kim", 1200, 3, nil)
 	if kim.rider.TotalXp != 1400 {
 		t.Fatalf("XP went back to %d", kim.rider.TotalXp)
 	}

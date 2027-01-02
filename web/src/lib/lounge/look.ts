@@ -6,6 +6,7 @@
  * the part seeded from their id, so every screen dresses them alike.
  */
 import { HAIRS, SKINS } from '#lib/lounge/palette.ts';
+import { unlockLevel } from '#lib/lounge/unlocks.ts';
 import { fnv } from '#lib/world/loadout.ts';
 
 /** What a top, trousers, shoes, a cap or a scarf may be dyed. */
@@ -88,6 +89,8 @@ export const PETS = [
 	'Hamster',
 	'Duck',
 	'Snail',
+	'Cat',
+	'Dragon',
 ] as const;
 /** What a hat is, worn when hatColour is not 0. */
 export const HATS = [
@@ -96,6 +99,9 @@ export const HATS = [
 	'Headband',
 	'Bucket hat',
 	'Cycling cap',
+	'Party hat',
+	'Wizard hat',
+	'Halo',
 ] as const;
 export const LEGS = ['Trousers', 'Shorts', 'Skirt'] as const;
 export const CHEEKS = ['None', 'Blush', 'Freckles'] as const;
@@ -174,10 +180,16 @@ export function lookOf(id: string, text?: string): Look {
 export const encodeLook = (look: Look): string =>
 	ORDER.map((part) => look[part].toString(36)).join('');
 
-/** Any look at all: the editor's dice. */
-export function shuffledLook(r: () => number = Math.random): Look {
+/** Any look at all a rider of this level may wear: the editor's dice. */
+export function shuffledLook(
+	r: () => number = Math.random,
+	level = Infinity,
+): Look {
 	return Object.fromEntries(
-		ORDER.map((part) => [part, Math.floor(r() * PARTS[part])]),
+		ORDER.map((part) => {
+			const n = Math.floor(r() * PARTS[part]);
+			return [part, (unlockLevel(part, n) ?? 0) > level ? 0 : n];
+		}),
 	) as Look;
 }
 

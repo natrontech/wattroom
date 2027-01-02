@@ -67,15 +67,19 @@ func (p *pointsRace) advance(now time.Time, samples map[string]int, roster map[s
 	}
 
 	// Time-in-zone streak: hold one zone for a whole interval, take a point.
+	// 0 W is no zone: standing still is not holding Zone 1.
 	for id, watts := range samples {
 		rider, ok := roster[id]
 		if !ok || rider.FtpWatts <= 0 {
 			continue
 		}
 		zone := zoneOfPct(float64(watts) / float64(rider.FtpWatts))
+		if watts <= 0 {
+			zone = -1
+		}
 		if held, seen := p.heldZone[id]; !seen {
 			p.heldZone[id] = zone
-		} else if held != -1 && held != zone {
+		} else if held != zone {
 			p.heldZone[id] = -1
 		}
 	}

@@ -70,26 +70,36 @@ const riderLogbook = `-- name: RiderLogbook :one
 select user_total_xp($1)::bigint as total_xp,
        (select count(*) from rides r where r.user_id = $1)::bigint as rides,
        (select coalesce(sum(r.seconds), 0) from rides r where r.user_id = $1)::bigint as ride_seconds,
-       coalesce((select v.seconds from user_voice_time v where v.user_id = $1), 0)::bigint as voice_seconds
+       coalesce((select v.seconds from user_voice_time v where v.user_id = $1), 0)::bigint as voice_seconds,
+       -- What the lounge has paid since day_start, against its daily cap.
+       (select coalesce(sum(x.amount), 0) from xp_events x
+        where x.user_id = $1 and x.source = 'lounge' and x.at >= $2)::bigint as lounge_xp_today
 `
 
+type RiderLogbookParams struct {
+	UserID   pgtype.UUID
+	DayStart pgtype.Timestamptz
+}
+
 type RiderLogbookRow struct {
-	TotalXp      int64
-	Rides        int64
-	RideSeconds  int64
-	VoiceSeconds int64
+	TotalXp       int64
+	Rides         int64
+	RideSeconds   int64
+	VoiceSeconds  int64
+	LoungeXpToday int64
 }
 
 // The logbook on the cozy room's desk: the rider's own numbers, for them
 // alone. XP is user_total_xp, the number every level is drawn from (#690).
-func (q *Queries) RiderLogbook(ctx context.Context, userID pgtype.UUID) (RiderLogbookRow, error) {
-	row := q.db.QueryRow(ctx, riderLogbook, userID)
+func (q *Queries) RiderLogbook(ctx context.Context, arg RiderLogbookParams) (RiderLogbookRow, error) {
+	row := q.db.QueryRow(ctx, riderLogbook, arg.UserID, arg.DayStart)
 	var i RiderLogbookRow
 	err := row.Scan(
 		&i.TotalXp,
 		&i.Rides,
 		&i.RideSeconds,
 		&i.VoiceSeconds,
+		&i.LoungeXpToday,
 	)
 	return i, err
 }

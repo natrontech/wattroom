@@ -165,10 +165,16 @@ func TestRiderLaneRefusals(t *testing.T) {
 		}, "remote_validation_error"},
 		{"a second press inside the gap", func(r *laneRig, desk, phone *lobbyClient) []protocol.LobbyLane {
 			r.send(desk, rideClaim(true, "desk-tab", "desktop"))
-			r.send(phone, press("harder"))
+			r.send(phone, press("tv"))
 			r.at = r.at.Add(-time.Second + remoteMinGap/2) // send adds a second
-			return r.send(phone, press("harder"))[phone]
+			return r.send(phone, press("tv"))[phone]
 		}, "remote_rate_limited"},
+		{"a second shift inside the gap is another gear", func(r *laneRig, desk, phone *lobbyClient) []protocol.LobbyLane {
+			r.send(desk, rideClaim(true, "desk-tab", "desktop"))
+			r.send(phone, press("harder"))
+			r.at = r.at.Add(-time.Second)
+			return r.send(phone, press("harder"))[phone]
+		}, ""},
 		{"a shift with nothing to shift", func(r *laneRig, desk, phone *lobbyClient) []protocol.LobbyLane {
 			r.send(desk, rideClaim(true, "desk-tab", "desktop"))
 			return r.send(desk, protocol.LobbyClientMessage{Gear: &protocol.GearState{Idle: true}})[phone]
@@ -281,4 +287,19 @@ func TestRiderLaneOverTheLobbySocket(t *testing.T) {
 
 	_ = desk.CloseNow()
 	next(phone, "the ride gone with its screen", func(f protocol.LobbyLane) bool { return f.Ride != nil && f.Ride.Device == "" })
+}
+
+// XP reaches every screen of the rider it was paid to, and nobody else's.
+func TestRiderLaneCarriesXpToTheRiderAlone(t *testing.T) {
+	r := newLaneRig(t)
+	desk, phone, other := r.socket("kim"), r.socket("kim"), r.socket("lena")
+	got := bySocket(r.lanes.all("kim", protocol.LobbyLane{Xp: &protocol.XpNews{Total: 1400}}))
+	for _, c := range []*lobbyClient{desk, phone} {
+		if len(got[c]) != 1 || got[c][0].Xp == nil || got[c][0].Xp.Total != 1400 {
+			t.Fatalf("a screen of Kim's heard %+v, want her XP", got[c])
+		}
+	}
+	if len(got[other]) != 0 {
+		t.Fatalf("Lena heard Kim's XP: %+v", got[other])
+	}
 }

@@ -80,7 +80,7 @@
 			return;
 		}
 		photos = photos.filter((p) => p.n !== photo.n);
-		play('leave');
+		play('off');
 		toasts.push(`Photo ${photo.n} deleted.`, {
 			undo: () =>
 				void res.data.restore().then((back) => {

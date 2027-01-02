@@ -246,9 +246,12 @@ describe('Col de Berne', () => {
 		];
 		expect(roads.length).toBe(2);
 		const E = FORMATION + GALLERY.out;
+		// As the stage lays it: on the drawn ground where that is the lower.
+		const lower = (x: number, z: number) =>
+			Math.min(world.groundAt(x, z), world.heightAt(x, z));
 		for (const { r, lift, spans } of roads) {
 			const out = new Pieces();
-			galleries(out, 'g', r, world.groundAt, spans, undefined, colors, lift);
+			galleries(out, 'g', r, lower, spans, undefined, colors, lift);
 			const tris: THREE.Vector3[][] = [];
 			for (const g of out.geometries().values()) {
 				const pos = g.attributes.position.array;
@@ -318,6 +321,14 @@ describe('Col de Berne', () => {
 						standing,
 						`the bank at the mouth at ${d.toFixed(0)} m`,
 					).toEqual([]);
+					// Nor between its corners: a face fanned from a point over the ground stood out of the hill as a fin.
+					const fins: string[] = [];
+					for (let k = E + GALLERY_BACK + 0.5; k < E + 26; k += 0.5) {
+						const p = f.pt(back * k, 0);
+						const y = yOf(r, world.heightAt(p.x, p.z)) + 0.4;
+						if (inside(back * k, y)) fins.push(`${k.toFixed(1)} m out`);
+					}
+					expect(fins, `the bank at ${d.toFixed(0)} m`).toEqual([]);
 				}
 			}
 		}
@@ -360,7 +371,7 @@ describe('Col de Berne', () => {
 			const u = (x - f.x) * f.lx + (z - f.z) * f.lz;
 			return { u, over: y - f.pt(u, 0).y };
 		};
-		const rib = new THREE.Color('#aaa').multiplyScalar(1 - 0.09 * 0.9);
+		const rib = new THREE.Color('#aaa').multiplyScalar(1 + 0.09 * 4.5);
 		const roofTop = GALLERY.clear + GALLERY.thick;
 		let earth = 0;
 		let ribs = 0;

@@ -14,8 +14,11 @@ import {
 } from './props/batch';
 import { TILE_M, tileCentre, tileKey, tileOf } from './props/tiles';
 import { batchBoards } from './boards';
-import { archOnRoad } from './furniture';
+import { arch, archOnRoad } from './furniture';
+import { paintLines } from './finale';
+import { linesOf } from './lines';
 import { Biome } from './biome';
+import { airfield } from './real/airfield';
 import { roundaboutsOf, sceneOf } from './designed';
 import { climateOf } from './land';
 import { giveWays, roundabouts, stopped, stops } from './scenery';
@@ -25,12 +28,15 @@ import {
 	bridges,
 	galleries,
 	Pieces,
+	pipeEnds,
 	roadEdges,
 	stoneFromOf,
 	tunnels,
 	type WorksColors,
 } from './structures';
+import { at, leftOf } from '#lib/road/along.ts';
 import type { Piece } from './setpieces';
+import type { Turn } from './props/roads';
 import {
 	GRAVEL_EDGE,
 	asLand,
@@ -40,6 +46,8 @@ import {
 	road,
 	surfaceOf,
 	roadMaterial,
+	rounded,
+	snowBankAt,
 	terrain,
 	yOf,
 } from './geometry';
@@ -58,6 +66,8 @@ import {
 } from './water';
 import { CHUNK_M } from './place/lattice';
 import { prng } from './rand';
+import { drawnHouse, housesMaterial } from './real/houses';
+import { paving } from './real/paving';
 import type { Route } from '#lib/road/route.ts';
 import { lightAt, sunDir } from './light';
 import { DIORAMA } from './pixel';
@@ -71,9 +81,13 @@ import {
 } from './styles';
 import { meshOf, REACH } from './terrain-mesh';
 import { liftOf } from './road-surface';
-import { endsMeet } from './terrain/road-profile';
+import { sharedAt } from './shared-road';
+import { endsMeet, FORMATION } from './terrain/road-profile';
 import type { World } from './world';
 
+/** The boards before a finish, metres to go, and how far right of the road's centre they stand. */
+const TO_GO_M = [1000, 500, 200];
+const TO_GO_OFF = 6.4;
 /**
  * How far round the eye the dressing's tiles are drawn: the far ring and the
  * half diagonal and more a tile's centre moves while the eye stays in its own
@@ -131,6 +145,9 @@ const GROUND_ROOM = { pieces: 13_000, vertices: 200_000, indices: 800_000 };
 const GROUND_CELL_M = 960;
 const ROAD_ROOM = { pieces: 48, vertices: 48_000, indices: 240_000 };
 
+/** Metres of a road's rail left out either way of a street's mouth. */
+const MOUTH_M = 4;
+
 const SKY_R = 40000;
 const STARS = 2500;
 const STARS_LOW = (15 * Math.PI) / 180; // the dark upper sky only, never the horizon's band
@@ -178,6 +195,12 @@ function stars(
 	points.frustumCulled = false;
 	return points;
 }
+
+/** A world's water as it lies, kept while the world is: new weather on a ride dresses it again and moves no water. */
+const waterOf = new WeakMap<
+	World,
+	{ sheet: THREE.BufferGeometry; waterline: ShorePoint[] }
+>();
 
 export function buildStage(
 	route: Route,
@@ -243,11 +266,25 @@ export function buildStage(
 			ground.add(id, terrain(route, meshOf([{ ci, cj, grid }]), style.palette)),
 		drop: (id) => ground.drop(id),
 	});
-	const snowline = sceneOf(route.scene)?.climate.snowline;
+	const scene = sceneOf(route.scene);
+	const snowline = scene?.climate.snowline;
 	const snowy =
 		snowline === undefined
 			? undefined
 			: { y: yOf(route, snowline), color: style.palette[Biome.Snow] };
+	// The verge grows what the land beside it does (land.ts): mown grass, but through a bog or over dry ground, where a green strip ran along the road.
+	const mown = new THREE.Color(style.road.verge);
+	const wild = {
+		dry: new THREE.Color(style.palette[Biome.Dry]),
+		// As moorLand paints it on the whole (styles.ts): olive and rust, not the map's grey.
+		moor: new THREE.Color(style.palette[Biome.Moor]).multiply(
+			new THREE.Color(1.45, 1.35, 0.85),
+		),
+	};
+	const grass = (x: number, z: number) => {
+		const laid = scene?.coverAt(x, z);
+		return laid === 'dry' || laid === 'moor' ? wild[laid] : mown;
+	};
 	const ribbon = piecePool(roadMaterial(style.road, lights, snowy), ROAD_ROOM);
 	group.add(tag('road', ribbon.mesh));
 	// The map's gravel lanes: their own surface, no paint on it.
@@ -286,12 +323,16 @@ export function buildStage(
 				if (d <= REACH.near && !pool.has(key))
 					pool.add(
 						key,
-						road(of, {
-							...ribbonOf(of),
-							rows: p.rows,
-							lift,
-							caps,
-						}),
+						rounded(
+							road(of, {
+								...ribbonOf(of),
+								rows: p.rows,
+								lift,
+								caps,
+								grass,
+							}),
+							5,
+						),
 					);
 				else if (d > REACH.near * LEAVE) pool.drop(key);
 			});
@@ -317,11 +358,19 @@ export function buildStage(
 		const both = flat(sight);
 		both.side = THREE.DoubleSide;
 		if (world.waters.length > 0) {
-			const waterline: ShorePoint[] = [];
+			let lying = waterOf.get(world);
+			if (!lying) {
+				const waterline: ShorePoint[] = [];
+				const sheet = waterSheets(
+					route,
+					world.waters,
+					world.heightAt,
+					waterline,
+				);
+				waterOf.set(world, (lying = { sheet, waterline }));
+			}
 			// In tiles, one batch, each tile culled on its own: a lake out of view is not drawn.
-			const tiles = waterTiles(
-				waterSheets(route, world.waters, world.heightAt, waterline),
-			);
+			const tiles = waterTiles(lying.sheet);
 			if (tiles.length > 0) {
 				let vertices = 0;
 				let indices = 0;
@@ -346,7 +395,7 @@ export function buildStage(
 			// Reeds and stones at its edge, none in a harbour's way.
 			const dressed = shoreDressing(
 				route,
-				waterline.filter((p) =>
+				lying.waterline.filter((p) =>
 					harbours.every(
 						(h) => Math.hypot(p.x - h.x, p.z - h.z) > HARBOUR_CLEAR_M,
 					),
@@ -357,6 +406,9 @@ export function buildStage(
 			if (dressed) built.push(dressed);
 		}
 	}
+	/** A road ridden twice has one bridge: the first pass's. */
+	const once = (spans: readonly [number, number][]) =>
+		spans.filter(([a, b]) => sharedAt(route, (a + b) / 2) < 1);
 	// And what is built along the road (structures.ts), in pieces along each road, one batch culled piece by piece: a scene's bridges, galleries and tunnels, laid out by its design; on any road its rails and granite, read off the ground beside it.
 	{
 		const palette = style.palette;
@@ -375,16 +427,21 @@ export function buildStage(
 		// A gallery's earth and snow, drawn as the land is: its colour, cover and light at each point, the slope going on over the roof.
 		const dressing = new Pieces();
 		if (world.scene !== undefined) {
+			// The drawn ground is the exact one on a 10 m lattice, up to a metre under it on a slope: a gallery's bank laid on the exact one ended in a fin over the drawn.
+			const lower = (x: number, z: number) =>
+				Math.min(world.groundAt(x, z), world.heightAt(x, z));
 			bridges(
 				works,
 				'route',
 				route,
 				undefined,
-				world.bridges,
+				once(world.bridges),
 				world.groundAt,
 				colors,
 			);
-			tunnels(works, 'route', route, undefined, world.tunnels, colors);
+			pipeEnds(works, 'route', route, world.pipes, colors);
+			if (world.town) airfield(works, route, world, colors);
+			tunnels(works, 'route', route, undefined, once(world.tunnels), colors);
 			world.sides.forEach((s, j) => {
 				const lift = liftOf(s.route, false);
 				bridges(
@@ -405,7 +462,7 @@ export function buildStage(
 					works,
 					`side${j}`,
 					s.route,
-					world.groundAt,
+					lower,
 					s.galleries,
 					snowline,
 					colors,
@@ -417,7 +474,7 @@ export function buildStage(
 				works,
 				'route',
 				route,
-				world.groundAt,
+				lower,
 				world.galleries,
 				snowline,
 				colors,
@@ -430,9 +487,19 @@ export function buildStage(
 			'route',
 			route,
 			world.groundAt,
-			[...world.bridges, ...world.galleries, ...world.tunnels],
+			[
+				...world.bridges,
+				...world.galleries,
+				...world.tunnels,
+				// Open across a real street's mouth, on the side it comes in from.
+				...(world.town?.mouths ?? []).map(
+					(m) => [m.on - MOUTH_M, m.on + MOUTH_M, m.side] as const,
+				),
+			],
 			stoneFromOf(climateOf(sceneOf(route.scene))),
 			colors,
+			// Sunk in it a little, not set on top.
+			(d) => 0.65 * snowBankAt(snowline, at(route, d).ele),
 		);
 		const pieces = works.geometries();
 		if (pieces.size > 0) {
@@ -472,7 +539,7 @@ export function buildStage(
 	if (world.scene !== undefined) {
 		// The ground drawn across a tunnel's mouth or in its portal's cutting is cut out of the tube (styles.ts uBores).
 		const bores = [
-			...boreBoxes(route, undefined, world.tunnels),
+			...boreBoxes(route, undefined, once(world.tunnels)),
 			...world.sides.flatMap((s) =>
 				boreBoxes(s.route, liftOf(s.route, false), s.tunnels),
 			),
@@ -553,36 +620,91 @@ export function buildStage(
 		fade: true,
 		snow: { lo: c.spruce, hi: c.spruceTip },
 	});
-	const houseMat = flat(sight, { fade: true });
+	treeMat.userData.sunFill = 0.45;
+	const houseMat = flat(sight, { fade: true, cloth: true });
+	houseMat.userData.sunFill = 0.35;
 	const plain = flat(sight);
+	const { town } = world;
+	const datum = scene?.real?.datum ?? 0;
 	const props = batchProps(route, c, {
+		...(town && { houses: housesMaterial(sight, lights, c) }),
 		trees: treeMat,
 		buildings: houseMat,
 		stock: plain,
 		lights: lightsMaterial(sight, lights),
 	});
 	for (const mesh of props.meshes) group.add(tag('dressing', mesh));
+	const streets = town ? paving(route, world, town, style, lights) : null;
+	if (streets) group.add(tag('road', streets.mesh));
 	const starField = style.stars ? stars(style.stars) : null;
 	if (starField) group.add(tag('sky', starField));
 
-	// Each tile's signs and arch, stood with its tile and let go with it.
+	// Each tile's signs, stood with its tile and let go with it.
 	const boards = batchBoards(route, style);
 	group.add(tag('dressing', boards.root));
+	// The last metres counted down to a finish, on the right where the road leaves them room.
+	if (finish)
+		boards.add(
+			'finish',
+			TO_GO_M.filter((m) => m < route.length / 2).flatMap((m) => {
+				const p = at(route, route.length - m);
+				const { lx, lz } = leftOf(p.heading);
+				const [x, z] = [p.x - lx * TO_GO_OFF, p.z - lz * TO_GO_OFF];
+				if (!world.clearOf(x, z, FORMATION) || world.roofedAt(x, z, 1))
+					return [];
+				return {
+					x,
+					z,
+					y: world.heightAt(x, z),
+					turn: [-Math.cos(p.heading), -Math.sin(p.heading)] as Turn,
+					lines: [`${m} m`],
+					look: 'distance' as const,
+					w: 1.7,
+					h: 0.8,
+				};
+			}),
+		);
 	// The count-in's reveal lands here (#3087): its digit hangs on this banner.
 	// A road that ends where it began has one arch for both: two stood in each other, their banners through one another.
 	const home = finish && !route.loop && endsMeet(route);
 	group.add(
 		tag(
 			'dressing',
-			archOnRoad(route, 0, home ? 'START / FINISH' : 'START', style),
+			archOnRoad(route, 0, home ? 'START / FINISH' : 'START', style, sight),
 			'arch',
 		),
 	);
 	// The road's end (#3623): the world's route is the road the way it is ridden, so the finish is its last metre. A loop has none.
 	if (finish && !route.loop && !home)
 		group.add(
-			tag('dressing', archOnRoad(route, route.length, 'FINISH', style), 'arch'),
+			tag(
+				'dressing',
+				archOnRoad(route, route.length, 'FINISH', style, sight),
+				'arch',
+			),
 		);
+	// Every climb's top has its own, in reach of the dressing (`update`), and every arch its line on the asphalt.
+	const koms = world.arches.map((a) =>
+		tag('dressing', arch(route, a, style, sight), 'kom'),
+	);
+	for (const a of koms) group.add(a);
+	const lines = paintMaterial();
+	lines.userData.softLight = true;
+	group.add(
+		tag(
+			'road',
+			new THREE.Mesh(
+				paintLines(
+					world.ridden,
+					linesOf(route, world.arches, finish).filter(
+						(l) => l.kind !== 'finish' || !home,
+					),
+					style,
+				),
+				lines,
+			),
+		),
+	);
 	// Each tile's lamps: where its pool falls under the head (xy) and where the lamp stands (zw).
 	const pools = new Map<string, THREE.Vector4[]>();
 	const poolsOf = (pieces: readonly Piece[]) =>
@@ -621,8 +743,17 @@ export function buildStage(
 			DIORAMA.value > 0
 				? t.props.filter((p) => !spriteOwns(world, p.kind, p.x, p.z))
 				: t.props;
-		props.add(id, tileCentre(ti, tj), [...own, ...t.pieces.map(drawn)], eye);
-		boards.add(id, t.signs, t.arches);
+		props.add(
+			id,
+			tileCentre(ti, tj),
+			[
+				...own,
+				...t.pieces.map(drawn),
+				...(town?.houses(ti, tj) ?? []).map((h) => drawnHouse(h, datum)),
+			],
+			eye,
+		);
+		boards.add(id, t.signs);
 	}
 	function undraw(id: string) {
 		pools.delete(id);
@@ -638,6 +769,7 @@ export function buildStage(
 	function dress(eye: THREE.Vector3, asked: boolean) {
 		const whole = asked || first;
 		first = false;
+		streets?.update(eye, whole);
 		const here = tileKey(...tileOf(eye.x, eye.z));
 		if (here !== near) {
 			near = here;
@@ -712,6 +844,10 @@ export function buildStage(
 			// The sky stands round the eye, so its band clears the ridges as this eye sees them.
 			sky.position.copy(eye);
 			ridges.skyline.from(eye);
+			for (const a of koms)
+				a.visible =
+					orbit ||
+					Math.hypot(a.position.x - eye.x, a.position.z - eye.z) < DRESS_M;
 			// The diorama holds still: only the rings move with a camera that orbits it.
 			if (orbit) props.update(eye);
 			else {
@@ -720,7 +856,7 @@ export function buildStage(
 			}
 			pool(eye);
 		},
-		filling: () => !orbit && !dressed,
+		filling: () => !orbit && (!dressed || !!streets?.filling()),
 		bandOverLand(eye, view) {
 			ridges.skyline.over(
 				eye,
@@ -738,6 +874,7 @@ export function buildStage(
 			ground.mesh.visible = !on;
 			ribbon.mesh.visible = !on;
 			if (lanes) lanes.mesh.visible = !on;
+			if (streets) streets.mesh.visible = !on;
 			horizon.visible = !on;
 			overview.visible = on;
 		},

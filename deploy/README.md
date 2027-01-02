@@ -65,6 +65,29 @@ releases saw nothing and, if it treats an unreadable count as "someone might be
 riding", deferred every rollout until its own timeout. `wattroom_room_riders`
 is the fallback, and it was never affected.
 
+## The map
+
+With two files in `deploy/map` a rider's own imported route rides through its
+real houses, streets, woods, water and hills. Without them it rides through an
+invented country; nothing else changes. The server only reads them, and asks
+nobody else where a route runs.
+
+Cut them for the part of the world your riders ride in (`west,south,east,north`;
+this is Switzerland and its borders, about 1.5 GB):
+
+    BBOX=5.9,45.7,10.6,47.9
+    DAY=$(date -u -d yesterday +%Y%m%d)
+    pm() { docker run --rm -u "$(id -u)" -v "$PWD/map:/map" protomaps/go-pmtiles:v1.31.2 "$@"; }
+    mkdir -p map
+    pm extract "https://build.protomaps.com/$DAY.pmtiles" /map/map.new --bbox=$BBOX
+    pm extract https://download.mapterhorn.com/planet.pmtiles /map/ground.new --bbox=$BBOX
+    mv map/map.new map/map.pmtiles && mv map/ground.new map/ground.pmtiles
+
+The server notices new files by itself: no restart. Always write beside and
+rename, as above, never into a file it is reading. OpenStreetMap changes daily,
+houses slowly: once a month is plenty. The data is © OpenStreetMap contributors
+(ODbL) and Mapterhorn's sources; WattRoom shows that credit.
+
 ## Monitoring
 
 One Prometheus for the homelab, not one per workload (ADR-0006's convention,

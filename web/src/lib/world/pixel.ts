@@ -4,14 +4,19 @@
 // the words' layer, the motion clock, the room's ordered dither.
 import * as THREE from 'three';
 
-/** The layer words draw on: over the pass, never blurred. */
+/** The layer words draw on: over the pass, never inked. */
 export const WORDS = 1;
 
 /** On while Diorama 3D draws (diorama.ts): the light takes the same steps, at the screen's own pixels. */
 export const DIORAMA = { value: 0 };
 
 /** How fast you ride (m/s) and the clock, for the wind at the frame's edges; speed 0 draws none. */
-export const MOTION = { speed: { value: 0 }, time: { value: 0 } };
+export const MOTION = {
+	speed: { value: 0 },
+	time: { value: 0 },
+	/** 1 with the eye under a roof, where neither rain nor snow falls over the frame. */
+	dry: { value: 0 },
+};
 
 /** The lounge's ordered dither (lounge/pixel.ts): a 4 × 4 Bayer threshold, 0–1, per pixel. */
 export const BAYER = /* glsl */ `
@@ -25,6 +30,10 @@ export const BAYER = /* glsl */ `
 export const STEPS = /* glsl */ `
 	float pixelStep(float l) {
 		return l < 0.38 ? 0.0 : l < 0.62 ? 1.0 / 3.0 : l < 0.84 ? 2.0 / 3.0 : 1.0;
+	}
+	// The same four steps run into one another, for the road and its paint: level ground under a low sun lies right by an edge, and the hard step drew a line across the asphalt where a bend's bank crossed it.
+	float pixelSoft(float l) {
+		return (smoothstep(0.3, 0.46, l) + smoothstep(0.58, 0.74, l) + smoothstep(0.76, 0.92, l)) / 3.0;
 	}`;
 
 const DIRECT =
@@ -32,7 +41,7 @@ const DIRECT =
 const LAMBERT = THREE.ShaderChunk.lights_lambert_pars_fragment.replace(
 	DIRECT,
 	`${DIRECT}
-	if ( uDiorama > 0.5 ) dotNL = pixelStep( dot( geometryNormal, directLight.direction ) * 0.5 + 0.5 );`,
+	if ( uDiorama > 0.5 ) { dotNL = pixelStep( dot( geometryNormal, directLight.direction ) * 0.5 + 0.5 ); dotNL = mix( dotNL, 1.0, SUN_FILL ); }`,
 );
 // The sky's light in quarters of the way from the ground's: a vertical face keeps its half, a rounded back steps.
 const HEMI = THREE.ShaderChunk.lights_pars_begin.replace(
@@ -52,7 +61,9 @@ const patched = new WeakSet<THREE.Material>();
  * Gives a Lambert or toon material the ramp: its sun in four flat steps,
  * the sky's in quarters. Once per material; the steps show while DIORAMA
  * is on. A ramped program defines PIXEL_RAMP, so a material's own chunks can
- * step too (figure/material.ts).
+ * step too (figure/material.ts). `userData.softLight` runs its steps into one
+ * another: the road's. `userData.sunFill` is the share of the sun a face turned
+ * from it still takes: a tree against the light glows through, never a black cut-out.
  */
 function ramp(m: THREE.Material) {
 	if (
@@ -76,13 +87,19 @@ function ramp(m: THREE.Material) {
 		shader.fragmentShader = shader.fragmentShader
 			.replace(
 				'#include <common>',
-				`#include <common>\n#define PIXEL_RAMP\nuniform float uDiorama;\n${STEPS}`,
+				`#include <common>\n#define PIXEL_RAMP\n#define SUN_FILL ${(m.userData.sunFill ?? 0).toFixed(2)}\nuniform float uDiorama;\n${STEPS}`,
 			)
 			.replace('#include <lights_pars_begin>', HEMI)
-			.replace('#include <lights_lambert_pars_fragment>', LAMBERT)
+			.replace(
+				'#include <lights_lambert_pars_fragment>',
+				m.userData.softLight
+					? LAMBERT.replace('pixelStep(', 'pixelSoft(')
+					: LAMBERT,
+			)
 			.replace('#include <gradientmap_pars_fragment>', TOON);
 	};
-	m.customProgramCacheKey = () => `pixel|${own()}`;
+	m.customProgramCacheKey = () =>
+		`pixel|${m.userData.softLight ? 'soft|' : ''}${m.userData.sunFill ? `fill${m.userData.sunFill}|` : ''}${own()}`;
 	m.needsUpdate = true;
 }
 

@@ -33,4 +33,7 @@ select coalesce((select seconds from crew_together where crew_id = $1), 0)::bigi
 select user_total_xp(sqlc.arg(user_id))::bigint as total_xp,
        (select count(*) from rides r where r.user_id = sqlc.arg(user_id))::bigint as rides,
        (select coalesce(sum(r.seconds), 0) from rides r where r.user_id = sqlc.arg(user_id))::bigint as ride_seconds,
-       coalesce((select v.seconds from user_voice_time v where v.user_id = sqlc.arg(user_id)), 0)::bigint as voice_seconds;
+       coalesce((select v.seconds from user_voice_time v where v.user_id = sqlc.arg(user_id)), 0)::bigint as voice_seconds,
+       -- What the lounge has paid since day_start, against its daily cap.
+       (select coalesce(sum(x.amount), 0) from xp_events x
+        where x.user_id = sqlc.arg(user_id) and x.source = 'lounge' and x.at >= sqlc.arg(day_start))::bigint as lounge_xp_today;

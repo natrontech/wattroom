@@ -12,6 +12,7 @@
 	import RouteAttempts from '#lib/components/RouteAttempts.svelte';
 	import RouteProfile from '#lib/components/RouteProfile.svelte';
 	import RouteLandMap from '#lib/components/RouteLandMap.svelte';
+	import RouteRealMap from '#lib/components/RouteRealMap.svelte';
 	import RouteShape from '#lib/components/RouteShape.svelte';
 	import RouteStatRow from '#lib/components/RouteStatRow.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
@@ -239,6 +240,7 @@
 						length={road.length}
 						climbs={route.climbs}
 						{carry}
+						crew={route.ownerOnly ? undefined : route.name}
 						spectator={isSpectator(device)}
 					/>
 				</aside>
@@ -259,9 +261,13 @@
 							<Skeleton class="h-[220px] sm:h-[280px]" />
 						{/if}
 					{/snippet}
-					<!-- WattRoom's designed loops on the land they run through; a rider's own road keeps its outline. -->
+					<!-- WattRoom's designed loops on the land they run through, a rider's own route on the real one; where there is neither, its outline. -->
 					{#if road && home}
 						<RouteLandMap {road}>{@render outline()}</RouteLandMap>
+					{:else if road}
+						<RouteRealMap id={route.id} {road} climbs={route.climbs}>
+							{@render outline()}
+						</RouteRealMap>
 					{:else}
 						{@render outline()}
 					{/if}

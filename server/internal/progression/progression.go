@@ -72,8 +72,8 @@ type loadJSON struct {
 	FormPct  float64           `json:"formPct"`
 	Zone     string            `json:"zone"`
 	Series   []stats.FormPoint `json:"series"`
-	// SPEC's "Suggested for today" — a hint with its why, absent during the
-	// cold start and on days with nothing to say.
+	// SPEC's "Suggested for today": a hint with its why, absent during the
+	// cold start.
 	Suggestion *stats.Suggestion `json:"suggestion,omitempty"`
 }
 
@@ -130,9 +130,12 @@ func buildLoad(rows []db.ListUserProgressionRow, first, now time.Time, loc *time
 		}
 		yesterday := daily[stats.DayStart(now, loc).AddDate(0, 0, -1).Format(time.DateOnly)]
 		daysSinceLast := int(now.Sub(rows[len(rows)-1].StartedAt.Time).Hours() / 24)
-		out.Suggestion = stats.SuggestToday(
-			formPct, last.Fitness, fitness7dAgo, yesterday,
-			medianRideLoad(rows), daysSinceLast)
+		hardDays, justHard := hardDays(rows, now, loc)
+		out.Suggestion = stats.SuggestToday(stats.Recent{
+			FormPct: formPct, Fitness: last.Fitness, FitnessWeekAgo: fitness7dAgo,
+			YesterdayLoad: yesterday, MedianRideLoad: medianRideLoad(rows),
+			DaysSinceLast: daysSinceLast, HardDays: hardDays, JustHard: justHard,
+		})
 	}
 	return out
 }
@@ -146,6 +149,25 @@ func dailyLoad(rows []db.ListUserProgressionRow, loc *time.Location) map[string]
 			int(row.NormWatts), int(row.FtpWatts), int(row.Seconds))
 	}
 	return daily
+}
+
+// hardDays counts the rider's own days with a hard ride among the last seven,
+// today included, and says whether one was today or yesterday.
+func hardDays(rows []db.ListUserProgressionRow, now time.Time, loc *time.Location) (days int, just bool) {
+	hard := map[string]bool{}
+	for _, row := range rows {
+		if stats.Hard(int(row.NormWatts), int(row.FtpWatts), int(row.Seconds)) {
+			hard[stats.DayKey(row.StartedAt.Time, loc)] = true
+		}
+	}
+	today := stats.DayStart(now, loc)
+	for ago := range 7 {
+		if hard[today.AddDate(0, 0, -ago).Format(time.DateOnly)] {
+			days++
+			just = just || ago < 2
+		}
+	}
+	return days, just
 }
 
 func medianRideLoad(rows []db.ListUserProgressionRow) float64 {

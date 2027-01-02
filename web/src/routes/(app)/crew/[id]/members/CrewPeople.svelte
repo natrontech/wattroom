@@ -173,6 +173,7 @@
 		<Avatar
 			name={person.displayName}
 			avatarUrl={person.avatarUrl}
+			xp={person.totalXp}
 			{status}
 			size={36}
 		/>

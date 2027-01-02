@@ -19,13 +19,14 @@ export function workoutFound(
 }
 
 /**
- * The time a rider has, in minutes, in the words Routes uses for its own. The
- * library has too little under half an hour for a shorter one.
+ * The time a rider has, in minutes, in the words Routes uses for its own.
  */
 export const TIME_LIMITS = [
+	{ minutes: 30, label: '30 min' },
 	{ minutes: 45, label: '45 min' },
 	{ minutes: 60, label: '1 h' },
 	{ minutes: 90, label: '90 min' },
+	{ minutes: 120, label: '2 h' },
 ] as const;
 
 /** One of TIME_LIMITS' minutes, or null for any time. */

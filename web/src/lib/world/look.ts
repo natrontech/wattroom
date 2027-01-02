@@ -174,10 +174,18 @@ function weathered(
 					: [b, snowy(c)],
 			),
 		) as Style['palette'],
+		// It lies on what faces the sky: the trees' tips, the roofs.
+		props: {
+			...look.props,
+			spruceTip: snowy(look.props.spruceTip),
+			leafLight: snowy(look.props.leafLight),
+			roof: snowy(look.props.roof),
+		},
 		road: {
 			...look.road,
 			verge: snowy(look.road.verge),
 			shoulder: look.road.shoulder && snowy(look.road.shoulder),
+			wet: weather === 'rain' ? grey(look.sky.top, 0.55) : undefined,
 		},
 	};
 }
@@ -295,12 +303,24 @@ export function rideLook(
 				fg: w('sign-white'),
 				post: w('sign-post'),
 			},
+			tunnel: {
+				bg: w('sign-blue'),
+				fg: w('sign-white'),
+				post: w('sign-post'),
+			},
 			climb: {
 				bg: w('sign-chrome'),
 				fg: w('sign-white'),
 				post: w('sign-chrome-post'),
 			},
 			hairpin: { bg: w('sign-white'), fg: w('sign-ink'), post: w('sign-post') },
+			// A col's kilometre stone: white, its cap the yellow of a mountain road's.
+			stone: { bg: w('sign-white'), fg: w('sign-ink'), post: w('flag-4') },
+			distance: {
+				bg: w('sign-chrome'),
+				fg: w('sign-white'),
+				post: w('sign-chrome-post'),
+			},
 		},
 		arch: {
 			chrome: w('arch-chrome'),

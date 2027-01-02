@@ -3,8 +3,8 @@
  * and everything that decides whether anything reaches the call.
  *
  * The mic path (#151, SPEC voice channel audio): capture (browser DSP on) →
- * starting gain (#2120) → noise cancellation → meter → gate gain → published
- * track. The gate drives the GAIN, never the track's mute — a muted track
+ * starting gain (#2120) → noise cancellation → meter → gate gain and lift →
+ * published track. The gate drives the GAIN, never the track's mute — a muted track
  * broadcasts state, and a gate that flaps everyone's muted chip per pause in
  * speech is worse than no gate.
  *
@@ -24,11 +24,14 @@ import {
 	GATE_RELEASE_MS,
 	GATE_SHUT,
 	type GateState,
+	NOISE_DB,
+	type NoiseStrength,
 	gateStep,
 } from '#lib/channel/gate.ts';
 import { type MicDevices, captureMic } from '#lib/channel/capture.ts';
 import { type Denoiser, createDenoiser } from '#lib/channel/denoiser.ts';
 import { createGateSettings } from '#lib/channel/gate-settings.svelte.ts';
+import { canPickOutput } from '#lib/channel/av-output.ts';
 import {
 	type MicMeter,
 	type VoiceGate,
@@ -67,10 +70,14 @@ interface Chain {
 	/** null on a handheld: there is no graph, the capture IS the track. */
 	ctx: AudioContext | null;
 	raw: MediaStream;
+	/** The capture's way into the graph, swapped when the rider switches mics. */
+	source: AudioNode | null;
 	/** The input it opened, '' for the browser's default. */
 	mic: string;
-	/** Whether the meter has seen anything but digital silence (#4161). */
-	heard: boolean;
+	/** The rider's pick it opened on, '' when it opened on none. */
+	pick: string;
+	/** What the system's default was when it opened (Chromium names it). */
+	defaultMic: string;
 	gain: GainNode | null;
 	/** The starting gain's node and its model; null on a handheld. */
 	lift: { node: GainNode; model: StartingGain; aimed: number } | null;
@@ -92,6 +99,12 @@ export type MicChain = ReturnType<typeof createMicChain>;
 
 /** SPEC (#4161): a chosen mic that sends pure silence this long is cut off. */
 export const SILENT_MS = 3000;
+/**
+ * Pure silence, as the meter reads it: the envelope of a mic that went to
+ * zeros, or of the one before it, is under this by SILENT_MS. The quietest
+ * real mic stays well over it, noise cancellation and all.
+ */
+const DEAD_LEVEL = 1e-9;
 /** SPEC: how long an open waits for noise cancellation before going live. */
 export const DENOISE_WAIT_MS = 1000;
 /**
@@ -105,6 +118,10 @@ export function createMicChain(host: MicChainHost) {
 	let chain: Chain | null = null;
 	/** Bumped by every close: an open still on its way that finds it moved stands down. */
 	let epoch = 0;
+	/** The open or mic test under way: a pick made inside it waits for it. */
+	let opening: Promise<unknown> = Promise.resolve();
+	/** Bumped by every switch of mic, so only the last one of a few lands. */
+	let switches = 0;
 	let gate: GateState = GATE_SHUT;
 	let level = $state(0);
 	let transmitting = $state(false);
@@ -122,8 +139,21 @@ export function createMicChain(host: MicChainHost) {
 	 * why the call stopped hearing them.
 	 */
 	let fault = $state(false);
-	/** Noise cancellation asked for and not running: failed, or too heavy here. */
-	let noiseFault = $state(false);
+	/** Noise cancellation asked for and not running, and why: it did not load,
+	 *  it was too heavy for this machine, or this browser has no worklet. */
+	let noiseFault = $state<'' | 'load' | 'slow' | 'browser'>('');
+	/** Asked for and still loading: the gate works alone until it is in. */
+	let noiseLoading = $state(false);
+	/** It is in the graph now, cleaning what the mic picks up. */
+	let noiseRunning = $state(false);
+	/** The level it was given, beside `level`, which is what it left. */
+	let before = $state(0);
+	/** How many dB quieter it makes the room; null until a pause was heard. */
+	let removed = $state<number | null>(null);
+	/** The open mic has sent nothing but digital silence for SILENT_MS. */
+	let silent = $state(false);
+	/** The mic in use by name, when the rider's pick would not open. */
+	let instead = $state('');
 	/** The mark the audio-thread gate last reported: the room's, when automatic. */
 	let marked = $state(0);
 	/** What the audio-thread gate was last told, so a level post sends nothing new. */
@@ -167,31 +197,32 @@ export function createMicChain(host: MicChainHost) {
 		return capture;
 	}
 
-	const capture = (hearsItself = false) =>
-		captureMic(host.devices, host.handheld(), hearsItself);
+	const capture = (hearsItself = false, strict = false) =>
+		captureMic(host.devices, host.handheld(), hearsItself, strict);
 
 	/** The audio thread gated this post itself; the rest is the same as a level. */
 	function onVoice(state: VoiceState) {
 		if (!chain?.voice) return;
 		marked = state.threshold;
 		transmitting = state.open;
+		before = state.before;
+		removed = state.removed;
 		onLevel(state.level);
 	}
 
 	/** The mark the gate holds the rider to right now. */
-	const gateAt = () => (chain?.voice && marked ? marked : settings.effective);
+	const gateAt = () => marked || settings.effective;
 
 	/** Every level the audio thread reports: the meter's number and the gate's. */
 	function onLevel(next: number) {
 		level = next;
-		if (next > 0 && chain) chain.heard = true;
+		if (next > DEAD_LEVEL) silent = false;
 		liftStart();
 		runGate();
 		// Your own tile lights on the same measurement as everybody else's
 		// (#987). What the call hears is what the gate lets through, so a level
 		// under your own threshold is not you speaking — and neither is a hot
-		// mic you have switched off. A held Talk or push-to-talk lets it
-		// through whatever the level (#4163).
+		// mic you have switched off.
 		host.heard(host.live() && transmitting ? next : 0);
 	}
 
@@ -224,7 +255,7 @@ export function createMicChain(host: MicChainHost) {
 		// default follows the speakers — 44.1 kHz on plenty of Macs and DACs —
 		// and the mic is then resampled 48 → 44.1 → 48 on its way to the wire.
 		const ctx = new AudioContext({ sampleRate: 48_000 });
-		const source = ctx.createMediaStreamSource(raw);
+		const source: AudioNode = ctx.createMediaStreamSource(raw);
 		// Before the meter: the gate's thresholds were set against the settled
 		// level this lifts toward, so the gate has to see the lifted signal.
 		// Keyed by the mic it opened, which #4161 may have chosen.
@@ -242,7 +273,7 @@ export function createMicChain(host: MicChainHost) {
 		if (voice) {
 			// The worklet gates on the audio thread; this gain stays at unity.
 			voice.out.connect(gain);
-			return { ctx, raw, mic, gain, lift, meter: voice, voice };
+			return { ctx, raw, source, mic, gain, lift, meter: voice, voice };
 		}
 		// ponytail: no worklet (a CSP that blocks blob:) gates from the main
 		// thread on the rider's own mark, with no lookahead, automatic mark or
@@ -250,7 +281,7 @@ export function createMicChain(host: MicChainHost) {
 		gain.gain.value = 0; // closed until the gate opens
 		const meter = await createMicMeter(ctx, lift.node, onLevel);
 		meter.out.connect(gain);
-		return { ctx, raw, mic, gain, lift, meter, voice: null };
+		return { ctx, raw, source, mic, gain, lift, meter, voice: null };
 	}
 
 	function setGate(openNow: boolean) {
@@ -274,29 +305,41 @@ export function createMicChain(host: MicChainHost) {
 	 * mic stuck on starting, so `open` waits DENOISE_WAIT_MS for it and no more.
 	 */
 	async function denoise(c: Chain) {
-		if (!settings.denoise || !c.voice || !c.lift || !c.ctx) return;
+		const off = () => settings.noise === 'off';
+		if (off() || !c.lift || !c.ctx) return;
 		if (c.denoiser || c.denoising) return;
-		c.denoising = true;
+		if (!c.voice) {
+			noiseFault = 'browser';
+			return;
+		}
+		c.denoising = noiseLoading = true;
 		try {
-			const made = await createDenoiser(c.ctx, () => undenoise(c, true));
-			if (chain !== c || !settings.denoise) return made.dispose();
+			const made = await createDenoiser(c.ctx, (why) => {
+				if (chain === c) undenoise(c, why);
+			});
+			if (chain !== c || off()) return made.dispose();
 			c.lift.node.disconnect(c.voice.out);
 			c.lift.node.connect(made.node);
 			made.node.connect(c.voice.out);
+			c.lift.node.connect(c.voice.out, 0, 1); // the mic as it was, beside it
 			c.denoiser = made;
-			noiseFault = false;
+			noiseRunning = true;
+			noiseFault = '';
 		} catch {
-			if (chain === c) noiseFault = true;
+			if (chain === c) noiseFault = 'load';
 		} finally {
 			c.denoising = false;
+			if (chain === c) noiseLoading = false;
 		}
 	}
 
 	/** Back to the gate alone: the rider turned it off, or the machine can't. */
-	function undenoise(c: Chain, failed: boolean) {
-		noiseFault = failed;
+	function undenoise(c: Chain, fault: '' | 'slow' | 'load') {
+		noiseFault = fault;
 		if (!c.denoiser || !c.voice || !c.lift) return;
+		noiseRunning = false;
 		c.lift.node.disconnect(c.denoiser.node);
+		c.lift.node.disconnect(c.voice.out);
 		c.denoiser.dispose();
 		c.denoiser = undefined;
 		c.lift.node.connect(c.voice.out);
@@ -304,19 +347,12 @@ export function createMicChain(host: MicChainHost) {
 
 	/** Tells the audio-thread gate what the main thread knows: the rider's choices and the call. */
 	function syncGate(voice: VoiceGate) {
-		const held = settings.mode === 'ptt' || settings.pttHeld;
-		const force =
-			!host.live() && !testing
-				? 'shut'
-				: held
-					? settings.pttHeld
-						? 'open'
-						: 'shut'
-					: null;
 		const next = {
 			threshold: settings.effective,
 			auto: settings.auto,
-			force,
+			shut: !host.live() && !testing,
+			keep:
+				settings.noise === 'off' ? 1 : 10 ** (-NOISE_DB[settings.noise] / 20),
 		} as const;
 		const key = JSON.stringify(next);
 		if (key === sent) return;
@@ -327,16 +363,9 @@ export function createMicChain(host: MicChainHost) {
 	function runGate() {
 		if (chain?.voice) return syncGate(chain.voice);
 		if (!chain?.ctx || (!host.live() && !testing)) return;
-		// A held Talk on the phone remote is heard in voice activation too
-		// (#4163); only push-to-talk's own key is bound in that mode.
-		if (settings.mode === 'ptt' || settings.pttHeld) {
-			setGate(settings.pttHeld);
-			return;
-		}
 		// The hold no longer chases the timer that fed it (#214's fix): the level
 		// arrives from the audio thread, at the same rate whether this tab is in
-		// front or behind another window. Against what goes out, not the last
-		// step: a released Talk leaves the gate open over a quiet room.
+		// front or behind another window.
 		gate = gateStep(gate, level, settings.effective, performance.now());
 		if (gate.open !== transmitting) setGate(gate.open);
 	}
@@ -352,8 +381,14 @@ export function createMicChain(host: MicChainHost) {
 	 * mute, Away or leave in the meantime wins: the open finds `epoch` moved,
 	 * hands its capture back and stands down, rather than going live behind it.
 	 */
-	async function open(): Promise<boolean> {
-		if (chain) close(); // a mic test or stale chain must not orphan a stream
+	function open(): Promise<boolean> {
+		const opened = openNow();
+		opening = opened;
+		return opened;
+	}
+
+	async function openNow(): Promise<boolean> {
+		if (chain || testing) close(); // a mic test or stale chain must not orphan a stream
 		const mine = ++epoch;
 		starting = true;
 		try {
@@ -379,17 +414,31 @@ export function createMicChain(host: MicChainHost) {
 				return false;
 			}
 			if (!next.ctx) transmitting = true; // a handheld's mic button is its gate
-			next.unwatch = watchMicHealth(next, () => recover(next));
 			// Opening again is the only thing that clears the fault — the rider
 			// pressing Reconnect, tapping the mic, or the next join finding it.
 			fault = false;
-			if (next.mic && next.mic !== host.devices.micId) watchSilence(next);
-			// The grant just made the labels readable (#658).
-			void host.devices.refresh();
+			took(next);
 			return true;
 		} finally {
 			if (mine === epoch) starting = false;
 		}
+	}
+
+	/** A capture just went into use: what there is to watch and to say about it. */
+	function took(c: Chain) {
+		c.unwatch?.();
+		c.unwatch = testing ? undefined : watchMicHealth(c, () => recover(c));
+		instead =
+			host.devices.micId && !c.pick
+				? (!c.mic && host.devices.defaultMic) ||
+					c.capture?.label ||
+					'another mic'
+				: '';
+		watchSilence(c);
+		// The grant just made the labels readable (#658), the default's too.
+		void host.devices
+			.refresh()
+			.then(() => (c.defaultMic = host.devices.defaultMic));
 	}
 
 	/**
@@ -397,15 +446,101 @@ export function createMicChain(host: MicChainHost) {
 	 * off in hardware and still listed: a MacBook's is while its lid is shut.
 	 * Pure digital silence for SILENT_MS is that, and a mic that hears nothing
 	 * is worse than call-quality music, so the chain goes back to the default
-	 * and the store leaves that mic alone for this page.
+	 * and the store leaves that mic alone for this page. Any other mic that
+	 * does it is the rider's to fix, and the gate's status says so: an empty
+	 * meter alone reads as a gate set too high.
 	 */
-	function watchSilence(opened: Chain) {
+	function watchSilence(c: Chain) {
+		silent = false;
+		if (!c.meter) return;
+		const { raw } = c;
 		setTimeout(() => {
-			if (chain !== opened || opened.heard) return;
-			host.devices.heardNothing(opened.mic);
-			void open().catch(() => {});
+			if (chain !== c || c.raw !== raw || level > DEAD_LEVEL) return;
+			if (!c.mic || c.mic === c.pick) {
+				silent = true;
+				return;
+			}
+			host.devices.heardNothing(c.mic);
+			void switchMic().catch(() => {});
 		}, SILENT_MS);
 	}
+
+	/** What an open would take right now, '' for the browser's default. */
+	const wanted = () =>
+		host.devices.micId || (host.devices.besideBluetooth?.deviceId ?? '');
+
+	/**
+	 * Moves an open mic, or a running test, onto what an open would take now.
+	 *
+	 * The graph and the published track stay, and the new mic opens before the
+	 * old one goes: the call hears no gap, nobody sees the rider drop to muted,
+	 * and a mic that refuses leaves them on the one they had. It throws what
+	 * the browser refused, unless a later switch or a close has overtaken it.
+	 */
+	async function switchMic(): Promise<void> {
+		await opening.catch(() => {});
+		const c = chain;
+		if (!c) return;
+		if (!c.ctx || !c.lift) {
+			// A handheld publishes its capture, so a new mic is a new track, and
+			// a phone holds one capture at a time: close first, then open.
+			try {
+				await open();
+			} catch (cause) {
+				host.captureLost();
+				throw cause;
+			}
+			return;
+		}
+		const mine = ++switches;
+		const overtaken = () => chain !== c || mine !== switches;
+		let next: Awaited<ReturnType<typeof capture>>;
+		try {
+			next = await capture(testing, true);
+		} catch (cause) {
+			if (overtaken()) return;
+			throw cause;
+		}
+		if (overtaken()) {
+			for (const t of next.raw.getTracks()) t.stop();
+			return;
+		}
+		const source = c.ctx.createMediaStreamSource(next.raw);
+		c.source?.disconnect();
+		source.connect(c.lift.node);
+		drop(c);
+		// Its AGC settles somewhere of its own, so its lift starts over too.
+		c.lift.model.close();
+		c.lift.model = createStartingGain(performance.now(), next.mic);
+		c.lift.aimed = 1;
+		glideTo(c.lift.node.gain, 1, c.ctx.currentTime, GATE_ATTACK_MS);
+		Object.assign(c, {
+			...next,
+			source,
+			pick: pickOf(next.mic),
+			capture: watchCapture(next.raw),
+		});
+		took(c);
+	}
+
+	/**
+	 * The machine's devices changed. An open mic follows when what it should
+	 * be on is another mic now: a picked headset that came back, headphones
+	 * that connected, or a new system default, which a capture never follows
+	 * by itself. A refusal leaves it where it is.
+	 */
+	async function follow() {
+		await opening.catch(() => {});
+		if (!chain) return;
+		const want = wanted();
+		// Without a name it says nothing: a browser can take the labels back.
+		const system = host.devices.defaultMic;
+		const moved =
+			want !== chain.mic || (!want && !!system && system !== chain.defaultMic);
+		if (moved) await switchMic().catch(() => {});
+	}
+
+	const pickOf = (mic: string) => (mic === host.devices.micId ? mic : '');
 
 	/** Builds the chain without putting it anywhere: `open` decides that. */
 	async function openChain(): Promise<Chain> {
@@ -435,8 +570,10 @@ export function createMicChain(host: MicChainHost) {
 			return {
 				ctx: null,
 				raw,
+				source: null,
 				mic,
-				heard: false,
+				pick: pickOf(mic),
+				defaultMic: host.devices.defaultMic,
 				gain: null,
 				lift: null,
 				meter: null,
@@ -445,20 +582,19 @@ export function createMicChain(host: MicChainHost) {
 				capture: watchCapture(raw),
 			};
 		}
-		const { ctx, raw, mic, gain, lift, meter, voice } = await build();
-		const dest = ctx.createMediaStreamDestination();
-		gain.connect(dest);
+		return wire(await build());
+	}
+
+	/** A built graph as a chain, ending in the track the call would hear. */
+	function wire(built: Awaited<ReturnType<typeof build>>): Chain {
+		const dest = built.ctx.createMediaStreamDestination();
+		built.gain.connect(dest);
 		return {
-			ctx,
-			raw,
-			mic,
-			heard: false,
-			gain,
-			lift,
-			meter,
-			voice,
+			...built,
+			pick: pickOf(built.mic),
+			defaultMic: host.devices.defaultMic,
 			track: dest.stream.getAudioTracks()[0],
-			capture: watchCapture(raw),
+			capture: watchCapture(built.raw),
 		};
 	}
 
@@ -468,27 +604,40 @@ export function createMicChain(host: MicChainHost) {
 	 * the transmitting verdict run identically. Only outside a live mic — in
 	 * voice, the meter is already the truth.
 	 */
-	async function startTest() {
-		if (chain || testing) return;
-		const { ctx, raw, mic, gain, lift, meter, voice } = await build(true);
-		void host.devices.refresh(); // the grant just made the labels readable (#658)
-		gain.connect(ctx.destination); // your own ears, not the call
-		const dest = ctx.createMediaStreamDestination();
-		chain = {
-			ctx,
-			raw,
-			mic,
-			heard: false,
-			gain,
-			lift,
-			meter,
-			voice,
-			track: dest.stream.getAudioTracks()[0],
-			capture: watchCapture(raw),
-		};
+	function startTest(): Promise<void> {
+		if (chain || testing || starting) return Promise.resolve();
+		const started = startTestNow();
+		opening = started;
+		return started;
+	}
+
+	async function startTestNow() {
+		const mine = ++epoch;
+		// From the press, not from the device: a second press stops it, where
+		// it used to start a second capture nothing could stop.
 		testing = true;
+		let next: Chain;
+		try {
+			next = wire(await build(true));
+		} catch (cause) {
+			if (mine !== epoch) return;
+			throw cause;
+		}
+		if (mine !== epoch) return release(next);
+		chain = next;
+		applySink();
+		next.gain!.connect(next.ctx!.destination); // your own ears, not the call
+		took(next);
 		runGate();
-		void denoise(chain);
+		void denoise(next);
+	}
+
+	/** A test plays through the speakers the rider picked for the crew's voices. */
+	function applySink() {
+		if (!testing || !chain?.ctx || !canPickOutput) return;
+		void (chain.ctx as unknown as { setSinkId(id: string): Promise<void> })
+			.setSinkId(host.devices.sinkId)
+			.catch(() => {});
 	}
 
 	function stopTest() {
@@ -497,15 +646,20 @@ export function createMicChain(host: MicChainHost) {
 		close();
 	}
 
-	/** Hands a chain's capture, graph and track back to the machine. */
-	function release(c: Chain) {
+	/** Hands a chain's capture back to the machine. */
+	function drop(c: Chain) {
 		// Unhook before stopping: a close the rider asked for is not a fault.
 		c.capture?.removeEventListener('ended', onCaptureEnded);
 		c.unwatch?.();
+		for (const t of c.raw.getTracks()) t.stop();
+	}
+
+	/** The same, with its graph and its track. */
+	function release(c: Chain) {
+		drop(c);
 		c.meter?.stop();
 		c.lift?.model.close();
 		host.unpublish(c.track);
-		for (const t of c.raw.getTracks()) t.stop();
 		void c.ctx?.close();
 	}
 
@@ -516,8 +670,13 @@ export function createMicChain(host: MicChainHost) {
 		chain = null;
 		gate = GATE_SHUT;
 		level = 0;
+		marked = 0;
 		transmitting = false;
 		testing = false;
+		silent = noiseLoading = noiseRunning = false;
+		before = 0;
+		removed = null;
+		instead = '';
 		host.silenced();
 	}
 
@@ -552,11 +711,23 @@ export function createMicChain(host: MicChainHost) {
 		close,
 		startTest,
 		stopTest,
+		switchMic,
+		follow,
+		applySink,
+		/** The rider's pick the open mic is on, '' when it is on none. */
+		get pick() {
+			return chain?.pick ?? '';
+		},
+		/** The mic in use by name, when the rider's pick would not open. */
+		get instead() {
+			return instead;
+		},
+		/** The open mic sends pure digital silence: muted at the mic, or dead. */
+		get silent() {
+			return silent;
+		},
 
 		// --- the gate's settings, which nothing outside this chain reads
-		get mode() {
-			return settings.mode;
-		},
 		get threshold() {
 			return settings.threshold;
 		},
@@ -566,45 +737,43 @@ export function createMicChain(host: MicChainHost) {
 		get auto() {
 			return settings.auto;
 		},
-		get noiseSuppression() {
-			return settings.denoise;
+		/** How much of the room noise cancellation takes, or 'off'. */
+		get noise() {
+			return settings.noise;
 		},
 		/** It was asked for and is not running, and the rider should know why. */
 		get noiseFault() {
 			return noiseFault;
 		},
+		get noiseLoading() {
+			return noiseLoading;
+		},
+		get noiseRunning() {
+			return noiseRunning;
+		},
+		/** The mic's level before noise cancellation; 0 while it is not running. */
+		get before() {
+			return before;
+		},
+		/** How many dB quieter it makes the room, null until a pause was heard. */
+		get removed() {
+			return removed;
+		},
 		setAuto(on: boolean) {
 			settings.setAuto(on);
 			runGate();
 		},
-		setNoiseSuppression(on: boolean) {
-			settings.setDenoise(on);
+		/** Heard at once; picking again is also the retry after a fault. */
+		setNoise(next: NoiseStrength) {
+			settings.setNoise(next);
+			noiseFault = '';
 			if (!chain) return;
-			if (on) void denoise(chain);
-			else undenoise(chain, false);
-		},
-		get pttHeld() {
-			return settings.pttHeld;
-		},
-		setMode(next: 'gate' | 'ptt') {
-			settings.setMode(next);
-			// Leaving push-to-talk shuts the gate rather than inheriting the
-			// button's last state — and the GAIN has to follow, not wait for the
-			// next level to arrive. Shutting only `gate` left a released button
-			// still transmitting until the meter's next post.
-			if (next === 'gate') {
-				settings.setPttHeld(false);
-				gate = GATE_SHUT;
-				setGate(false);
-			}
 			runGate();
+			if (next === 'off') undenoise(chain, '');
+			else void denoise(chain);
 		},
 		setThreshold(next: number) {
 			settings.setThreshold(next);
-			runGate();
-		},
-		setPttHeld(held: boolean) {
-			settings.setPttHeld(held);
 			runGate();
 		},
 		setDeckPlaying(playing: boolean) {

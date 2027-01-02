@@ -13,6 +13,8 @@
 	import type { LiveRider } from '#lib/channel/types.ts';
 	import type { Segment } from '#lib/workout/types.ts';
 	import type { LiveStats } from '#lib/ride/live-stats.svelte.ts';
+	import type { MapView } from '#lib/ride/map-view.ts';
+	import type { RoadReadout } from '#lib/road/readout.ts';
 	import type { SkylineView } from '#lib/road/skyline.ts';
 	import type { Snippet } from 'svelte';
 
@@ -44,6 +46,8 @@
 		onExit,
 		stats,
 		skyline = null,
+		road,
+		map = null,
 		lthr,
 	}: {
 		riders: LiveRider[];
@@ -79,6 +83,9 @@
 		stats?: LiveStats;
 		/** A ride on a road: its horizon is the Skyline (#3641). */
 		skyline?: SkylineView | null;
+		/** Where on its road the ride is, and that road from above. */
+		road?: RoadReadout;
+		map?: MapView | null;
 		/** Your LTHR, the graph's heart line's anchor (#4426). */
 		lthr?: number;
 	} = $props();
@@ -202,6 +209,8 @@
 			{workoutName}
 			{stats}
 			{skyline}
+			{road}
+			{map}
 			{lthr}
 			{exit}
 			{status}

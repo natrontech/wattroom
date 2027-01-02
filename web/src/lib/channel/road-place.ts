@@ -1,11 +1,14 @@
 import type { ServerTick } from '#lib/protocol.ts';
 import { roadStep, turnedRound, type Road } from '#lib/road/road.ts';
 import type { PinnedRoad } from '#lib/workout/road-workout.ts';
+import type { RouteRef } from '#lib/world/real/load.ts';
 
 /** Where a rider is on the session's road. */
 export interface RoadPlace {
 	/** The road the way the bunch rides it. */
 	road: Road;
+	/** The route it is, for what stands along it. */
+	from: RouteRef;
 	/** Metres along it: the bunch's metre and the rider's elastic offset (#3097). */
 	m: number;
 	/** The bunch's speed, m/s — never the trainer's (ADR-0084). */
@@ -30,12 +33,14 @@ export function placeOnRoad(
 	const route = tick?.state?.route;
 	const world = tick?.world;
 	if (!cut || !route || !world) return null;
+	const from = { id: cut.routeId, cut: cut.originM > 0 };
 	if (world.racers) {
 		const me = world.racers[you];
 		const race = tick.game?.race;
 		if (!me) return null;
 		return {
 			road: toLine(cut.road, race?.lineM),
+			from,
 			m: me.m,
 			mps: racerHeld(tick, me.m) ? 0 : me.v,
 			at: tick.at,
@@ -46,6 +51,7 @@ export function placeOnRoad(
 	const { bunchM, speedMps: bunchMps, offsets } = world;
 	return {
 		road: route.reverse ? turnedRound(cut.road) : cut.road,
+		from: { ...from, turned: !!route.reverse },
 		// Your place is the bunch's and your elastic offset from it, in decimetres.
 		m: bunchM + (offsets?.[you] ?? 0) / 10,
 		mps: bunchMps,

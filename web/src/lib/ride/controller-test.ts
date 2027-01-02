@@ -41,7 +41,6 @@ const OBC: Record<ObcAction, string> = {
 	clean: 'Clean view',
 	map: 'Map page, and back',
 	snap: 'Snapshot',
-	talk: 'Talk',
 	details: 'Ride details',
 	back: 'Back to RIDE',
 	'next-view': 'Next view',

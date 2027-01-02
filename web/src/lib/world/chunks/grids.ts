@@ -1,5 +1,6 @@
 import type { GotGrid, GridAsk, Grids } from '../ground-stream';
 import type { Salt } from '../place/keyed';
+import { realScene } from '../real/registry';
 import {
 	edgesOf,
 	type Coverage,
@@ -20,7 +21,14 @@ import { spawn } from './builder';
  */
 
 export type ToGroundWorker =
-	| { type: 'ground'; roads: Line[]; salt: Salt; scene?: string }
+	| {
+			type: 'ground';
+			roads: Line[];
+			salt: Salt;
+			scene?: string;
+			/** A real place's own bytes (real/data.ts), its scene made from them there as here. */
+			place?: ArrayBuffer;
+	  }
 	| { type: 'grids'; asks: GridAsk[] };
 export type FromGroundWorker = { type: 'grid'; ask: GridAsk; grid: Grid };
 
@@ -93,6 +101,7 @@ export function placeGrids(
 			roads: place.roads,
 			salt: place.salt,
 			scene: place.scene,
+			place: realScene(place.scene)?.real?.raw,
 		} satisfies ToGroundWorker);
 	}
 

@@ -74,7 +74,6 @@ const KEY_OF: Record<ObcAction, string | null> = {
 	clean: 'H',
 	snap: 'O',
 	camera: null,
-	talk: null,
 };
 
 export function keystrokeMap(): [button: string, key: string][] {

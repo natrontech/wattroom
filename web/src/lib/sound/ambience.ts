@@ -1,154 +1,121 @@
+import birds from '#lib/sound/recorded/birds.mp3';
+import church from '#lib/sound/recorded/church.mp3';
+import cowbell from '#lib/sound/recorded/cowbell.mp3';
+import crowd from '#lib/sound/recorded/crowd.mp3';
+import rain from '#lib/sound/recorded/rain.mp3';
+import stream from '#lib/sound/recorded/stream.mp3';
 import { Biome } from '#lib/world/biome.ts';
-import type { NoiseVoice, Voice } from '#lib/sound/cue-catalogue.ts';
-import { makeNoise, scheduleVoices } from '#lib/sound/cue-graph.ts';
+import type { Water } from '#lib/world/designed.ts';
 import { cueInput } from '#lib/sound/cues.ts';
 import { glideTo } from '#lib/sound/glide.ts';
 
 /**
- * The ride's ambience (#3186): the land beside the road and the air you ride
- * through, synthesised like the cues, played into the cue master so the cue
- * fader and the duck under a voice carry it — no mixer channel of its own.
- * Every number is docs/spec/world.md "The living world" (defaults — tune in
- * alpha).
+ * The ride's ambience (#3186): what sings, runs, falls or stands beside the
+ * road. Every sound is a recording of the real thing (recorded/SOURCES.md),
+ * fetched when the road first comes to it. Two rounds of sounds worked out by
+ * code were heard as an engine humming, so there is no wind: recorded or not,
+ * it is noise, and it never stops.
+ *
+ * It plays into the cue master, so it ducks under a voice with the cues and a
+ * rider who turns those off hears none of it; its own fader, 3D world, sits
+ * under that. Every number is docs/spec/world.md "Ambience" (defaults — tune
+ * in alpha).
  */
 export const AMBIENCE = {
-	voices: 6,
-	oneShotsPerMin: 8,
 	underMusicDb: -12,
-	bedDb: -24,
-	fadeMs: 2000,
-	besideM: 25,
-	windFullKmh: 50,
+	fadeMs: 1200,
 	movingMps: 0.5,
-	cowbellS: [10, 30],
+	besideM: 25,
+	brookM: 32,
 	pastureM: 1300,
 	villageM: 150,
+	crowdM: 120,
+	cowbellS: [60, 150],
+	shotsApartS: 12,
 } as const;
 
-export type Bed = 'wind' | 'forest' | 'meadow' | 'stream' | 'alpine';
+type Bed = 'birds' | 'stream' | 'rain' | 'crowd';
+type Bell = 'church' | 'cowbell';
 
-const BED_OF: Partial<Record<Biome, Bed>> = {
-	[Biome.Forest]: 'forest',
-	[Biome.Meadow]: 'meadow',
-	[Biome.Water]: 'stream',
-	[Biome.Alpine]: 'alpine',
-	[Biome.Rock]: 'alpine',
-	[Biome.Snow]: 'alpine',
+const FILES: Record<Bed | Bell, string> = {
+	birds,
+	stream,
+	rain,
+	crowd,
+	church,
+	cowbell,
 };
+/** How long a bed is before it comes round, s. Its file holds `LEAD_S` more of it at either end, so a decoder that starts a little late still loops on the sample. */
+const LOOP_S: Record<Bed, number> = {
+	birds: 42,
+	stream: 22,
+	rain: 22,
+	crowd: 15,
+};
+const LEAD_S = 0.1;
+/** Samples a second a recording is kept at: all a bird has, in two thirds of the memory. */
+const RATE = 32_000;
+
+/** How loud each is at its fullest, dB over its file (docs/spec/world.md). */
+const FULL_DB: Record<Bed | Bell, number> = {
+	birds: -14,
+	stream: -14,
+	rain: -14,
+	crowd: -9,
+	church: -14,
+	cowbell: -15,
+};
+
+/** What the road runs under: a tunnel's tube, a gallery open on the valley's side, or the sky. */
+export type Roof = 'tunnel' | 'gallery' | null;
 
 export const fromDb = (db: number) => 10 ** (db / 20);
+export const fullOf = (bed: Bed) => fromDb(FULL_DB[bed]);
 
-/** Where each bed sits at this speed, with this land either side of the road. */
-export function bedLevels(
-	mps: number,
-	beside: readonly (Biome | null)[],
-): Record<Bed, number> {
-	const top = fromDb(AMBIENCE.bedDb);
-	const kmh = Math.max(0, mps) * 3.6;
-	const levels: Record<Bed, number> = {
-		// #4368's in-the-wheel drop (docs/spec/races.md "Drafting": −4 dB, its
-		// band × 0.8 at ≥ 20 % shelter) lands on this gain and on WIND's band.
-		wind: top * Math.min(1, kmh / AMBIENCE.windFullKmh) ** 2,
-		forest: 0,
-		meadow: 0,
-		stream: 0,
-		alpine: 0,
-	};
-	for (const b of beside) {
-		const bed = b == null ? undefined : BED_OF[b];
-		if (bed) levels[bed] += top / beside.length;
-	}
-	return levels;
-}
-
-/** The ambience's level against the cue master: 12 dB down while the jukebox plays. */
-export const busLevel = (music: boolean) =>
-	music ? fromDb(AMBIENCE.underMusicDb) : 1;
-
-/**
- * Whether a one-shot may sound now: at most 8 started in any minute, and the
- * beds sounding plus every voice still ringing at most 6. `now` in seconds.
- */
-export function createGate() {
-	let started: number[] = [];
-	let ringing: { until: number; voices: number }[] = [];
-	return (now: number, beds: number, shot: readonly Envelope[]): boolean => {
-		started = started.filter((t) => now - t < 60);
-		ringing = ringing.filter((r) => r.until > now);
-		const busy = beds + ringing.reduce((n, r) => n + r.voices, 0);
-		if (started.length >= AMBIENCE.oneShotsPerMin) return false;
-		if (busy + shot.length > AMBIENCE.voices) return false;
-		started.push(now);
-		ringing.push({
-			until: now + Math.max(...shot.map((v) => v.at + v.dur)),
-			voices: shot.length,
-		});
-		return true;
-	};
-}
-
-type Envelope = Voice | NoiseVoice;
-
-/** What a bed is: white noise through one filter, swelling at `swell` Hz by `depth`. */
-const BEDS: Record<
+/** Where each bed sits, with what is beside, over and ahead of you. A tunnel shuts all of it out but its own crowd; a gallery keeps half. */
+export function bedLevels({
+	roof,
+	rain,
+	birds,
+	brook,
+	crowdM,
+}: Pick<Heard, 'roof' | 'rain' | 'birds' | 'brook' | 'crowdM'>): Record<
 	Bed,
-	{
-		type: BiquadFilterType;
-		freq: number;
-		q: number;
-		swell: number;
-		depth: number;
-	}
-> = {
-	// Air past the ears: its band climbs with speed (WIND_BAND).
-	wind: { type: 'bandpass', freq: 300, q: 0.7, swell: 0.2, depth: 0.25 },
-	// Leaves: a low rustle that comes and goes.
-	forest: { type: 'lowpass', freq: 700, q: 0.7, swell: 0.15, depth: 0.4 },
-	// Crickets: a high, narrow trill.
-	meadow: { type: 'bandpass', freq: 5200, q: 6, swell: 7, depth: 0.5 },
-	// Water over stones: broad and babbling.
-	stream: { type: 'bandpass', freq: 1800, q: 0.8, swell: 0.9, depth: 0.3 },
-	// High, open air: slow gusts.
-	alpine: { type: 'bandpass', freq: 450, q: 0.5, swell: 0.08, depth: 0.6 },
-};
-/** The wind's band, standing to full speed. */
-const WIND_BAND = [300, 1200] as const;
+	number
+> {
+	const open = roof === 'tunnel' ? 0 : roof === 'gallery' ? 0.5 : 1;
+	return {
+		birds: birds && !rain ? open * fullOf('birds') : 0,
+		stream: open * fullOf('stream') * Math.min(1, Math.max(0, brook)),
+		rain: rain ? open * fullOf('rain') : 0,
+		// The people at a line, louder the nearer it is: heard before they are seen.
+		crowd: fullOf('crowd') * Math.max(0, 1 - crowdM / AMBIENCE.crowdM) ** 2,
+	};
+}
 
-/** The one-shots: softer and lower than the cue catalogue's, so a cowbell on the pasture never reads as one rung for you. */
-const SHOTS = {
-	cowbells: [
-		{
-			type: 'square',
-			freq: 380,
-			at: 0,
-			dur: 0.45,
-			gain: 0.1,
-			filter: { from: 620, q: 3, type: 'bandpass' },
-		},
-		{
-			type: 'square',
-			freq: 560,
-			at: 0.22,
-			dur: 0.4,
-			gain: 0.08,
-			filter: { from: 620, q: 3, type: 'bandpass' },
-		},
-	],
-	// One toll, a bell's hum, its minor third and its fifth above, dying slow.
-	church: [
-		{ type: 'sine', freq: 330, at: 0, dur: 2.8, gain: 0.1 },
-		{ type: 'sine', freq: 792, at: 0, dur: 1.8, gain: 0.05 },
-		{ type: 'sine', freq: 990, at: 0, dur: 2.2, gain: 0.04 },
-	],
-	// The pawls on the ratchet as the legs stop.
-	freewheel: [0, 0.07, 0.14].map((at): NoiseVoice => ({
-		type: 'noise',
-		at,
-		dur: 0.012,
-		gain: 0.12,
-		filter: { from: 4200, q: 2, type: 'bandpass' },
-	})),
-} satisfies Record<string, Envelope[]>;
+/** How much running water is heard at (x, z): 1 over it where it falls, a third of that where it runs level, nothing 32 m off its bank. A lake lies still. */
+export function brookAt(waters: readonly Water[], x: number, z: number) {
+	let heard = 0;
+	for (const { run, outline } of waters) {
+		if (!run) continue;
+		run.foam.forEach((foam, i) => {
+			// Across it, from one bank to the other.
+			const [a, b] = [outline[i], outline[outline.length - 1 - i]];
+			const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+			const t = ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1);
+			const at = Math.min(1, Math.max(0, t));
+			const off = Math.hypot(a[0] + dx * at - x, a[1] + dz * at - z);
+			const near = 1 - off / AMBIENCE.brookM;
+			if (near > 0)
+				heard = Math.max(heard, near * (0.35 + 0.65 * Math.min(1, foam)));
+		});
+	}
+	return heard;
+}
+
+/** The ambience's level against the cue master: its fader's, 12 dB down while the jukebox plays. */
+export const busLevel = (music: boolean, world: number) =>
+	world * (music ? fromDb(AMBIENCE.underMusicDb) : 1);
 
 /** What the ride tells the ambience, a few times a second. */
 export type Heard = {
@@ -157,156 +124,187 @@ export type Heard = {
 	mps: number;
 	/** The land 25 m either side of the road. */
 	beside: readonly (Biome | null)[];
+	/** Birds sing: by day, and not in the snow. */
+	birds: boolean;
+	/** How much running water is heard, 0–1 (brookAt). */
+	brook: number;
 	/** The road's height under you, m. */
 	ele: number;
-	/** Your power; null while the trainer is silent. */
-	watts: number | null;
 	/** The village you are passing (its metre along the road), or null. */
 	village: number | null;
+	/** What is over the road here. */
+	roof: Roof;
+	/** It rains on this ride. */
+	rain: boolean;
+	/** Metres along the road to the nearest line a crowd stands at. */
+	crowdM: number;
 };
 
 type Graph = {
 	ctx: AudioContext;
 	bus: GainNode;
-	levels: Record<Bed, GainNode>;
-	windBand: BiquadFilterNode;
-	sources: AudioScheduledSourceNode[];
-	noise: AudioBuffer;
+	/** Each from the first moment it is heard. */
+	beds: Partial<
+		Record<Bed, { level: GainNode; source: AudioScheduledSourceNode }>
+	>;
 };
 
 let graph: Graph | null = null;
 let music = false;
+let world = 0.5;
 let started = false;
-let gate = createGate();
-let coasting = false;
 let village: number | null = null;
 let cowbellAt = 0;
+
+/** What this ride has fetched, 30 MB if it meets all of it, and gone with it. Null did not load: that one is silent until the next ride. */
+const kept = new Map<Bed | Bell, Promise<AudioBuffer | null>>();
+function recorded(name: Bed | Bell): Promise<AudioBuffer | null> {
+	let sound = kept.get(name);
+	if (!sound) {
+		sound = fetch(FILES[name])
+			.then((file) => file.arrayBuffer())
+			.then((file) => new OfflineAudioContext(2, 1, RATE).decodeAudioData(file))
+			.catch((err) => {
+				console.warn(`ambience: ${name} did not load`, err);
+				return null;
+			});
+		kept.set(name, sound);
+	}
+	return sound;
+}
 
 function build(): Graph | null {
 	const cue = cueInput();
 	if (!cue) return null;
-	const { ctx } = cue;
-	const noise = makeNoise(ctx);
-	const bus = ctx.createGain();
-	bus.gain.value = busLevel(music);
+	const bus = cue.ctx.createGain();
+	bus.gain.value = busLevel(music, world);
 	bus.connect(cue.input);
-	const sources: AudioScheduledSourceNode[] = [];
-	const levels = {} as Record<Bed, GainNode>;
-	let windBand: BiquadFilterNode | null = null;
-	for (const [bed, b] of Object.entries(BEDS) as [Bed, (typeof BEDS)[Bed]][]) {
-		const src = ctx.createBufferSource();
-		src.buffer = noise;
-		src.loop = true;
-		const filter = ctx.createBiquadFilter();
-		filter.type = b.type;
-		filter.frequency.value = b.freq;
-		filter.Q.value = b.q;
-		// The swell rides the gain between 1 − 2·depth and 1.
-		const swell = ctx.createGain();
-		swell.gain.value = 1 - b.depth;
-		const lfo = ctx.createOscillator();
-		lfo.frequency.value = b.swell;
-		const depth = ctx.createGain();
-		depth.gain.value = b.depth;
-		lfo.connect(depth);
-		depth.connect(swell.gain);
-		const level = ctx.createGain();
-		level.gain.value = 0;
-		src.connect(filter);
-		filter.connect(swell);
-		swell.connect(level);
-		level.connect(bus);
-		src.start();
-		lfo.start();
-		sources.push(src, lfo);
-		levels[bed] = level;
-		if (bed === 'wind') windBand = filter;
-	}
-	return { ctx, bus, levels, windBand: windBand!, sources, noise };
+	return { ctx: cue.ctx, bus, beds: {} };
 }
 
-function shot(g: Graph, voices: readonly Envelope[], beds: number): void {
+/** A bed, playing at nothing until the next look tells it its level. */
+async function playBed(g: Graph, bed: Bed): Promise<void> {
+	const sound = await recorded(bed);
+	// The ride may have ended, or an earlier look may have been here first.
+	if (!sound || graph !== g || g.beds[bed]) return;
+	const level = g.ctx.createGain();
+	level.gain.value = 0;
+	level.connect(g.bus);
+	const source = g.ctx.createBufferSource();
+	source.buffer = sound;
+	source.loop = true;
+	source.loopStart = LEAD_S;
+	source.loopEnd = LEAD_S + LOOP_S[bed];
+	source.connect(level);
+	source.start(0, LEAD_S + Math.random() * LOOP_S[bed]);
+	g.beds[bed] = { level, source };
+}
+
+/** The last bell struck, and when. */
+let rang: { level: AudioParam; at: number } | null = null;
+
+/** A bell, unless one rang a moment ago. */
+async function ring(g: Graph, bell: Bell): Promise<void> {
+	const sound = await recorded(bell);
 	const now = g.ctx.currentTime;
-	if (!gate(now, beds, voices)) return;
-	scheduleVoices(g.ctx, g.bus, voices, now + 0.01, 1, () => g.noise);
+	if (!sound || graph !== g) return;
+	if (rang && now - rang.at < AMBIENCE.shotsApartS) return;
+	const source = g.ctx.createBufferSource();
+	source.buffer = sound;
+	const level = g.ctx.createGain();
+	level.gain.value = fromDb(FULL_DB[bell]);
+	source.connect(level);
+	level.connect(g.bus);
+	source.start();
+	rang = { level: level.gain, at: now };
 }
 
 export const ambience = {
-	/** The ride's moment: builds the beds once the ride has started, then follows it. */
+	/** Opens the sound while the world is still being built, so the count-in's first tick is on time. */
+	prepare(): void {
+		if (world > 0 && cueInput()) void recorded('birds');
+	},
+	/** The ride's moment: starts once the ride has, then follows it. */
 	hear(h: Heard): void {
 		if (!started) {
 			if (h.counting || h.mps <= AMBIENCE.movingMps) return;
 			started = true;
+			// Where a ride sets off is not a village it passes.
+			village = h.village;
 		}
+		if (!graph && world === 0) return;
 		graph ??= build();
 		const g = graph;
 		if (!g) return;
 		const now = g.ctx.currentTime;
-		const levels = bedLevels(h.mps, h.beside);
-		let beds = 0;
+		const levels = bedLevels(h);
 		for (const bed of Object.keys(levels) as Bed[]) {
-			glideTo(g.levels[bed].gain, levels[bed], now, AMBIENCE.fadeMs);
-			if (levels[bed] > 0) beds++;
+			const playing = g.beds[bed];
+			if (playing)
+				glideTo(playing.level.gain, levels[bed], now, AMBIENCE.fadeMs);
+			else if (levels[bed] > 0) void playBed(g, bed);
 		}
-		const speed = Math.min(
-			1,
-			(Math.max(0, h.mps) * 3.6) / AMBIENCE.windFullKmh,
-		);
-		glideTo(
-			g.windBand.frequency,
-			WIND_BAND[0] + (WIND_BAND[1] - WIND_BAND[0]) * speed,
-			now,
-			AMBIENCE.fadeMs,
-		);
 
-		const moving = h.mps > AMBIENCE.movingMps;
-		const coast = moving && h.watts === 0;
-		if (coast && !coasting) shot(g, SHOTS.freewheel, beds);
-		coasting = coast;
-
-		if (h.village !== null && h.village !== village)
-			shot(g, SHOTS.church, beds);
+		const tunnel = h.roof === 'tunnel';
+		if (h.village !== null && h.village !== village && !tunnel)
+			void ring(g, 'church');
 		village = h.village;
 
-		const pasture = h.beside.some(
-			(b) =>
-				b === Biome.Alpine || (b === Biome.Meadow && h.ele > AMBIENCE.pastureM),
-		);
+		const pasture =
+			!tunnel &&
+			h.beside.some(
+				(b) =>
+					b === Biome.Alpine ||
+					(b === Biome.Meadow && h.ele > AMBIENCE.pastureM),
+			);
 		if (!pasture) cowbellAt = 0;
-		else if (!cowbellAt) cowbellAt = now + nextCowbell();
+		else if (!cowbellAt) cowbellAt = now + within(AMBIENCE.cowbellS) / 2;
 		else if (now >= cowbellAt) {
-			shot(g, SHOTS.cowbells, beds);
-			cowbellAt = now + nextCowbell();
+			void ring(g, 'cowbell');
+			cowbellAt = now + within(AMBIENCE.cowbellS);
 		}
 	},
-	/** The world closed: the beds fade out and the graph goes. */
+	/** One bell, for a rider setting the fader: the one before it is hushed, or ten steps of a key are ten bells. */
+	sample(): void {
+		graph ??= build();
+		if (!graph) return;
+		if (rang) glideTo(rang.level, 0, graph.ctx.currentTime, 60);
+		rang = null;
+		void ring(graph, 'church');
+	},
+	/** The world closed: what plays fades out and the graph goes. */
 	stop(): void {
 		const g = graph;
 		graph = null;
-		started = coasting = false;
+		started = false;
 		village = null;
 		cowbellAt = 0;
-		gate = createGate();
+		rang = null;
+		kept.clear();
 		if (!g) return;
 		const end = g.ctx.currentTime + AMBIENCE.fadeMs / 1000;
 		glideTo(g.bus.gain, 0, g.ctx.currentTime, AMBIENCE.fadeMs);
-		for (const s of g.sources) s.stop(end);
-		g.sources[0].onended = () => g.bus.disconnect();
+		for (const bed of Object.values(g.beds)) bed.source.stop(end);
+		setTimeout(() => g.bus.disconnect(), AMBIENCE.fadeMs + 100);
 	},
 };
 
-const nextCowbell = () =>
-	AMBIENCE.cowbellS[0] +
-	Math.random() * (AMBIENCE.cowbellS[1] - AMBIENCE.cowbellS[0]);
+const within = ([lo, hi]: readonly [number, number]) =>
+	lo + Math.random() * (hi - lo);
+
+function settle(ms: number): void {
+	if (graph)
+		glideTo(graph.bus.gain, busLevel(music, world), graph.ctx.currentTime, ms);
+}
 
 /** The jukebox is playing to this rider: the ambience steps 12 dB down under it. */
 export function setMusic(on: boolean): void {
 	music = on;
-	if (graph)
-		glideTo(
-			graph.bus.gain,
-			busLevel(music),
-			graph.ctx.currentTime,
-			AMBIENCE.fadeMs,
-		);
+	settle(AMBIENCE.fadeMs);
+}
+
+/** The 3D world fader, 0–1 (mixer.svelte.ts). */
+export function setWorld(level: number): void {
+	world = Math.min(1, Math.max(0, level));
+	settle(60);
 }

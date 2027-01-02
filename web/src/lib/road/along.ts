@@ -94,17 +94,6 @@ export function sampleAt(r: Route, d: number): number {
 	return r.loop ? ((k % n) + n) % n : Math.min(Math.max(k, 0), n);
 }
 
-// Signed curvature (1/m, positive turning left) at sample i — drives the
-// clearance on the inside of bends and the banking of the road.
-export function curvature(r: Route, i: number): number {
-	const n = r.x.length;
-	const a = Math.max(0, i - 2);
-	const b = Math.min(n - 1, i + 2);
-	const h1 = Math.atan2(r.x[i] - r.x[a], r.z[i] - r.z[a]);
-	const h2 = Math.atan2(r.x[b] - r.x[i], r.z[b] - r.z[i]);
-	return wrapAngle(h2 - h1) / (((b - a) / 2) * r.step);
-}
-
 /** An angle folded into (−π, π]. */
 export function wrapAngle(a: number): number {
 	if (a > Math.PI) return a - 2 * Math.PI;

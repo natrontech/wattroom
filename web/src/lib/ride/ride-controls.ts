@@ -15,7 +15,7 @@ import {
 	type PauseState,
 	type ViewState,
 } from '#lib/protocol.ts';
-import { LAST_BLOCK, NO_BLOCKS } from '#lib/ride/remote-blocks.ts';
+import { LAST_BLOCK } from '#lib/ride/remote-blocks.ts';
 import type { Offered } from '#lib/ride/ride-offers.svelte.ts';
 import { CAMERA_NAMES, type CameraPreset } from '#lib/world/cameras.ts';
 import type { ViewSegment } from '#lib/world/ride-view.ts';
@@ -27,8 +27,9 @@ import type { ViewSegment } from '#lib/world/ride-view.ts';
  * icon over `word`, and sends `action`. Easier / Harder and the view switch
  * are the two controls drawn their own way on both.
  *
- * Cheer and Talk are the phone's alone: the desk has the call's own mic and
- * cheers beside the ride.
+ * Cheer is the phone's alone: the desk has the call's own cheers beside the
+ * ride. Flag is the bar's alone: it marks a fault for the developers, on the
+ * screen that shows the fault.
  */
 export type RideControl =
 	| 'camera'
@@ -66,7 +67,7 @@ export const CONTROLS: Record<
  */
 export const END_BUTTON = 'btn btn-danger btn-ride ml-auto whitespace-nowrap';
 
-/** Why Camera and Photo wait, on the bar and the phone. */
+/** Why Camera and Photo wait on the bar; the phone draws neither off 3D. */
 export const NEEDS_3D = 'Camera and Photo need 3D.';
 
 /** Why Photo waits once the ride holds all the photos it keeps (#4495). */
@@ -74,13 +75,6 @@ export const PHOTOS_FULL = `A ride keeps ${MaxRidePhotos} photos. They are on it
 
 /** The ride holds all the photos it keeps: Photo waits, on the bar and the phone. */
 export const photosFull = (taken: number) => taken >= MaxRidePhotos;
-
-/** Why TV and Flag wait on the phone: what the riding screen has not now. */
-export const NOT_ON_SCREEN = {
-	both: 'TV and Flag are not on your riding screen now.',
-	tv: 'TV is not on your riding screen now.',
-	flag: 'Flag is not on your riding screen now.',
-};
 
 /** How long the phone's first End tap waits for the second. */
 export const END_ARMED_MS = 3000;
@@ -93,127 +87,130 @@ export const LOOK_WORDS: Record<ViewSegment, string> = {
 };
 
 export type PhoneTile = {
-	control: RideControl;
-	disabled: boolean;
+	control: Exclude<RideControl, 'flag'>;
+	disabled?: boolean;
 	/** A toggle that is on: TV up, the ride paused. */
 	pressed?: boolean;
-};
-
-export type PhoneView = {
-	view: ViewState | null;
-	pause: PauseState | null;
-	/** The ride is in a voice channel: Cheer and Talk have somewhere to go. */
-	social: boolean;
 };
 
 const offers = (view: ViewState | null, action: Offered) =>
 	!!view?.offers?.includes(action);
 
 /**
- * The phone's tiles, in the bar's order, each held while the riding screen
- * cannot run it. A control that never applies to this ride is left off:
- * Camera and Photo off a road, Pause, +1 min and Skip on a session (its
- * clock is the coach's) and on a ramp test (its clock is the test's), Cheer
- * alone, End where the bar has no End ride. One hint, the first that
- * applies, says why a tile waits.
+ * What the phone draws now beside its views, by what it is for: the 3D
+ * picture, and the clock of a workout that is the rider's own. Only what
+ * works: Camera and Photo come while the rider looks at 3D; a session's clock
+ * is the coach's and a ramp test's the test's, so neither has one here. Two
+ * tiles stay while they wait, since the thumb is already on its way to them:
+ * Skip on the last block and Photo once the ride holds all it keeps, with one
+ * line that says why.
  */
-export function phoneTiles({ view, pause, social }: PhoneView): {
-	tiles: PhoneTile[];
+export function phoneControls(
+	view: ViewState | null,
+	pause: PauseState | null,
+): {
+	picture: PhoneTile[];
+	clock: PhoneTile[];
+	end: boolean;
 	hint: string | null;
 } {
-	const world = !!view?.world;
-	// Camera and Photo turn a world: off a road, or where this screen cannot
-	// draw one, the bar has neither, so the phone has neither.
-	const worldly = !view || world || offers(view, 'view-3d');
+	const in3d = !!view?.world && view.look === '3d' && !view.tv;
 	const full = photosFull(view?.pictures ?? 0);
-	const screen = { tv: offers(view, 'tv'), flag: offers(view, 'flag') };
-	const tiles: PhoneTile[] = [
-		...(worldly
+	const clock = pause?.pausable ? pause : null;
+	return {
+		picture: in3d
+			? [{ control: 'camera' }, { control: 'photo', disabled: full }]
+			: [],
+		clock: clock
 			? [
-					{ control: 'camera', disabled: !world } as const,
-					{ control: 'photo', disabled: !world || full } as const,
+					...(clock.blocks ? [{ control: 'extend' } as const] : []),
+					clock.paused
+						? { control: 'resume', pressed: true }
+						: { control: 'pause' },
+					...(clock.blocks
+						? [{ control: 'skip', disabled: !!clock.last } as const]
+						: []),
 				]
-			: []),
-		{ control: 'tv', disabled: !screen.tv, pressed: !!view?.tv },
-		{ control: 'flag', disabled: !screen.flag },
-	];
-	if (pause?.pausable) {
-		tiles.push(
-			pause.paused
-				? { control: 'resume', disabled: false, pressed: true }
-				: { control: 'pause', disabled: false },
-			{ control: 'extend', disabled: !pause.blocks },
-			{ control: 'skip', disabled: !pause.blocks || !!pause.last },
-		);
-	}
-	if (social) tiles.push({ control: 'cheer-back', disabled: false });
-	if (offers(view, 'end')) tiles.push({ control: 'end', disabled: false });
-
-	const hint = !view
-		? null
-		: worldly && !world
-			? NEEDS_3D
-			: worldly && full
-				? PHOTOS_FULL
-				: pause?.pausable && !pause.blocks
-					? NO_BLOCKS
-					: pause?.pausable && pause.last
-						? LAST_BLOCK
-						: !screen.tv && !screen.flag
-							? NOT_ON_SCREEN.both
-							: !screen.tv
-								? NOT_ON_SCREEN.tv
-								: !screen.flag
-									? NOT_ON_SCREEN.flag
-									: null;
-	return { tiles, hint };
+			: [],
+		end: offers(view, 'end'),
+		hint: clock?.last ? LAST_BLOCK : in3d && full ? PHOTOS_FULL : null,
+	};
 }
 
-/** The view row: the switch's segments the riding screen draws, and which is pressed. */
-export function phoneViews(
-	view: ViewState | null,
-): { segment: ViewSegment; pressed: boolean }[] {
-	return (['3d', 'flat', 'map', 'room'] as const)
-		.filter((s) => offers(view, `view-${s}`))
-		.map((segment) => ({ segment, pressed: view?.look === segment }));
+export type PhoneView = {
+	word: string;
+	label?: string;
+	/** What a tap sends; null where leaving TV mode is all there is to do. */
+	action: string | null;
+	pressed: boolean;
+};
+
+/**
+ * What the big screen shows, one choice: the segments of the riding screen's
+ * view switch, and its TV mode, which covers them all. A ride with no switch
+ * of its own (off a road) is TV mode or not.
+ */
+export function phoneViews(view: ViewState | null): PhoneView[] {
+	const segments = (['3d', 'flat', 'map', 'room'] as const).filter((s) =>
+		offers(view, `view-${s}`),
+	);
+	const looks: PhoneView[] = segments.map((s) => ({
+		word: LOOK_WORDS[s],
+		action: `view-${s}`,
+		pressed: !view?.tv && view?.look === s,
+	}));
+	if (!offers(view, 'tv')) return looks;
+	return [
+		...(looks.length
+			? looks
+			: [{ word: 'Ride', action: null, pressed: !view?.tv }]),
+		{
+			word: CONTROLS.tv.word,
+			label: CONTROLS.tv.label,
+			action: 'tv',
+			pressed: !!view?.tv,
+		},
+	];
 }
 
 /**
- * The phone's neon line (#4223, #4253): what the riding screen shows now,
- * as it last said ("Paused · 3D · Chase · TV"), or what the last Photo or
- * Flag did once the screen's count rose past the one the phone saw when it
- * was pressed.
+ * The phone's line under its title while nothing else is to say: which screen
+ * it steers, and the camera there, since the view row names the rest.
  */
 export function remoteLine(
 	view: ViewState | null,
 	paused: boolean,
-	since: { pictures: number | null; flags: number | null },
+	where: string,
 ): string | null {
 	if (!view) return null;
-	const pictures = view.pictures ?? 0;
-	if (since.pictures !== null && pictures > since.pictures)
-		return `Photo ${pictures} of ${MaxRidePhotos} · on the ride's page after`;
-	if (since.flags !== null && (view.flags ?? 0) > since.flags) return 'Flagged';
-	const look = LOOK_WORDS[view.look as ViewSegment];
+	const camera =
+		view.look === '3d' &&
+		!view.tv &&
+		view.camera &&
+		CAMERA_NAMES[view.camera as CameraPreset];
 	return [
-		paused ? 'Paused' : '',
-		look ?? '',
-		view.world && view.camera
-			? (CAMERA_NAMES[view.camera as CameraPreset] ?? '')
-			: '',
-		view.tv ? 'TV' : '',
+		`${paused ? 'Paused' : 'Riding'} on your ${where || 'other screen'}`,
+		camera && `${camera} camera`,
 	]
 		.filter(Boolean)
 		.join(' · ');
 }
 
 /**
- * The holder's answer to Easier / Harder in words (#4235, #3334): a gear is
- * named, as the computer's field is, since a blind gear reads a bare "0";
- * the bias or the watts already say what they are. "· end" when the next tap
- * would move nothing.
+ * The holder's answer to Easier / Harder (#4235, #3334) as the phone's one
+ * big number: what it is, and its value. A gear comes bare ("±0") or named
+ * ("Gear 24"); in ERG it is the target, in percent or in watts, as the bar
+ * names it.
  */
-export function answerLine({ label, atEnd }: GearState): string {
-	const words = /^[+−±]?\d+$/.test(label) ? `Gear ${label}` : label;
-	return atEnd ? `${words} · end` : words;
+export function gearReadout({ label }: GearState): {
+	name: string;
+	value: string;
+	unit: string;
+} {
+	const [, value, unit] = /^(?:Gear |Bias )?(.*?)(%| W)?$/.exec(label)!;
+	return {
+		name: unit ? 'Target' : 'Gear',
+		value,
+		unit: unit?.trim() ?? '',
+	};
 }

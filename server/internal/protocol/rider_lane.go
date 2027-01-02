@@ -57,6 +57,17 @@ type LobbyLane struct {
 	Game *SoloGameFrame `json:"game,omitempty"`
 	// Why the phone's last press went nowhere.
 	Error *Error `json:"error,omitempty"`
+	// XP the rider just earned, to every screen of theirs.
+	Xp *XpNews `json:"xp,omitempty"`
+}
+
+// XpNews is the rider's own XP after something paid them: a ride, minutes in
+// voice, a session, a badge (docs/spec/stats.md "XP sources").
+type XpNews struct {
+	// Lifetime XP now, the number every level is drawn from.
+	Total int64 `json:"total"`
+	// The achievements it came with, by key (lib/trophies/catalogue.ts).
+	Badges []string `json:"badges,omitempty"`
 }
 
 // A game alone (#4539): a game picked on a ride alone runs on that ride. The

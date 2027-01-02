@@ -39,30 +39,26 @@ describe('gate settings', () => {
 
 	it('starts on the SPEC defaults', () => {
 		const g = createGateSettings();
-		expect(g.mode).toBe('gate');
 		expect(g.threshold).toBe(GATE_DEFAULT);
-		expect(g.pttHeld).toBe(false);
 	});
 
-	it('remembers the mode and threshold across a rejoin', () => {
+	it('remembers the threshold across a rejoin', () => {
 		const first = createGateSettings();
-		first.setMode('ptt');
 		first.setThreshold(0.05);
 
 		const second = createGateSettings();
-		expect(second.mode).toBe('ptt');
 		expect(second.threshold).toBeCloseTo(0.05);
 	});
 
 	it('keeps noise cancellation and the automatic gate on until the rider says otherwise', () => {
 		const first = createGateSettings();
-		expect(first.denoise).toBe(true);
+		expect(first.noise).toBe('standard');
 		expect(first.auto).toBe(true);
-		first.setDenoise(false);
+		first.setNoise('light');
 		first.setThreshold(0.05);
 
 		const second = createGateSettings();
-		expect(second.denoise).toBe(false);
+		expect(second.noise).toBe('light');
 		expect(second.auto).toBe(false);
 	});
 
@@ -73,8 +69,15 @@ describe('gate settings', () => {
 		);
 		const g = createGateSettings();
 		expect(g.auto).toBe(true);
-		expect(g.denoise).toBe(true);
+		expect(g.noise).toBe('standard');
 		expect(g.threshold).toBeCloseTo(0.05); // the mark, for when they set one again
+	});
+
+	it('keeps it off for a rider who switched it off before it had strengths', () => {
+		store.set('wattroom.voice.v1', JSON.stringify({ denoise: false }));
+		expect(createGateSettings().noise).toBe('off');
+		store.set('wattroom.voice.v1', JSON.stringify({ noise: 'toString' }));
+		expect(createGateSettings().noise).toBe('standard'); // not one of ours
 	});
 
 	it('clamps a stored threshold to the axis rather than trusting it', () => {

@@ -64,7 +64,7 @@ export function createPacer(ride: () => FreeRide | null | undefined) {
 		return { m, mps, gap: m - road.m, category };
 	});
 
-	// Its horn at a hairpin it rounds within PACER_GAP_M of you.
+	// Its bell at a hairpin it rounds within PACER_GAP_M of you.
 	let lastM: number | null = null;
 	$effect(() => {
 		const at = now;
@@ -73,7 +73,7 @@ export function createPacer(ride: () => FreeRide | null | undefined) {
 			lastM = at?.m ?? null;
 			if (!at || !line || was === null || Math.abs(at.gap) > PACER_GAP_M)
 				return;
-			if (line.hairpins.some((h) => was < h && h <= at.m)) play('horn');
+			if (line.hairpins.some((h) => was < h && h <= at.m)) play('bell');
 		});
 	});
 
@@ -82,10 +82,10 @@ export function createPacer(ride: () => FreeRide | null | undefined) {
 		get category() {
 			return category;
 		},
-		/** Ride with the pacer of this Category, or none; a pick sounds its horn. */
+		/** Ride with the pacer of this Category, or none; a pick rings its bell. */
 		pick(next: PacerCategory | null) {
 			category = next;
-			if (next) play('horn');
+			if (next) play('bell');
 		},
 		/** Where it rides now, as your ghost does; null with none on the road. */
 		get rider(): GhostRider | null {

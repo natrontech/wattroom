@@ -1,20 +1,18 @@
 import * as THREE from 'three';
 import type { Route } from '#lib/road/route.ts';
 import {
-	ARCH_BANNER,
-	ARCH_PAINT,
-	ARCH_POSTS,
-	paintArch,
+	boardMaterial,
 	paintedTexture,
 	paintSign,
 	type Painting,
 } from './furniture';
-import { yOf } from './geometry';
-import type { Arch, Sign } from './setpieces';
+import { sceneOf } from './designed';
+import { snowBankAt, yOf } from './geometry';
+import type { Sign } from './setpieces';
 import type { Style } from './styles';
 
 /**
- * The ride's signs and KOM arches as the GPU draws them (#3642): every post,
+ * The ride's signs as the GPU draws them (#3642): every post,
  * leg and frame one BatchedMesh tinted per instance, every painted face a
  * slot of an atlas page drawn as one more. A tile's boards come and go with
  * its props (stage.ts).
@@ -22,7 +20,7 @@ import type { Style } from './styles';
 
 /**
  * A face's slot: each face is painted at its own size, stretched into one, and
- * stretched back onto its board; 1024 wide keeps the arch's banner whole.
+ * stretched back onto its board.
  * ponytail: a tile's faces re-upload their whole 8 MB page; per-slot uploads if a tile's arrival stalls a ride.
  */
 const SLOT_W = 1024;
@@ -35,6 +33,8 @@ const INSET = 4;
 const ROOM = 128;
 /** A face stands this far off its frame, so the two never fight for depth. */
 const LIFT = 0.01;
+/** A sign's legs reach this far into the ground. */
+const LEG_FOOT = 1.2;
 
 type Paint = (x: NonNullable<Painting['x']>) => void;
 type Page = {
@@ -77,7 +77,7 @@ export function batchBoards(route: Route, style: Style) {
 			2 * COLS * ROWS,
 			4 * COLS * ROWS,
 			6 * COLS * ROWS,
-			new THREE.MeshLambertMaterial({ map: tex }),
+			boardMaterial(tex),
 		);
 		mesh.frustumCulled = false;
 		mesh.sortObjects = false;
@@ -180,17 +180,53 @@ export function batchBoards(route: Route, style: Style) {
 	return {
 		/** Every frame and atlas page: one group for the stage to hold. */
 		root,
-		/** Stands a tile's signs and arches. */
-		add(id: string, signs: readonly Sign[], arches: readonly Arch[]) {
+		/** Stands a tile's signs. */
+		add(id: string, signs: readonly Sign[]) {
 			const out: Member[] = [];
 			for (const s of signs) {
 				const look = style.signs[s.look];
+				// A stone stands just past the formation: in the ploughed snow, not behind it.
+				const snow =
+					s.look === 'stone'
+						? snowBankAt(sceneOf(route.scene)?.climate.snowline, s.y)
+						: 0;
 				place(
 					s.x,
-					yOf(route, s.y) - 0.1,
+					yOf(route, s.y) - 0.1 + snow / 2,
 					s.z,
 					Math.atan2(s.turn[1], s.turn[0]),
 				);
+				// A stone is a block standing in the ground, no board on legs.
+				if (s.look === 'stone') {
+					frame(
+						out,
+						box,
+						[0, s.h / 2 - LEG_FOOT / 2, -0.15],
+						[s.w, s.h + LEG_FOOT, 0.3],
+						look.bg,
+					);
+					// Its foot painted too, for where the ground falls away under it.
+					const [W, H] = [512, 672];
+					const foot = 0.6;
+					const y = (s.h - foot) / 2;
+					face(
+						out,
+						[W, H * (1 + foot / s.h)],
+						(x) => {
+							x.fillStyle = look.bg;
+							x.fillRect(0, H, W, (H * foot) / s.h);
+							paintSign(x, s, look, W, H, style.arch.stripe);
+						},
+						// Read from above too: how far the top is behind.
+						[
+							[[0, y, LIFT], 0],
+							[[0, y, -0.3 - LIFT], Math.PI],
+						],
+						s.w,
+						s.h + foot,
+					);
+					continue;
+				}
 				const legH = s.look === 'hairpin' ? 1.0 : 1.4;
 				const y = legH + s.h / 2;
 				frame(out, box, [0, y, 0], [s.w, s.h, 0.06], look.post);
@@ -204,41 +240,25 @@ export function batchBoards(route: Route, style: Style) {
 							[s.w * 0.9, 0.07, 0.06],
 							look.post,
 						);
-				const leg = legH + s.h * 0.6;
+				// Run on into the ground: on a slope its outer leg hung in the air.
+				const leg = legH + s.h * 0.6 + LEG_FOOT;
 				for (const x of s.look === 'hairpin' ? [0] : [-s.w * 0.38, s.w * 0.38])
-					frame(out, post, [x, leg / 2, -0.05], [0.04, leg, 0.04], look.post);
+					frame(
+						out,
+						post,
+						[x, leg / 2 - LEG_FOOT, -0.05],
+						[0.04, leg, 0.04],
+						look.post,
+					);
 				const W = 512;
 				const H = Math.round((W * s.h) / s.w);
 				face(
 					out,
 					[W, H],
-					(x) => paintSign(x, s, look, W, H),
+					(x) => paintSign(x, s, look, W, H, style.arch.stripe),
 					[[[0, y, 0.03 + LIFT], 0]],
 					s.w,
 					s.h,
-				);
-			}
-			for (const a of arches) {
-				place(
-					a.x,
-					yOf(route, a.y) + 0.1,
-					a.z,
-					Math.atan2(a.turn[1], a.turn[0]) + Math.PI,
-				);
-				for (const [p, s] of [...ARCH_POSTS, ARCH_BANNER])
-					frame(out, box, p, s, style.arch.chrome);
-				const [[bx, by], [bw, bh, bd]] = ARCH_BANNER;
-				const off = bd / 2 + LIFT;
-				face(
-					out,
-					ARCH_PAINT,
-					(x) => paintArch(x, a.label, style),
-					[
-						[[bx, by, off], 0],
-						[[bx, by, -off], Math.PI],
-					],
-					bw,
-					bh,
 				);
 			}
 			if (out.length > 0) tiles.set(id, out);

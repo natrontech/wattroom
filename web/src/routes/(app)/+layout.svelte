@@ -43,6 +43,7 @@
 	import { rideBar } from '#lib/nav/ride-bar.svelte.ts';
 	import Menu from '@lucide/svelte/icons/menu';
 	import Toasts from '#lib/components/Toasts.svelte';
+	import LevelUp from '#lib/level-up/LevelUp.svelte';
 	import NewAccountNotice from '#lib/components/NewAccountNotice.svelte';
 	import VerifyEmailGate from '#lib/components/VerifyEmailGate.svelte';
 	import ContextMenuHost from '#lib/components/ContextMenuHost.svelte';
@@ -223,6 +224,15 @@
 			!page.url.pathname.startsWith('/oauth') &&
 			!(dev && page.url.pathname.startsWith('/dev')),
 	);
+
+	// A reload keeps you in your voice channel and your session, and away if
+	// you were away, whatever page it opens on (docs/spec/voice.md).
+	let cameBack = false;
+	$effect(() => {
+		if (!framed || cameBack) return;
+		cameBack = true;
+		untrack(() => void channelConnection.comeBack(page.url.pathname));
+	});
 
 	// The ride is running, here or on the live place's pages — the frame's
 	// `data-ride` below and, in the desktop shell, the floating HUD (ADR-0041): it opens when a
@@ -528,6 +538,7 @@
 	<div class="contents" data-ride={riding ? '' : undefined}>
 		<Toasts />
 	</div>
+	<LevelUp riding={riding || theRide.live} />
 	<!-- The whole frame is the ride, sidebar included: a session, a solo ride
 	     or a ramp test (ADR-0020). It keeps the rider's scheme, as a desk
 	     surface does (Jan, 2026-10-25, #4160); `data-ride` is what the

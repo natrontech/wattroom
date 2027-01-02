@@ -27,6 +27,8 @@
 	import type { createSoloTrainer } from '#lib/ride/solo-trainer.svelte.ts';
 	import SensorOverview from '#lib/session/SensorOverview.svelte';
 	import type { Workout } from '#lib/workout/types.ts';
+	import { flatten } from '#lib/workout/engine.ts';
+	import { sensors } from '#lib/sensors.svelte.ts';
 	import { heldTrainer } from '#lib/session/sensor-status.ts';
 	import { gameMode } from '#lib/session/modes.ts';
 	import { account, unchosen } from '#lib/account.svelte.ts';
@@ -96,6 +98,14 @@
 	const roadless = $derived(kind === 'free' && !road && !game);
 	const startLabel = $derived(
 		game ? `Start ${gameMode(game)?.label ?? 'the game'}` : 'Start the ride',
+	);
+	// A workout that follows your heart needs to hear it (#67). It still rides
+	// without a strap, at its starting watts, so Start stays.
+	const deaf = $derived(
+		kind === 'workout' &&
+			!game &&
+			sensors.slot('heart-rate').status !== 'connected' &&
+			flatten(workout).some((seg) => seg.hrHold),
 	);
 	let pending = $state(false);
 </script>
@@ -169,7 +179,7 @@
 						held.fault === 'reconnecting' ||
 						pending ||
 						roadless}
-					class="btn btn-primary btn-lg max-sm:w-full"
+					class="btn btn-primary btn-lg min-h-14 w-full text-base"
 				>
 					{startLabel}
 				</button>
@@ -195,6 +205,12 @@
 					<!-- Only when no road would load: the card opens a free ride on
 					     the intro road by itself (UX-01). -->
 					<p class="text-muted text-sm">Pick a road to start.</p>
+				{/if}
+				{#if deaf}
+					<p class="text-warn text-sm">
+						This workout follows your heart rate. Pair a strap, or the watts
+						stay where they start.
+					</p>
 				{/if}
 				{#if guessed && held.paired && !roadless}
 					<!-- The guess no longer stands between a rider and Start

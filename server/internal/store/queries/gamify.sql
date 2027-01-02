@@ -5,18 +5,20 @@ insert into xp_events (user_id, source, amount, ref, at)
 values ($1, $2, $3, $4, $5)
 on conflict (user_id, source, ref) do nothing;
 
--- name: AddLoungeXp :execrows
--- Five full minutes in voice (docs/SPEC.md XP sources). Pays 1 XP until the
--- day's cap is reached, then records the block at 0 — lounge hours keep
--- counting toward Lounge Lizard after the XP stops.
+-- name: AddLoungeXp :one
+-- Five full minutes in voice (docs/SPEC.md XP sources). Pays the block's XP
+-- up to what is left of the day's cap, then records it at 0 — lounge hours
+-- keep counting toward Lounge Lizard after the XP stops. No row for a minute
+-- already paid.
 insert into xp_events (user_id, source, amount, ref, at)
-select @user_id, 'lounge',
-    case when coalesce((
+select sqlc.arg(user_id), 'lounge',
+    least(sqlc.arg(xp)::int, greatest(0, sqlc.arg(daily_cap)::int - coalesce((
         select sum(x.amount) from xp_events x
-        where x.user_id = @user_id and x.source = 'lounge' and x.at >= @day_start
-    ), 0) >= @daily_cap then 0 else 1 end,
-    @ref, @happened_at
-on conflict (user_id, source, ref) do nothing;
+        where x.user_id = sqlc.arg(user_id) and x.source = 'lounge' and x.at >= sqlc.arg(day_start)
+    ), 0)))::int,
+    sqlc.arg(ref), sqlc.arg(happened_at)
+on conflict (user_id, source, ref) do nothing
+returning amount;
 
 -- name: XpBySource :many
 -- What each source paid, and how many rows it left — the trophy case reads

@@ -7,7 +7,6 @@ import {
 	rideKeyOf,
 	shiftOf,
 	shiftsGears,
-	TALK_KEEPALIVE_MS,
 } from './keys';
 import { createShiftDriver, SHIFTER } from './shifter';
 
@@ -38,7 +37,7 @@ describe('the shift keys (#3329)', () => {
 	});
 
 	it.each([
-		// Push-to-talk, the divider's arrows and the graph's editKeys.
+		// A button's own key, the divider's arrows and the graph's editKeys.
 		{ key: ' ', code: 'Space' },
 		{ key: 'ArrowLeft', code: 'ArrowLeft' },
 		{ key: 'ArrowRight', code: 'ArrowRight' },
@@ -160,23 +159,18 @@ describe('a held shift key', () => {
 });
 
 describe('the phone remote (#3217)', () => {
-	beforeEach(() => vi.useFakeTimers());
-	afterEach(() => vi.useRealTimers());
-
 	const rig = (shifts = true) => {
 		const driver = {
 			press: vi.fn(),
-			release: vi.fn(),
+			drop: vi.fn(),
 			shifts: () => shifts,
 			trim: vi.fn(),
 		};
-		const talk = vi.fn();
 		const page = vi.fn();
 		return {
 			driver,
-			talk,
 			page,
-			...createRemoteRunner(driver, talk, { page }),
+			...createRemoteRunner(driver, { page }),
 		};
 	};
 
@@ -188,7 +182,7 @@ describe('the phone remote (#3217)', () => {
 			[1, 'remote'],
 			[-1, 'remote'],
 		]);
-		expect(driver.release).toHaveBeenCalledTimes(2);
+		expect(driver.drop).toHaveBeenCalledTimes(2);
 		expect(driver.trim).not.toHaveBeenCalled();
 	});
 
@@ -205,29 +199,6 @@ describe('the phone remote (#3217)', () => {
 		run({ action: 'page' });
 		run({ action: 'camera' });
 		expect(page).toHaveBeenCalledTimes(1);
-	});
-
-	it('lets go of Talk 1 s after the last beat, not before', () => {
-		const { talk, run } = rig();
-		run({ action: 'talk-down' });
-		vi.advanceTimersByTime(TALK_KEEPALIVE_MS - 100);
-		run({ action: 'talk-keepalive' });
-		vi.advanceTimersByTime(TALK_KEEPALIVE_MS - 100);
-		expect(talk).toHaveBeenLastCalledWith(true);
-		vi.advanceTimersByTime(200);
-		expect(talk).toHaveBeenLastCalledWith(false);
-		expect(vi.getTimerCount()).toBe(0);
-	});
-
-	it('lets go of Talk at once on talk-up, and a late beat does not reopen it', () => {
-		const { talk, run } = rig();
-		run({ action: 'talk-down' });
-		run({ action: 'talk-up' });
-		expect(talk).toHaveBeenLastCalledWith(false);
-		talk.mockClear();
-		run({ action: 'talk-keepalive' });
-		vi.advanceTimersByTime(TALK_KEEPALIVE_MS * 2);
-		expect(talk).not.toHaveBeenCalled();
 	});
 });
 
@@ -255,7 +226,7 @@ describe('the ride keys (#3216)', () => {
 	});
 
 	it.each([
-		// Push-to-talk, the divider, editKeys and the page keys.
+		// A button's own key, the divider, editKeys and the page keys.
 		{ key: ' ' },
 		{ key: 'ArrowLeft' },
 		{ key: 'ArrowRight' },

@@ -705,7 +705,9 @@ select u.id, u.display_name, u.avatar_url, p.since::timestamptz as since,
     -- The status goes where the name goes (ADR-0060).
     u.status_emoji, u.status_emoji_id, u.status_text, u.status_expires_at,
     -- Presence is a crew's to see (WATTROOM.md): the same gate as the row.
-    u.last_active_at
+    u.last_active_at,
+    -- The level goes where the face goes (#253), as in the friends list.
+    user_total_xp(u.id)::bigint as total_xp
 from people p
 join users u on u.id = p.user_id
 where $1::boolean
@@ -735,6 +737,7 @@ type ListCrewPeopleRow struct {
 	StatusText      *string
 	StatusExpiresAt pgtype.Timestamptz
 	LastActiveAt    pgtype.Timestamptz
+	TotalXp         int64
 }
 
 // The crew's people (#1236: the owner plus every member and admin row).
@@ -768,6 +771,7 @@ func (q *Queries) ListCrewPeople(ctx context.Context, arg ListCrewPeopleParams) 
 			&i.StatusText,
 			&i.StatusExpiresAt,
 			&i.LastActiveAt,
+			&i.TotalXp,
 		); err != nil {
 			return nil, err
 		}

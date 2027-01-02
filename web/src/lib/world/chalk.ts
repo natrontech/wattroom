@@ -1,18 +1,19 @@
 // The roadside's chalk on the road (#3029, ADR-0064): Jan's six stamps,
-// painted flat on the asphalt where the hub put them and gone once the bunch
+// painted on the asphalt where the hub put them and gone once the bunch
 // rides over them. Scenery, never live data: in the road line's colour, lit
 // by the sky as the road's own paint is (ADR-0072), and nothing glows.
 import * as THREE from 'three';
 import type { Chalk } from '#lib/channel/bunch-view.ts';
 import type { RoadsideStamp } from '#lib/protocol.ts';
-import { at, curvature, leftOf, sampleAt } from '#lib/road/along.ts';
+import { at } from '#lib/road/along.ts';
 import { type Route } from '#lib/road/route.ts';
+import { roundaboutsOf } from './designed';
 import { disposeTree } from './dispose';
 import { tag } from './family';
 import { FONT, paintedTexture } from './furniture';
-import { ROAD_LIFT, yOf } from './geometry';
+import { asDrawn, layPaint } from './road-paint';
 import type { Style } from './styles';
-import { across, bankOf, ROAD_W } from './terrain/road-profile';
+import { ROAD_W } from './terrain/road-profile';
 
 // ponytail: a look, not a rule — chalk on the road's left half, beside the
 // riders' line as v2-erg paints its road words: a bunch rides centred and a
@@ -21,6 +22,8 @@ import { across, bankOf, ROAD_W } from './terrain/road-profile';
 // road paint is, so a rider's low eye sees the shape whole; tune it on a climb.
 const ACROSS = ROAD_W * 0.22;
 const ALONG = ACROSS * 4;
+/** Rows of corners along a stamp, so it bends with the road: one every 0.7 m. */
+const ROWS = 8;
 /** The stamp's centre, metres left of the road's middle, a hand inside the edge. */
 export const BESIDE = ROAD_W / 2 - ACROSS / 2 - 0.2;
 const W = 256;
@@ -80,38 +83,49 @@ function draw(
 	}
 }
 
-/** One stamp, flat on the road beside the riders' line at its metre, reading up the road. */
-function stampMesh(route: Route, c: Chalk, chalk: string): THREE.Mesh {
-	const p = at(route, c.u);
-	const { lx, lz } = leftOf(p.heading);
-	const bank = bankOf(curvature(route, sampleAt(route, c.u)));
+/**
+ * How far left of the road's middle a stamp at metre `m` lies. The road ridden
+ * cuts up to 2 m inside a roundabout's ring, so there the stamp moves right by
+ * as much, or it would hang over the ring's inner edge. A bunch rides over it
+ * there: its line leaves no room for a stamp beside it.
+ */
+function besideAt(road: Route, m: number) {
+	let cut = 0;
+	for (const ring of roundaboutsOf(road.scene))
+		for (const d of [m - ALONG / 2, m, m + ALONG / 2]) {
+			const p = at(road, d);
+			cut = Math.max(cut, ring.r - Math.hypot(p.x - ring.x, p.z - ring.z));
+		}
+	return BESIDE - cut;
+}
+
+/** One stamp on the road beside the riders' line at its metre, reading up the road. */
+function stampMesh(road: Route, m: number, c: Chalk, chalk: string) {
+	// On a road with two ends it lies whole on its lap: the next lap's start may be a mountain away.
+	const reach = ALONG / 2;
+	const u = road.loop ? m : Math.min(Math.max(m, reach), road.length - reach);
+	const paint = new THREE.PlaneGeometry(ACROSS, ALONG, 1, ROWS);
 	const mesh = new THREE.Mesh(
-		new THREE.PlaneGeometry(ACROSS, ALONG).rotateX(-Math.PI / 2),
+		paint,
 		// The road's paint is Lambert (roadMaterial): the same light, the same tone.
 		new THREE.MeshLambertMaterial({
 			map: paintedTexture(W, H, (x) => draw(x, c.stamp, c.letter, chalk)),
 			transparent: true,
 			depthWrite: false,
+			userData: { softLight: true },
 			// Laid on the asphalt, never fighting it for the same depth.
 			polygonOffset: true,
 			polygonOffsetFactor: -2,
 		}),
 	);
-	// On the asphalt where it crosses, banked as the ribbon is, a hair above it.
-	mesh.position.set(
-		p.x + lx * BESIDE,
-		yOf(route, p.ele) + ROAD_LIFT + across(BESIDE, bank) + 0.03,
-		p.z + lz * BESIDE,
-	);
-	// The texture's top points up the road (heading is atan2(dx, dz)), so it
-	// reads the right way up to the riders coming at it; rolled with the bank.
-	mesh.rotation.set(0, p.heading + Math.PI, bank, 'YXZ');
+	layPaint(mesh, paint, road, u, besideAt(road, u));
 	mesh.userData.stamp = c.stamp;
 	return tag('dressing', mesh, 'chalk');
 }
 
 export function makeChalk(route: Route, style: Style) {
 	const group = new THREE.Group();
+	const road = asDrawn(route);
 	const drawn = new Map<string, THREE.Mesh>();
 	return {
 		group,
@@ -126,7 +140,12 @@ export function makeChalk(route: Route, style: Style) {
 				}
 			for (const c of chalk)
 				if (!drawn.has(c.key)) {
-					const mesh = stampMesh(route, c, style.road.line);
+					const mesh = stampMesh(
+						road,
+						route.loop ? c.u % route.length : c.u,
+						c,
+						style.road.line,
+					);
 					group.add(mesh);
 					drawn.set(c.key, mesh);
 				}

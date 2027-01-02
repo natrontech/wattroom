@@ -18,7 +18,7 @@ import (
 // (stats.GroupSession). Crew Chief
 // counts the sessions a coach started with a medal-sized field.
 const (
-	SessionVoiceXP  = 5
+	SessionVoiceXP  = 25
 	crewChiefRiders = 3
 )
 
@@ -90,7 +90,7 @@ func (s *Service) record(ctx context.Context, riderID, source string, amount int
 	if err != nil {
 		return
 	}
-	_, err = s.store.Queries.AddXpEvent(ctx, db.AddXpEventParams{
+	n, err := s.store.Queries.AddXpEvent(ctx, db.AddXpEventParams{
 		UserID: userID, Source: source, Amount: int32(amount), //nolint:gosec // SPEC-bounded amounts
 		Ref: ref, At: pgtype.Timestamptz{Time: at, Valid: true},
 	})
@@ -98,8 +98,20 @@ func (s *Service) record(ctx context.Context, riderID, source string, amount int
 		s.log.Error("xp event failed", "err", err, "source", source, "rider", riderID)
 		return
 	}
-	if err := s.evaluate(ctx, userID); err != nil {
-		s.log.Error("achievement check failed", "err", err, "rider", riderID)
+	s.settle(ctx, userID, n > 0 && amount > 0, nil)
+}
+
+// settle is every source's last step: judge the counted achievements, then
+// tell the rider's rooms and screens when anything was paid. badges are the
+// ones the caller awarded itself.
+func (s *Service) settle(ctx context.Context, userID pgtype.UUID, paid bool, badges []string) {
+	earned, err := s.evaluate(ctx, userID)
+	if err != nil {
+		s.log.Error("achievement check failed", "err", err, "rider", store.UUIDString(userID))
+	}
+	badges = append(badges, earned...)
+	if paid || len(badges) > 0 {
+		s.tellStanding(ctx, userID, badges)
 	}
 }
 

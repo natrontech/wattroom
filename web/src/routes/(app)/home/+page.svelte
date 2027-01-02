@@ -20,10 +20,10 @@
 	import type { ServerRide } from '#lib/ride/list.ts';
 	import Modal from '#lib/components/Modal.svelte';
 	import { leadsWithJoining } from '#lib/nav/crews.ts';
-	import { levelFromXp } from '#lib/level.ts';
 	import Stat from '#lib/components/Stat.svelte';
 	import Banner from '#lib/components/Banner.svelte';
 	import RecoveredNotice from '#lib/ride/RecoveredNotice.svelte';
+	import LevelBar from '#lib/components/LevelBar.svelte';
 	import Skeleton from '#lib/components/Skeleton.svelte';
 	import { crewLive } from '#lib/nav/crew-live.svelte.ts';
 	import RideDoors from '#lib/ride/RideDoors.svelte';
@@ -426,18 +426,18 @@
 			class="border-frame mt-10 flex flex-wrap items-end gap-x-12 gap-y-4 border-t pt-6"
 			data-testid="home-tiles"
 		>
-			<dl class="flex gap-12">
-				{#if ftpTile}
+			{#if ftpTile}
+				<dl>
 					<Stat
 						label={wkgNow ? `FTP · ${wkgNow} w/kg` : 'FTP'}
 						value={String(account.me?.ftpWatts)}
 						unit="W"
 					/>
-				{/if}
-				{#if counted}
-					<Stat label="level" value={String(levelFromXp(xp))} />
-				{/if}
-			</dl>
+				</dl>
+			{/if}
+			{#if counted}
+				<LevelBar {xp} class="w-full sm:w-80" />
+			{/if}
 			{#if counted}
 				<a
 					href="/u/me"

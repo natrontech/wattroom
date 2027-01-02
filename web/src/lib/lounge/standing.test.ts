@@ -3,6 +3,7 @@ import { xpForLevel } from '#lib/level.ts';
 import {
 	cheerWords,
 	cheersOf,
+	gainsOf,
 	type SeenStanding,
 } from '#lib/lounge/standing.ts';
 
@@ -53,6 +54,25 @@ describe('cheersOf', () => {
 		const seen: SeenStanding = new Map();
 		expect(cheersOf(seen, [{ id: 'kim' }])).toEqual([]);
 		expect(seen.size).toBe(0);
+	});
+});
+
+describe('gainsOf', () => {
+	it('pays out a voice block once, and nothing on first sight', () => {
+		const seen = new Map<string, number>();
+		expect(gainsOf(seen, [{ id: 'kim', totalXp: 300 }])).toEqual([]);
+		const paid = [{ id: 'kim', totalXp: 310 }, { id: 'lena' }];
+		expect(gainsOf(seen, paid)).toEqual([{ id: 'kim', xp: 10 }]);
+		expect(gainsOf(seen, paid)).toEqual([]);
+	});
+
+	it("keeps a ride's XP and a badge's to the rider", () => {
+		const seen = new Map([['kim', 300]]);
+		expect(gainsOf(seen, [{ id: 'kim', totalXp: 740 }])).toEqual([]);
+		// And counts on from there.
+		expect(gainsOf(seen, [{ id: 'kim', totalXp: 745 }])).toEqual([
+			{ id: 'kim', xp: 5 },
+		]);
 	});
 });
 

@@ -10,6 +10,8 @@
 	import Bike from '@lucide/svelte/icons/bike';
 	import Drum from '@lucide/svelte/icons/drum';
 	import MicOff from '@lucide/svelte/icons/mic-off';
+	import VolumeX from '@lucide/svelte/icons/volume-x';
+	import { mixer } from '#lib/sound/mixer.svelte.ts';
 	import ScreenShare from '@lucide/svelte/icons/screen-share';
 	import Video from '@lucide/svelte/icons/video';
 	import WifiOff from '@lucide/svelte/icons/wifi-off';
@@ -75,6 +77,7 @@
 		feed,
 		gild,
 		goldOn,
+		newPlate,
 		newPolaroid,
 		takeBite,
 	} from '#lib/lounge/today.ts';
@@ -85,15 +88,18 @@
 	import Logbook from '#lib/lounge/Logbook.svelte';
 	import NotebookPen from '@lucide/svelte/icons/notebook-pen';
 	import Flame from '@lucide/svelte/icons/flame';
-	import { levelFromXp } from '#lib/level.ts';
+	import { METAL_BG, levelFromXp, metalOf } from '#lib/level.ts';
 	import { play } from '#lib/sound/cues.ts';
 	import type { CueId } from '#lib/sound/cue-catalogue.ts';
 	import { enter, exit } from '#lib/motion/transitions.ts';
 	import {
 		CHEER_SEC,
+		GAIN_SEC,
 		cheerWords,
 		cheersOf,
+		gainsOf,
 		type Cheer,
+		type Gain,
 		type SeenStanding,
 	} from '#lib/lounge/standing.ts';
 	import {
@@ -322,7 +328,7 @@
 		dip = { at: clock, lost: breadLost(seq) };
 		ring(
 			`dip ${seq}`,
-			dip.lost ? 'fault' : 'poke',
+			dip.lost ? 'life-lost' : 'blub',
 			TABLE_X,
 			dip.lost ? `${name} loses the bread` : `${name} dips the bread`,
 			0,
@@ -337,7 +343,7 @@
 	$effect(() => {
 		const at = lounge?.smashedAt ?? 0;
 		if (smashSeen !== undefined && at > smashSeen) {
-			ring('marmite', 'cheer', TABLE_X, 'The marmite is smashed');
+			ring('marmite', 'cheers', TABLE_X, 'The marmite is smashed');
 			toasts.push('The marmite is smashed: marzipan for everyone.');
 		}
 		smashSeen = at;
@@ -472,11 +478,14 @@
 	const reread = () => {
 		const crew = station;
 		void fetchRoomMemory(crew).then((seen) => {
-			if (crew !== station) return;
-			if (seen !== NO_MEMORY && newPolaroid(crew, seen.sessions)) {
+			// A read that failed leaves the room as it was.
+			if (crew !== station || seen === NO_MEMORY) return;
+			if (newPolaroid(crew, seen.sessions)) {
 				slideAt = clock;
 				play('shutter');
 			}
+			const plates = Math.floor(seen.boardMetres / 1e6);
+			if (newPlate(crew, plates)) celebratePlate(plates);
 			memory = seen;
 		});
 	};
@@ -588,33 +597,14 @@
 	}
 
 	// A new 1'000 km plate on the km stone: a glint, confetti, a fanfare and
-	// a toast, once on each screen. A screen new to the crew only notes the
-	// plates already there.
+	// a toast.
 	let plateAt = -Infinity;
-	$effect(() => {
-		const plates = Math.floor(memory.boardMetres / 1e6);
-		const crew = station;
-		if (memory === NO_MEMORY) return;
-		untrack(() => {
-			const key = `wattroom.lounge.plates.v1.${crew}`;
-			let was: number | undefined;
-			try {
-				const kept = localStorage.getItem(key);
-				was = kept === null ? undefined : Number(kept);
-				localStorage.setItem(key, String(plates));
-			} catch {
-				return;
-			}
-			if (was === undefined || plates <= was) return;
-			plateAt = burstAt = clock;
-			play('fanfare', {
-				say: `${(plates * 1000).toLocaleString('de-CH')} km together`,
-			});
-			toasts.push(
-				`${(plates * 1000).toLocaleString('de-CH')} km together. A new plate on the km stone.`,
-			);
-		});
-	});
+	function celebratePlate(plates: number) {
+		const km = `${(plates * 1000).toLocaleString('de-CH')} km together`;
+		plateAt = burstAt = clock;
+		play('medal', { say: km });
+		toasts.push(`${km}. A new plate on the km stone.`);
+	}
 
 	/** The crew's album of visitors: what it has seen, and when. */
 	let album = $state<Sighting[]>([]);
@@ -651,9 +641,15 @@
 	 */
 	let cheering = $state<{ cheer: Cheer; at: number }[]>([]);
 	const standingSeen: SeenStanding = new Map();
+	/** XP a voice block just paid, rising over who it paid. */
+	let gains = $state<{ gain: Gain; at: number }[]>([]);
+	const xpSeen = new Map<string, number>();
 	$effect(() => {
 		const riders = channel.riders;
 		untrack(() => {
+			const paid = gainsOf(xpSeen, riders);
+			if (paid.length)
+				gains = [...gains, ...paid.map((gain) => ({ gain, at: clock }))];
 			const fresh = cheersOf(standingSeen, riders);
 			if (!fresh.length) return;
 			const ids = new Set(fresh.map((c) => c.id));
@@ -661,7 +657,12 @@
 				...cheering.filter((c) => !ids.has(c.cheer.id)),
 				...fresh.map((cheer) => ({ cheer, at: clock })),
 			];
-			play(fresh.some((c) => c.level !== undefined) ? 'fanfare' : 'summit');
+			// Your own level has its fanfare on its card (LevelUp.svelte).
+			const heard = fresh.filter(
+				(c) => c.level === undefined || !byId.get(c.id)?.you,
+			);
+			if (heard.length)
+				play(heard.some((c) => c.level !== undefined) ? 'level-up' : 'summit');
 		});
 	});
 	/** Who dances right now: a cheer of theirs, unless they are doing something else. */
@@ -724,6 +725,8 @@
 					Math.max(-SHADE_RATE * dt, Math.min(SHADE_RATE * dt, dark - shade));
 		if (cheering.some((c) => clock - c.at >= CHEER_SEC))
 			cheering = cheering.filter((c) => clock - c.at < CHEER_SEC);
+		if (gains.some((p) => clock - p.at >= GAIN_SEC))
+			gains = gains.filter((p) => clock - p.at < GAIN_SEC);
 		const seated = crewOf(
 			dancing(riders),
 			still ? 0 : clock,
@@ -1001,10 +1004,10 @@
 				if (r.id === you || r.emoteTo === you)
 					ring('heart', 'reaction', by, `${r.name} sends a heart`, 0);
 			} else if (r.emote === 'wave') {
-				ring(`wave ${r.id}`, 'reaction', by, `${r.name} waves`, 0, -3);
+				ring(`wave ${r.id}`, 'reaction', by, `${r.name} waves`, 0);
 				if (crowd(waves, WAVES_TO_START)) startWave();
 			} else if (r.emote === 'cheers') {
-				ring(`cheers ${r.id}`, 'cheer', by, `${r.name} raises a mug`, 0);
+				ring(`cheers ${r.id}`, 'bottle', by, `${r.name} raises a mug`, 0);
 				if (crowd(cheersAt, CHEERS_TO_PROSCHT)) proscht();
 			} else if (r.emote === 'stadium') startWave();
 		}
@@ -1034,7 +1037,7 @@
 	function startWave() {
 		if (clock - waveAt < WAVE_SEC) return;
 		waveAt = clock;
-		ring('stadium', 'cheer', 160, 'A stadium wave', WAVE_SEC, 4);
+		ring('stadium', 'cheers', 160, 'A stadium wave', WAVE_SEC);
 	}
 
 	/** Proscht: every mug in the room goes up, and confetti falls. */
@@ -1044,7 +1047,7 @@
 	function proscht() {
 		if (clock - proschtAt < PROSCHT_SEC) return;
 		proschtAt = burstAt = clock;
-		ring('proscht', 'cheer', 160, 'Proscht!', PROSCHT_SEC, 12);
+		ring('proscht', 'cheers', 160, 'Proscht!', PROSCHT_SEC);
 		if (!albumLoaded || album.some((s) => s.kind === 'proscht')) return;
 		album = [...album, { kind: 'proscht', seenAt: new Date().toISOString() }];
 		void saveSighting(station, 'proscht');
@@ -1054,9 +1057,9 @@
 	/** Where the clock, the lamp, the window, the stove and the bowl sound from. */
 	const CLOCK_X = 227;
 	const FLIPS = {
-		lamp: { cue: 'equip', x: 89, say: 'The lamp' },
-		window: { cue: 'shutter', x: 160, say: 'The window' },
-		stove: { cue: 'whoosh', x: 226, say: 'The stove' },
+		lamp: { cue: 'lamp', x: 89, say: 'The lamp' },
+		window: { cue: 'window', x: 160, say: 'The window' },
+		stove: { cue: 'stove', x: 226, say: 'The stove' },
 	} satisfies Record<string, { cue: CueId; x: number; say: string }>;
 
 	/**
@@ -1066,19 +1069,12 @@
 	 * while the tab is hidden, and its sounds do not.
 	 */
 	const rang = new Map<string, number>();
-	function ring(
-		what: string,
-		cue: CueId,
-		x: number,
-		say: string,
-		hold = 2,
-		semitones = 0,
-	) {
+	function ring(what: string, cue: CueId, x: number, say: string, hold = 2) {
 		const now = performance.now() / 1000;
 		if (now - (rang.get(what) ?? -Infinity) < hold) return;
 		rang.set(what, now);
 		const { ox } = middleOf(roomW, roomH, cinema);
-		play(cue, { pan: ((ox + x) / roomW - 0.5) * 1.2, say, semitones });
+		play(cue, { pan: ((ox + x) / roomW - 0.5) * 1.2, say });
 	}
 	const flipped = (what: keyof typeof FLIPS) =>
 		ring(what, FLIPS[what].cue, FLIPS[what].x, FLIPS[what].say);
@@ -1097,6 +1093,14 @@
 		doingOf = Object.fromEntries(
 			all.flatMap((f) => (f ? [[f.id, f.doing ?? '']] : [])),
 		);
+	}
+
+	/** The same for one rider, or why they are away. */
+	function upTo(id: string): string {
+		const r = byId.get(id);
+		return r?.away
+			? awayState(r.awayReason).label.toLowerCase()
+			: DOING_WORDS[doingOf[id] ?? ''];
 	}
 
 	function heart(x: number, y: number) {
@@ -1175,7 +1179,7 @@
 				box: { x: who.x - ox - 9, y: who.head - oy - 2, w: 18, h: 25 },
 				says: r?.you
 					? 'You: wave, dance, change your look'
-					: `${r?.name ?? ''}, ${DOING_WORDS[doingOf[who.id] ?? '']}`,
+					: `${r?.name ?? ''}, ${upTo(who.id)}`,
 			};
 		}
 		if (place) return { kind: 'seat', seat, box: place, says: 'Sit here' };
@@ -1255,6 +1259,15 @@
 		if (!same(now, over)) over = now;
 	}
 
+	/** A right-click on a figure is a click on them; elsewhere, the browser's. */
+	function rightClick(e: MouseEvent & { currentTarget: HTMLElement }) {
+		const id = overAt(e)?.id;
+		if (!id) return;
+		e.preventDefault();
+		over = undefined;
+		touch(id, e);
+	}
+
 	function click(e: MouseEvent & { currentTarget: HTMLElement }) {
 		const hit = overAt(e);
 		if (!hit) {
@@ -1306,12 +1319,12 @@
 			if (on === 'fondue') live?.room({ emote: 'dip' });
 			else if (on === 'marmite') {
 				live?.room({ emote: 'smash' });
-				ring('smash', 'poke', TABLE_X, 'You smash the marmite', 0);
+				ring('smash', 'finale', TABLE_X, 'You smash the marmite', 0);
 			} else if (on) {
 				bites = takeBite(day.key);
 				ring(
 					'bite',
-					'poke',
+					'reaction',
 					TABLE_X,
 					on === 'zopf' ? 'A bite of the Zopf' : 'A Gipfeli',
 					0,
@@ -1404,6 +1417,7 @@
 			r.away && awayState(r.awayReason).label.toLowerCase(),
 			r.speaking && 'talking',
 			r.muted && 'muted',
+			r.inVoice && mixer.riderGain(r.id) === 0 && 'muted for you',
 			r.riding && 'riding',
 			r.cameraOn && 'camera on',
 			r.sharing && 'sharing a screen',
@@ -1446,6 +1460,7 @@
 					width={roomW}
 					height={roomH}
 					onclick={click}
+					oncontextmenu={rightClick}
 					onpointermove={move}
 					onpointerleave={() => (over = undefined)}
 					style:cursor={over ? 'pointer' : 'default'}
@@ -1478,7 +1493,7 @@
 								onclick={(e) => touch(tag.id, e)}
 								title={r.you
 									? 'You: your look, a wave, a dance'
-									: `${r.name}, ${DOING_WORDS[doingOf[r.id] ?? '']}`}
+									: `${r.name}, ${upTo(r.id)}`}
 								aria-label={described(tag.id)}
 								class="font-display pixel-words absolute flex -translate-x-1/2 items-center gap-1 leading-none font-semibold whitespace-nowrap {scale >=
 								4
@@ -1497,12 +1512,18 @@
 							>
 								{#if r.away}<Away size={12} class="text-muted shrink-0" />{/if}
 								{#if r.totalXp !== undefined}<span
-										class="bg-neon text-on-neon shrink-0 rounded-sm px-1 py-px tabular-nums"
+										class="{METAL_BG[
+											metalOf(levelFromXp(r.totalXp))
+										]} shrink-0 rounded-sm px-1 py-px tabular-nums"
 									>
 										{levelFromXp(r.totalXp)}
 									</span>{/if}
 								<span class="min-w-0 truncate">{r.name}</span>
-								{#if r.muted}<MicOff
+								{#if r.muted && !r.away}<MicOff
+										size={12}
+										class="text-muted shrink-0"
+									/>{/if}
+								{#if r.inVoice && mixer.riderGain(r.id) === 0}<VolumeX
 										size={12}
 										class="text-muted shrink-0"
 									/>{/if}
@@ -1527,6 +1548,28 @@
 										class="text-muted shrink-0"
 									/>{/if}
 							</button>
+						{/if}
+					{/each}
+				</div>
+				<!-- XP for being here: seen, never said, every few minutes. Under where
+				     a neighbour's banner hangs. -->
+				<div aria-hidden="true">
+					{#each gains as { gain, at } (`${gain.id} ${at}`)}
+						{@const tag = tags.find((t) => t.id === gain.id)}
+						{#if tag && !cheering.some((c) => c.cheer.id === gain.id)}
+							<p
+								in:enter={{ y: 16 }}
+								out:exit={{ y: -12 }}
+								data-testid="xp-gain"
+								class="font-display pixel-words text-ink pointer-events-none absolute -translate-x-1/2 -translate-y-full leading-none font-bold whitespace-nowrap tabular-nums {scale >=
+								4
+									? 'text-base'
+									: 'text-sm'}"
+								style:left="{tag.x * scale}px"
+								style:top="{top + (tag.head - 2) * scale}px"
+							>
+								+{gain.xp} XP
+							</p>
 						{/if}
 					{/each}
 				</div>

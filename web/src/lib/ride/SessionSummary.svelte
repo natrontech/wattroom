@@ -1,11 +1,14 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
+	import { account } from '#lib/account.svelte.ts';
+	import LevelBar from '#lib/components/LevelBar.svelte';
 	import { play } from '#lib/sound/cues.ts';
 	import { pulse } from '#lib/motion/transitions.ts';
 	import MedalCard, { type Medal } from '#lib/components/MedalCard.svelte';
 	import Stat from '#lib/components/Stat.svelte';
 	import ZoneBar from '#lib/components/ZoneBar.svelte';
 	import { ZONE_BG, ZONE_VAR, zoneOf } from '#lib/components/zones.ts';
+	import type { LiveStats } from '#lib/ride/live-stats.svelte.ts';
 	import RecapHeader from '#lib/ride/RecapHeader.svelte';
 	import RoadRecap from '#lib/ride/RoadRecap.svelte';
 	import { BATZEN_DAY_CAP, type RideBatzen } from '#lib/ride/batzen.ts';
@@ -45,6 +48,7 @@
 		samples,
 		ftp,
 		execution,
+		stats,
 		medal,
 		placeName = 'WattRoom',
 		riders,
@@ -67,6 +71,8 @@
 		ftp: number;
 		/** Absent when nothing scorable was ridden: shown as a dash, no bonus (#1454). */
 		execution?: number;
+		/** The ride's live stats, for its time inside the cadence and heart-rate bands. */
+		stats?: Pick<LiveStats, 'onCadence' | 'onHeart'>;
 		medal?: Medal;
 		placeName?: string;
 		/**
@@ -175,6 +181,8 @@
 			avgWatts: averageWatts(samples),
 			normWatts: np,
 			execution,
+			onCadence: stats?.onCadence,
+			onHeart: stats?.onHeart,
 			xp: unsaved ? undefined : xp.total,
 		}),
 	);
@@ -205,7 +213,7 @@
 	$effect(() => {
 		if (medal && !cheered) {
 			cheered = true;
-			play('fanfare');
+			play('medal');
 		}
 	});
 </script>
@@ -415,6 +423,9 @@
 				<p class="text-muted mt-1 text-[13px]">
 					Not on your account: the ride has not been saved.
 				</p>
+			{:else if savedXp !== undefined && account.me?.totalXp !== undefined}
+				<!-- It climbs as the save's XP lands (rider-lane.svelte.ts). -->
+				<LevelBar xp={account.me.totalXp} class="mt-3" />
 			{/if}
 		</section>
 

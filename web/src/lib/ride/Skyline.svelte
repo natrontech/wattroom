@@ -25,6 +25,7 @@
 	 * around you by name. The sky and ridges are static and painted once; only
 	 * the road layer moves, as before. Over the 3D world it stays the band.
 	 */
+	import Ridges from '#lib/components/Ridges.svelte';
 	import { untrack } from 'svelte';
 	import { innerHeight } from 'svelte/reactivity/window';
 	import { ZONE_BG, ZONE_VAR, zoneOf } from '#lib/components/zones.ts';
@@ -246,18 +247,14 @@
 	});
 	// The distance posts, flat only (the ground hides them in a band).
 	const posts = $derived(frame && !strip ? postsIn(frame, road) : []);
+	// Half the widest kilometre, "100 km", so one at the panel's edge is never cut.
+	const postEdge = $derived(
+		Math.max(28, (tv ? 0.05 : 0.035) * (innerHeight.current ?? 1080)),
+	);
 	// The road on the land, flat: wide enough to carry its grade at arm's length.
 	const roadW = $derived(tv ? 10 : 8);
 	// How deep the meadow under the road runs before the deeper field.
 	const verge = $derived(Math.max(28, height * 0.07));
-	// The ridges keep their shape at any width: a narrow window sees less of
-	// the range rather than the range squeezed into spikes. Their 1200 units
-	// span a desk window about 2.6 times as wide as the ground is tall.
-	const ridgeW = $derived(
-		width && height
-			? Math.min(1200, Math.round((1200 * width) / height / 2.6))
-			: 1200,
-	);
 	function placed(
 		on: NonNullable<typeof frame>,
 		ghost: { m: number; mps: number; label: string },
@@ -288,29 +285,9 @@
 	class="in-[.flat-ground]:flat-sky relative h-full w-full overflow-hidden forced-colors:bg-[Canvas]"
 >
 	<!-- Flat, the Skyline is the ground (#4536): the world's ridges stand
-	     behind the road, still as far hills are, drawn once. Over the 3D
-	     world (a band) none of it is drawn: the world is the place there. -->
-	<svg
-		viewBox="0 0 {ridgeW} 100"
-		preserveAspectRatio="none"
-		class="pointer-events-none absolute inset-x-0 top-[16%] hidden h-[84%] w-full in-[.flat-ground]:block forced-colors:hidden"
-		aria-hidden="true"
-	>
-		<path
-			d="M0,100V40L70,26L130,34L210,12L290,30L350,22L430,4L520,28L600,20L680,32L760,8L850,26L920,18L1010,34L1090,14L1160,24L1200,20V100Z"
-			class="fill-ridge-far"
-		/>
-		<path
-			d="M0,100V50L90,38L170,46L260,30L360,44L450,34L540,48L640,32L730,42L830,28L930,40L1030,34L1120,44L1200,36V100Z"
-			class="fill-ridge-near"
-		/>
-		<!-- The valley's floor before them, so a road low in its window
-		     runs through meadow rather than under a wall. -->
-		<path
-			d="M0,100V66L160,62L340,68L520,63L700,69L880,62L1060,67L1200,64V100Z"
-			class="fill-land"
-		/>
-	</svg>
+	     behind the road. Over the 3D world (a band) none of it is drawn: the
+	     world is the place there. -->
+	<div class="hidden in-[.flat-ground]:contents"><Ridges land /></div>
 	<!-- Flat, the profile stands on a foot of land, so the road never runs
 	     along the screen's edge and its posts have room under it. -->
 	<span
@@ -489,6 +466,8 @@
 							class="num text-ink mt-0.5 leading-none font-bold whitespace-nowrap {tv
 								? 'text-[2.6vh]'
 								: 'text-[max(14px,1.8vh)]'}"
+							style:transform="translateX({50 -
+								100 * chipShift(post.x - shift, width, postEdge)}%)"
 						>
 							{post.km} km
 						</span>

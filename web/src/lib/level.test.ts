@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { levelFromXp, levelProgress, xpForLevel } from './level';
+import {
+	levelFromXp,
+	levelProgress,
+	levelWords,
+	metalOf,
+	xpForLevel,
+} from './level';
 
 describe('level math (docs/SPEC.md)', () => {
 	it('holds the specced thresholds', () => {
@@ -22,7 +28,7 @@ describe('level math (docs/SPEC.md)', () => {
 		expect(levelFromXp(500)).toBe(1);
 	});
 
-	it('reaches SPEC ballpark: a winter of riding ≈ level 25–30', () => {
+	it('reaches SPEC ballpark: a winter of riding is about level 19', () => {
 		// ~90 rides × ~650 XP ≈ 58k XP over a winter.
 		const level = levelFromXp(90 * 650);
 		expect(level).toBeGreaterThanOrEqual(15);
@@ -35,5 +41,25 @@ describe('level math (docs/SPEC.md)', () => {
 		expect(levelProgress(500)).toBe(0);
 		expect(levelProgress(xpForLevel(7))).toBe(0);
 		expect(levelProgress(xpForLevel(8) - 1)).toBeLessThan(1);
+	});
+
+	it('names a level by the last title it reached', () => {
+		expect(levelWords(0)).toBe('Level 0 · Neo');
+		expect(levelWords(9)).toBe('Level 9 · Domestique');
+		expect(levelWords(10)).toBe('Level 10 · Rouleur');
+		expect(levelWords(120)).toBe('Level 120 · Legend');
+	});
+
+	it('turns metal at 10, 20 and 30', () => {
+		expect([0, 9, 10, 19, 20, 29, 30, 99].map(metalOf)).toEqual([
+			'neon',
+			'neon',
+			'bronze',
+			'bronze',
+			'silver',
+			'silver',
+			'gold',
+			'gold',
+		]);
 	});
 });

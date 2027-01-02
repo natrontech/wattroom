@@ -23,6 +23,20 @@ export interface HudSnapshot {
 	elapsed?: number;
 	/** The workout's name, solo or in a session. */
 	label: string;
+	/** The block the rider is in. Absent off a workout, and from an older feed. */
+	block?: {
+		label: string;
+		left: number;
+		done: number;
+		next?: string;
+		/** What it asks of your legs and your heart, where it does. */
+		cadenceLow?: number;
+		cadenceHigh?: number;
+		hrLow?: number;
+		hrHigh?: number;
+		/** Heart rate is the target: it takes the watts' place. */
+		hold?: boolean;
+	};
 	/** rpm. Absent from a HUD older than it, and drawn only when sent. */
 	cadence?: number;
 	/** bpm, only with a heart-rate source. */
@@ -47,6 +61,10 @@ export interface HudSnapshot {
 	 * say it from. Absent off a road, and ignored by a HUD older than it.
 	 */
 	road?: RoadReadout;
+	/** km/h: the dot's on a road, else what the watts hold on the flat. */
+	speedKph?: number;
+	/** The road from above, no coordinates (ADR-0063), and how far along it, 0–1. */
+	map?: { x: number[]; z: number[]; at: number };
 }
 
 const CHANNEL = 'wattroom.hud';

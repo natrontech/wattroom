@@ -24,6 +24,7 @@
 		type GraphEdit,
 		type GrabKind,
 	} from './graph-edit';
+	import Ridges from './Ridges.svelte';
 	import { sameParent } from '#lib/workout/tree.ts';
 
 	let {
@@ -138,6 +139,20 @@
 		return a === b ? `${a}% FTP` : `${a} → ${b}% FTP`;
 	}
 
+	// The gap between blocks is pixels, turned into the stretched viewBox's
+	// units by the width it is drawn at. The corners are square: a block asks
+	// for its watts from its first second to its last.
+	let boxW = $state(0);
+	const gap = $derived(
+		boxW && !editable ? ((ride || tv ? 1 : 0.5) * W) / boxW : 0,
+	);
+	/** A block's outline, and its top edge alone. */
+	function blockTop(x0: number, x1: number, y0: number, y1: number) {
+		const [l, r] = x1 - x0 > gap * 4 ? [x0 + gap, x1 - gap] : [x0, x1];
+		const top = `M${l},${y0}L${r},${y1}`;
+		return { top, shape: `${top}V${BASE}H${l}Z` };
+	}
+
 	const blocks = $derived(
 		segments.map((seg) => {
 			const from =
@@ -155,9 +170,9 @@
 			const x0 = x(seg.startSeconds);
 			const x1 = x(seg.startSeconds + seg.seconds);
 			const zone = zoneOfSegment(seg, ftp);
+			const top = blockTop(x0, x1, y(from), y(to));
 			return {
-				points: `${x0},${BASE} ${x0},${y(from)} ${x1},${y(to)} ${x1},${BASE}`,
-				edge: `${x0},${y(from)} ${x1},${y(to)}`,
+				...top,
 				zone,
 				path: seg.stepPath,
 				sprint: seg.kind === 'sprint',
@@ -179,6 +194,22 @@
 			};
 		}),
 	);
+
+	// On the ride a block is a dim shape until your watts fill it: the plan in
+	// its zone's shade, the one under you stronger, what you rode in full colour
+	// up to the watts you held. Solid mixes, so the ridges behind never muddy them;
+	// halfway down, where a block's words stand, none is over 55 % (4.5:1 for ink
+	// on every theme, ground-tint.test.ts).
+	const painted = $derived(ride || tv);
+	const PAINT = { ahead: [40, 16], now: [58, 22], ridden: [88, 22] } as const;
+	type Paint = keyof typeof PAINT;
+	const rideTone = (block: (typeof blocks)[number]): Paint =>
+		elapsed >= block.startSeconds &&
+		elapsed < block.startSeconds + block.seconds
+			? 'now'
+			: 'ahead';
+	const zonesDrawn = $derived([...new Set(blocks.map((b) => b.zone))]);
+	const zoneColor = (zone: number) => ZONE_VAR[zone] || 'var(--color-muted)';
 
 	// --- Shaping on the graph (#1006). None of this runs unless `editable`.
 
@@ -287,6 +318,9 @@
 		});
 	}
 
+	const cursorColor = $derived(
+		marker ? 'var(--color-watt)' : 'var(--color-ink)',
+	);
 	// Your position: watt where it is your marker (G2), ink where it is not.
 	const cursor = $derived({
 		x1: x(elapsed),
@@ -294,7 +328,8 @@
 		x2: x(elapsed),
 		y2: BASE,
 		class: marker ? 'text-watt glow-stroke' : 'text-ink',
-		stroke: 'currentColor',
+		// On the ride it rises out of the block into the sky and fades there.
+		stroke: painted ? `url(#${uid}-cursor)` : 'currentColor',
 		'stroke-width': 2,
 		'vector-effect': 'non-scaling-stroke' as const,
 	});
@@ -310,6 +345,19 @@
 				.join(' '),
 		),
 	);
+	/** A run of the trace closed down to the baseline. */
+	const area = (points: string) =>
+		`${points.slice(0, points.indexOf(','))},${BASE} ${points} ${points.slice(
+			points.lastIndexOf(' ') + 1,
+			points.lastIndexOf(','),
+		)},${BASE}`;
+	// Where your line ends now: the live dot, on the cursor.
+	const head = $derived.by(() => {
+		const last = trace.at(-1);
+		return painted && !compact && marker && last && elapsed - last.t <= 3
+			? { x: x(elapsed), y: y(last.w / ftp) }
+			: null;
+	});
 
 	// The heart rate over the blocks (#4426), on a scale of its own: half the
 	// anchor on the floor, LTHR on the FTP line. Only where a strap reports,
@@ -359,11 +407,20 @@
 {/snippet}
 
 <!-- On the TV the graph takes what height its panel is given (#3677). -->
-<div class="relative {tv || ride ? 'h-full' : ''}">
+<div
+	bind:clientWidth={boxW}
+	class="relative {tv || ride ? 'h-full' : ''} {ride && !compact
+		? 'in-[.flat-ground]:flat-sky forced-colors:bg-[Canvas]'
+		: ''}"
+>
+	{#if ride && !compact}
+		<!-- Flat, the workout stands where the road does: before the range. -->
+		<div class="hidden in-[.flat-ground]:contents"><Ridges /></div>
+	{/if}
 	<svg
 		bind:this={svg}
 		viewBox="0 0 {W} {H}"
-		class="w-full {tv || ride
+		class="relative w-full {tv || ride
 			? 'h-full'
 			: past
 				? 'h-52 sm:h-72'
@@ -382,21 +439,27 @@
 			     tabindex/role/keydown appear together or not at all — the static
 			     checker can't see that through the conditionals. -->
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<polygon
-				points={block.points}
-				style:color={ZONE_VAR[block.zone] || 'var(--color-muted)'}
+			<path
+				d={block.shape}
+				style:color={zoneColor(block.zone)}
 				class="{editable
 					? picked
 						? 'opacity-100'
 						: 'opacity-55'
 					: picked || past
 						? 'opacity-80'
-						: block.sprint
-							? 'opacity-30'
-							: 'opacity-45'} {onSelect
+						: painted
+							? block.sprint
+								? 'opacity-60'
+								: ''
+							: block.sprint
+								? 'opacity-30'
+								: 'opacity-45'} {onSelect
 					? 'cursor-pointer outline-none hover:opacity-70 focus-visible:outline-2 focus-visible:outline-current'
 					: ''}"
-				fill="currentColor"
+				fill={painted
+					? `url(#${uid}-${rideTone(block)}-${block.zone})`
+					: 'currentColor'}
 				role={onSelect || editable ? 'button' : undefined}
 				tabindex={onSelect || editable ? 0 : undefined}
 				aria-label={onSelect ? block.label : undefined}
@@ -412,19 +475,51 @@
 					})}
 			>
 				<title>{block.label}</title>
-			</polygon>
+			</path>
 		{/each}
+		{#if painted}
+			{#each zonesDrawn as zone (zone)}
+				{#each Object.entries(PAINT) as [paint, [top, foot]] (paint)}
+					<linearGradient id="{uid}-{paint}-{zone}" x1="0" y1="0" x2="0" y2="1">
+						{#each [top, foot] as share, at (at)}
+							<stop
+								offset={at}
+								style="stop-color:color-mix(in oklab, {zoneColor(
+									zone,
+								)} {share}%, var(--color-surface))"
+							/>
+						{/each}
+					</linearGradient>
+				{/each}
+			{/each}
+			<linearGradient
+				id="{uid}-cursor"
+				gradientUnits="userSpaceOnUse"
+				x1="0"
+				y1="0"
+				x2="0"
+				y2={BASE}
+			>
+				<stop offset="0" stop-color={cursorColor} stop-opacity="0" />
+				<stop offset="0.45" stop-color={cursorColor} />
+			</linearGradient>
+			<!-- What you rode, in full colour: the blocks again, cut to your line. -->
+			<clipPath id="{uid}-ridden">
+				{#each runs as points, i (i)}<polygon points={area(points)} />{/each}
+			</clipPath>
+			<g clip-path="url(#{uid}-ridden)" class="pointer-events-none">
+				{#each blocks as block, i (i)}
+					{#if block.startSeconds < elapsed}
+						<path d={block.shape} fill="url(#{uid}-ridden-{block.zone})" />
+					{/if}
+				{/each}
+			</g>
+		{/if}
 		{#if past && blocks.length === 0}
 			<!-- No workout under it: the ride's own power is the ground. -->
 			{#each runs as points, i (i)}
 				<polygon
-					points="{points.slice(
-						0,
-						points.indexOf(','),
-					)},{BASE} {points} {points.slice(
-						points.lastIndexOf(' ') + 1,
-						points.lastIndexOf(','),
-					)},{BASE}"
+					points={area(points)}
 					class="text-neon"
 					fill="currentColor"
 					opacity="0.45"
@@ -447,13 +542,13 @@
 		{/if}
 		<!-- Crisp top edge per block: the profile's shape, not just its tint. -->
 		{#each past ? [] : blocks as block, i (i)}
-			<polyline
-				points={block.edge}
-				style:color={ZONE_VAR[block.zone] || 'var(--color-muted)'}
+			<path
+				d={block.top}
+				style:color={zoneColor(block.zone)}
 				fill="none"
 				stroke="currentColor"
 				stroke-width={compact ? 1.5 : 2}
-				opacity="0.9"
+				opacity={painted && rideTone(block) !== 'now' ? 0.55 : 0.9}
 				vector-effect="non-scaling-stroke"
 			/>
 		{/each}
@@ -479,8 +574,9 @@
 				class="text-ink"
 				fill="none"
 				stroke="currentColor"
-				stroke-width="2"
-				opacity={past ? 0.95 : 0.7}
+				stroke-width={painted ? 1.25 : 2}
+				stroke-linejoin="round"
+				opacity={past || painted ? 0.95 : 0.7}
 				vector-effect="non-scaling-stroke"
 			/>
 		{/each}
@@ -517,11 +613,11 @@
 		<span
 			class="text-muted pointer-events-none absolute right-1.5 -translate-y-full {tv ||
 			ride
-				? 'font-mono tracking-widest'
+				? 'leading-none font-medium'
 				: 'num'} {tv
-				? 'text-[3vh] leading-none'
+				? 'text-[3vh]'
 				: ride
-					? 'text-2xl leading-none'
+					? 'pb-1 text-[max(13px,1.9vh)]'
 					: 'text-xs'}"
 			style="top: {(y(1) / H) * 100}%"
 		>
@@ -532,9 +628,9 @@
 		<!-- What the second line is, at its head: the unit, in its colour. -->
 		<span
 			class="text-watt pointer-events-none absolute -translate-y-full pl-1 {tv
-				? 'font-mono text-[2.4vh] leading-none tracking-widest'
+				? 'text-[2.4vh] leading-none font-medium'
 				: ride
-					? 'font-mono text-base leading-none tracking-widest'
+					? 'text-[max(13px,1.9vh)] leading-none font-medium'
 					: 'text-xs'}"
 			style="left: {Math.min(
 				94,
@@ -554,14 +650,14 @@
 		     a line tall, keeps even the target off line one when it is too
 		     wide (an empty line would be 0 px and show line two). -->
 		{#each segments as seg, i (i)}
-			{@const [target, length] = blockWords(seg, ftp, words.bias)}
+			{@const [target, length, rpm] = blockWords(seg, ftp, words.bias)}
 			{@const block = blocks[i]}
 			{@const now =
 				elapsed >= seg.startSeconds && elapsed < seg.startSeconds + seg.seconds}
 			<p
 				data-testid="block-words"
 				data-now={now}
-				class="num text-label text-ink pointer-events-none absolute flex h-[1lh] -translate-y-1/2 flex-wrap justify-center overflow-hidden px-1 leading-tight tracking-wide whitespace-nowrap data-[now=false]:font-medium data-[now=false]:opacity-80 data-[now=true]:font-bold"
+				class="num text-ink pointer-events-none absolute flex h-[1lh] -translate-y-1/2 flex-wrap justify-center overflow-hidden px-1 text-[max(13px,1.9vh)] leading-tight tracking-wide whitespace-nowrap data-[now=false]:font-medium data-[now=false]:opacity-80 data-[now=true]:font-bold"
 				style="left:{(block.x0 / W) * 100}%;width:{((block.x1 - block.x0) / W) *
 					100}%;top:{((Math.max(block.yFrom, block.yTo) + BASE) / 2 / H) *
 					100}%"
@@ -570,9 +666,11 @@
 				     (D17, #4189). -->
 				<span class="h-full"></span>{#if !now}<span class="shrink-0">
 						{target}
-					</span><span class="ml-2 shrink-0">· {length}</span>{:else}<span
-						class="shrink-0"
-					>
+					</span><span class="ml-2 shrink-0">· {length}</span>{#if rpm}<span
+							class="ml-2 shrink-0"
+						>
+							· {rpm}
+						</span>{/if}{:else}<span class="shrink-0">
 						{length}
 					</span>{/if}
 			</p>
@@ -588,5 +686,15 @@
 				<line {...cursor} />
 			</svg>
 		{/if}
+	{/if}
+	{#if head}
+		<!-- You, on your own line: HTML, as the stretched viewBox makes an egg of a
+		     circle. -->
+		<span
+			aria-hidden="true"
+			data-testid="graph-head"
+			class="bg-watt text-watt glow-stroke ring-surface pointer-events-none absolute size-[max(12px,1.6vh)] -translate-1/2 rounded-full ring-2 forced-colors:bg-[Highlight]"
+			style="left:{(head.x / W) * 100}%;top:{(head.y / H) * 100}%"
+		></span>
 	{/if}
 </div>

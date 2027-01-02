@@ -24,7 +24,7 @@ vi.mock('#lib/channel/mic-level.ts', () => ({
 vi.mock('#lib/channel/denoiser.ts', () => ({ createDenoiser: vi.fn() }));
 
 import { createDenoiser } from '#lib/channel/denoiser.ts';
-import { createVoiceGate } from '#lib/channel/mic-level.ts';
+import { type VoiceState, createVoiceGate } from '#lib/channel/mic-level.ts';
 import {
 	DENOISE_WAIT_MS,
 	SILENT_MS,
@@ -81,7 +81,10 @@ function stubAudio() {
 		return {
 			currentTime: 0,
 			state: 'running',
-			createMediaStreamSource: () => ({ connect: vi.fn() }),
+			createMediaStreamSource: () => ({
+				connect: vi.fn(),
+				disconnect: vi.fn(),
+			}),
 			createGain: () => {
 				const node = {
 					gain: { value: 1, setTargetAtTime: vi.fn() },
@@ -111,6 +114,8 @@ function host(over: Partial<MicChainHost> = {}): MicChainHost {
 	return {
 		devices: {
 			micId: '',
+			sinkId: '',
+			defaultMic: '',
 			besideBluetooth: null,
 			forgetMicIfUnplugged: vi.fn(),
 			heardNothing: vi.fn(),
@@ -290,25 +295,9 @@ describe('what the call hears', () => {
 		expect(deps.heard).toHaveBeenLastCalledWith(0);
 	});
 
-	it('follows push-to-talk rather than the level', async () => {
-		const deps = host();
-		const chain = createMicChain(deps);
-		await chain.open();
-		chain.setMode('ptt');
-
-		chain.setPttHeld(true);
-		expect(chain.transmitting).toBe(true);
-		chain.setPttHeld(false);
-		expect(chain.transmitting).toBe(false);
-	});
-
-	it('tells the audio-thread gate who decides: the call, push-to-talk, or the level', async () => {
+	it('tells the audio-thread gate who decides: the call, or the level', async () => {
 		const set = vi.fn();
-		let post: (s: {
-			level: number;
-			open: boolean;
-			threshold: number;
-		}) => void = () => {};
+		let post: (s: VoiceState) => void = () => {};
 		vi.mocked(createVoiceGate).mockImplementationOnce(
 			async (_c, _s, onState) => {
 				post = onState;
@@ -320,40 +309,43 @@ describe('what the call hears', () => {
 				};
 			},
 		);
+		const heard = {
+			level: 0.1,
+			open: true,
+			threshold: 0.012,
+			before: 0.2,
+			removed: 24,
+		};
 		let live = false;
 		const deps = host({ live: () => live });
 		const chain = createMicChain(deps);
 		await chain.open();
 		expect(set).toHaveBeenLastCalledWith(
-			expect.objectContaining({ force: 'shut', auto: true }),
+			expect.objectContaining({ shut: true, auto: true }),
 		);
 		live = true;
-		post({ level: 0.1, open: true, threshold: 0.012 });
+		post(heard);
 		expect(set).toHaveBeenLastCalledWith(
-			expect.objectContaining({ force: null }),
+			expect.objectContaining({ shut: false }),
 		);
 		expect(chain.transmitting).toBe(true);
 		expect(chain.effectiveThreshold).toBe(0.012);
-		chain.setMode('ptt');
-		expect(set).toHaveBeenLastCalledWith(
-			expect.objectContaining({ force: 'shut' }),
-		);
-		chain.setPttHeld(true);
-		expect(set).toHaveBeenLastCalledWith(
-			expect.objectContaining({ force: 'open' }),
-		);
 		const calls = set.mock.calls.length;
-		post({ level: 0.1, open: true, threshold: 0.012 });
+		post(heard);
 		expect(set.mock.calls.length).toBe(calls); // nothing new, nothing sent
+		// The room it measured goes with it: the next open measures its own.
+		chain.close();
+		expect(chain.effectiveThreshold).toBe(chain.threshold);
 	});
 
 	describe('noise cancellation', () => {
 		const gate = { connect: vi.fn() } as unknown as AudioNode;
+		const set = vi.fn();
 		const withGate = () =>
 			vi.mocked(createVoiceGate).mockImplementationOnce(async () => ({
 				kind: 'worklet',
 				out: gate,
-				set: () => {},
+				set,
 				stop: () => {},
 			}));
 		const denoiser = () => ({
@@ -383,7 +375,10 @@ describe('what the call hears', () => {
 			expect(lift.disconnect).toHaveBeenCalledWith(gate);
 			expect(lift.connect).toHaveBeenCalledWith(made.node);
 			expect(made.node.connect).toHaveBeenCalledWith(gate);
-			expect(chain.noiseFault).toBe(false);
+			// The mic as it was goes beside it, for the strength and the meter.
+			expect(lift.connect).toHaveBeenLastCalledWith(gate, 0, 1);
+			expect(chain.noiseRunning).toBe(true);
+			expect(chain.noiseFault).toBe('');
 		});
 
 		it('goes in before the track does when it is already here', async () => {
@@ -400,9 +395,9 @@ describe('what the call hears', () => {
 		it('leaves a machine that cannot keep up on the gate alone, and says so', async () => {
 			withGate();
 			const made = denoiser();
-			let overloaded = () => {};
-			vi.mocked(createDenoiser).mockImplementationOnce(async (_, tooHeavy) => {
-				overloaded = tooHeavy;
+			let stopped = (_: 'slow' | 'load') => {};
+			vi.mocked(createDenoiser).mockImplementationOnce(async (_, tell) => {
+				stopped = tell;
 				return made;
 			});
 			const chain = createMicChain(host());
@@ -411,10 +406,17 @@ describe('what the call hears', () => {
 			const [lift] = gains;
 			lift.connect.mockClear();
 
-			overloaded();
+			stopped('slow');
 			expect(made.dispose).toHaveBeenCalled();
 			expect(lift.connect).toHaveBeenCalledWith(gate);
-			expect(chain.noiseFault).toBe(true);
+			expect(chain.noiseRunning).toBe(false);
+			expect(chain.noiseFault).toBe('slow');
+
+			// One that stops after its mic closed says nothing about the next.
+			chain.close();
+			chain.setNoise('standard');
+			stopped('slow');
+			expect(chain.noiseFault).toBe('');
 		});
 
 		it('keeps the mic when it cannot load, and says so', async () => {
@@ -423,7 +425,7 @@ describe('what the call hears', () => {
 			const chain = createMicChain(host());
 			expect(await chain.open()).toBe(true);
 			await settle();
-			expect(chain.noiseFault).toBe(true);
+			expect(chain.noiseFault).toBe('load');
 			expect(gains[0].disconnect).not.toHaveBeenCalled();
 		});
 
@@ -444,7 +446,26 @@ describe('what the call hears', () => {
 			await settle();
 			expect(deps.publish).not.toHaveBeenCalled();
 			expect(made.dispose).toHaveBeenCalled();
-			expect(chain.noiseFault).toBe(false);
+			expect(chain.noiseFault).toBe('');
+		});
+
+		it('changes strength in place, without loading the model again', async () => {
+			withGate();
+			vi.mocked(createDenoiser).mockResolvedValueOnce(denoiser());
+			const chain = createMicChain(host());
+			await chain.open();
+			chain.setNoise('light');
+			expect(set.mock.lastCall![0].keep).toBeCloseTo(0.178, 3); // -15 dB
+			chain.setNoise('strong');
+			expect(set.mock.lastCall![0].keep).toBeCloseTo(0.01, 3); // -40 dB
+			expect(createDenoiser).toHaveBeenCalledTimes(1);
+		});
+
+		it('says so where no worklet runs it', async () => {
+			const chain = createMicChain(host());
+			await chain.open();
+			expect(chain.noiseFault).toBe('browser');
+			expect(createDenoiser).not.toHaveBeenCalled();
 		});
 
 		it('comes out when the rider turns it off, and that is no fault', async () => {
@@ -454,39 +475,11 @@ describe('what the call hears', () => {
 			const chain = createMicChain(host());
 			await chain.open();
 			await settle();
-			chain.setNoiseSuppression(false);
+			chain.setNoise('off');
 			expect(made.dispose).toHaveBeenCalled();
 			expect(gains[0].connect).toHaveBeenLastCalledWith(gate);
-			expect(chain.noiseFault).toBe(false);
+			expect(chain.noiseFault).toBe('');
 		});
-	});
-
-	it('opens for a held Talk in voice activation, and shuts after it over a quiet room (#4163)', async () => {
-		const deps = host();
-		const chain = createMicChain(deps);
-		await chain.open();
-		meterLevel(0);
-		expect(chain.transmitting).toBe(false);
-
-		chain.setPttHeld(true);
-		expect(chain.transmitting).toBe(true);
-		// Under the threshold, and still you speaking: your own tile lights.
-		meterLevel(0.01);
-		expect(deps.heard).toHaveBeenLastCalledWith(0.01);
-		chain.setPttHeld(false);
-		meterLevel(0);
-		expect(chain.transmitting).toBe(false);
-	});
-
-	it('leaves push-to-talk with the gate shut, not with the button stuck', async () => {
-		const chain = createMicChain(host());
-		await chain.open();
-		chain.setMode('ptt');
-		chain.setPttHeld(true);
-		expect(chain.transmitting).toBe(true);
-
-		chain.setMode('gate');
-		expect(chain.transmitting).toBe(false);
 	});
 });
 
@@ -510,6 +503,113 @@ describe('the mic test (#178)', () => {
 		expect(chain.testing).toBe(false);
 		expect(capture.stop).toHaveBeenCalled();
 		expect(deps.silenced).toHaveBeenCalled();
+	});
+
+	// The second capture had no handle left on it: the rider heard themselves
+	// until they closed the page.
+	it('a second press while the device comes up stops it, with no capture left', async () => {
+		const chain = createMicChain(host());
+		const starting = chain.startTest();
+		expect(chain.testing).toBe(true);
+		await chain.startTest();
+		chain.stopTest();
+		await starting;
+		expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(1);
+		expect(capture.stop).toHaveBeenCalled();
+		expect(chain.testing).toBe(false);
+	});
+});
+
+describe('switching mics', () => {
+	/** A device store the test can turn, and every capture handed out. */
+	function rig() {
+		const devices = {
+			...host().devices,
+			micId: '',
+			defaultMic: 'Laptop',
+			besideBluetooth: null as { deviceId: string } | null,
+		};
+		const tracks: ReturnType<typeof fakeTrack>[] = [];
+		const hardware = vi.mocked(navigator.mediaDevices.getUserMedia);
+		hardware.mockImplementation(async () => {
+			const track = fakeTrack();
+			tracks.push(track);
+			return {
+				getAudioTracks: () => [track],
+				getTracks: () => [track],
+			} as unknown as MediaStream;
+		});
+		const deps = host({ devices });
+		return { devices, tracks, hardware, deps, chain: createMicChain(deps) };
+	}
+
+	it('moves under the same published track, and only then lets the old mic go', async () => {
+		const { devices, tracks, deps, chain } = rig();
+		await chain.open();
+		devices.micId = 'usb';
+		await chain.switchMic();
+		expect(tracks.map((t) => t.stop.mock.calls.length)).toEqual([1, 0]);
+		expect(tracks.map((t) => t.watched)).toEqual([0, 1]);
+		expect(deps.publish).toHaveBeenCalledTimes(1);
+		expect(deps.unpublish).not.toHaveBeenCalled();
+		expect(deps.silenced).not.toHaveBeenCalled();
+		expect(chain.pick).toBe('usb');
+	});
+
+	it('keeps the mic it has when the new one refuses, and says so', async () => {
+		const { devices, tracks, hardware, chain } = rig();
+		await chain.open();
+		hardware.mockRejectedValueOnce(new Error('NotReadableError'));
+		devices.micId = 'busy';
+		await expect(chain.switchMic()).rejects.toThrow('NotReadableError');
+		expect(tracks).toHaveLength(1);
+		expect(tracks[0].stop).not.toHaveBeenCalled();
+		expect(chain.pick).toBe('');
+	});
+
+	it('lands a pick made while the mic is still starting', async () => {
+		const { devices, tracks, chain } = rig();
+		const opening = chain.open();
+		devices.micId = 'usb';
+		await chain.switchMic();
+		await opening;
+		expect(chain.pick).toBe('usb');
+		expect(tracks.filter((t) => !t.stop.mock.calls.length)).toHaveLength(1);
+	});
+
+	it('takes the last of two quick picks and hands the other back', async () => {
+		const { devices, tracks, chain } = rig();
+		await chain.open();
+		devices.micId = 'usb';
+		const first = chain.switchMic();
+		devices.micId = 'pods';
+		await Promise.all([first, chain.switchMic()]);
+		expect(chain.pick).toBe('pods');
+		expect(tracks.filter((t) => !t.stop.mock.calls.length)).toHaveLength(1);
+	});
+
+	it('follows the system default when it moves, and nothing else', async () => {
+		const { devices, tracks, chain } = rig();
+		await chain.open();
+		await chain.follow(); // some other device came or went
+		expect(tracks).toHaveLength(1);
+		devices.defaultMic = 'Headset';
+		await chain.follow();
+		expect(tracks.map((t) => t.stop.mock.calls.length)).toEqual([1, 0]);
+		await chain.follow();
+		devices.defaultMic = ''; // the browser took the names back
+		await chain.follow();
+		expect(tracks).toHaveLength(2);
+	});
+
+	it('names the mic it is on when the pick would not open', async () => {
+		const { devices, hardware, chain } = rig();
+		devices.micId = 'busy';
+		hardware.mockRejectedValueOnce(new Error('NotReadableError'));
+		await chain.open();
+		expect(chain.instead).toBe('Laptop');
+		await chain.switchMic();
+		expect(chain.instead).toBe('');
 	});
 });
 
@@ -571,7 +671,19 @@ describe('a chosen mic that hears nothing', () => {
 		meterLevel(0);
 		await vi.advanceTimersByTimeAsync(SILENT_MS);
 		expect(deps.devices.heardNothing).toHaveBeenCalledWith('mac');
-		expect(deps.publish).toHaveBeenCalledTimes(2);
+		expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(2);
+		expect(chain.silent).toBe(false);
+	});
+
+	// A mute switch on the mic looked like a gate set too high.
+	it('says so when it is the rider’s own, until it is heard', async () => {
+		const chain = createMicChain(host());
+		await chain.open();
+		meterLevel(0);
+		await vi.advanceTimersByTimeAsync(SILENT_MS);
+		expect(chain.silent).toBe(true);
+		meterLevel(0.0004);
+		expect(chain.silent).toBe(false);
 	});
 
 	it('stays once it has heard the room', async () => {

@@ -1,14 +1,19 @@
 package hub
 
+import "github.com/natrontech/wattroom/server/internal/protocol"
+
 // SetStanding carries a rider's level and rider streak to every channel they
-// stand in, after a ride of theirs is saved. The door reads both when a socket
+// stand in, after anything that pays them XP. The door reads both when a socket
 // opens, so without this the cozy room showed the level a rider walked in
-// with until they rejoined, and never saw the level they just rode to. The
-// caller has read both from the store; the hub only copies them in.
-func (h *Hub) SetStanding(riderID string, totalXp int64, streakWeeks int) {
+// with until they rejoined, and never saw the level they just earned. The
+// rider's own screens hear it too, on their lane (rider_lane.go), with the
+// badges it came with: whatever page they are on, their level is the new one.
+// The caller has read both from the store; the hub only copies them in.
+func (h *Hub) SetStanding(riderID string, totalXp int64, streakWeeks int, badges []string) {
 	for _, rm := range h.liveChannels() {
 		rm.setStanding(riderID, totalXp, streakWeeks)
 	}
+	deliver(h.log, h.lanes.all(riderID, protocol.LobbyLane{Xp: &protocol.XpNews{Total: totalXp, Badges: badges}}))
 }
 
 // setStanding is SetStanding for one room: every socket of the rider's, the

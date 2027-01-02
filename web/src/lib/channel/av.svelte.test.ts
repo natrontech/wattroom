@@ -443,6 +443,8 @@ interface MicHardware {
 	asked(): string[];
 	/** How many captures the browser handed out are still running (#4161). */
 	running(): number;
+	/** Another app holds this mic: its open is refused. */
+	refuse(id: string): void;
 	/** The next capture is the grant that names the devices: these, after it. */
 	nameOnGrant(devices: Partial<MediaDeviceInfo>[]): void;
 }
@@ -465,7 +467,7 @@ function withMicHardware<T>(
 			graphs += 1;
 		}
 		createMediaStreamSource() {
-			return { connect() {} };
+			return { connect() {}, disconnect() {} };
 		}
 		createGain() {
 			return { gain: { value: 0, setTargetAtTime() {} }, connect() {} };
@@ -487,6 +489,7 @@ function withMicHardware<T>(
 	let capture: FakeCapture | null = null;
 	const captures: FakeCapture[] = [];
 	const asked: string[] = [];
+	let busy = 'none';
 	let devices = initialDevices;
 	let named: Partial<MediaDeviceInfo>[] | null = null;
 	const listeners = new Map<string, () => unknown>();
@@ -499,6 +502,8 @@ function withMicHardware<T>(
 			}) => {
 				asked.push(constraints.audio.deviceId?.exact ?? '');
 				if (refuse) throw refuse;
+				if (constraints.audio.deviceId?.exact === busy)
+					throw new DOMException('in use', 'NotReadableError');
 				capture = new FakeCapture();
 				captures.push(capture);
 				if (named) [devices, named] = [named, null];
@@ -520,6 +525,9 @@ function withMicHardware<T>(
 		graphs: () => graphs,
 		asked: () => asked,
 		running: () => captures.filter((c) => !c.stopped).length,
+		refuse(id) {
+			busy = id;
+		},
 		nameOnGrant(next) {
 			named = next;
 		},
@@ -647,6 +655,23 @@ describe('createChannelAv', () => {
 		expect(screenPublished(), 'the call still sees the screen').toBe(false);
 		expect(screenCaptured(), 'the screen is still being captured').toBe(false);
 		expect(av.stageSources.map((s) => s.key)).toEqual([]);
+		dispose();
+	});
+
+	// A reload while away (#480) steps out before the call is up again.
+	it('joined while away opens no mic, and says it will on the way back', async () => {
+		let av!: ReturnType<typeof createChannelAv>;
+		const dispose = $effect.root(() => {
+			av = createChannelAv(channelAddress('c', 'mfw', 'MFW'));
+		});
+		await av.setAway(true);
+		await av.join({ mic: true });
+		expect(av.status).toBe('live');
+		expect(av.micOn).toBe(false);
+		expect(av.micBeforeAway).toBe(true);
+		// Hanging up ends that promise with the call.
+		av.leave();
+		expect(av.micBeforeAway).toBe(false);
 		dispose();
 	});
 
@@ -885,13 +910,13 @@ describe('createChannelAv', () => {
 			});
 			expect(av.mics).toEqual([]);
 
-			await av.toggleMicTest();
+			await av.mic.toggleTest();
 
-			expect(av.micTesting).toBe(true);
+			expect(av.mic.chain.testing).toBe(true);
 			await vi.waitFor(() =>
 				expect(av.mics.map((m) => m.label)).toEqual(['Yeti Stereo Microphone']),
 			);
-			await av.toggleMicTest();
+			await av.mic.toggleTest();
 			dispose();
 		}, [yeti]);
 	});
@@ -1113,12 +1138,12 @@ describe('createChannelAv', () => {
 				const dispose = $effect.root(() => {
 					av = createChannelAv(channelAddress('c', 'mfw', 'MFW'));
 				});
-				await av.toggleMicTest();
-				expect(av.micTesting).toBe(true);
+				await av.mic.toggleTest();
+				expect(av.mic.chain.testing).toBe(true);
 
 				hw.unplug();
 
-				expect(av.micTesting).toBe(false);
+				expect(av.mic.chain.testing).toBe(false);
 				expect(av.micFault).toBe(true);
 				// Nothing to reconnect to outside voice: the button just clears it.
 				await av.reconnectMic();
@@ -1147,6 +1172,30 @@ describe('createChannelAv', () => {
 				await hw.plugIn([{ kind: 'audioinput', deviceId: 'default' }]);
 
 				expect(av.micId).toBe('');
+				dispose();
+			});
+		});
+
+		// A system that moves its default without a word to the browser.
+		it('looks at the devices again when the rider is back at the window', async () => {
+			await withMicHardware(async (hw) => {
+				let av!: ReturnType<typeof createChannelAv>;
+				const dispose = $effect.root(() => {
+					av = createChannelAv(channelAddress('c', 'mfw', 'MFW'));
+				});
+				const usual = navigator.mediaDevices.enumerateDevices;
+				navigator.mediaDevices.enumerateDevices = async () =>
+					[
+						{
+							kind: 'audioinput',
+							deviceId: 'default',
+							label: 'Default - Jabra',
+						},
+					] as MediaDeviceInfo[];
+				window.dispatchEvent(new Event('focus'));
+				await vi.waitFor(() => expect(av.mics).toHaveLength(1));
+				navigator.mediaDevices.enumerateDevices = usual;
+				av.leave();
 				dispose();
 			});
 		});
@@ -1271,6 +1320,24 @@ describe('createChannelAv', () => {
 			);
 		});
 
+		// The silent one: the picker used to name a mic the call was not on.
+		it('stays on the mic it had when the picked one refuses, and the picker says so', async () => {
+			await withMicHardware(async (hw) => {
+				let av!: ReturnType<typeof createChannelAv>;
+				const dispose = $effect.root(() => {
+					av = createChannelAv(channelAddress('c', 'mfw', 'MFW'));
+				});
+				await av.join();
+				hw.refuse('pods');
+				await av.setMic('pods');
+				expect(av.micId).toBe('');
+				expect(av.micOn).toBe(true);
+				expect(hw.running()).toBe(1);
+				expect(av.error?.message).toMatch(/microphone/i);
+				dispose();
+			}, airpods);
+		});
+
 		it('keeps the rider’s own pick, the headset’s too, and remembers it', async () => {
 			await withMicHardware(async (hw) => {
 				let av!: ReturnType<typeof createChannelAv>;
@@ -1338,14 +1405,16 @@ describe('createChannelAv', () => {
 			const dispose = $effect.root(() => {
 				mixer.setMusic(music);
 				const av = createChannelAv(channelAddress('c', 'mfw', 'MFW'));
-				av.setGateThreshold(set);
+				av.mic.chain.setThreshold(set);
 				av.setDeckPlaying(deck);
 
-				expect(av.gateThreshold).toBeCloseTo(set, 10);
-				expect(av.effectiveGateThreshold).toBeCloseTo(want, 10);
+				expect(av.mic.chain.threshold).toBeCloseTo(set, 10);
+				expect(av.mic.chain.effectiveThreshold).toBeCloseTo(want, 10);
 				// Off the axis, the meter's mark stops being the gate.
-				expect(av.effectiveGateThreshold).toBeLessThanOrEqual(GATE_CEIL);
-				expect(av.effectiveGateThreshold).toBeGreaterThanOrEqual(GATE_FLOOR);
+				expect(av.mic.chain.effectiveThreshold).toBeLessThanOrEqual(GATE_CEIL);
+				expect(av.mic.chain.effectiveThreshold).toBeGreaterThanOrEqual(
+					GATE_FLOOR,
+				);
 			});
 			dispose();
 			mixer.setMusic(70);
@@ -1355,10 +1424,10 @@ describe('createChannelAv', () => {
 	it('clamps a threshold to somewhere the meter can draw it', () => {
 		const dispose = $effect.root(() => {
 			const av = createChannelAv(channelAddress('c', 'mfw', 'MFW'));
-			av.setGateThreshold(0);
-			expect(av.gateThreshold).toBe(GATE_FLOOR);
-			av.setGateThreshold(1);
-			expect(av.gateThreshold).toBe(GATE_CEIL);
+			av.mic.chain.setThreshold(0);
+			expect(av.mic.chain.threshold).toBe(GATE_FLOOR);
+			av.mic.chain.setThreshold(1);
+			expect(av.mic.chain.threshold).toBe(GATE_CEIL);
 		});
 		dispose();
 	});
@@ -1838,16 +1907,19 @@ describe('the duck effect surviving av.speaking changing shape mid-conversation'
 			dispose();
 		});
 
-		it('says why when the switch is refused', async () => {
+		it('says why when the switch is refused, and the picker goes back', async () => {
 			let av!: ReturnType<typeof createChannelAv>;
 			const dispose = $effect.root(() => {
 				av = createChannelAv(channelAddress('c', 'mfw', 'MFW'));
 			});
 			await av.join();
+			await av.setCam('built-in');
 			refuseSwitches(true);
 			await av.setCam('usb-cam');
 			refuseSwitches(false);
 			expect(av.error?.message).toMatch(/camera/i);
+			expect(av.camId).toBe('built-in');
+			await av.setCam('');
 			dispose();
 		});
 	});

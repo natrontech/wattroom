@@ -179,4 +179,39 @@ describe('device choices', () => {
 			expect(d.micId).toBe('');
 		});
 	});
+
+	it('plays on the system’s speakers while the picked ones are unplugged', async () => {
+		const choices = createDeviceChoices();
+		choices.setOut('usb');
+		expect(choices.sinkId).toBe('usb'); // nothing listed yet: no verdict
+		enumerated = [device('audiooutput', 'default')];
+		await choices.changed();
+		expect(choices.sinkId).toBe('');
+		enumerated = [
+			device('audiooutput', 'default'),
+			device('audiooutput', 'usb'),
+		];
+		await choices.changed();
+		expect(choices.sinkId).toBe('usb');
+		expect(choices.outId).toBe('usb');
+	});
+
+	it('names the system default where the browser does', async () => {
+		const choices = createDeviceChoices();
+		enumerated = [
+			{ ...device('audioinput', 'default'), label: 'Standard - Jabra - Link' },
+		];
+		await choices.changed();
+		expect(choices.defaultMic).toBe('Jabra - Link');
+	});
+
+	it('takes the first mic listed for the default where no browser says', async () => {
+		const choices = createDeviceChoices();
+		enumerated = ['Headset', 'Laptop'].map((label) => ({
+			...device('audioinput', label),
+			label,
+		}));
+		await choices.changed();
+		expect(choices.defaultMic).toBe('Headset');
+	});
 });

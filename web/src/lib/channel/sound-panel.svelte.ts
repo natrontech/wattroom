@@ -1,9 +1,8 @@
 /**
  * Whether the Sound panel is up (#914). It used to be `QuickAudio`'s own
  * `open`, which was fine while its button was the only way in; the mic's menu
- * is a second one, and "Tune your gate…" has to reach the surface that holds
- * the meter. One `QuickAudio` is mounted at a time, so this still draws one
- * modal.
+ * is a second one, and it has to reach the surface that holds the meter. One
+ * `QuickAudio` is mounted at a time, so this still draws one modal.
  */
 import { channelConnection } from '#lib/channel/connection.svelte.ts';
 

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tick } from 'svelte';
 import { channelAddress, crewSessionAddress } from '#lib/channel/address.ts';
 
@@ -34,8 +34,11 @@ const live = {
 	},
 };
 // Voice never joined: no call, no screens, nobody speaking.
+let voice = $state('off');
 const av = {
-	status: 'idle',
+	get status() {
+		return voice;
+	},
 	stageSources: [],
 	speaking: {},
 	setDeckPlaying() {},
@@ -59,6 +62,7 @@ describe('connectionCues', () => {
 		// test's opening observation.
 		fakeTick = null;
 		fakePoke = null;
+		voice = 'off';
 		signedIn.me = null;
 		listening.rejoin();
 	});
@@ -79,14 +83,14 @@ describe('connectionCues', () => {
 			roster: [{ id: 'bob', name: 'Bob', away: true }],
 		};
 		await tick();
-		expect(played).toEqual(['leave']);
+		expect(played).toEqual(['away']);
 
 		fakeTick = {
 			state: idle,
 			roster: [{ id: 'bob', name: 'Bob', away: false }],
 		};
 		await tick();
-		expect(played).toEqual(['leave', 'join']);
+		expect(played).toEqual(['away', 'back']);
 	});
 
 	// #2721: a rider looking at the screen heard the cue and nothing else.
@@ -130,6 +134,77 @@ describe('connectionCues', () => {
 			],
 		};
 		await tick();
+		expect(played).toEqual(['join']);
+	});
+
+	describe('the door', () => {
+		const at = (ids: string[], voice: string[] = []) => ({
+			state: idle,
+			roster: ids.map((id) => ({ id, name: id })),
+			voice,
+		});
+		async function walk(...ticks: unknown[]) {
+			for (const next of ticks) {
+				fakeTick = next;
+				await tick();
+			}
+			return played.splice(0);
+		}
+		beforeEach(() => {
+			vi.useFakeTimers();
+			signedIn.me = { id: 'me' };
+			fakeTick = null;
+			listen();
+			played.length = 0;
+		});
+		afterEach(() => vi.useRealTimers());
+
+		it('says nobody who was there already, nor yourself', async () => {
+			expect(await walk(null, at(['bob']), at(['bob', 'me']))).toEqual([]);
+		});
+
+		// Opening the channel and entering its call seconds apart is one arrival.
+		it('says a rider once who comes in and enters the call', async () => {
+			expect(
+				await walk(
+					at(['bob']),
+					at(['bob', 'ann']),
+					at(['bob', 'ann'], ['ann']),
+				),
+			).toEqual(['join']);
+			// Bob was here all along: his entering the call is news.
+			expect(await walk(at(['bob', 'ann'], ['ann', 'bob']))).toEqual(['join']);
+		});
+
+		it('says a goodbye once it is one, from both doors together', async () => {
+			await walk(at(['bob', 'ann'], ['ann']));
+			expect(await walk(at(['bob'], ['ann']), at(['bob']))).toEqual([]);
+			vi.advanceTimersByTime(3000);
+			expect(played.splice(0)).toEqual(['leave']);
+		});
+
+		it('says neither for a page reloaded', async () => {
+			await walk(at(['bob', 'ann'], ['ann']));
+			expect(
+				await walk(
+					at(['bob']),
+					at(['bob', 'ann']),
+					at(['bob', 'ann'], ['ann']),
+				),
+			).toEqual([]);
+			vi.advanceTimersByTime(20_000);
+			expect(played).toEqual([]);
+		});
+	});
+
+	it('says when your own call connects, and not when it comes back', async () => {
+		listen();
+		await tick();
+		played.length = 0;
+		for (const next of ['connecting', 'live', 'reconnecting', 'live']) {
+			voice = next;
+			await tick();
+		}
 		expect(played).toEqual(['join']);
 	});
 

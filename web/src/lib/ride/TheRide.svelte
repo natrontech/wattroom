@@ -7,6 +7,7 @@
 	 * this view only reads it. A voice channel's ride is drawn by its
 	 * Training page (`channel`); anywhere else this sends the rider there.
 	 */
+	import { mapView } from '#lib/ride/map-view.ts';
 	import { onDestroy, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { apiBlob } from '#lib/api.ts';
@@ -48,7 +49,7 @@
 	const profile = createProfileStore();
 	const ftp = $derived(profile.current.ftp);
 	const custom = customWorkouts();
-	const shelf = $derived(buildShelf(custom.all));
+	const shelf = $derived(buildShelf(custom.all, account.me?.lthr));
 	const flags = theRide.flags;
 
 	const session = $derived(theRide.session);
@@ -79,10 +80,11 @@
 
 	// The road for the TV's horizon (#3641): a free ride's. A workout's TV
 	// horizon is its graph, on a road too, as the riding screen's is (#4426).
+	const onRoad = $derived(
+		session ? skylineOf(session.road, session.segments, ftp) : null,
+	);
 	const tvSkyline = $derived(
-		session && isOpenRoad(session.workout)
-			? skylineOf(session.road, session.segments, ftp)
-			: null,
+		session && isOpenRoad(session.workout) ? onRoad : null,
 	);
 
 	// The block, derived once for both screens that draw it: the riding
@@ -243,6 +245,13 @@
 		<TvOverlay
 			stats={session.live}
 			skyline={tvSkyline}
+			road={session.road?.readout}
+			map={mapView(
+				onRoad,
+				session.road
+					? { id: session.road.routeId, cut: session.road.cut }
+					: undefined,
+			)}
 			lthr={profile.current.lthr}
 			riders={[tvRider]}
 			segments={session.segments}
@@ -275,6 +284,7 @@
 			samples={session.recording}
 			{ftp}
 			execution={session.scored ? session.execution : undefined}
+			stats={session.live}
 		>
 			{#snippet actions()}
 				<!-- The end links forward (#1331): the ride's own page first, the

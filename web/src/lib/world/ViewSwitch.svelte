@@ -152,7 +152,7 @@
 				{@attach tooltip(why?.line)}
 				class={seg(state.pressed === '3d')}
 			>
-				3D{#if why?.short}<span class="text-muted ml-1 font-normal">
+				3D{#if why?.short}{' '}<span class="text-muted font-normal">
 						{state.worldOffered ? '⟳ ' : ''}{why.short}
 					</span>{/if}
 			</button>

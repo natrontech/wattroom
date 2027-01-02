@@ -86,6 +86,8 @@ type meResponse struct {
 	Credentials int32 `json:"credentials"`
 	// Auto-upload rides to the rider's own Strava (#34, default true).
 	StravaUpload bool `json:"stravaUpload"`
+	// Send the map of a ride on their own route with it (default true).
+	StravaMap bool `json:"stravaMap"`
 	// Email notifications for planned sessions (#117): the address is typed
 	// in on the profile, the opt-in defaults off, and MailAvailable hides the
 	// section entirely on servers that cannot send.
@@ -164,6 +166,7 @@ func (s *Service) handleUpdateMe(w http.ResponseWriter, r *http.Request) {
 		// Pointer: absent keeps the current value — a client that predates
 		// the field must not silently switch uploads off.
 		StravaUpload  *bool   `json:"stravaUpload"`
+		StravaMap     *bool   `json:"stravaMap"`
 		Email         *string `json:"email"`
 		NotifyPlanned *bool   `json:"notifyPlanned"`
 		// Pointer for the same reason: absent keeps the anchor. Zero clears
@@ -230,6 +233,10 @@ func (s *Service) handleUpdateMe(w http.ResponseWriter, r *http.Request) {
 	if req.StravaUpload != nil {
 		stravaUpload = *req.StravaUpload
 	}
+	stravaMap := user.StravaMap
+	if req.StravaMap != nil {
+		stravaMap = *req.StravaMap
+	}
 	// The address is a two-step ceremony now (#781): this stores a pending
 	// address and mails a link, and only the confirm handler moves it across.
 	// The profile write below never touches `email`; clearing goes through
@@ -256,7 +263,7 @@ func (s *Service) handleUpdateMe(w http.ResponseWriter, r *http.Request) {
 	}
 	updated, err := s.store.Queries.UpdateUserProfile(r.Context(), db.UpdateUserProfileParams{
 		ID: user.ID, DisplayName: req.DisplayName, FtpWatts: ftpWatts,
-		WeightKg: weightKg, StravaUpload: stravaUpload,
+		WeightKg: weightKg, StravaUpload: stravaUpload, StravaMap: stravaMap,
 		NotifyPlanned: notify, Lthr: lthr,
 		FtpSource:    nextSource(protocol.SourceOf(user.FtpSource), req.FtpSource, user.FtpWatts != ftpWatts),
 		WeightSource: nextSource(protocol.SourceOf(user.WeightSource), req.WeightSource, user.WeightKg != weightKg),
@@ -448,6 +455,7 @@ func (s *Service) fullMe(ctx context.Context, user db.User) meResponse {
 func (s *Service) toMe(u db.User) meResponse {
 	return meResponse{
 		StravaUpload:  u.StravaUpload,
+		StravaMap:     u.StravaMap,
 		ID:            store.UUIDString(u.ID),
 		DisplayName:   u.DisplayName,
 		AvatarURL:     u.AvatarUrl,

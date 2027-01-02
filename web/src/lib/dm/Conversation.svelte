@@ -86,6 +86,9 @@
 				: undefined),
 	);
 	const peerName = $derived(knownName ?? fetchedName ?? 'them');
+	// What every feed knows of them: a friend you have not written to yet has no
+	// head, and still has a picture and a level.
+	const face = $derived(people.face(peerId));
 	let asked = false;
 	$effect(() => {
 		// Nothing left to learn: the list says friend and the head says name.
@@ -104,6 +107,7 @@
 					id,
 					name: res.data.displayName,
 					avatarUrl: res.data.avatarUrl,
+					totalXp: res.data.totalXp,
 					statusLine: res.data.statusLine,
 				},
 			]);
@@ -196,8 +200,8 @@
 	</a>
 	<Avatar
 		name={peerName}
-		avatarUrl={head?.peerAvatarUrl}
-		xp={head?.peerTotalXp}
+		avatarUrl={face?.avatarUrl ?? head?.peerAvatarUrl}
+		xp={face?.totalXp ?? head?.peerTotalXp}
 		{status}
 		size={36}
 	/>
@@ -216,7 +220,7 @@
 				{peerName}
 			</a>
 			<span class="text-muted flex min-w-0 overflow-hidden text-xs">
-				<StatusMark line={people.face(peerId)?.statusLine} size={13} text />
+				<StatusMark line={face?.statusLine} size={13} text />
 			</span>
 		</span>
 		{#if where || status === 'offline'}
@@ -256,8 +260,8 @@
 		<div class="mb-4 text-center">
 			<Avatar
 				name={peerName}
-				avatarUrl={head?.peerAvatarUrl}
-				xp={head?.peerTotalXp}
+				avatarUrl={face?.avatarUrl ?? head?.peerAvatarUrl}
+				xp={face?.totalXp ?? head?.peerTotalXp}
 				size={48}
 			/>
 			<p class="mt-2 font-semibold break-words">{peerName}</p>

@@ -35,6 +35,8 @@ export const SPRITE_LIGHT = {
 	light: { value: new THREE.Color(1, 1, 1) },
 	fog: { value: new THREE.Color(1, 1, 1) },
 	fogK: { value: 0 },
+	/** 1 while it snows: what grows by the road is white where the light falls on it (roadside.ts). */
+	snow: { value: 0 },
 };
 
 /** The named view nearest a turn: the head is drawn for one of those. */
@@ -223,7 +225,8 @@ export function riderSheet(figure: Figure): RiderSheet {
 				(frame / FRAMES) * 8,
 				CELL_W / 2,
 				GROUND,
-				{ shadow: true, standing, yaw: deg },
+				// Its shadow lies on the road (crew.ts): the room's, drawn upright under the wheels, was a row of dots on any slope.
+				{ standing, yaw: deg },
 			);
 			g.restore();
 		}
@@ -247,6 +250,39 @@ export function riderSheet(figure: Figure): RiderSheet {
 	};
 }
 
+const ahead = new THREE.Vector3();
+const eye = new THREE.Vector3();
+/**
+ * How far a rider is tipped on the screen by the slope they ride, radians:
+ * seen from the side both wheels stand on the road, seen from behind not at
+ * all. Drawn level on a climb, one wheel hung over it and the other sank.
+ */
+export function leanOf(
+	rider: THREE.Object3D,
+	at: THREE.Vector3,
+	camera: THREE.Camera,
+): number {
+	eye.copy(at).applyMatrix4(camera.matrixWorldInverse);
+	/** The way ahead as the screen draws it, `rise` up a metre on: its angle, and how much of it lies across the view. */
+	const drawn = (rise: number) => {
+		const h = rider.rotation.y;
+		ahead
+			.set(Math.sin(h), rise, Math.cos(h))
+			.transformDirection(camera.matrixWorldInverse);
+		return {
+			angle: Math.atan2(
+				ahead.y * -eye.z + eye.y * ahead.z,
+				ahead.x * -eye.z + eye.x * ahead.z,
+			),
+			across: Math.abs(ahead.x),
+		};
+	};
+	const slope = drawn(Math.tan(-rider.rotation.x));
+	const level = drawn(0);
+	const by = slope.angle - level.angle;
+	return Math.atan2(Math.sin(by), Math.cos(by)) * level.across;
+}
+
 /** Which copy a sprite reads at this many screen pixels an art pixel: whole, half, quarter. */
 export const STEP_GLSL = /* glsl */ `
 	float spriteStep(float px) { return px >= 0.9 ? 1.0 : px >= 0.45 ? 2.0 : 4.0; }
@@ -263,6 +299,7 @@ export const SPRITE_VERTEX = /* glsl */ `
 	uniform vec4 uCell;
 	uniform vec2 uFoot;
 	uniform float uFlip;
+	uniform float uLean;
 	varying vec2 vUv;
 	varying float vDepth;
 	${STEP_GLSL}
@@ -271,7 +308,8 @@ export const SPRITE_VERTEX = /* glsl */ `
 		// Screen pixels one art pixel takes here: half the drawing buffer's height over the eye's reach.
 		float px = ${SPRITE_M.toFixed(3)} * projectionMatrix[1][1] * uHalfH / max(-mv.z, 0.1);
 		float d = spriteStep(px);
-		mv.xy += (position.xy * uCell.zw - uFoot) * ${SPRITE_M.toFixed(3)};
+		float s = sin(uLean), c = cos(uLean);
+		mv.xy += mat2(c, s, -s, c) * (position.xy * uCell.zw - uFoot) * ${SPRITE_M.toFixed(3)};
 		float u = uFlip > 0.5 ? 1.0 - position.x : position.x;
 		vUv = vec2(
 			spriteLeft(d, uCols) + (uCell.x + u * uCell.z) / d,
@@ -334,6 +372,7 @@ export function makeRiderSprite(
 			uCell: { value: new THREE.Vector4() },
 			uFoot: { value: new THREE.Vector2(CELL_W / 2, CELL_H - GROUND) },
 			uFlip: { value: 0 },
+			uLean: { value: 0 },
 			uAlpha: { value: 1 },
 			uGrey: { value: 0 },
 			uLight: SPRITE_LIGHT.light,
@@ -384,6 +423,7 @@ export function makeRiderSprite(
 		const row = shown + (stand ? TURNS.length : 0);
 		u.uCell.value.set(frame * CELL_W, row * CELL_H, CELL_W, CELL_H);
 		u.uFlip.value = flip ? 1 : 0;
+		u.uLean.value = leanOf(mesh.parent!, at, camera);
 		material.uniformsNeedUpdate = true;
 	};
 	return {

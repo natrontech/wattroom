@@ -8,6 +8,8 @@ const stats: LiveStats = {
 	power3: 251,
 	power10: 248,
 	power30: 240,
+	speedKph: 33,
+	km: 12,
 	normPower: 236,
 	intensity: 0.94,
 	load: 1.5,
@@ -15,6 +17,8 @@ const stats: LiveStats = {
 	zoneSeconds: [0, 0, 10, 20, 30, 0, 0, 0],
 	blockAverage: 238,
 	blockExecution: null,
+	onCadence: null,
+	onHeart: null,
 };
 
 const draw = (props: Record<string, unknown> = {}) =>

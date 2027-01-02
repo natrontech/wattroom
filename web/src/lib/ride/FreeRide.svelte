@@ -24,7 +24,7 @@
 	import { gearsEnabled } from '#lib/ride/gears-enabled.ts';
 	import { createGhostSplit } from '#lib/ride/ghost-split.svelte.ts';
 	import RemoteOffer from '#lib/ride/RemoteOffer.svelte';
-	import RoadPick from '#lib/ride/RoadPick.svelte';
+	import FreeRideRoad from '#lib/ride/FreeRideRoad.svelte';
 	import { createRoadMates, rideWith } from '#lib/channel/road-mates.ts';
 	import Radio from '@lucide/svelte/icons/radio';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
@@ -150,7 +150,7 @@
 	<div class="flex flex-col gap-3 p-4">
 		{#if !channel.trainer || targetsNote}<TrainerOverview compact />{/if}
 		{#if free}
-			<RoadPick {free} />
+			<FreeRideRoad {free} />
 		{/if}
 		{#if free?.armed}
 			<!-- Armed, not yet ridden: one line on what happens — the setup is not

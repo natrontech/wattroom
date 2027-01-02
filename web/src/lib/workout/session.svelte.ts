@@ -2,7 +2,7 @@ import { arbitrate } from '#lib/ble/arbitrate.ts';
 import { DEFAULT_PROFILE } from '#lib/profile.svelte.ts';
 import type { TrainerSample } from '#lib/ble/trainer.ts';
 import { createActuator } from '#lib/ride/actuation.svelte.ts';
-import { leadIn } from './block';
+import { bandHits, describeBlock, hudBlock, leadIn } from './block';
 import { createRiderGuards } from './rider-guards.svelte';
 import { wireSoloGuards } from './solo-guards';
 import { createHrHold } from './hr-hold.svelte';
@@ -12,6 +12,7 @@ import { createRideClock } from './ride-clock.svelte';
 import { createRideLife } from './ride-life.svelte';
 import { createRoadDot } from './road-dot.svelte';
 import { createRideHud } from './ride-hud';
+import { hudMap } from '#lib/ride/map-view.ts';
 import { createSoloAim } from './solo-aim.svelte';
 import { isOpenRoad, riddenWorkout, type RiddenPart } from './ridden';
 import type { RideOptions, RideState } from './ride-state';
@@ -48,7 +49,7 @@ export function createRideSession({
 	const guards = createRiderGuards();
 	const record = createRideRecord(ftp);
 	// The bike computer's numbers (#3068, #3088), one second per recorded one.
-	const live = createLiveStats(() => ftp);
+	const live = createLiveStats(() => ftp, kg);
 	// A step that holds heart rate moves its own watts (#67).
 	const hrHold = createHrHold(ftp);
 	const life = createRideLife(trainer, {
@@ -192,6 +193,7 @@ export function createRideSession({
 			live.push({
 				watts: bridged.watts,
 				block: blocksBefore + clock.info.segmentIndex,
+				mps: dot.here?.virtualMps,
 			});
 		}
 		const place = dot.pinned && rideRoad(next.watts, raw.at);
@@ -216,6 +218,8 @@ export function createRideSession({
 			watts: next.watts,
 			block: blocksBefore + clock.info.segmentIndex,
 			target: scored ? target : undefined,
+			...bandHits(clock.info.segment, next.cadence, next.heartRate ?? 0),
+			mps: dot.here?.virtualMps,
 		});
 		if (scored) record.score(next.watts, target, aim.bias);
 	}
@@ -229,9 +233,21 @@ export function createRideSession({
 		target: () => aim.target,
 		remaining: () => (open ? 0 : clock.total - clock.seconds),
 		elapsed: () => (open ? live.current.seconds : undefined),
+		block: () =>
+			open || !clock.segments.length
+				? undefined
+				: hudBlock(describeBlock(clock.info, clock.segments, workout, ftp)),
 		ridingSince: () => life.ridingSince,
 		now,
 		road: () => dot.summary?.readout,
+		speedKph: () => live.current.speedKph,
+		map: () =>
+			dot.summary &&
+			hudMap({
+				road: dot.summary.road,
+				m: dot.summary.along,
+				reverse: dot.summary.reverse,
+			}),
 	});
 
 	/**

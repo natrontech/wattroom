@@ -89,6 +89,13 @@ describe('the Flat and Map views’ place (#4536)', () => {
 					contrast(theme.tokens.ink, tint(ground)),
 					`ink on ${ground}`,
 				).toBeGreaterThanOrEqual(CONTRAST.text);
+			// The TV's crew, always dark, stands on the ridges too.
+			if (theme.family === 'dark')
+				for (const ground of ['ridge-far', 'ridge-near'])
+					expect(
+						contrast(theme.tokens.muted, tint(ground)),
+						`muted on ${ground}`,
+					).toBeGreaterThanOrEqual(CONTRAST.text);
 			// The road's bed stands apart from the land it lies on.
 			expect(
 				contrast(theme.tokens.paper, tint('land')),
@@ -99,6 +106,24 @@ describe('the Flat and Map views’ place (#4536)', () => {
 				contrast(surface, tint('land')),
 				'the land on the page',
 			).toBeGreaterThanOrEqual(1.1);
+		},
+	);
+
+	// A workout's block is its zone mixed into the surface: 55 % at most where
+	// its words stand (IntervalGraph's PAINT, the mean of a pair). The HUD's
+	// ground, always dark, is 22 % where its numbers stand.
+	it.each(THEMES.map((t) => [t.id, t] as const))(
+		'keeps the words on a painted zone readable on %s',
+		(_, theme) => {
+			const { ink, watt, ok, surface } = theme.tokens;
+			for (const z of ['z1', 'z2', 'z3', 'z4', 'z5', 'z6', 'z7'] as const) {
+				const painted = mix(theme.tokens[z], 0.55, surface);
+				expect(contrast(ink, painted), z).toBeGreaterThanOrEqual(CONTRAST.text);
+				if (theme.family !== 'dark') continue;
+				const hud = mix(theme.tokens[z], 0.22, surface);
+				for (const number of [watt, ok])
+					expect(contrast(number, hud), `${number} on ${z}`).toBeGreaterThan(3);
+			}
 		},
 	);
 });

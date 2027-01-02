@@ -1,17 +1,21 @@
 <script lang="ts">
 	import Bike from '@lucide/svelte/icons/bike';
+	import Footprints from '@lucide/svelte/icons/footprints';
 	import ListOrdered from '@lucide/svelte/icons/list-ordered';
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
+	import Users from '@lucide/svelte/icons/users';
 	import type { Component } from 'svelte';
 	import { spectatorRideLine } from '#lib/device.svelte.ts';
 	import { formatKm } from '#lib/format.ts';
+	import { presence } from '#lib/presence.svelte.ts';
 	import { classedOf, type Climb } from '#lib/road/climbs.ts';
+	import WithCrew from '#lib/session/WithCrew.svelte';
 
 	/**
 	 * How to ride a route, beside its road (#3680): one row per way to ride,
 	 * which stretch of it, and the one primary. A way is a row only once its
-	 * flow works — Workout on it (#3681) and Plan it for a crew (#3682) add
-	 * theirs to WAYS — so nothing here is a disabled promise. On a phone the
+	 * flow works, so nothing here is a disabled promise. With a crew it opens
+	 * that crew's picker on this road, whose own stretches it asks there. On a phone the
 	 * primary comes first; on a desk it closes the column. A device that cannot
 	 * reach a trainer still sees how, its primary disabled with the reason.
 	 * Where the page draws the primary in a bar of its own, it hears what the
@@ -22,6 +26,7 @@
 		length,
 		climbs,
 		carry,
+		crew,
 		spectator = false,
 		onaction,
 	}: {
@@ -30,6 +35,8 @@
 		climbs: Climb[];
 		/** Where the owner's last ride alone stopped short, or null. */
 		carry: number | null;
+		/** The road's name, where it may ride with a crew: one from Strava rides with its owner alone (ADR-0063). */
+		crew?: string;
 		/** This device cannot reach a trainer (`device.spectator`). */
 		spectator?: boolean;
 		/** The page's own bar draws the primary between lg and xl (Routes). */
@@ -45,6 +52,8 @@
 		primary?: string;
 		/** Whether Which stretch applies: Terrain Match picks its own start. */
 		stretch: boolean;
+		/** It needs no trainer, so any device may. */
+		anywhere?: boolean;
 		href: (fromM: number) => string;
 	};
 	const WAYS: Way[] = [
@@ -74,7 +83,17 @@
 			stretch: false,
 			href: () => `/workouts?on=${encodeURIComponent(id)}`,
 		},
+		{
+			key: 'scout',
+			icon: Footprints,
+			label: 'Scout it',
+			line: 'No trainer: look it over, cut and fix it',
+			stretch: false,
+			anywhere: true,
+			href: () => `/workouts/routes/${encodeURIComponent(id)}/scout`,
+		},
 	];
+	let asking = $state(false);
 	let way = $state('ride');
 	const chosen = $derived(WAYS.find((w) => w.key === way) ?? WAYS[0]);
 
@@ -104,7 +123,7 @@
 		}),
 	);
 	const chip = (on: boolean) =>
-		`rounded px-3 py-1.5 text-sm pointer-coarse:min-h-11 ${on ? 'bg-ink/10 text-ink font-medium' : 'text-muted hover:bg-ink/5 hover:text-ink'}`;
+		`rounded px-3 py-1.5 text-sm font-medium pointer-coarse:min-h-11 ${on ? 'bg-ink/10 text-ink' : 'text-muted hover:bg-ink/5 hover:text-ink'}`;
 </script>
 
 <div class="flex flex-col gap-5">
@@ -189,7 +208,7 @@
 		</div>{/if}
 
 	<div class="order-first lg:order-none {onaction ? 'lg:max-xl:hidden' : ''}">
-		{#if spectator}
+		{#if spectator && !chosen.anywhere}
 			<button type="button" disabled class="btn btn-primary btn-lg w-full">
 				{chosen.primary ?? chosen.label}
 			</button>
@@ -200,4 +219,18 @@
 			</a>
 		{/if}
 	</div>
+	{#if crew && presence.crews.length > 0}
+		<button
+			onclick={() => (asking = true)}
+			class="btn btn-secondary -mt-3 w-full max-lg:order-first {onaction
+				? 'lg:max-xl:mt-0'
+				: ''}"
+		>
+			<Users size={15} /> Ride it with a crew
+		</button>
+	{/if}
 </div>
+
+{#if asking && crew}
+	<WithCrew name={crew} road={id} onclose={() => (asking = false)} />
+{/if}

@@ -7,6 +7,7 @@
 	import QuickAudio from '#lib/channel/QuickAudio.svelte';
 	import { account, voiceUp } from '#lib/account.svelte.ts';
 	import { contextMenu, MENU_HINT } from '#lib/context-menu.svelte.ts';
+	import { deviceChoices } from '#lib/channel/av-devices.svelte.ts';
 	import { micMenu } from '#lib/channel/mic-menu.ts';
 	import { channelConnection } from '#lib/channel/connection.svelte.ts';
 	import { rideBar } from '#lib/nav/ride-bar.svelte.ts';
@@ -106,7 +107,13 @@
 			aria-busy={micStarting}
 			{@attach contextMenu(() => {
 				const voice = channelConnection.call?.av;
-				return voice ? micMenu(voice, () => voice.toggleMic()) : [];
+				return voice
+					? micMenu(
+							voice,
+							() => voice.toggleMic(),
+							deviceChoices().automaticMic,
+						)
+					: [];
 			})}
 		>
 			{#if micStarting}<LoaderCircle

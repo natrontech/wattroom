@@ -41,7 +41,7 @@ export function setAway(next: boolean, reason = ''): void {
 	// A second press before the mute landed: you never left.
 	if (!call || (pending && !next)) return;
 	if (!next || call.av.away) return call.setAway(next, reason);
-	if (!pending) play('leave', { semitones: -7, say: 'You stepped away' });
+	if (!pending) play('away', { say: 'You stepped away' });
 	stepping = setTimeout(() => {
 		stepping = null;
 		channelConnection.call?.setAway(true, reason);

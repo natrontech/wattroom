@@ -171,7 +171,7 @@
 		width={375}
 		height={812}
 		narrow
-		alt="A phone as the rider’s remote during a workout: 3D, Flat and Map along the top; Camera, Photo, TV, Flag, Pause, +1 min, Skip and End below; and big Easier and Harder buttons under the thumb"
+		alt="A phone as the rider’s remote during a workout: End ride at the top, what the big screen shows, Camera and Photo, then +1 min, Pause and Skip; and the target in big figures over Easier and Harder under the thumb"
 		caption="Your phone as the remote, while the laptop runs the trainer."
 	/>
 </section>

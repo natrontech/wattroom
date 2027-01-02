@@ -195,7 +195,7 @@
 	<!-- Kept free on every line, so the words wrap alike before a line is sent
 	     and after. A narrow thread has room for "…" alone. -->
 	<span
-		class="flex w-7 shrink-0 items-start justify-end self-start @lg:w-21 pointer-coarse:w-9"
+		class="ml-auto flex w-7 shrink-0 items-start justify-end self-start @lg:w-21 pointer-coarse:w-9"
 	>
 		{#if !done}
 			<LineActions

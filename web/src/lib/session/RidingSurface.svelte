@@ -22,7 +22,7 @@
 	import { shifterSlot } from '#lib/ble/controller-slot.svelte.ts';
 	import { bindNavKeys } from '#lib/ride/keys.ts';
 	import { board } from '#lib/board/clips.svelte.ts';
-	import { railPress } from '#lib/session/computer-pages.ts';
+	import { railPress, toggleMap } from '#lib/session/computer-pages.ts';
 	import { computerShown } from '#lib/session/computer-shown.svelte.ts';
 	import {
 		CORRIDOR,
@@ -43,6 +43,7 @@
 		header,
 		rail,
 		roadMap,
+		miniMap,
 		focus,
 		numbers,
 		crew,
@@ -72,6 +73,8 @@
 		 * takes the ground between the rail and the Skyline, no panel.
 		 */
 		roadMap?: Snippet;
+		/** The same road, small beside the rail on every view but Map: a tap opens that. */
+		miniMap?: Snippet;
 		focus: Snippet;
 		numbers?: Snippet;
 		crew?: Snippet;
@@ -202,6 +205,10 @@
 	$effect(() => bindNavKeys((k) => !!board.onKey(k)));
 	// Flat, the ground runs from under the rail to the foot's top, so neither
 	// hides any of the graph.
+	// A rail the screen or the player's seat cuts short has the small map
+	// under its numbers instead of beside them.
+	const MAP_BESIDE_PX = 1150;
+	const mapUnder = $derived(!!seat || width < MAP_BESIDE_PX);
 	let railH = $state(0);
 	let footH = $state(0);
 	const foot = $derived(phone || (width > 0 && width < SIDE_MIN_CANVAS_PX));
@@ -247,6 +254,23 @@
 	<div class="contents" {@attach intoBar(rideBar.target)}>{@render bar()}</div>
 {/if}
 
+{#snippet mini()}
+	{#if miniMap && !clean && !mapShown}
+		<button
+			type="button"
+			data-dock="mini-map"
+			onclick={() => toggleMap()}
+			aria-label="Open the map"
+			title="Open the map (M)"
+			class="map-land border-ink/20 hover:border-ink/45 h-[max(9rem,23vh)] shrink-0 overflow-hidden rounded-2xl border transition-colors {phone
+				? 'w-[46%] self-end'
+				: 'aspect-[7/5]'}"
+		>
+			{@render miniMap()}
+		</button>
+	{/if}
+{/snippet}
+
 <div
 	class="relative min-h-0 overflow-hidden {extra}"
 	data-surface={world ? 'docked' : 'flat'}
@@ -285,10 +309,11 @@
 	{#if rail && mapShown && roadMap}
 		<!-- Map is a view: the road from above over the ground, between the
 		     rail and the Skyline (the ride HUD, 2026-11), on land (#4536).
-		     The rail's own surface fades into it, as it does over the world. -->
+		     The rail's own surface fades into it, as it does over the world.
+		     A real map runs under all three, edge to edge (RoadMap.svelte). -->
 		<div
 			data-dock="map"
-			class="map-land absolute inset-0 px-[6%] forced-colors:bg-[Canvas]"
+			class="map-land absolute inset-0 isolate px-[6%] forced-colors:bg-[Canvas]"
 			style="padding-top:{INSET_PX + railH}px;padding-bottom:{floor}px"
 		>
 			<div
@@ -322,11 +347,12 @@
 			     edge opens its second row, and stays put either way. -->
 			<div
 				data-dock="rail"
-				class="flex w-full items-start gap-3 [--rail-edge:calc(max(2.75rem,7vh)+0.75rem)] {dockClass}"
+				class="flex w-full items-start gap-3 [--rail-edge:calc(max(2.75rem,5.5vh)+0.75rem)] {dockClass}"
 				style={dock(0, '0', '-40px')}
 				bind:offsetHeight={railH}
 			>
 				<div class="min-w-0 flex-1">{@render rail()}</div>
+				{#if !mapUnder}{@render mini()}{/if}
 				<button
 					type="button"
 					data-testid="rail-toggle"
@@ -335,18 +361,17 @@
 					aria-controls="rail-details"
 					aria-label={details ? 'Hide ride details' : 'Show ride details'}
 					title={details ? 'Hide ride details' : 'Show ride details'}
-					class="icon-btn border-neon/60 text-neon hover:bg-neon/10 size-[max(2.75rem,7vh)] border {details
-						? 'bg-neon/10'
-						: 'bg-surface/85'}"
+					class="icon-btn text-ink/75 hover:text-ink hover:bg-ink/14 bg-ink/8 size-[max(2.75rem,5.5vh)]"
 				>
 					<ChevronDown
 						aria-hidden="true"
-						class="size-[60%] motion-safe:transition-transform {details
+						class="size-[55%] motion-safe:transition-transform {details
 							? 'rotate-180'
 							: ''}"
 					/>
 				</button>
 			</div>
+			{#if mapUnder}{@render mini()}{/if}
 		{/if}
 		{#if numbers}
 			<div

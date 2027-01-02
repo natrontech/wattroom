@@ -18,6 +18,7 @@ import type { Trainer, TrainerStatus } from '#lib/ble/trainer.ts';
 import { sensors } from '#lib/sensors.svelte.ts';
 import { wireMetrics } from '#lib/session/wire.ts';
 import { SIGNAL_LOST_MS } from '#lib/workout/ride-state.ts';
+import { bandHits } from '#lib/workout/block.ts';
 import { targetAt } from '#lib/workout/engine.ts';
 import { countsToward } from '#lib/workout/ride-record.svelte.ts';
 import type { RideDeps } from '#lib/session/ride-deps.ts';
@@ -304,6 +305,12 @@ export function createRide(deps: RideDeps) {
 							{
 								block: at.segmentIndex,
 								target: scored ? aim.target : undefined,
+								...bandHits(
+									at.segment,
+									metrics.cadence,
+									metrics.heartRate ?? 0,
+								),
+								mps: deps.road?.()?.mps,
 							},
 							metrics.heartRate ?? 0,
 						);

@@ -33,8 +33,11 @@ type crewPersonJSON struct {
 	// Presence is a crew's to see (WATTROOM.md, docs/spec/crew.md): WattRoom
 	// open on any screen now, or when it last was, unix ms in five-minute
 	// steps. Never on the ban list.
-	Online     bool  `json:"online,omitempty"`
-	LastActive int64 `json:"lastActive,omitempty"`
+	Online bool `json:"online,omitempty"`
+	// Lifetime XP, the level on their face (#253): 0 is level 0, and absent is
+	// the ban list, which shows none.
+	TotalXp    *int64 `json:"totalXp,omitempty"`
+	LastActive int64  `json:"lastActive,omitempty"`
 }
 
 type crewJSON struct {
@@ -204,6 +207,7 @@ func (s *Service) crewPeople(ctx context.Context, crew db.GetCrewRow, user db.Us
 			ID: id, DisplayName: p.DisplayName, AvatarURL: p.AvatarUrl,
 			Role: personRole, Since: p.Since.Time.UTC().Format(time.DateOnly),
 			StatusLine: status.Of(p.StatusEmoji, p.StatusEmojiID, p.StatusText, p.StatusExpiresAt, now),
+			TotalXp:    &p.TotalXp,
 		})
 		if p.LastActiveAt.Valid {
 			people[len(people)-1].LastActive = p.LastActiveAt.Time.UnixMilli()

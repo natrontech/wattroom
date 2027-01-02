@@ -13,9 +13,11 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/natrontech/wattroom/server/internal/fitexport"
+	"github.com/natrontech/wattroom/server/internal/protocol"
 	"github.com/natrontech/wattroom/server/internal/routes"
 	"github.com/natrontech/wattroom/server/internal/stats"
 	"github.com/natrontech/wattroom/server/internal/store"
@@ -53,7 +55,7 @@ func (s *Service) upload(ctx context.Context, rideID pgtype.UUID) (*int64, error
 		return nil, fmt.Errorf("%w: %w", errToken, err)
 	}
 
-	fit, err := s.encode(ride)
+	fit, err := s.encode(ctx, ride)
 	if err != nil {
 		return nil, fmt.Errorf("encode: %w", err)
 	}
@@ -71,12 +73,50 @@ func (s *Service) upload(ctx context.Context, rideID pgtype.UUID) (*int64, error
 	return nil, err
 }
 
-func (s *Service) encode(ride db.GetRideForUploadRow) ([]byte, error) {
+func (s *Service) encode(ctx context.Context, ride db.GetRideForUploadRow) ([]byte, error) {
 	metrics, err := stats.DecodeSamples(ride.Samples)
 	if err != nil {
 		return nil, err
 	}
-	return fitexport.Encode(fitexport.FromMetrics(ride.StartedAt.Time, metrics, ride.DistanceM))
+	fit := fitexport.FromMetrics(ride.StartedAt.Time, metrics, ride.DistanceM)
+	switch {
+	case !fit.Road && !roadRide(ride):
+		fit.OnTheFlat(float64(ride.WeightKg) + protocol.BikeKg)
+	case fit.Road && ride.StravaMap && ride.RouteID.Valid:
+		if err := s.place(ctx, ride, metrics, fit.Samples); err != nil {
+			return nil, err
+		}
+	}
+	return fitexport.Encode(fit)
+}
+
+// place puts each second of a ride on the rider's own route where it was in
+// the world, unless the rider turned the map off. Someone else's route, a
+// deleted one and one from Strava leave the ride without a map, as does a
+// shape this server cannot open: the ride still goes.
+func (s *Service) place(ctx context.Context, ride db.GetRideForUploadRow, metrics []protocol.RiderMetrics, samples []fitexport.Sample) error {
+	row, err := s.store.Queries.GetOwnerRoutePlace(ctx, db.GetOwnerRoutePlaceParams{ID: ride.RouteID, OwnerID: ride.UserID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("read route place: %w", err)
+	}
+	places, err := routes.Places(s.keys, row, metrics)
+	if err != nil {
+		s.log.Warn("strava upload goes without its map", "err", err, "ride", store.UUIDString(ride.ID))
+		return nil
+	}
+	for i := range places {
+		samples[i].Place = places[i]
+	}
+	return nil
+}
+
+// roadRide is whether a ride's row says it rode a road, placed on it or not.
+// A ride saved before on_road has only route_key to say so.
+func roadRide(ride db.GetRideForUploadRow) bool {
+	return ride.RouteKey != nil || ride.OnRoad != nil && *ride.OnRoad
 }
 
 // post sends the multipart upload; external_id is the ride's UUID so a
@@ -230,8 +270,7 @@ func exportFailure(err error) string {
 // is saved under (rides.workout_own_name). A ride the road alone names
 // never carries a place, generated or not (ADR-0063), so its distance stands
 // in for the generated name it was saved under (#4154), as a virtual route
-// ride, which is what Strava files it under too (a Virtual Ride). A ride
-// saved before on_road has only route_key to say it rode one; a workout
+// ride, which is what Strava files it under too (a Virtual Ride). A workout
 // ridden over a road before workout_own_name is titled the same way.
 // WattRoom's own roads are invented, no place at all: a ride one alone
 // names is titled by it (#4248).
@@ -239,7 +278,7 @@ func activityName(ride db.GetRideForUploadRow) string {
 	switch {
 	case ride.WorkoutOwnName != nil:
 		return *ride.WorkoutOwnName
-	case ride.RouteKey == nil && (ride.OnRoad == nil || !*ride.OnRoad),
+	case !roadRide(ride),
 		routes.LibraryName(ride.WorkoutName):
 		return ride.WorkoutName
 	case ride.DistanceM == nil || *ride.DistanceM <= 0:

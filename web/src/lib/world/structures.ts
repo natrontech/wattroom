@@ -12,6 +12,7 @@ import type { Route } from '#lib/road/route.ts';
 import { LIT, SNOWED_BY } from './materials';
 import { prng } from './rand';
 import { surfaceOf, yOf } from './road-surface';
+import { sharedAt } from './shared-road';
 import {
 	BORE_BOXES,
 	GALLERY,
@@ -21,6 +22,7 @@ import {
 	TUBE,
 } from './structure-sizes';
 import { FORMATION, ROAD_W } from './terrain/road-profile';
+import type { World } from './world';
 
 /** The colours of what is built: granite and concrete, steel, a tunnel's dark and its lamps, the earth and the snow on a gallery's roof. */
 export type WorksColors = {
@@ -162,7 +164,7 @@ const section = (
 /** A box standing on frame `f`'s road, `along` by `across` at its top, `wider` more at its foot, from scene height `foot` to `top`: a pier, a post. Its four sides and its top. */
 function column(
 	b: Build,
-	f: Frame,
+	f: Pick<Frame, 'at'>,
 	u: number,
 	along: number,
 	across: number,
@@ -234,6 +236,57 @@ function highest(
 		high = Math.max(high, p.ele - groundAt(p.x, p.z));
 	}
 	return high;
+}
+
+/** A pipe's end: a low stone wall across the brook, its foot sunk, and the pipe's dark mouth in it. Metres. */
+const PIPE_END = { thick: 0.45, past: 0.9, up: 0.55, mouth: 1.5, sunk: 1.2 };
+
+/** The stone walls where a brook runs into the road's fill and out of it (world.pipes). */
+export function pipeEnds(
+	out: Pieces,
+	key: string,
+	route: Route,
+	ends: World['pipes'],
+	colors: WorksColors,
+) {
+	const stone = tone(colors.stone);
+	const dark = tone(colors.dark);
+	for (const { x, z, way, level, wide, metre } of ends) {
+		const b = out.at(key, metre);
+		const y = yOf(route, level);
+		const at = (u: number, h: number, a = 0) =>
+			new THREE.Vector3(
+				x - way[1] * u + way[0] * a,
+				h,
+				z + way[0] * u + way[1] * a,
+			);
+		column(
+			b,
+			{ at },
+			0,
+			PIPE_END.thick,
+			wide + 2 * PIPE_END.past,
+			y - PIPE_END.sunk,
+			y + PIPE_END.up,
+			stone,
+		);
+		const [half, face] = [
+			Math.min(PIPE_END.mouth, wide) / 2,
+			PIPE_END.thick / 2 + 0.03,
+		];
+		const top = y + PIPE_END.up - 0.15;
+		b.cap(
+			[
+				at(-half, y - PIPE_END.sunk, face),
+				at(-half, top - 0.2, face),
+				at(-half * 0.6, top, face),
+				at(half * 0.6, top, face),
+				at(half, top - 0.2, face),
+				at(half, y - PIPE_END.sunk, face),
+			],
+			dark,
+		);
+	}
 }
 
 /**
@@ -663,6 +716,8 @@ function granite(
 	stone: THREE.Color,
 	rand: () => number,
 	gap: number,
+	/** How high the plough's bank stands at a metre: a block's top is over it. */
+	snow: (d: number) => number = () => 0,
 ) {
 	const parapet = gap > 0.2;
 	let d = from + (parapet ? rand() * 0.6 : 0);
@@ -671,7 +726,7 @@ function granite(
 			to - d,
 			parapet ? 1.3 + rand() * 0.7 : 1.4 + rand() * 0.7,
 		);
-		const top = up + (parapet ? (rand() - 0.5) * 0.14 : 0);
+		const top = up + snow(d) + (parapet ? (rand() - 0.5) * 0.14 : 0);
 		const tint = shade(stone, rand() * 2 - 1);
 		const f0 = frame(d);
 		const f1 = frame(d + len);
@@ -722,29 +777,46 @@ export function stoneFromOf(climate: { snowline: number; treeline: number }) {
 /** What a road's stretch is given beside it, by how the land lies there and how high it is: what the tests read. */
 export type Edge = 'rail' | 'parapet' | 'guard' | 'wall';
 
+/** A road whose metres this far before and after a spot lie within that of each other turns round on it (the tightest hairpin's are twice as far apart), and no rail stands within `clear` of it: the road itself goes on. */
+const TURN = { by: 10, within: 6, clear: 16 };
+
+/** A stretch of the road given nothing beside it, on one side (+1 left of travel) or both. */
+type Skip = readonly [from: number, to: number, side?: number];
+
 /**
  * Where a road is given what, on each side, in runs of metres: a rail on
  * the drop side of the valley's roads, the mountain's granite parapet
  * there instead; guard stones where the mountain road's edge falls a
  * little; a retaining wall where it is cut into the slope. Nothing on a
- * bridge, in a gallery or a tunnel (`skip`). `stoneFrom` is the height,
+ * bridge, in a gallery or a tunnel, or across a street's mouth (`skip`). `stoneFrom` is the height,
  * metres above sea, from which a road is the mountain's.
  */
 export function edgesOf(
 	route: Route,
 	groundAt: (x: number, z: number) => number,
-	skip: readonly (readonly [number, number])[],
+	skip: readonly Skip[],
 	stoneFrom: number,
 ): { edge: Edge; side: number; from: number; to: number }[] {
 	const out: { edge: Edge; side: number; from: number; to: number }[] = [];
 	const count = Math.floor(route.length / READ.step);
-	const skipped = (d: number) =>
-		skip.some(([a, b]) => d >= a - 2 && d <= b + 2);
+	const skipped = (d: number, side: number) =>
+		skip.some(
+			([a, b, only]) =>
+				d >= a - 2 && d <= b + 2 && (only === undefined || only === side),
+		);
+	const turns: number[] = [];
+	for (let d = TURN.by; d <= route.length - TURN.by; d += TURN.by / 2) {
+		const [a, b] = [at(route, d - TURN.by), at(route, d + TURN.by)];
+		if (Math.hypot(b.x - a.x, b.z - a.z) < TURN.within) turns.push(d);
+	}
+	/** Nothing beside a turn on the spot, nor twice beside a road ridden twice: the first pass has it. */
+	const bare = (d: number) =>
+		sharedAt(route, d) >= 1 || turns.some((t) => Math.abs(d - t) < TURN.clear);
 	for (const side of [1, -1]) {
 		const kinds: (Edge | null)[] = [];
 		for (let i = 0; i <= count; i++) {
 			const d = i * READ.step;
-			if (skipped(d)) {
+			if (skipped(d, side) || bare(d)) {
 				kinds.push(null);
 				continue;
 			}
@@ -775,15 +847,16 @@ export function edgesOf(
 	return out;
 }
 
-/** What `edgesOf` gives a road, built. */
+/** What `edgesOf` gives a road, built. `snow`: how high the plough's bank stands at a metre; a guard stone stands on it, not drowned in it. */
 export function roadEdges(
 	out: Pieces,
 	key: string,
 	route: Route,
 	groundAt: (x: number, z: number) => number,
-	skip: readonly (readonly [number, number])[],
+	skip: readonly Skip[],
 	stoneFrom: number,
 	colors: WorksColors,
+	snow: (d: number) => number = () => 0,
 ) {
 	const frame = framer(route);
 	const steel = tone(colors.steel);
@@ -791,7 +864,10 @@ export function roadEdges(
 	const runs = edgesOf(route, groundAt, skip, stoneFrom);
 	// A rail that runs up to a bridge carries on onto its walkway, unramped.
 	const nearSkip = (d: number) =>
-		skip.some(([a, b]) => Math.abs(d - a) < 6 || Math.abs(d - b) < 6);
+		skip.some(
+			([a, b, only]) =>
+				only === undefined && (Math.abs(d - a) < 6 || Math.abs(d - b) < 6),
+		);
 	for (const { edge, side, from, to } of runs) {
 		const rand = prng(Math.round(from * 13 + side * 7 + 1));
 		if (edge === 'rail')
@@ -822,11 +898,13 @@ export function roadEdges(
 				stone,
 				rand,
 				STONE.parapet.gap,
+				snow,
 			);
 		else if (edge === 'guard')
 			for (let d = from + rand() * 3; d <= to; d += STONE.guard.every) {
 				const f = frame(d);
 				const tint = shade(stone, rand() * 2 - 1);
+				const foot = f.y + snow(d);
 				column(
 					out.at(key, d),
 					f,
@@ -834,7 +912,7 @@ export function roadEdges(
 					0.38,
 					0.38,
 					f.y - 0.6,
-					f.y + 0.48 + rand() * 0.12,
+					foot + 0.48 + rand() * 0.12,
 					tint,
 					0.1,
 				);
@@ -960,7 +1038,8 @@ export function galleries(
 	const frame = framer(route, lift);
 	const concrete = tone(colors.concrete);
 	const pillar = shade(concrete, 0.7);
-	const under = shade(concrete, -0.9);
+	// Lighter than the roof over it: of its own shade, only the ink at its edges was seen, as stray lines across the ceiling.
+	const ribbed = shade(concrete, 4.5);
 	const band = tone(colors.band);
 	// Snow drawn as the trees' is (materials.ts SNOWED_BY): white, and half of it kept white in the shade.
 	const dress = (ele: number) =>
@@ -1034,7 +1113,8 @@ export function galleries(
 				f.pt(uHill, top),
 				f.pt(off, Math.min(top, end(off))),
 				...bank,
-				f.pt(uHill, h - 0.6),
+				// At a mouth under the ground there too: over it, the end face fanned from here stood out of the hill as a fin.
+				f.pt(uHill, Math.min(h - 0.6, end(uHill))),
 			];
 		};
 		// Its foot well into the ground: beside a cutting's ditch the ground at its face lies more than a metre under the road.
@@ -1198,16 +1278,15 @@ export function galleries(
 				f.pt(uPillar, clear).y,
 				pillar,
 			);
-			// A rib runs well up into the slab and the wall: its top a hair over the underside, the slab drawn between other frames, came through it in stripes.
-			const rib = (a: number) => [
-				f.pt(uPillar, clear - 0.7, a),
-				f.pt(uPillar, clear + INTO_SLAB, a),
-				f.pt(uWall + back * 0.3, clear + INTO_SLAB, a),
-				f.pt(uWall + back * 0.3, clear - 0.7, a),
-			];
+			// Its underside alone, a little under the roof's and short of the wall and the beam: with faces to it, or seen against either, it was a broken line across the view.
+			const rib = (a: number) =>
+				[uPillar + back * 1.8, uWall - back * 1.3].map((u) =>
+					f.pt(u, clear - 0.25, a),
+				);
 			// The end ribs kept inside the mouths, off the roof's end face.
 			const a0 = k === 0 ? 0.1 : k === bays ? -0.7 : -0.3;
-			b.skin(rib(a0), rib(a0 + 0.6), under);
+			const [near, far] = [rib(a0), rib(a0 + 0.6)];
+			b.quad(near[0], near[1], far[1], far[0], ribbed);
 			if (k === bays) continue;
 			// The beam along the open edge, low at each pillar and high mid-bay: an arch each bay.
 			const STEPS = 6;
@@ -1232,9 +1311,8 @@ export function galleries(
 
 // ── Tunnels ─────────────────────────────────────────────────────────────
 
-/** Metres between a tube's sections, and between its lamps. */
+/** Metres between a tube's sections: a lamp's pool lies on every other one. */
 const TUBE_STEP_M = 4;
-const LAMP_M = 8;
 
 /** The tube's walls are painted light to this height over the road. */
 const PAINTED = 1.8;
@@ -1290,6 +1368,17 @@ export function tunnels(
 	const painted = shade(tone(colors.concrete), -0.3);
 	// Lit: drawn its own colour whatever light falls on it (materials.ts LIT).
 	const lamp = tone(colors.lamp).multiplyScalar(LIT);
+	// No sun in there: every face its own colour, warm in a lamp's pool and dimmer between two, brighter towards the day at either mouth.
+	const lamplit = (c: THREE.Color, own: number, warm: number) =>
+		c
+			.clone()
+			.multiplyScalar(own)
+			.add(tone(colors.band).multiplyScalar(warm))
+			.multiplyScalar(LIT);
+	const [wall, vault] = [
+		[0.34, 0.6, 0.8].map((own) => lamplit(painted, own, own * own * 0.3)),
+		[0.9, 1.3, 2].map((own) => lamplit(dark, own, (own - 0.9) * 0.16)),
+	];
 	const concrete = tone(colors.concrete);
 	const stone = tone(colors.stone);
 	const shell = outward(TUBE.shell);
@@ -1306,6 +1395,7 @@ export function tunnels(
 				const b = out.at(key, d);
 				const a = ring(prev, PROFILE);
 				const c = ring(f, PROFILE);
+				const lit = i === 1 || i === n ? 2 : i % 2;
 				for (let k = 0; k < PROFILE.length; k++) {
 					const j = (k + 1) % PROFILE.length;
 					// The walls' feet light to a lorry's height, the rest dark.
@@ -1313,7 +1403,7 @@ export function tunnels(
 						onWall(PROFILE[k]) &&
 						onWall(PROFILE[j]) &&
 						Math.max(PROFILE[k][1], PROFILE[j][1]) <= PAINTED;
-					b.quad(a[k], a[j], c[j], c[k], low ? painted : dark);
+					b.quad(a[k], a[j], c[j], c[k], (low ? wall : vault)[lit]);
 				}
 				// The kerbs, and their faces down to under the shoulder, so no verge shows under them.
 				for (const s of [1, -1]) {
@@ -1322,14 +1412,14 @@ export function tunnels(
 						f.pt(s * kerbIn, 0.12),
 						f.pt(s * TUBE.half, 0.12),
 						prev.pt(s * TUBE.half, 0.12),
-						painted,
+						wall[lit],
 					);
 					b.quad(
 						prev.pt(s * kerbIn, -0.4),
 						f.pt(s * kerbIn, -0.4),
 						f.pt(s * kerbIn, 0.12),
 						prev.pt(s * kerbIn, 0.12),
-						painted,
+						wall[lit],
 					);
 				}
 				// The shell outside, where the tube stands in the portal's cutting before the hill closes over it.
@@ -1339,10 +1429,23 @@ export function tunnels(
 				)
 					b.skin(ring(f, shell), ring(prev, shell), concrete, false);
 			}
+			// The kerbs' ends at either mouth: open, the wall showed under them behind a black line.
+			if (i === 0 || i === n)
+				for (const s of [1, -1])
+					out
+						.at(key, d)
+						.quad(
+							f.pt(s * kerbIn, -0.7),
+							f.pt(s * TUBE.half, -0.7),
+							f.pt(s * TUBE.half, 0.12),
+							f.pt(s * kerbIn, 0.12),
+							wall[2],
+						);
 			prev = f;
 		}
 		// Lamps either side of the crown.
-		for (let d = from + LAMP_M / 2; d < to; d += LAMP_M) {
+		for (let i = 1; i <= n; i += 2) {
+			const d = from + ((to - from) * (i - 0.5)) / n;
 			const f = frame(d);
 			const b = out.at(key, d);
 			for (const u of [-1.7, 1.7]) {
@@ -1414,24 +1517,64 @@ function portal(
 		shade(concrete, -0.5),
 		false,
 	);
-	// The arch round the mouth, a hand proud.
+	// Cut stone in courses, a dark joint between two, clear of the mouth's arch.
+	const joint = concrete.clone().multiplyScalar(0.72);
+	const slab = (
+		u0: number,
+		u1: number,
+		y0: number,
+		y1: number,
+		a: number,
+		c: THREE.Color,
+	) =>
+		b.quad(
+			f.pt(u0, y0, a),
+			f.pt(u1, y0, a),
+			f.pt(u1, y1, a),
+			f.pt(u0, y1, a),
+			c,
+		);
 	const ring = outward(0.85).map(
 		([u, y]) => [u, Math.max(y, -1.2)] as [number, number],
 	);
-	const proud = front + way * 0.15;
-	const light = shade(stone, 0.5);
-	for (let k = 1; k < hole.length - 1; k++) {
-		const [p0, p1, q0, q1] = [hole[k - 1], hole[k], ring[k - 1], ring[k]];
-		b.quad(at(p0, proud), at(p1, proud), at(q1, proud), at(q0, proud), light);
-		b.quad(at(q0, proud), at(q1, proud), at(q1, front), at(q0, front), light);
+	/** The half width of `line` at height y: the arch's outer edge, or the face's own. */
+	const halfAt = (line: readonly [number, number][], y: number) => {
+		let most = 0;
+		for (let k = 0; k < line.length; k++) {
+			const [[u0, y0], [u1, y1]] = [line[k], line[(k + 1) % line.length]];
+			if (y < Math.min(y0, y1) || y > Math.max(y0, y1) || y0 === y1) continue;
+			most = Math.max(most, Math.abs(u0 + ((u1 - u0) * (y - y0)) / (y1 - y0)));
+		}
+		return most;
+	};
+	for (let y = 0.9, row = 0; y < up - 0.3; y += 1.2, row++) {
+		const [inner, outer] = [halfAt(ring, y), halfAt(outline, y)];
+		for (const s of inner > 0 ? [1, -1] : [0]) {
+			const [u0, u1] = s === 0 ? [-outer, outer] : [inner * s, outer * s];
+			const [l, r] = [Math.min(u0, u1), Math.max(u0, u1)];
+			slab(l, r, y - 0.06, y + 0.06, front + way * 0.03, joint);
+			// Its upright joints, every other course half a stone on.
+			for (
+				let u = Math.ceil(l / 2.4) * 2.4 + (row % 2) * 1.2;
+				u < r - 0.4;
+				u += 2.4
+			) {
+				const top = Math.min(y + 1.2, up);
+				if (halfAt(ring, top) > Math.abs(u) - 0.3) continue;
+				if (halfAt(outline, top) < Math.abs(u) + 0.3) continue;
+				slab(u - 0.05, u + 0.05, y, top, front + way * 0.03, joint);
+			}
+		}
 	}
-	b.quad(
-		at(hole[hole.length - 2], proud),
-		at(hole[hole.length - 1], proud),
-		at(ring[ring.length - 1], proud),
-		at(ring[ring.length - 2], proud),
-		light,
-	);
+	// The arch round the mouth, a hand proud: its stones by turns light and dark.
+	const proud = front + way * 0.15;
+	const tones = [1.7, 1.35].map((k) => stone.clone().multiplyScalar(k));
+	for (let k = 1; k < hole.length; k++) {
+		const [p0, p1, q0, q1] = [hole[k - 1], hole[k], ring[k - 1], ring[k]];
+		const c = tones[k % 2];
+		b.quad(at(p0, proud), at(p1, proud), at(q1, proud), at(q0, proud), c);
+		b.quad(at(q0, proud), at(q1, proud), at(q1, front), at(q0, front), c);
+	}
 	// The coping along its head.
 	const w = TUBE.half + 3.1;
 	const cop = [
@@ -1443,8 +1586,8 @@ function portal(
 	const back = cop.map((p) =>
 		p.clone().addScaledVector(new THREE.Vector3(f.tx, 0, f.tz), -way * 1.8),
 	);
-	b.skin(cop, back, shade(stone, -0.3));
-	b.cap(cop, shade(stone, -0.3));
+	b.skin(cop, back, tones[1]);
+	b.cap(cop, tones[1]);
 }
 
 /** Each portal's cut-out: from a hand before its face to past where the hill closes over the tube and its 10 m cells. */
@@ -1486,7 +1629,8 @@ export function boreBoxes(
 					f.tx,
 					f.tz,
 					len / 2 + 0.3,
-					TUBE.half - 0.05,
+					// Out into the shell: a strip of the hill stood inside the wall where the road bends in.
+					TUBE.half + TUBE.shell / 2,
 					f.y,
 					(g.y - h.y) / len,
 				]);
