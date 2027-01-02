@@ -17,9 +17,6 @@ export type ClockedRide = SkippableRide & {
 /** Why Skip waits on the last block, on the riding screen and the phone. */
 export const LAST_BLOCK = 'Last block — End ride instead';
 
-/** Why the phone holds Skip and +1 min on a ride whose clock ends no block. */
-export const NO_BLOCKS = 'Skip and +1 min need a workout timed by the clock.';
-
 /** +1 min, as the riding screen's own button (RideControls). */
 export const EXTEND_SECONDS = 60;
 

@@ -26,6 +26,7 @@ function quiet(over: Partial<RideSoundDeps> = {}): RideSoundDeps {
 		guard: () => 'running',
 		spiral: () => false,
 		block: () => undefined,
+		watts: () => 200,
 		...over,
 	};
 }
@@ -50,15 +51,15 @@ describe('createRideSounds', () => {
 		await now(-1, 9000);
 		expect(heard.cues).toEqual([]);
 		await now(-1, 1000);
-		expect(heard.cues).toEqual(['lead-in']);
+		expect(heard.cues).toEqual(['cadence-faster']);
 		await now(0, 1000);
-		expect(heard.cues).toEqual(['lead-in', 'lead-in']);
+		expect(heard.cues).toEqual(['cadence-faster', 'cadence-good']);
 		// Off again inside the minute: neither the call nor its answer.
 		await now(1, 11_000);
 		await now(0, 60_000);
 		expect(heard.cues).toHaveLength(2);
 		await now(1, 10_000);
-		expect(heard.cues).toHaveLength(3);
+		expect(heard.cues.slice(2)).toEqual(['cadence-slower']);
 		stop();
 		vi.useRealTimers();
 	});
@@ -75,7 +76,7 @@ describe('createRideSounds', () => {
 		await tick();
 		over = true;
 		await tick();
-		expect(heard.cues).toEqual(['fanfare']);
+		expect(heard.cues).toEqual(['finish']);
 		stop();
 	});
 
@@ -128,7 +129,7 @@ describe('createRideSounds', () => {
 		stop();
 	});
 
-	// The 3-2-1 before a harder block: one tick a second, the block cue its
+	// The 3-2-1 before a harder block: one tick a second, `harder` its
 	// landing, whatever the clock does in between.
 	async function leadIns(
 		seen: (number | undefined)[],
@@ -176,16 +177,79 @@ describe('createRideSounds', () => {
 	it('leaves the count to a sprint armed over it, until that sprint ends', async () => {
 		const armed = { startsAtMs: -1000, endsAtMs: 14_000 };
 		expect(await leadIns([3, 2, 1, 0], { sprint: () => armed })).toEqual([
-			'klaxon',
+			'sprint',
 			'go',
 		]);
 		const over = { startsAtMs: -16_000, endsAtMs: -1000 };
 		expect(await leadIns([3, 2, 1, 0], { sprint: () => over })).toEqual([
-			'klaxon',
+			'sprint',
 			'lead:3',
 			'lead:2',
 			'lead:1',
 		]);
+	});
+
+	// Up and down are two sounds, and neither is claimed where a block asks
+	// no watts (a road) or the same ones.
+	async function blocks(asks: number[], sprint?: RideSoundDeps['sprint']) {
+		heard.cues.length = 0;
+		let index = $state(0);
+		const stop = $effect.root(() => {
+			createRideSounds(
+				quiet({
+					block: () => index,
+					watts: () => asks[index],
+					sprint: () => (index === 1 && sprint?.()) || null,
+				}),
+			);
+		});
+		await tick();
+		for (index = 1; index < asks.length; index++) await tick();
+		stop();
+		return [...heard.cues];
+	}
+
+	it('says which way a new block went', async () => {
+		expect(await blocks([120, 250, 110, 110, 0, 200])).toEqual([
+			'harder',
+			'easier',
+			'split',
+			'split',
+			'split',
+		]);
+	});
+
+	it('leaves a sprint block to its gun, and calls what follows easier', async () => {
+		const on = { startsAtMs: 0, endsAtMs: 15_000 };
+		expect(await blocks([200, 0, 150, 200], () => on)).toEqual([
+			'sprint',
+			'go',
+			'easier',
+			'harder',
+		]);
+	});
+
+	it('counts a resume all the way in, and stops when the rider does', async () => {
+		vi.useFakeTimers();
+		heard.cues.length = 0;
+		let guard = $state<'autopaused' | 'resuming'>('autopaused');
+		const stop = $effect.root(() => {
+			createRideSounds(quiet({ guard: () => guard }));
+		});
+		await tick();
+		guard = 'resuming';
+		await tick();
+		vi.advanceTimersByTime(1000);
+		guard = 'autopaused';
+		await tick();
+		vi.advanceTimersByTime(5000);
+		expect(heard.cues).toEqual(['tick:3', 'tick:2', 'pause']);
+		guard = 'resuming';
+		await tick();
+		vi.advanceTimersByTime(5000);
+		expect(heard.cues.slice(3)).toEqual(['tick:3', 'tick:2', 'tick:1']);
+		stop();
+		vi.useRealTimers();
 	});
 
 	it('hears auto-pause and the resume count from the session state', async () => {
@@ -203,11 +267,11 @@ describe('createRideSounds', () => {
 		await tick();
 		state = 'running';
 		await tick();
-		expect(heard.cues).toEqual(['block', 'tick:3', 'go']);
+		expect(heard.cues).toEqual(['pause', 'tick:3', 'go']);
 		// The end is not a guard phase: nothing is said for it here.
 		state = 'done';
 		await tick();
-		expect(heard.cues).toEqual(['block', 'tick:3', 'go']);
+		expect(heard.cues).toEqual(['pause', 'tick:3', 'go']);
 		stop();
 	});
 });
@@ -250,7 +314,7 @@ it('does not say the targets are back when a pause ends the release', async () =
 	spiral = false;
 	guard = 'autopaused';
 	await tick();
-	expect(heard.cues).toEqual(['block']);
+	expect(heard.cues).toEqual(['pause']);
 	stop();
 });
 

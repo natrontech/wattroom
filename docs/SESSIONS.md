@@ -52,7 +52,7 @@ Open rides already work the way this plan wants. Each one is a hub object of its
 
 - The call's roster carries, per rider, `riding` (a free ride or a session) and the session's id when they are on one. The tick sends it; no numbers ride along.
 - A tile and a lounge sprite get a bike badge. On a session, the badge names it ("Tempo · 3"). A tap on it opens Join.
-- A session whose coach is in a call shows one line in that call's Lounge: "Ana rides Tempo · Join". It stays while the session runs, for everyone in the call not riding it, and plays the join cue the first time a tab sees it. It is read off the crew's live sessions and the call's roster, never persisted.
+- A session whose coach is in a call shows one line in that call's Lounge: "Ana rides Tempo · Join". It stays while the session runs, for everyone in the call not riding it, and plays `invite` the first time a tab sees it. It is read off the crew's live sessions and the call's roster, never persisted.
 - The sidebar's voice rows show the same bike glyph beside a rider on a session.
 
 ## Voice and sessions side by side

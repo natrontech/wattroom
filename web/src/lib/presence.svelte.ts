@@ -119,9 +119,16 @@ function connect() {
 		// read, and the hub's ping for your own arrival right behind it.
 		refreshCoalesced();
 		sayLooking();
-		riderLane.opened((msg) => {
-			if (open.readyState === WebSocket.OPEN) open.send(JSON.stringify(msg));
-		});
+		riderLane.opened(
+			(msg) => {
+				if (open.readyState === WebSocket.OPEN) open.send(JSON.stringify(msg));
+			},
+			() => {
+				if (socket !== open) return;
+				abandon();
+				dropped();
+			},
+		);
 	};
 	socket.onmessage = (event) => {
 		let frame: LobbyLane = {};

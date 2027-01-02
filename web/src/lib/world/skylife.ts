@@ -289,8 +289,6 @@ export function makeSkylife(
 	world: World,
 	style: Style,
 	lines: readonly { m: number }[],
-	/** A flock took off beside you. */
-	onFlock?: () => void,
 ) {
 	const group = new THREE.Group();
 	const { props, signs } = style;
@@ -484,7 +482,6 @@ export function makeSkylife(
 				if (ahead < -5 || ahead > 2.5 * EVERY.flock) near = null;
 				else if (v > 1 && ahead < startleM(v)) {
 					near.flying = true;
-					onFlock?.();
 					uniforms.uAge.value = 0;
 				}
 			}

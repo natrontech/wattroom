@@ -96,9 +96,13 @@ select name, author, definition, created_at from workouts where owner_id = $1 or
 
 -- name: ExportUserPersonalPlans :many
 -- The rider's own plan (#4615): each planned day and the workout it names.
-select p.day, w.name as workout_name, p.created_at
-from personal_plans p join workouts w on w.id = p.workout_id
+select p.day, coalesce(w.name, p.library_name, '')::text as workout_name, p.created_at
+from personal_plans p left join workouts w on w.id = p.workout_id
 where p.user_id = $1 order by p.day, p.created_at;
+
+-- name: ExportUserTrainingPlans :many
+select plan, start_day, end_day, ftp_watts, created_at from training_plans
+where user_id = $1 order by start_day, created_at;
 
 -- name: ExportUserXp :many
 select amount, source, ref, at from xp_events where user_id = $1 order by at;

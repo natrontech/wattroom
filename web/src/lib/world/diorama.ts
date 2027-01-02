@@ -1,8 +1,7 @@
 // Diorama 3D: the world at the screen's own resolution, lit in the room's
 // steps, with a thin ink line where a thing stands against what is behind
-// it, and blurred toward the top and the bottom of the frame like a
-// photograph of a model railway. The people in it are the room's sprites
-// (avatar.ts), crisp at any size. Words draw after, sharp.
+// it, sharp from edge to edge. The people in it are the room's sprites
+// (avatar.ts), crisp at any size. Words draw after, uninked.
 import * as THREE from 'three';
 import { LOUNGE } from '#lib/lounge/palette.ts';
 import { DIORAMA, MOTION, rampAll, WORDS } from './pixel';
@@ -18,7 +17,8 @@ const STEP = 0.94;
 
 // The ink: pixel.ts's test, one CSS pixel wide. The land keeps no outline of
 // its own (it writes alpha 0.5), so only a thing on it, or a ridge against
-// the sky, is drawn round; paper in the air (finale.ts, alpha 0.25) never is. Then the grade: a little warmer, a little fuller.
+// the sky, is drawn round; paper in the air (finale.ts, alpha 0.25) never is. Then the grade: a little
+// warmer, a little fuller. Then what falls: rain and snow.
 const INK = /* glsl */ `
 	uniform sampler2D tColor;
 	uniform sampler2D tDepth;
@@ -27,7 +27,16 @@ const INK = /* glsl */ `
 	uniform float near;
 	uniform float far;
 	uniform vec3 ink;
+	uniform float uSpeed;
+	uniform float uTime;
+	uniform float uDry;
+	uniform float uCss;
+	uniform float uRain;
+	uniform float uSnow;
+	uniform vec3 uRainCol;
+	uniform vec3 uSnowCol;
 	varying vec2 vUv;
+	float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 	float iz(vec2 uv) { return (far - texture2D(tDepth, uv).r * (far - near)) / (near * far); }
 	bool ground(vec2 uv) { return texture2D(tColor, uv).a < 0.75; }
 	bool past(float n, float c, float o) { return n < (2.0 * c - o) * ${STEP} && c - n > 2.0 * (o - c); }
@@ -48,51 +57,7 @@ const INK = /* glsl */ `
 		// Warmer and fuller, as the room's lamp-lit colours are.
 		float grey = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
 		rgb = mix(vec3(grey), rgb, 1.18) * vec3(1.04, 1.0, 0.95);
-		// Alpha: how sharp the miniature keeps it, a thing this near all of it.
-		gl_FragColor = vec4(rgb, 1.0 - smoothstep(35.0, 90.0, 1.0 / c));
-	}`;
-
-// The miniature: a disc of taps, wider the farther a pixel is from the band
-// the riders ride in. The band sits a little under the middle, where the
-// chase camera keeps you; the sky blurs most, the road at your feet a little.
-// What stands near you stays sharp however high it reaches: the arch you ride
-// under was a smear just as you came to read it. It is kept out of the taps
-// round it, so it leaves no halo on the sky.
-const SHIFT = /* glsl */ `
-	uniform sampler2D tColor;
-	uniform vec2 texel;
-	uniform float radius;
-	uniform float uSpeed;
-	uniform float uTime;
-	uniform float uDry;
-	uniform float uCss;
-	uniform float uRain;
-	uniform float uSnow;
-	uniform vec3 uRainCol;
-	uniform vec3 uSnowCol;
-	varying vec2 vUv;
-	const int TAPS = 24;
-	float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-	void main() {
-		float y = vUv.y;
-		vec4 own = texture2D(tColor, vUv);
-		float blur = smoothstep(0.5, 0.92, y) * (1.0 - own.a) + 0.55 * smoothstep(0.2, 0.0, y);
-		vec3 sum = own.rgb;
-		float n = 1.0;
-		if (blur > 0.01) {
-			float golden = 2.39996;
-			for (int i = 1; i < TAPS; i++) {
-				float k = float(i);
-				float rr = sqrt(k / float(TAPS)) * radius * blur;
-				vec2 o = vec2(cos(k * golden), sin(k * golden)) * rr * texel;
-				vec4 tap = texture2D(tColor, vUv + o);
-				float w = y > 0.5 ? 1.0 - tap.a : 1.0;
-				sum += tap.rgb * w;
-				n += w;
-			}
-		}
-		vec3 rgb = sum / n;
-		// Rain and snow in three sheets, near to far, in CSS pixels and sharp over the blur: near ones bigger, faster and
+		// Rain and snow in three sheets, near to far, in CSS pixels: near ones bigger, faster and
 		// clearer, so what falls has a depth and never reads as one flat screen of confetti. The faster you ride, the more it slants.
 		vec2 css = gl_FragCoord.xy / uCss;
 		if (uRain > 0.5 && uDry < 1.0) {
@@ -126,22 +91,16 @@ const SHIFT = /* glsl */ `
 				rgb = mix(rgb, uSnowCol, flake * (0.95 - 0.22 * n));
 			}
 		}
-		// A soft edge to the frame, the way a lens sees a table.
-		vec2 q = vUv - 0.5;
-		rgb *= 1.0 - 0.32 * smoothstep(0.32, 0.78, length(q * vec2(1.0, 0.8)));
 		gl_FragColor = vec4(rgb, 1.0);
 		#include <colorspace_fragment>
 	}`;
 
-/** The pass: the scene into a multisampled target, the ink, then the miniature's blur onto the canvas. */
+/** The pass: the scene into a multisampled target, then the ink, the grade and the weather onto the canvas. */
 export function dioramaPass(renderer: THREE.WebGLRenderer) {
 	const target = new THREE.WebGLRenderTarget(1, 1, {
 		samples: 4,
 		colorSpace: THREE.SRGBColorSpace,
 		depthTexture: new THREE.DepthTexture(1, 1),
-	});
-	const inked = new THREE.WebGLRenderTarget(1, 1, {
-		colorSpace: THREE.SRGBColorSpace,
 	});
 	const ink = new THREE.ShaderMaterial({
 		uniforms: {
@@ -152,17 +111,6 @@ export function dioramaPass(renderer: THREE.WebGLRenderer) {
 			near: { value: 1 },
 			far: { value: 2 },
 			ink: { value: new THREE.Color() },
-		},
-		vertexShader: VERTEX,
-		fragmentShader: INK,
-		depthTest: false,
-		depthWrite: false,
-	});
-	const shift = new THREE.ShaderMaterial({
-		uniforms: {
-			tColor: { value: inked.texture },
-			texel: { value: new THREE.Vector2(1, 1) },
-			radius: { value: 8 },
 			uSpeed: MOTION.speed,
 			uTime: MOTION.time,
 			uDry: MOTION.dry,
@@ -173,7 +121,7 @@ export function dioramaPass(renderer: THREE.WebGLRenderer) {
 			uSnowCol: { value: new THREE.Color() },
 		},
 		vertexShader: VERTEX,
-		fragmentShader: SHIFT,
+		fragmentShader: INK,
 		depthTest: false,
 		depthWrite: false,
 	});
@@ -184,7 +132,7 @@ export function dioramaPass(renderer: THREE.WebGLRenderer) {
 	DIORAMA.value = 1;
 
 	const buffer = new THREE.Vector2();
-	// The lowest rung's (quality.ts): the scene straight to the canvas, no multisampling, ink or blur.
+	// The lowest rung's (quality.ts): the scene straight to the canvas, no multisampling, ink or weather.
 	let lite = false;
 	function sized() {
 		renderer.getDrawingBufferSize(buffer);
@@ -194,14 +142,11 @@ export function dioramaPass(renderer: THREE.WebGLRenderer) {
 		if (lite) return null;
 		if (target.width !== w || target.height !== h) {
 			target.setSize(w, h);
-			inked.setSize(w, h);
 			ink.uniforms.texel.value.set(1 / w, 1 / h);
-			shift.uniforms.texel.value.set(1 / w, 1 / h);
 		}
 		const css = renderer.getPixelRatio();
 		ink.uniforms.width.value = Math.max(1, Math.round(css));
-		shift.uniforms.radius.value = 7 * css;
-		shift.uniforms.uCss.value = css;
+		ink.uniforms.uCss.value = css;
 		return target;
 	}
 
@@ -209,18 +154,15 @@ export function dioramaPass(renderer: THREE.WebGLRenderer) {
 		sized,
 		/** What falls over the frame: the look's weather (styles.ts), in the room's colours. */
 		setWeather(weather: Style['weather']) {
-			shift.uniforms.uRain.value = weather === 'rain' ? 1 : 0;
-			shift.uniforms.uSnow.value = weather === 'snow' ? 1 : 0;
-			shift.uniforms.uRainCol.value.set(LOUNGE.rain);
-			shift.uniforms.uSnowCol.value.set(LOUNGE.snow);
+			ink.uniforms.uRain.value = weather === 'rain' ? 1 : 0;
+			ink.uniforms.uSnow.value = weather === 'snow' ? 1 : 0;
+			ink.uniforms.uRainCol.value.set(LOUNGE.rain);
+			ink.uniforms.uSnowCol.value.set(LOUNGE.snow);
 		},
-		/** On the lowest rung, the scene alone: its light steps and sprites, without the pass's three full-screen draws. */
+		/** On the lowest rung, the scene alone: its light steps and sprites, without the pass's full-screen draw. */
 		setLite(on: boolean) {
 			lite = on;
-			if (on) {
-				target.setSize(1, 1);
-				inked.setSize(1, 1);
-			}
+			if (on) target.setSize(1, 1);
 		},
 		render(scene: THREE.Object3D, camera: THREE.PerspectiveCamera) {
 			renderer.info.reset();
@@ -238,11 +180,7 @@ export function dioramaPass(renderer: THREE.WebGLRenderer) {
 			camera.layers.set(0);
 			renderer.setRenderTarget(sized());
 			renderer.render(scene, camera);
-			quad.material = ink;
-			renderer.setRenderTarget(inked);
-			renderer.render(quad, flat);
 			renderer.setRenderTarget(null);
-			quad.material = shift;
 			renderer.render(quad, flat);
 			camera.layers.set(WORDS);
 			renderer.autoClear = false;
@@ -254,9 +192,7 @@ export function dioramaPass(renderer: THREE.WebGLRenderer) {
 			DIORAMA.value = 0;
 			target.depthTexture?.dispose();
 			target.dispose();
-			inked.dispose();
 			ink.dispose();
-			shift.dispose();
 			quad.geometry.dispose();
 		},
 	};

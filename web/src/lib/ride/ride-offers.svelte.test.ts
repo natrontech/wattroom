@@ -68,7 +68,7 @@ describe('what the riding screen offers the phone', () => {
 
 	it('runs nothing it was not offered', () => {
 		const offers = createRideOffers();
-		expect(offers.run('flag')).toBe(false);
+		expect(offers.run('end')).toBe(false);
 		expect(offers.run('reboot')).toBe(false);
 	});
 });

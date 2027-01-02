@@ -30,7 +30,7 @@
 	import type { Route } from '#lib/road/route.ts';
 	import { routeOfRoad } from './road-route';
 	import { sceneOf } from './designed';
-	import { mount, type WorldScene } from './scene';
+	import { mount, type CameraMode, type WorldScene } from './scene';
 	import type { RideMetre } from './sim';
 	import type { BunchView } from '#lib/channel/bunch-view.ts';
 	import { channelConnection } from '#lib/channel/connection.svelte.ts';
@@ -39,22 +39,25 @@
 	import { account } from '#lib/account.svelte.ts';
 	import { prefersReducedMotion } from '#lib/motion/index.ts';
 	import { play } from '#lib/sound/cues.ts';
-	import { AMBIENCE, ambience } from '#lib/sound/ambience.ts';
+	import { AMBIENCE, ambience, brookAt } from '#lib/sound/ambience.ts';
 	import { linesOf } from '#lib/world/lines.ts';
 	import { at, leftOf } from '#lib/road/along.ts';
+	import { loadPlace, type RouteRef } from './real/load';
 	import { generate, type World } from './world';
 	import { dioramaLook, rideLook, worldPaint, type Paint } from './look';
 	import { skyAt } from '#lib/lounge/palette.ts';
 	import { weatherOf } from '#lib/lounge/state.ts';
 	import { worldDiorama } from './mode';
 	import { PICTURE, worldPicture, type PictureMoment } from './picture.svelte';
-	import { dueToDraw, momentsFor } from './ride-moments';
+	import { dueToDraw, momentsFor, type RideMoments } from './ride-moments';
 	import { MaxRidePhotos } from '#lib/protocol.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
+	import WorldCredit from './WorldCredit.svelte';
 	import WorldLoading from './WorldLoading.svelte';
 
 	let {
 		road,
+		from,
 		metre,
 		bunch,
 		mates,
@@ -71,9 +74,12 @@
 		onfail,
 		onflat,
 		ride,
+		scout,
 	}: {
 		/** The road this ride rides, the way it rides it. */
 		road: Road;
+		/** The route it comes from: its owner's world is what stands along it, where the server has a map of it. Anyone else's, or without one, the country is invented. */
+		from?: RouteRef;
 		/** Where the ride has you on it, from its first sample. */
 		metre: () => RideMetre;
 		/** Everyone on the road with you, on a session's road. */
@@ -100,19 +106,23 @@
 		gates?: () => readonly PaintedGate[];
 		onfail: (why: Failure) => void;
 		/** The rider asked for the flat road on this device. */
-		onflat: () => void;
+		onflat?: () => void;
 		/**
 		 * The ride this world draws, when it outlives the world (ADR-0093):
 		 * reopened mid-ride, the world keeps its picture's moments. Absent,
 		 * each world is a ride of its own.
 		 */
 		ride?: object;
+		/** Nobody rides: a road looked over from this camera, its own page's to choose, and no pictures kept of it. */
+		scout?: CameraMode;
 	} = $props();
 
 	let canvas = $state<HTMLCanvasElement>();
 	let scene = $state.raw<WorldScene | null>(null);
 	// Its loading line stands until the scene's first tick (UX-21).
 	let drawn = $state(false);
+	// It is a real country, and whose map it is gets said.
+	let mapped = $state(false);
 	// The frame loop reads the count-in, it is not read by a render.
 	let counting: typeof countIn = null;
 	$effect(() => {
@@ -126,9 +136,10 @@
 		untrack(() => (look === 'steady' ? 'steady' : 'chase')),
 	);
 	$effect(() => {
-		scene?.setCamera(shown);
+		scene?.setCamera(scout ?? shown);
 	});
 	$effect(() => {
+		if (scout) return;
 		computerShown.camera = shown;
 		// Said on the canvas, as its shot is: a test reads it there.
 		if (canvas) canvas.dataset.camera = shown;
@@ -158,6 +169,8 @@
 		// Lapped the way the world laps it (compose.ts).
 		const lap =
 			loop || road.loop ? ((d % road.length) + road.length) % road.length : d;
+		// Scouting is looking at a road, at a pointer's speed: silent (#3186).
+		if (scout) return;
 		const p = at(road, lap);
 		const { lx, lz } = leftOf(p.heading);
 		const s = AMBIENCE.besideM;
@@ -167,8 +180,9 @@
 			counting: !!counting,
 			mps: metre().mps,
 			beside: [-s, s].map((o) => world.biomeAt(p.x + lx * o, p.z + lz * o)),
+			birds: !night && weather !== 'snow',
+			brook: brookAt(world.waters, p.x, p.z),
 			ele,
-			watts: silent ? null : watts,
 			village:
 				world.villageNames.find((v) => Math.abs(v.d - lap) <= AMBIENCE.villageM)
 					?.d ?? null,
@@ -187,7 +201,10 @@
 		});
 	}
 	onMount(() => {
-		const moments = momentsFor(ride);
+		// The pictures are a ride's: scouting leaves the last one's be.
+		const moments: RideMoments = scout
+			? { ridden: [], chosen: [], drawn: 0 }
+			: momentsFor(ride);
 		const ask = (event: Event) => {
 			const preset = (event as CustomEvent<CameraPreset | undefined>).detail;
 			shown =
@@ -226,23 +243,32 @@
 			);
 			if (canvas) canvas.dataset.picture = 'taken';
 		};
-		window.addEventListener(CAMERA_ASK, ask);
-		window.addEventListener(PHOTO_ASK, photo);
+		if (!scout) {
+			window.addEventListener(CAMERA_ASK, ask);
+			window.addEventListener(PHOTO_ASK, photo);
+		}
 		// A ride whose moments are logged has settled already.
 		let moving = moments.ridden.length > 0 ? PICTURE.settleS : 0;
 		const picture = setInterval(() => {
-			if (!scene || counting || paused || metre().mps <= 0.5) return;
+			if (scout || !scene || counting || paused || metre().mps <= 0.5) return;
 			moving += PICTURE_POLL_S;
 			if (moving <= PICTURE.settleS) return;
 			moments.ridden.push(now());
 			if (canvas && !canvas.dataset.picture) canvas.dataset.picture = 'due';
 		}, PICTURE_POLL_S * 1000);
 		// Building holds the main thread for a moment: let the surface paint first.
-		const t = setTimeout(() => {
+		let gone = false;
+		const t = setTimeout(async () => {
 			try {
-				const ridden = (route = routeOfRoad(road));
+				// The road as it is now, with its own place: a session's may change while that comes.
+				const on = road;
+				const place = await loadPlace(from);
+				if (gone) return;
+				mapped = !!place;
+				const ridden = (route = routeOfRoad(on, true, place));
 				const world = generate(ridden);
 				crowds = linesOf(ridden, world.arches, true).map((l) => l.m);
+				if (!scout) ambience.prepare();
 				const paint = worldPaint(canvas!.parentElement ?? document.body);
 				dioramaPaint = worldDiorama() ? paint : null;
 				scene = mount(canvas!, {
@@ -260,11 +286,10 @@
 					countIn: () => counting,
 					ghosts,
 					gates,
-					camera: shown,
+					camera: scout ?? shown,
 					light: look === 'light',
 					steady: () => prefersReducedMotion.current || look === 'steady',
-					onCue: play,
-					onFlock: ambience.flock,
+					onCue: scout ? undefined : play,
 					// Your kit is keyed by who you are, solo or in a bunch: the crew sees the one you see.
 					youId: account.me?.id,
 					// In Diorama 3D everyone rides as they sit in the cozy room.
@@ -306,6 +331,7 @@
 			}
 		}, 40);
 		return () => {
+			gone = true;
 			window.removeEventListener(CAMERA_ASK, ask);
 			window.removeEventListener(PHOTO_ASK, photo);
 			clearTimeout(t);
@@ -358,11 +384,14 @@
 
 <canvas
 	bind:this={canvas}
-	{@attach contextMenu(() => [
-		{ label: 'Ride the flat road on this device', onSelect: onflat },
-	])}
+	{@attach contextMenu(() =>
+		onflat
+			? [{ label: 'Ride the flat road on this device', onSelect: onflat }]
+			: [],
+	)}
 	class="block h-full w-full"
 	class:invisible={paused}
 	aria-hidden="true"
 ></canvas>
 {#if !drawn}<WorldLoading />{/if}
+{#if mapped && drawn}<WorldCredit />{/if}

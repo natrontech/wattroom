@@ -6,6 +6,7 @@
 	 * (RemoteOffer.svelte); a ride alone has no page the phone would open, so
 	 * the frame carries this one, under the top bar.
 	 */
+	import Smartphone from '@lucide/svelte/icons/smartphone';
 	import { device } from '#lib/device.svelte.ts';
 	import PhoneRemote from '#lib/ride/PhoneRemote.svelte';
 	import { theRide } from '#lib/ride/the-ride.svelte.ts';
@@ -28,23 +29,19 @@
 
 {#if where}
 	<div
-		class="border-frame flex shrink-0 flex-col gap-2 border-b px-3 py-3"
+		class="border-frame flex shrink-0 flex-col gap-3 border-b px-4 py-4"
 		data-testid="ride-elsewhere"
 	>
 		<p class="text-muted text-base">Your ride is on your {where}.</p>
 		<button
 			type="button"
-			class="btn btn-accent btn-ride w-full text-2xl!"
+			class="btn btn-primary btn-ride w-full"
 			onclick={() => (open = true)}
 		>
-			Use as your remote
+			<Smartphone size={22} aria-hidden="true" /> Use as your remote
 		</button>
 	</div>
 	{#if open}
-		<PhoneRemote
-			link={riderLane}
-			social={false}
-			onclose={() => (open = false)}
-		/>
+		<PhoneRemote link={riderLane} {where} onclose={() => (open = false)} />
 	{/if}
 {/if}

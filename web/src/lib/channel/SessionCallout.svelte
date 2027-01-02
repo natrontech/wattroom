@@ -37,7 +37,7 @@
 		const fresh = firstHeard(sessions, heard);
 		if (fresh.length === 0) return;
 		untrack(() =>
-			play('join', { say: fresh.map((s) => calloutLine(s)).join(', ') }),
+			play('invite', { say: fresh.map((s) => calloutLine(s)).join(', ') }),
 		);
 	});
 </script>

@@ -84,6 +84,18 @@ export function crewSessionAddress(
 	};
 }
 
+/** The address of a place known by its key, as a reload finds it (rejoin.ts). */
+export function addressOfKey(
+	key: string,
+	crew: string,
+	name: string,
+): PlaceAddress {
+	const id = key.slice(2);
+	return key.startsWith('s:')
+		? crewSessionAddress(crew, id, name)
+		: channelAddress(crew, id, name);
+}
+
 /** A running session's own page (#2450), in the crew it runs in. */
 export const sessionPath = (crew: string, sessionId: string) =>
 	`/crew/${crew}/s/${sessionId}`;

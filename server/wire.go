@@ -39,6 +39,7 @@ import (
 	"github.com/natrontech/wattroom/server/internal/fitexport"
 	"github.com/natrontech/wattroom/server/internal/friends"
 	"github.com/natrontech/wattroom/server/internal/gamify"
+	"github.com/natrontech/wattroom/server/internal/geo"
 	"github.com/natrontech/wattroom/server/internal/gifs"
 	"github.com/natrontech/wattroom/server/internal/housekeeping"
 	"github.com/natrontech/wattroom/server/internal/httpx"
@@ -71,16 +72,13 @@ import (
 )
 
 // wired is what main still needs from the wiring: what to drain on shutdown,
-// and what a shared crew link may say about the crew.
+// in order, and what a shared crew link may say about the crew.
 type wired struct {
-	hub      *hub.Hub
-	gamify   *gamify.Service
+	drains   []drain
 	crewCard og.LookupCrew
 }
 
 func wire(ctx context.Context, st *store.Store, mux *http.ServeMux, baseURL string, logRing *feedback.LogRing, log *slog.Logger) wired {
-	var hubForDrain *hub.Hub
-	var gamifyForDrain *gamify.Service
 	// What a shared /c/{code} link may say about a crew (#2445).
 	var crewCard og.LookupCrew
 	// The key that seals stored third-party credentials (#697). Absent is
@@ -226,6 +224,11 @@ func wire(ctx context.Context, st *store.Store, mux *http.ServeMux, baseURL stri
 	// readAuth — a personal token is how a coach's AI reads, and no
 	// coordinate reaches an AI context.
 	routesService := routes.New(st, authService, keys, log)
+	mapDir := os.Getenv("WATTROOM_MAP_DIR")
+	if mapDir == "" {
+		mapDir = "map"
+	}
+	routesService.SetMap(geo.NewSource(mapDir))
 	routesService.Register(mux)
 	// The export carries each route's GPX, which needs the key to open.
 	accountService.SetRouteKeys(keys)
@@ -252,7 +255,6 @@ func wire(ctx context.Context, st *store.Store, mux *http.ServeMux, baseURL stri
 		channelsService.SetNotifier(notifier)
 	}
 	h := hub.New(log, channelsService, saver)
-	hubForDrain = h
 	// Who a change the hub sees concerns (#2324) — a socket, a voice
 	// roster, the tick — answered from the store, off the hub's lock.
 	h.SetAudiences(audience.Hub{Q: st.Queries})
@@ -283,7 +285,8 @@ func wire(ctx context.Context, st *store.Store, mux *http.ServeMux, baseURL stri
 	// card survives the reload every other timeline entry does not.
 	recapService := recap.New(st, log)
 	h.SetRecapKeeper(recapService)
-	h.SetLoungeKeeper(channels.NewLoungeKeeper(ctx, st, log))
+	lounges := channels.NewLoungeKeeper(ctx, st, log)
+	h.SetLoungeKeeper(lounges)
 	h.SetToeggeliKeeper(crewsService)
 	recapService.SetLive(h)
 	playlistsService := playlists.New(st, authService, channelsService, log)
@@ -315,7 +318,6 @@ func wire(ctx context.Context, st *store.Store, mux *http.ServeMux, baseURL stri
 	// same amendment says a bearer DOES authenticate, so it takes
 	// readAuth.
 	trophies := gamify.New(st, authService, readAuth, log)
-	gamifyForDrain = trophies
 	trophies.Register(mux)
 	saver.SetRideKeeper(trophies)
 	ridesService.SetRideKeeper(trophies)
@@ -326,7 +328,8 @@ func wire(ctx context.Context, st *store.Store, mux *http.ServeMux, baseURL stri
 	trophies.SetStanding(h)
 	// Hangout time (lounge.md): the hub counts the minutes in voice, the
 	// keeper writes them. It pays nothing.
-	h.KeepVoiceTime(ctx, channels.NewVoiceTime(ctx, st, log))
+	voiceTime := channels.NewVoiceTime(ctx, st, log)
+	h.KeepVoiceTime(ctx, voiceTime)
 	// The hub says which voice channel; each names it only to a viewer
 	// who may enter it (channels.PlacesFor, #2516).
 	friends.New(st, authService, h, log).Register(mux)
@@ -416,5 +419,10 @@ func wire(ctx context.Context, st *store.Store, mux *http.ServeMux, baseURL stri
 		channelsService.SetVoiceEjector(avService)
 		h.SetVoiceEjector(avService)
 	}
-	return wired{hub: hubForDrain, gamify: gamifyForDrain, crewCard: crewCard}
+	return wired{crewCard: crewCard, drains: []drain{
+		{"session saves", h.Drain},
+		{"queued XP", trophies.Drain},
+		{"voice time", voiceTime.Drain},
+		{"lounges", lounges.Drain},
+	}}
 }

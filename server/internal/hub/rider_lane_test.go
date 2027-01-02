@@ -165,10 +165,16 @@ func TestRiderLaneRefusals(t *testing.T) {
 		}, "remote_validation_error"},
 		{"a second press inside the gap", func(r *laneRig, desk, phone *lobbyClient) []protocol.LobbyLane {
 			r.send(desk, rideClaim(true, "desk-tab", "desktop"))
-			r.send(phone, press("harder"))
+			r.send(phone, press("tv"))
 			r.at = r.at.Add(-time.Second + remoteMinGap/2) // send adds a second
-			return r.send(phone, press("harder"))[phone]
+			return r.send(phone, press("tv"))[phone]
 		}, "remote_rate_limited"},
+		{"a second shift inside the gap is another gear", func(r *laneRig, desk, phone *lobbyClient) []protocol.LobbyLane {
+			r.send(desk, rideClaim(true, "desk-tab", "desktop"))
+			r.send(phone, press("harder"))
+			r.at = r.at.Add(-time.Second)
+			return r.send(phone, press("harder"))[phone]
+		}, ""},
 		{"a shift with nothing to shift", func(r *laneRig, desk, phone *lobbyClient) []protocol.LobbyLane {
 			r.send(desk, rideClaim(true, "desk-tab", "desktop"))
 			return r.send(desk, protocol.LobbyClientMessage{Gear: &protocol.GearState{Idle: true}})[phone]

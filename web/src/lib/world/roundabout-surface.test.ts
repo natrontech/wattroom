@@ -10,7 +10,6 @@ import { ribbonOf, road } from './geometry';
 import { RIDE } from './look.test-helper';
 import { routeOfRoad } from './road-route';
 import { flatAt, liftOf } from './road-surface';
-import { sharedAt } from './shared-road';
 import { generate } from './world';
 import { BUILD_MS } from './world.test-helper';
 
@@ -118,9 +117,17 @@ describe.each([false, true])('at a roundabout, ridden in laps: %s', (loop) => {
 				);
 				near('ghost', new THREE.Vector3().setFromMatrixPosition(ghost), 0);
 				near('trail', new THREE.Vector3().fromBufferAttribute(line, 0), 0.03);
-				// On the ring itself a stamp can lie past the asphalt's inner edge, over its shoulder: the ridden line cuts inside the ring there.
-				if (sharedAt(world.ridden, m) === 0)
-					near('chalk', placeOf(marks.chalk), 0.03);
+				// The stamp from corner to corner: on the ring too, where the ridden line cuts inside it.
+				const chalk = marks.chalk as THREE.Mesh;
+				const stamp = chalk.geometry.getAttribute('position');
+				for (let i = 0; i < stamp.count; i++)
+					near(
+						'chalk',
+						chalk.localToWorld(
+							new THREE.Vector3().fromBufferAttribute(stamp, i),
+						),
+						0.03,
+					);
 				// The words from their near edge to their far one, a metre either side of the road's middle.
 				const words = marks.words as THREE.Mesh;
 				const corners = words.geometry.getAttribute('position');

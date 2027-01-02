@@ -64,7 +64,7 @@
 			shown = { ...earned, xp: account.me?.totalXp ?? 0 };
 			const inMs =
 				earned.level && !prefersReducedMotion.current ? DUR.stage : 0;
-			play('fanfare', {
+			play(earned.level ? 'level-up' : 'medal', {
 				inMs,
 				say: earned.level ? `Level ${earned.level.to}` : 'An achievement',
 			});

@@ -4,6 +4,7 @@ import { roadOf } from '#lib/workout/road-workout.ts';
 import { roadHash } from '#lib/road/road.ts';
 import { rememberRodeIn } from '#lib/crew-lounge.ts';
 import { account } from '#lib/account.svelte.ts';
+import { api } from '#lib/api.ts';
 import { createProfileStore } from '#lib/profile.svelte.ts';
 import { gearsEnabled } from '#lib/ride/gears-enabled.ts';
 import { EASIER_HARDER_OFF, shiftAnswer } from '#lib/ride/easier-harder.ts';
@@ -32,10 +33,17 @@ import { bottleHandUps } from '#lib/channel/bottles.svelte.ts';
 import { effortOf } from '#lib/roadside.ts';
 import { followMoves } from '#lib/channel/follow-move.svelte.ts';
 import { toasts } from '#lib/toast.svelte.ts';
-import type { SessionState } from '#lib/protocol.ts';
+import type { LiveSession, SessionState } from '#lib/protocol.ts';
 import type { Segment, Workout } from '#lib/workout/types.ts';
 import { listening } from '#lib/channel/listening.svelte.ts';
-import { onPlacePath, type PlaceAddress } from '#lib/channel/address.ts';
+import {
+	addressOfKey,
+	channelOfPath,
+	onPlacePath,
+	type PlaceAddress,
+} from '#lib/channel/address.ts';
+import { keepNote } from '#lib/channel/keep-note.svelte.ts';
+import { leftBehind, sessionNote, tabId } from '#lib/channel/rejoin.ts';
 import { isLivePhase } from '#lib/channel/tick-session.ts';
 import { createVoiceRecovery } from '#lib/channel/voice-recover.ts';
 
@@ -161,6 +169,25 @@ function connect(address: PlaceAddress): Connection {
 	 * `away-echo.ts`, where it can be tested without an AV stack.
 	 */
 	let awayEcho = noEcho;
+	// Why the rider is away, for the note a reload reads (keep-note.svelte.ts).
+	let awayReason = '';
+
+	/**
+	 * You stepped out, or came back (#706). Local AV moves at once; the hub
+	 * message makes the same state reach this rider's other screens and
+	 * everyone watching. One home for the pair (#807) — the button that
+	 * sends it now lives in the sidebar, which has no channel context.
+	 */
+	function setAway(next: boolean, reason = '') {
+		// What we are waiting for the server to echo (#1128), so the tick
+		// already in flight cannot undo the press that produced it. The
+		// echo tracks away-ness alone: the reason changes no mic and no
+		// camera, so AV never hears about it.
+		awayEcho = pressed(next);
+		awayReason = reason;
+		void av.setAway(next);
+		live.setAway(next, reason);
+	}
 
 	/** You are riding the channel's session, not standing beside it. */
 	const joined = () =>
@@ -306,6 +333,7 @@ function connect(address: PlaceAddress): Connection {
 			const step = applyAway(server, awayEcho);
 			awayEcho = step.echo;
 			if (!step.apply) return;
+			awayReason = mine.awayReason ?? '';
 			void av.setAway(server);
 		});
 
@@ -328,7 +356,7 @@ function connect(address: PlaceAddress): Connection {
 			live,
 			effort: () => effortOf(ride.effort, live.tick?.game, account.me?.id),
 		});
-		followMoves({ address, live, av });
+		followMoves({ address, live, av, awayReason: () => awayReason });
 
 		// Easier / Harder from the keys and any clicker, on every page while
 		// this channel's ride shifts (#3329) — a clicker cannot see the page.
@@ -366,9 +394,9 @@ function connect(address: PlaceAddress): Connection {
 					gearsEnabled('phone') && (ride.shifting || ownRide.riding),
 				press: (dir, source) =>
 					(ride.shifting ? shift : ownShift).press(dir, source),
-				release: (source) => {
-					shift.release(source);
-					ownShift.release(source);
+				drop: (source) => {
+					shift.drop(source);
+					ownShift.drop(source);
 				},
 				trim: (dir) => {
 					const step = dir * DEFAULTS.biasStep;
@@ -423,7 +451,7 @@ function connect(address: PlaceAddress): Connection {
 		const sayPause = () => live.sendPause(pauseOf(ownRide.session));
 		$effect(sayPause);
 		// Where this screen looks and what its bar offers, so the phone's view
-		// row, Camera, Photo, Flag and TV say what they did (#4223, #4253).
+		// row, Camera, Photo and TV say what they did (#4223, #4253).
 		const sayView = () => live.sendView(viewNow());
 		$effect(sayView);
 		$effect(() =>
@@ -431,9 +459,8 @@ function connect(address: PlaceAddress): Connection {
 				remote.run(cmd);
 				sayGear(cmd.action === 'easier' || cmd.action === 'harder');
 				sayPause();
-				// A view, TV or flag press is answered by sayView's effect once
-				// the screen has turned; said now it would be the old view, and
-				// the hub's 100 ms gap would drop the new one.
+				// A view or TV press is answered by sayView's effect once
+				// the screen has turned; said now it would be the old view.
 				if (cmd.action === 'sync') sayView();
 			}),
 		);
@@ -473,26 +500,14 @@ function connect(address: PlaceAddress): Connection {
 				window.removeEventListener('online', onOnline);
 			};
 		});
+
+		keepNote({ address, av, setAway, awayReason: () => awayReason });
 	});
 	return {
 		address,
 		live,
 		av,
-		/**
-		 * You stepped out, or came back (#706). Local AV moves at once; the hub
-		 * message makes the same state reach this rider's other screens and
-		 * everyone watching. One home for the pair (#807) — the button that
-		 * sends it now lives in the sidebar, which has no channel context.
-		 */
-		setAway(next: boolean, reason = '') {
-			// What we are waiting for the server to echo (#1128), so the tick
-			// already in flight cannot undo the press that produced it. The
-			// echo tracks away-ness alone: the reason changes no mic and no
-			// camera, so AV never hears about it.
-			awayEcho = pressed(next);
-			void av.setAway(next);
-			live.setAway(next, reason);
-		},
+		setAway,
 		profile,
 		recording,
 		ride,
@@ -584,6 +599,27 @@ export const channelConnection = {
 		this.leaveCall('rider', true);
 		current = connect(address);
 		return current;
+	},
+	/**
+	 * Back into the call and the crew session a reload took this tab out of,
+	 * whatever page it came back on. A place's own page joins it by itself,
+	 * and another place's page is the rider going there instead.
+	 */
+	async comeBack(pathname: string): Promise<void> {
+		const call = leftBehind(tabId());
+		const ride = leftBehind(sessionNote());
+		if (!call?.crew && !ride?.crew) return;
+		await prepareChannelAv();
+		if (call?.crew && !current && !channelOfPath(pathname, () => undefined))
+			this.join(addressOfKey(call.key, call.crew, call.name ?? ''));
+		if (!ride?.crew || /^\/crew\/[^/]+\/s\//.test(pathname)) return;
+		// It may have ended while the page was gone.
+		const now = await api<{ sessions: LiveSession[] }>(
+			`/api/crews/${ride.crew}/live`,
+		);
+		if (!now.ok || session) return;
+		if (now.data.sessions.some((s) => `s:${s.id}` === ride.key))
+			this.join(addressOfKey(ride.key, ride.crew, ride.name ?? ''));
 	},
 	/**
 	 * The now bar's Leave: the crew session first, with the call kept; the

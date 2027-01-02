@@ -64,7 +64,7 @@ export function serveRideRemote(ride: {
 		{
 			shifts: () => gearsEnabled('phone') && !!shift,
 			press: (dir, source) => shift?.press(dir, source),
-			release: (source) => shift?.release(source),
+			drop: (source) => shift?.drop(source),
 			// With the phone's gears off a tap is the bias, as the ride's own
 			// − and + move it (#4163). A road's watts are the road's.
 			trim: (dir) => workout()?.nudgeBias(dir * DEFAULTS.biasStep),
@@ -104,7 +104,7 @@ export function serveRideRemote(ride: {
 			remote.run(cmd);
 			sayGear();
 			sayPause();
-			// A view, TV or flag press is answered by sayView's effect once the
+			// A view or TV press is answered by sayView's effect once the
 			// screen has turned (connection.svelte.ts says why).
 			if (cmd.action === 'sync') sayView();
 		}),

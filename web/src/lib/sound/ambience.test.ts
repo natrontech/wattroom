@@ -5,87 +5,85 @@ import { DUCK_DEFAULT } from '#lib/sound/ducking.ts';
 import {
 	AMBIENCE,
 	bedLevels,
+	brookAt,
 	busLevel,
-	createGate,
 	fromDb,
+	fullOf,
+	type Heard,
+	type Roof,
 } from '#lib/sound/ambience.ts';
 
-const top = fromDb(AMBIENCE.bedDb);
 const kmh = (v: number) => v / 3.6;
 
+/** An open road by day, and nothing beside it. */
+const open = {
+	roof: null as Roof,
+	rain: false,
+	birds: true,
+	brook: 0,
+	crowdM: Infinity,
+};
+
 describe('the beds (#3186)', () => {
-	it('keeps the wind silent standing and full from 50 km/h', () => {
-		expect(bedLevels(0, []).wind).toBe(0);
-		expect(bedLevels(kmh(25), []).wind).toBeCloseTo(top / 4);
-		expect(bedLevels(kmh(50), []).wind).toBeCloseTo(top);
-		expect(bedLevels(kmh(80), []).wind).toBeCloseTo(top);
+	it('hears birds on an open road by day, and nothing at all by night', () => {
+		expect(bedLevels(open)).toEqual({
+			birds: fullOf('birds'),
+			stream: 0,
+			rain: 0,
+			crowd: 0,
+		});
+		const night = bedLevels({ ...open, birds: false });
+		expect(Object.values(night).every((v) => v === 0)).toBe(true);
 	});
 
-	it('gives each side of the road half a bed of what grows there', () => {
-		const forest = bedLevels(0, [Biome.Forest, Biome.Meadow]);
-		expect(forest.forest).toBeCloseTo(top / 2);
-		expect(forest.meadow).toBeCloseTo(top / 2);
-		expect(bedLevels(0, [Biome.Forest, Biome.Forest]).forest).toBeCloseTo(top);
-		expect(bedLevels(0, [Biome.Rock, Biome.Snow]).alpine).toBeCloseTo(top);
-		expect(bedLevels(0, [Biome.Water, null]).stream).toBeCloseTo(top / 2);
+	it('shuts all but a crowd out in a tunnel, and lets half into a gallery', () => {
+		const wet = { ...open, rain: true, brook: 1, crowdM: 0 };
+		const tunnel = bedLevels({ ...wet, roof: 'tunnel' });
+		expect(tunnel).toMatchObject({ birds: 0, stream: 0, rain: 0 });
+		expect(tunnel.crowd).toBeCloseTo(fullOf('crowd'));
+		const gallery = bedLevels({ ...wet, roof: 'gallery' });
+		expect(gallery.stream).toBeCloseTo(fullOf('stream') / 2);
+		expect(gallery.rain).toBeCloseTo(fullOf('rain') / 2);
 	});
 
-	it('hears nothing of a verge or of ground not drawn', () => {
-		const none = bedLevels(0, [Biome.Verge, null]);
-		expect(Object.values(none).every((v) => v === 0)).toBe(true);
-	});
-
-	it('shuts the land and the rain out in a tunnel, and lets half of it into a gallery', () => {
-		const wood = [Biome.Forest, Biome.Forest];
-		const tunnel = bedLevels(0, wood, { roof: 'tunnel', rain: true });
-		expect([tunnel.forest, tunnel.rain]).toEqual([0, 0]);
-		expect(tunnel.tunnel).toBeCloseTo(fromDb(AMBIENCE.tunnelDb));
-		const gallery = bedLevels(0, wood, { roof: 'gallery', rain: true });
-		expect(gallery.forest).toBeCloseTo(top);
-		expect(gallery.rain).toBeCloseTo(bedLevels(0, [], { rain: true }).rain / 2);
-		expect(gallery.rain).toBeGreaterThan(0);
-		expect(gallery.tunnel).toBeLessThan(tunnel.tunnel);
-		expect(bedLevels(0, wood).tunnel).toBe(0);
+	it('hears rain or birds, never both', () => {
+		const wet = bedLevels({ ...open, rain: true });
+		expect(wet.birds).toBe(0);
+		expect(wet.rain).toBeCloseTo(fullOf('rain'));
 	});
 
 	it('hears a crowd grow towards its line, and nothing of one far off', () => {
-		const at = (crowdM: number) => bedLevels(0, [], { crowdM }).crowd;
+		const at = (crowdM: number) => bedLevels({ ...open, crowdM }).crowd;
 		expect(at(AMBIENCE.crowdM)).toBe(0);
 		expect(at(Infinity)).toBe(0);
 		expect(at(30)).toBeGreaterThan(at(60));
-		expect(at(0)).toBeCloseTo(fromDb(AMBIENCE.crowdDb));
+		expect(at(0)).toBeCloseTo(fullOf('crowd'));
 	});
 
-	it('sits 12 dB under music', () => {
-		expect(busLevel(false)).toBe(1);
-		expect(20 * Math.log10(busLevel(true))).toBeCloseTo(-12);
-	});
-});
-
-const voices = (n: number, dur = 1) =>
-	Array.from({ length: n }, () => ({
-		type: 'sine' as const,
-		freq: 440,
-		at: 0,
-		dur,
-	}));
-
-describe('the one-shot gate (#3186)', () => {
-	it('never lets more than six voices sound, beds included', () => {
-		const gate = createGate();
-		expect(gate(0, 3, voices(3))).toBe(true);
-		// Still ringing: three beds and three voices are the six.
-		expect(gate(0.5, 3, voices(1))).toBe(false);
-		expect(gate(1.5, 3, voices(3))).toBe(true);
-		expect(gate(3, 4, voices(3))).toBe(false);
+	it('hears running water by how near it is and how it falls, and a lake not at all', () => {
+		// Two cross-sections of a brook along z = 0: level water, then a fall at x = 100.
+		const outline: [number, number][] = [
+			[0, 0],
+			[100, 0],
+			[100, 1],
+			[0, 1],
+		];
+		const run = { levels: [9, 8], foam: [0, 1], roofed: [false, false] };
+		const brook = [{ level: 9, outline, run }];
+		expect(brookAt(brook, 100, 0)).toBe(1);
+		expect(brookAt(brook, 100, 17)).toBeCloseTo(0.5);
+		expect(brookAt(brook, 0, 0)).toBeCloseTo(0.35);
+		expect(brookAt(brook, 0, 40)).toBe(0);
+		// The middle of a bridge over an 80 m river is no quieter than its bank.
+		const river = outline.map(([x, z]): [number, number] => [x, z * 80]);
+		expect(brookAt([{ level: 9, outline: river, run }], 100, 40)).toBe(1);
+		expect(brookAt([{ level: 9, outline }], 0, 0)).toBe(0);
 	});
 
-	it('starts at most eight a minute', () => {
-		const gate = createGate();
-		for (let i = 0; i < 8; i++)
-			expect(gate(i * 2, 0, voices(1, 0.1))).toBe(true);
-		expect(gate(30, 0, voices(1, 0.1))).toBe(false);
-		expect(gate(60, 0, voices(1, 0.1))).toBe(true);
+	it('sits under its fader, and 12 dB lower under music', () => {
+		expect(busLevel(false, 0.5)).toBe(0.5);
+		expect(busLevel(true, 0)).toBe(0);
+		expect(20 * Math.log10(busLevel(true, 1))).toBeCloseTo(-12);
 	});
 });
 
@@ -96,6 +94,11 @@ type Node = {
 	[k: string]: unknown;
 };
 const gains: Node[] = [];
+/** What was started that does not loop, the bells, and what does. */
+const struck: Node[] = [];
+const looping: Node[] = [];
+/** The files asked for, by name. */
+const fetched: string[] = [];
 let now = 0;
 
 function param() {
@@ -146,18 +149,27 @@ class FakeAudioContext {
 	createOscillator = node;
 	createBiquadFilter = node;
 	createStereoPanner = node;
-	createBufferSource = node;
-	sampleRate = 8;
-	createBuffer = () => ({ getChannelData: () => new Float32Array(8) });
+	createBufferSource = () => {
+		const source: Node = {
+			...node(),
+			start: () => void (source.loop ? looping : struck).push(source),
+		};
+		return source;
+	};
+	decodeAudioData = async () => ({});
 	resume = async () => {};
 }
 
-const moving = {
+/** Lets what was asked for arrive. */
+const arrive = () => vi.advanceTimersByTimeAsync(0);
+
+const moving: Heard = {
 	counting: false,
 	mps: kmh(30),
 	beside: [Biome.Forest, Biome.Meadow],
+	birds: true,
+	brook: 0,
 	ele: 600,
-	watts: 200,
 	village: null,
 	roof: null,
 	rain: false,
@@ -174,8 +186,15 @@ async function fresh() {
 describe('the ambience on the cues bus (#3186)', () => {
 	beforeEach(() => {
 		vi.stubGlobal('AudioContext', FakeAudioContext);
+		vi.stubGlobal('OfflineAudioContext', FakeAudioContext);
+		vi.stubGlobal('fetch', async (url: string) => {
+			// The cues' own pack comes with the bus, whatever the road.
+			if (url.includes('/recorded/'))
+				fetched.push(url.split('/').pop()!.split('.')[0]);
+			return { arrayBuffer: async () => new ArrayBuffer(8) };
+		});
 		vi.useFakeTimers();
-		gains.length = 0;
+		for (const list of [gains, struck, looping, fetched]) list.length = 0;
 		now = 5;
 	});
 	afterEach(() => {
@@ -188,6 +207,47 @@ describe('the ambience on the cues bus (#3186)', () => {
 		ambience.hear({ ...moving, counting: true });
 		ambience.hear({ ...moving, mps: 0 });
 		expect(gains).toEqual([]);
+	});
+
+	it('fetches only what the road comes to, and loops it inside its file', async () => {
+		const { ambience } = await fresh();
+		ambience.hear(moving);
+		await arrive();
+		expect(fetched.sort()).toEqual(['birds']);
+		ambience.hear({ ...moving, brook: 1 });
+		ambience.hear({ ...moving, brook: 1 });
+		await arrive();
+		expect(fetched.sort()).toEqual(['birds', 'stream']);
+		expect(looping).toHaveLength(2);
+		for (const { loopStart, loopEnd } of looping) {
+			expect(loopStart).toBeGreaterThan(0);
+			expect(loopEnd).toBeGreaterThan((loopStart as number) + 10);
+		}
+	});
+
+	it('rides on in silence when a recording does not load, and asks once', async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		let asked = 0;
+		vi.stubGlobal('fetch', async (url: string) => {
+			if (url.includes('birds')) asked++;
+			throw new Error('offline');
+		});
+		const { ambience } = await fresh();
+		for (let i = 0; i < 5; i++) {
+			ambience.hear(moving);
+			await arrive();
+		}
+		expect(asked).toBe(1);
+		expect(looping).toHaveLength(0);
+	});
+
+	it('starts nothing that arrives after the ride has ended', async () => {
+		const { ambience } = await fresh();
+		ambience.hear({ ...moving, village: 0 });
+		ambience.hear({ ...moving, village: 900 });
+		ambience.stop();
+		await arrive();
+		expect([...looping, ...struck]).toEqual([]);
 	});
 
 	it('plays into the cue master, so it ducks under a voice with the cues', async () => {
@@ -207,42 +267,66 @@ describe('the ambience on the cues bus (#3186)', () => {
 		ambience.hear(moving);
 		const bus = gains.find((g) => g.to.includes(gains[0]))!;
 		setMusic(true);
-		expect(bus.gain.targets.at(-1)).toBeCloseTo(fromDb(-12));
+		expect(bus.gain.targets.at(-1)).toBeCloseTo(0.5 * fromDb(-12));
 		setMusic(false);
-		expect(bus.gain.targets.at(-1)).toBe(1);
+		expect(bus.gain.targets.at(-1)).toBe(0.5);
 	});
 
-	it('swooshes once at each end of a tunnel', async () => {
-		const { ambience } = await fresh();
+	it('follows its fader while it plays, and builds nothing at zero', async () => {
+		const { ambience, setWorld } = await fresh();
+		setWorld(0);
+		ambience.prepare();
 		ambience.hear(moving);
-		const before = gains.length;
-		ambience.hear({ ...moving, roof: 'tunnel' });
-		ambience.hear({ ...moving, roof: 'tunnel' });
-		expect(gains.length - before).toBe(1);
-		now += 2;
-		ambience.hear(moving);
-		expect(gains.length - before).toBe(2);
-	});
-
-	it('beats a flock off the verge, once the ride sounds', async () => {
-		const { ambience } = await fresh();
-		ambience.flock();
 		expect(gains).toEqual([]);
+		setWorld(0.8);
 		ambience.hear(moving);
-		const before = gains.length;
-		ambience.flock();
-		expect(gains.length - before).toBe(3); // three wingbeats
+		const bus = gains.find((g) => g.to.includes(gains[0]))!;
+		expect(bus.gain.value).toBeCloseTo(0.8);
+		setWorld(0);
+		expect(bus.gain.targets.at(-1)).toBe(0);
 	});
 
-	it('ticks once as the legs stop, and not again until they turn', async () => {
+	it('rings a village once as you pass it, and not where you set off or in a tunnel', async () => {
 		const { ambience } = await fresh();
+		ambience.hear({ ...moving, village: 0 });
 		ambience.hear(moving);
-		const before = gains.length;
-		ambience.hear({ ...moving, watts: 0 });
-		const ticked = gains.length - before;
-		expect(ticked).toBe(3); // the ratchet's three pawls
-		now += 1;
-		ambience.hear({ ...moving, watts: 0 });
-		expect(gains.length - before).toBe(ticked);
+		await arrive();
+		expect(struck).toHaveLength(0);
+		ambience.hear({ ...moving, village: 900 });
+		ambience.hear({ ...moving, village: 900 });
+		await arrive();
+		expect(struck).toHaveLength(1);
+		now += 60;
+		ambience.hear({ ...moving, village: 900 });
+		ambience.hear({ ...moving, village: 2400, roof: 'tunnel' });
+		await arrive();
+		expect(struck).toHaveLength(1);
+	});
+
+	it('hushes the last bell as the fader asks for another', async () => {
+		const { ambience } = await fresh();
+		ambience.sample();
+		await arrive();
+		const first = gains.at(-1)!;
+		ambience.sample();
+		await arrive();
+		expect(struck).toHaveLength(2);
+		expect(first.gain.targets.at(-1)).toBe(0);
+	});
+
+	it('hears cows on high pasture only, minutes of them and never two bells at once', async () => {
+		const { ambience } = await fresh();
+		const ride = async (h: Heard, s: number) => {
+			for (let t = 0; t < s; t += 0.5, now += 0.5) {
+				ambience.hear(h);
+				await arrive();
+			}
+		};
+		await ride(moving, 300);
+		expect(struck).toHaveLength(0);
+		await ride({ ...moving, beside: [Biome.Alpine, Biome.Rock] }, 600);
+		const [lo, hi] = AMBIENCE.cowbellS;
+		expect(struck.length).toBeGreaterThanOrEqual(Math.floor(600 / hi) - 1);
+		expect(struck.length).toBeLessThanOrEqual(Math.ceil(600 / lo));
 	});
 });

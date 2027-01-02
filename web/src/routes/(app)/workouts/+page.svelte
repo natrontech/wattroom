@@ -58,11 +58,15 @@
 	import type { Workout } from '#lib/workout/types.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { RAMP_TAKES } from '#lib/workout/ramp.ts';
+	import { fetchProgression, type Progression } from '#lib/progression.ts';
+	import { suggestWorkouts } from '#lib/workout/suggest.ts';
 	import {
-		fetchProgression,
-		suggestedFocuses,
-		type Suggestion,
-	} from '#lib/progression.ts';
+		dayLabel,
+		localDay,
+		myPlan,
+		type PlanWhat,
+	} from '#lib/workout/plan.svelte.ts';
+	import { RAMP_TEST } from '#lib/workout/training.ts';
 
 	// The same FTP the editor draws with (#1003), so one workout is not two
 	// different pictures; 265 only covers the flicker before `me` lands.
@@ -81,11 +85,11 @@
 
 	// SPEC's "suggested for today" (#222): a badge with its one-clause why —
 	// hidden through the cold start (the server withholds it), never a gate.
-	let suggestion = $state<Suggestion | null>(null);
+	let progression = $state.raw<Progression | null>(null);
 	void fetchProgression().then((r) => {
-		if (r.ok) suggestion = r.data?.load?.suggestion ?? null;
+		if (r.ok) progression = r.data;
 	});
-	const suggested = $derived(suggestedFocuses(suggestion));
+	const suggestion = $derived(progression?.load?.suggestion);
 
 	// Undo over confirm (errors.md): delete now, offer the way back.
 	function removeCustom(entry: CustomWorkout) {
@@ -116,12 +120,14 @@
 
 	// A card's verbs, as a menu (#486).
 	const rideItem = (id: string, workout: Workout) => ({
-		label: 'Ride',
-		icon: Play,
+		label: day ? 'Plan' : 'Ride',
+		icon: day ? CalendarPlus : Play,
 		onSelect: () =>
-			on
-				? (routeFor = { id, workout })
-				: askRide({ pick: id }) || void goto(`/ride?w=${id}`),
+			day
+				? void place(whatOf(id, workout), workout.name, day)
+				: on
+					? (routeFor = { id, workout })
+					: askRide({ pick: id }) || void goto(`/ride?w=${id}`),
 	});
 	// Any workout on one of your roads (#3594) — not from a phone spectator,
 	// who rides nothing.
@@ -130,6 +136,36 @@
 	// Picking a workout for one road, from its route page (#3681): each
 	// card's Ride opens RideOnRoute already on that road.
 	const on = $derived(onRoads ? page.url.searchParams.get('on') : null);
+	// Picking one for a day of the plan, from the Plan page: each card's
+	// button puts it there and goes back.
+	const plan = myPlan();
+	const today = new Date();
+	const day = $derived.by(() => {
+		const asked = page.url.searchParams.get('day') ?? '';
+		return !on && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked >= localDay(today)
+			? asked
+			: null;
+	});
+	let placing = $state(false);
+	async function place(what: PlanWhat, name: string, to: string) {
+		placing = true;
+		const err = await plan.plan(what, to);
+		placing = false;
+		if (err) return void toasts.push(err, { tone: 'error' });
+		toasts.push(
+			`“${name}” planned for ${dayLabel(to, today).replace(/^To/, 'to')}.`,
+		);
+		await goto(`/workouts/plan?week=${to}`);
+	}
+	/** A workout of this page as the plan names it: on the shelf, or the library's. */
+	const whatOf = (id: string, workout: Workout): PlanWhat =>
+		custom.byId(id)
+			? { workoutId: id }
+			: {
+					libraryId: id,
+					name: workout.name,
+					minutes: Math.round(durationSeconds(workout) / 60),
+				};
 	let onName = $state<string | null>(null);
 	$effect(() => {
 		onName = null;
@@ -150,7 +186,7 @@
 		);
 	});
 	const routeItems = (id: string, workout: Workout): MenuEntry[] =>
-		onRoads && !on
+		onRoads && !on && !day
 			? [
 					{
 						label: 'Ride on a route',
@@ -159,12 +195,25 @@
 					},
 				]
 			: [];
+	// Put it on a day of your own; picking for one, the card's button does.
+	const planItems = (id: string, workout: Workout): MenuEntry[] =>
+		day
+			? []
+			: [
+					{
+						label: 'Plan it on a day',
+						icon: CalendarPlus,
+						onSelect: () =>
+							(planFor = { what: whatOf(id, workout), name: workout.name }),
+					},
+				];
 	// With a crew: none to take it to, or a heart-rate hold, which rides
 	// alone, and there is no such verb.
 	let crewFor = $state<{ pick: string; name: string } | null>(null);
 	const crewItems = (id: string, workout: Workout): MenuEntry[] =>
 		presence.crews.length > 0 &&
 		!on &&
+		!day &&
 		!flatten(workout).some((seg) => seg.hrHold)
 			? [
 					{
@@ -178,16 +227,7 @@
 		rideItem(id, workout),
 		...crewItems(id, workout),
 		...routeItems(id, workout),
-		// Planning one puts a copy on the shelf, which a full one refuses.
-		...(custom.loaded && !custom.full
-			? [
-					{
-						label: 'Plan it on a day',
-						icon: CalendarPlus,
-						onSelect: () => (planFor = { workout }),
-					},
-				]
-			: []),
+		...planItems(id, workout),
 		{
 			label: 'Save a copy',
 			icon: Copy,
@@ -198,12 +238,7 @@
 		rideItem(entry.id, entry.workout),
 		...crewItems(entry.id, entry.workout),
 		...routeItems(entry.id, entry.workout),
-		{
-			label: 'Plan it on a day',
-			icon: CalendarPlus,
-			onSelect: () =>
-				(planFor = { workoutId: entry.id, workout: entry.workout }),
-		},
+		...planItems(entry.id, entry.workout),
 		{
 			label: 'Edit',
 			icon: Pencil,
@@ -218,10 +253,7 @@
 		},
 	];
 	// The workout being put on a day of the rider's own week (#4615).
-	let planFor = $state<{
-		workoutId?: string;
-		workout: Workout;
-	} | null>(null);
+	let planFor = $state<{ what: PlanWhat; name: string } | null>(null);
 	// Find it by name or by what it trains — the picker had this and the
 	// page did not (#1713): your own shelf is the one list with no ceiling.
 	let query = $state('');
@@ -266,12 +298,25 @@
 					Math.floor((shelfWidth + CARD.gap) / (CARD.min + CARD.gap)),
 				),
 	);
-	// What suits today leads the library, one row of it; the rest stay in place.
+	// What suits today leads the library, one row of it; the rest stay in
+	// place. With a ride on today or a plan to follow, that is what suits.
 	const lead = $derived(
-		active === 'All' && !query.trim() && effort === null && phase === null
-			? spread(
-					shown.filter((e) => suggested.includes(e.focus)),
+		active === 'All' &&
+			!query.trim() &&
+			effort === null &&
+			phase === null &&
+			!on &&
+			!day &&
+			plan.loaded &&
+			plan.on(localDay(today)).length === 0 &&
+			!(plan.following && plan.following.endDay >= localDay(today))
+			? suggestWorkouts(
+					shown,
+					suggestion,
+					progression?.rides ?? [],
+					previewFtp,
 					columns,
+					today,
 				)
 			: [],
 	);
@@ -381,6 +426,22 @@
 		</div>
 	{/if}
 
+	{#if day}
+		<div
+			class="bg-ink/5 mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-4 py-2 text-sm"
+			role="status"
+		>
+			<p class="min-w-0 flex-1">
+				Pick a workout for <span class="font-semibold">
+					{dayLabel(day, today).replace(/^To/, 'to')}
+				</span>
+			</p>
+			<a href="/workouts/plan?week={day}" class="btn btn-ghost btn-xs">
+				Cancel
+			</a>
+		</div>
+	{/if}
+
 	<!-- Its own row, above every shelf it filters (#3685). -->
 	<div class="mt-6 flex gap-2">
 		<input
@@ -393,10 +454,9 @@
 		<TimeSelect bind:value={limit} />
 	</div>
 
-	<!-- The rider's own week (#4615) above the shelf it is planned from;
-	     absent until the shelf holds something to plan, and while picking a
-	     workout for one road, which its Ride would lose. -->
-	{#if custom.loaded && custom.all.length > 0 && !searching && !on}
+	<!-- The rider's own week (#4615) above what it is planned from; absent
+	     while picking a workout for one road or one day. -->
+	{#if !searching && !on && !day}
 		<YourWeek />
 	{/if}
 
@@ -617,7 +677,26 @@
 					<p class="text-[15px] font-semibold">Ramp test</p>
 					<p class="text-muted text-[13px]">Finds your FTP in {RAMP_TAKES}.</p>
 				</div>
-				<a href="/ramp" class="btn btn-secondary btn-xs shrink-0">Start</a>
+				{#if day}
+					<button
+						onclick={() =>
+							void place(
+								{
+									libraryId: RAMP_TEST.id,
+									name: RAMP_TEST.name,
+									minutes: RAMP_TEST.minutes,
+								},
+								RAMP_TEST.name,
+								day,
+							)}
+						disabled={placing}
+						class="btn btn-secondary btn-xs shrink-0"
+					>
+						Plan
+					</button>
+				{:else}
+					<a href="/ramp" class="btn btn-secondary btn-xs shrink-0">Start</a>
+				{/if}
 			</div>
 		{/if}
 	</section>
@@ -634,7 +713,8 @@
 				(item): item is MenuItem =>
 					item !== 'separator' &&
 					item.kind !== 'slider' &&
-					item.label !== 'Ride',
+					item.label !== 'Ride' &&
+					item.label !== 'Plan',
 			)}
 			onclose={() => (opened = null)}
 		>
@@ -693,9 +773,20 @@
 {/snippet}
 
 <!-- The one visible action, on a card and in what it opens. Picking for a
-     road, Ride is that road's (#3681). -->
+     road, Ride is that road's (#3681); for a day, it plans it there. -->
 {#snippet rides(id: string, workout: Workout, look: string)}
-	{#if on}
+	{#if day}
+		<button
+			onclick={() => {
+				opened = null;
+				void place(whatOf(id, workout), workout.name, day);
+			}}
+			disabled={placing}
+			class="btn {look}"
+		>
+			Plan
+		</button>
+	{:else if on}
 		<button
 			onclick={() => {
 				opened = null;

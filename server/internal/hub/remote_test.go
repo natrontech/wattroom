@@ -76,11 +76,55 @@ func TestRemoteWithNoRideRunningIsAConflict(t *testing.T) {
 
 func TestRemoteFloodIsRefused(t *testing.T) {
 	r := newRemoteRig(t)
-	harder := protocol.RemoteCommand{Action: "harder"}
-	r.h.remote(r.phone, r.rm, r.phone.rider, harder)
-	r.h.remote(r.phone, r.rm, r.phone.rider, harder)
+	tv := protocol.RemoteCommand{Action: "tv"}
+	r.h.remote(r.phone, r.rm, r.phone.rider, tv)
+	r.h.remote(r.phone, r.rm, r.phone.rider, tv)
 	if got := heard(r.phone); got == nil || got.Error == nil || got.Error.Code != "remote_rate_limited" {
 		t.Fatalf("a repeated tap answered %+v, want remote_rate_limited", got)
+	}
+}
+
+// Taps on Easier and Harder arrive together over Wi-Fi: each is a gear the
+// rider asked for, and only a flood past the shifter's queue is refused.
+func TestRemoteShiftsThatArriveTogetherAllCount(t *testing.T) {
+	r := newRemoteRig(t)
+	at := time.Now()
+	r.h.now = func() time.Time { return at }
+	harder := protocol.RemoteCommand{Action: "harder"}
+	for range 1 + bunched {
+		r.h.remote(r.phone, r.rm, r.phone.rider, harder)
+		if got := heard(r.desktop); got == nil || got.Remote == nil {
+			t.Fatalf("a tap of the bunch never reached the riding screen: %+v", got)
+		}
+	}
+	r.h.remote(r.phone, r.rm, r.phone.rider, harder)
+	if got := heard(r.phone); got == nil || got.Error == nil || got.Error.Code != "remote_rate_limited" {
+		t.Fatalf("a flood answered %+v, want remote_rate_limited", got)
+	}
+	// Each gap that passes lets one more through, never the whole bunch again.
+	at = at.Add(remoteMinGap)
+	r.h.remote(r.phone, r.rm, r.phone.rider, harder)
+	r.h.remote(r.phone, r.rm, r.phone.rider, harder)
+	if got := heard(r.desktop); got == nil || got.Remote == nil {
+		t.Fatalf("a tap after the gap never reached the riding screen: %+v", got)
+	}
+	if got := heard(r.desktop); got != nil {
+		t.Fatalf("a second tap inside the same gap passed: %+v", got)
+	}
+}
+
+// The riding screen turned twice and its answers arrived together: the phone
+// ends on the second, or it shows a view the screen left.
+func TestTheLastOfTwoBunchedAnswersReachesThePhone(t *testing.T) {
+	r := newRemoteRig(t)
+	at := time.Now()
+	r.h.now = func() time.Time { return at }
+	for _, look := range []string{"3d", "flat"} {
+		r.h.viewState(r.desktop, r.rm, r.desktop.rider, protocol.ViewState{Look: look})
+	}
+	heard(r.phone)
+	if got := heard(r.phone); got == nil || got.View == nil || got.View.Look != "flat" {
+		t.Fatalf("the phone's last word is %+v, want the flat view", got)
 	}
 }
 
@@ -171,9 +215,15 @@ func TestANonHolderNeverCostsTheHolderItsAnswer(t *testing.T) {
 			if heard(r.phone) == nil {
 				t.Fatal("the phone's own message used up the slot of the riding screen's answer")
 			}
+			for range bunched {
+				send(r, r.desktop)
+				if heard(r.phone) == nil {
+					t.Fatal("an answer bunched behind the first was dropped")
+				}
+			}
 			send(r, r.desktop)
 			if got := heard(r.phone); got != nil {
-				t.Errorf("a second answer in the same moment got through: %+v", got)
+				t.Errorf("a flood of answers in the same moment got through: %+v", got)
 			}
 		})
 	}

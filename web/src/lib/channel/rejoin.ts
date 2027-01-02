@@ -1,26 +1,37 @@
 /**
- * A refresh puts you back in voice (#480) — and, besides a click on the
- * channel in the sidebar (voice-intent.ts, #2702), nothing else does.
+ * A reload puts you back where you were (#480): in the channel, in its voice,
+ * away if you were away, from whatever page you reloaded. Besides a click on
+ * the channel in the sidebar (voice-intent.ts, #2702), nothing else joins voice.
  *
- * The page dies with the LiveKit connection, so a reload starts at
- * `status: 'off'` and the rider goes silent without noticing. The fix is a
- * per-device note saying "this tab was in voice in <place>, as of <ts>, mic
- * open/shut", kept warm while the call is live and torn up the moment the
- * rider hangs up.
+ * The page dies with its connections, so a reload starts from nothing and the
+ * rider is gone without noticing. The fix is a per-tab note of the place the
+ * tab is in, kept warm while it is in it and torn up the moment the rider
+ * leaves (keep-note.svelte.ts).
  *
  * The decision is deliberately a pure function: joining LiveKit cannot be
  * exercised without LiveKit, but *whether* to join is the part that has to be
  * right, and it is the part a test can pin down.
  */
 
-/** One tab's note. Keyed by tab id — a device runs several. */
+/** One tab's note of a place. Keyed by tab id — a device runs several. */
 export interface VoiceNote {
 	/** The place's address key (`PlaceAddress.key`). */
 	key: string;
+	/** Its crew and name, to open it again from any page. */
+	crew?: string;
+	name?: string;
 	/** Last heartbeat, `Date.now()` — not the join, so a long ride still counts. */
 	at: number;
+	/** In its voice. Absent in a note an older build wrote, which only voice did. */
+	voice?: boolean;
 	/** Was the mic open? A rider who was muted comes back muted. */
 	mic: boolean;
+	/** Stepped out: why, and whether coming back opens the mic. */
+	away?: { reason: string; mic: boolean };
+	/** Sitting out the music (listening.svelte.ts). */
+	music?: { mode: 'skip' | 'stop'; on: string | null };
+	/** The page said goodbye: the tab reloaded or closed, and holds no mic. */
+	left?: boolean;
 }
 
 /** Every tab's note on this device, keyed by tab id. */
@@ -92,14 +103,14 @@ export function shouldRejoinVoice(input: RejoinInput): Rejoin | null {
 
 	const mine = notes[tab];
 	if (!isNote(mine)) return null;
-	if (mine.key !== key) return null;
+	if (mine.key !== key || mine.voice === false) return null;
 	if (!fresh(mine, now)) return null;
 
 	for (const [id, note] of Object.entries(notes)) {
 		if (id === tab || !isNote(note)) continue;
-		if (note.mic && fresh(note, now)) return null;
+		if (note.mic && !note.left && fresh(note, now)) return null;
 	}
-	return { mic: mine.mic };
+	return { mic: mine.away ? mine.away.mic : mine.mic };
 }
 
 // ── The edges: storage in, storage out ──────────────────────────────────────
@@ -152,7 +163,7 @@ export function writeNote(tab: string, note: VoiceNote): void {
 	}
 }
 
-/** Hanging up is the rider saying so: leaving then reloading stays out. */
+/** Leaving is the rider saying so: leaving then reloading stays out. */
 export function clearNote(tab: string): void {
 	try {
 		const notes = readNotes();
@@ -164,36 +175,19 @@ export function clearNote(tab: string): void {
 	}
 }
 
+/** Where the note of a crew session goes, beside the tab's note of its call. */
+export const sessionNote = () => `${tabId()}/session`;
+
 /**
- * Keep this tab's note warm while the call is live (#480).
- *
- * The heartbeat is what makes an hour of riding still read as a refresh
- * rather than a note from the join. `stop` leaves the note standing — a
- * refresh during the drop-rejoin window is still a refresh — and only
- * `clear` tears it up, which is the rider hanging up.
+ * The note the page before this one left, when this is that tab come back: it
+ * said goodbye, or it crashed and was reloaded. Never a duplicated tab's: it
+ * copies its twin's id, and the twin is still in the call.
  */
-export function createNoteKeeper(key: string, micOpen: () => boolean) {
-	const tab = tabId();
-	let beat: ReturnType<typeof setInterval> | null = null;
-
-	function stamp(): void {
-		writeNote(tab, { key, at: Date.now(), mic: micOpen() });
-	}
-
-	return {
-		stamp,
-		start(): void {
-			stamp();
-			beat ??= setInterval(stamp, REJOIN_HEARTBEAT_MS);
-		},
-		stop(): void {
-			if (beat !== null) clearInterval(beat);
-			beat = null;
-		},
-		clear(): void {
-			clearNote(tab);
-		},
-	};
+export function leftBehind(tab: string): VoiceNote | null {
+	const note = readNotes()?.[tab];
+	if (!isNote(note) || !fresh(note, Date.now())) return null;
+	const [page] = performance.getEntriesByType(
+		'navigation',
+	) as PerformanceNavigationTiming[];
+	return note.left || page?.type === 'reload' ? note : null;
 }
-
-export type NoteKeeper = ReturnType<typeof createNoteKeeper>;

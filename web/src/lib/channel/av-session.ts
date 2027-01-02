@@ -13,7 +13,6 @@ import type { Speaking } from '#lib/channel/speaking.ts';
 import type { Claims } from '#lib/channel/av-claim.svelte.ts';
 import type { MicChain } from '#lib/channel/mic-chain.svelte.ts';
 import type { Listeners } from '#lib/channel/av-listeners.ts';
-import type { NoteKeeper } from '#lib/channel/rejoin.ts';
 import { riderOf } from '#lib/channel/tabs.ts';
 
 /**
@@ -26,8 +25,8 @@ import { riderOf } from '#lib/channel/tabs.ts';
  *
  * Leaving is not the mirror image of joining and must not be written as one.
  * A join is allowed to find a stale connection and clear it; a leave has to
- * hand every capture back to the machine, tear up the note that would rejoin,
- * and put the mixer back where a page with no call expects it.
+ * hand every capture back to the machine, and put the mixer back where a page
+ * with no call expects it.
  */
 
 // The token was granted and the call server still did not take the
@@ -63,8 +62,6 @@ export interface SessionHost {
 	claims: Claims;
 	chain: MicChain;
 	listeners: Listeners;
-	/** The "I was in voice here" note this tab leaves behind (#480). */
-	note: NoteKeeper;
 	/** Attach the LiveKit event surface, before the call connects. */
 	wire(r: LiveKitRoom, client: LiveKitClient): void;
 	/** A participant as the claim protocol sees it. */
@@ -99,7 +96,6 @@ export function createSession(host: SessionHost) {
 		claims,
 		chain,
 		listeners,
-		note,
 		wire,
 		claimantOf,
 		tryOpenMic,
@@ -140,6 +136,8 @@ export function createSession(host: SessionHost) {
 		void conn.liveKitRoom?.disconnect();
 		av.status = 'connecting';
 		av.error = null;
+		// Joined while away, the mic waits for the rider to come back.
+		if (av.away && wantMic) conn.micBeforeAway = true;
 		if (seat && !(await seat.claim(take))) {
 			if (av.status !== 'connecting') return;
 			// No answer from the hub is a failure the rider can mend; a
@@ -257,7 +255,6 @@ export function createSession(host: SessionHost) {
 				av.micOn = false;
 				setVoice(conn.me, 'muted');
 			}
-			note.start();
 		} catch {
 			if (stale()) return;
 			// LiveKit's own message is written for developers; the rider needs
@@ -268,11 +265,7 @@ export function createSession(host: SessionHost) {
 	}
 
 	function leave() {
-		// Hanging up is the rider saying so: leaving and then reloading
-		// must not drag them back in (#480).
 		seat?.release();
-		note.stop();
-		note.clear();
 		av.left += 1;
 		// Same for leaving: every local capture goes back to the machine.
 		if (conn.liveKitRoom && conn.liveKit) {
@@ -290,6 +283,7 @@ export function createSession(host: SessionHost) {
 		av.status = 'off';
 		av.error = null;
 		av.micOn = av.camOn = av.sharing = av.away = false;
+		conn.micBeforeAway = conn.camBeforeAway = false;
 		// The hand-off and the blocked-playback strips are about a call
 		// that is over (#1877); both offered a button that could do nothing.
 		av.handedOff = av.playbackBlocked = av.sharingAudio = false;

@@ -2,8 +2,8 @@
  * Who is in the voice channel: on the sofa, on a cushion around the rug once
  * the sofa is full, on the bike when they ride. What can be told from across
  * the room is drawn on the figure: a speech bubble and a moving mouth while
- * they talk, headphones while their mic is off, the seat holding what they
- * went for while they are away, a dithered figure while their link is down.
+ * they talk, headphones while their mic is off, asleep under a blanket while
+ * they are away, a dithered figure while their link is down.
  * Their names and the quieter marks hang under them in the page
  * (LoungeScene). The watts above the bike are the picture's one live number,
  * in the theme's watt hue, and the only thing that glows (ADR-0005).
@@ -12,6 +12,7 @@ import { PEDAL_FRAMES, drawCyclist } from '#lib/lounge/draw-rider.ts';
 import { hash3 } from '#lib/lounge/hash.ts';
 import { LOUNGE as C, mixed, shadeOf } from '#lib/lounge/palette.ts';
 import {
+	GLYPHS,
 	ellipse,
 	inkedSprite,
 	line,
@@ -47,14 +48,52 @@ const BUBBLE = [
 	'01100000',
 	'01000000',
 ];
-/** What an away seat holds, by $lib/away's reasons; '' is plain away, a mug. */
-const LEFT_BEHIND: Record<string, { rows: string[]; colour: keyof typeof C }> =
-	{
-		'': { rows: ['1111', '1111', '1111', '0110'], colour: 'lilac' },
-		food: { rows: ['111111', '011110'], colour: 'amber' },
-		nature: { rows: ['111', '111', '111', '111'], colour: 'paper' },
-		shower: { rows: ['11111', '11111', '01010'], colour: 'towel' },
-	};
+/** A small z: a sleeper's breath before it grows into the font's Z. */
+const SMALL_Z = ['111', '010', '111'];
+/** The cloud a sleeper's thought hangs in, and its trail down to their head. */
+const THOUGHT = [
+	'001111111100',
+	'011111111110',
+	'111111111111',
+	'111111111111',
+	'111111111111',
+	'111111111111',
+	'011111111110',
+	'001111111100',
+];
+/**
+ * What someone away went for, by $lib/away's named reasons: letters as
+ * dream() colours them. Plain away has none, and sleeps in Zs.
+ */
+const DREAMS: Record<string, readonly string[]> = {
+	// A burger.
+	food: [
+		'.aaaaaa.',
+		'aaaaaaaa',
+		'gggggggg',
+		'wwwwwwww',
+		'aaaaaaaa',
+		'.aaaaaa.',
+	],
+	// A toilet from the side: the cistern, the seat, the bowl and its foot.
+	nature: [
+		'ccc.....',
+		'ccc.....',
+		'ccckkkkk',
+		'.cccccc.',
+		'...ccc..',
+		'..cccc..',
+	],
+	// A shower head with its water.
+	shower: [
+		'...cc...',
+		'.cccccc.',
+		'........',
+		'.b.b.b..',
+		'..b.b.b.',
+		'.b.b.b..',
+	],
+};
 
 export type Pose = 'sofa' | 'floor' | 'stand';
 
@@ -80,8 +119,7 @@ export function drawSofaCrew(g: Ctx, s: SceneInput) {
 	s.crew.seated.forEach((f, i) => {
 		if (!f) return;
 		const x = SEAT_XS[i];
-		if (f.away === undefined) sitter(g, s, f, x, SEAT_BASE, i, 'sofa');
-		else leftBehind(g, f, x, SEAT_BASE);
+		sitter(g, s, f, x, SEAT_BASE, i, 'sofa');
 	});
 }
 
@@ -93,18 +131,14 @@ export function drawFloorCrew(g: Ctx, s: SceneInput) {
 			y,
 			draw: () => {
 				cushion(g, f.cushion, x, y);
-				if (f.away !== undefined) leftBehind(g, f, x, y - 1);
-				else sitter(g, s, f, x, y - 1, n0 + i, 'floor');
+				sitter(g, s, f, x, y - 1, n0 + i, 'floor');
 			},
 		}),
 	);
 	s.crew.placed.forEach(({ f, x, y }, i) =>
 		items.push({
 			y,
-			draw: () => {
-				if (f.away !== undefined) leftBehind(g, f, x, y - 1);
-				else sitter(g, s, f, x, y - 1, n0 + 40 + i, 'floor');
-			},
+			draw: () => sitter(g, s, f, x, y - 1, n0 + 40 + i, 'floor'),
 		}),
 	);
 	// The table before its players, who stand on its row.
@@ -414,18 +448,19 @@ function sitter(
 	const face = how.face ?? 0;
 	const walking = how.step !== undefined;
 	const crouch = how.crouch ?? 0;
+	const asleep = f.away !== undefined;
 	const up = breathing(s, f, n, walking || crouch > 0);
 	const draw = (g: Ctx, x: number, base: number) => {
 		// Hips down stays at base; the chest and the head ride the breath.
 		const top = base - up;
 		const hx = x - 5;
-		const ht = top - 19 + (f.doing === 'nap' ? 1 : 0);
+		const ht = top - 19 + (asleep ? 1 : 0);
 		const leg = LEG - crouch;
 		// Arms up go out in a V and end in open hands, never straight up as
 		// sticks: a 2-pixel arm with a skin tip read as a finger. A wave and a
 		// toast raise one arm; the crew's wave, a stretch and the beat raise both.
 		const both =
-			waving(s, n) ||
+			(waving(s, n) && !asleep) ||
 			f.emote === 'stretch' ||
 			(f.doing === 'stretch' && stretching(s, n)) ||
 			(f.emote === 'dance' && Math.floor(s.t * 4 + n) % 4 === 0);
@@ -473,8 +508,9 @@ function sitter(
 		rect(g, x + 4, top - 10, 2, 7 + up, f.shirtShade);
 		drawPattern(g, f, x - 6, top - 10, 12, 7);
 		topMarks(g, f, x, top);
-		// The scarf over all of the top, its end hanging down the front.
-		if (f.scarf)
+		// The scarf over all of the top, its end hanging down the front. Asleep,
+		// it and the towel would lie over the shut eyes.
+		if (f.scarf && !asleep)
 			outlined(
 				g,
 				[
@@ -484,7 +520,7 @@ function sitter(
 				C.ink,
 			);
 		// Just off the bike: a towel over the top of everything, ends down the front.
-		if (f.cooling)
+		if (f.cooling && !asleep)
 			outlined(
 				g,
 				[
@@ -543,21 +579,21 @@ function sitter(
 		}
 		// Eyes, a blink now and then, and a mouth that moves while they talk.
 		const ey = ht + 5;
-		const shut = blinking(s, n) || f.doing === 'nap';
+		const shut = asleep || blinking(s, n);
 		const [lx, ly] = shut ? [0, 0] : gaze(s, f, x, n, face);
 		rect(
 			g,
 			hx + 2 + lx,
 			(shut ? ey + 1 : ey) + ly,
-			1,
+			asleep ? 2 : 1,
 			shut ? 1 : 2 - ly,
 			C.ink,
 		);
 		rect(
 			g,
-			hx + 7 + lx,
+			hx + (asleep ? 6 : 7) + lx,
 			(shut ? ey + 1 : ey) + ly,
-			1,
+			asleep ? 2 : 1,
 			shut ? 1 : 2 - ly,
 			C.ink,
 		);
@@ -574,6 +610,7 @@ function sitter(
 			rect(g, hx + 11, ht - 1, 1, 4, C.cable);
 		}
 		if (s.club.crowns.includes(f.id)) crown(g, hx, f.muted ? ht - 3 : ht);
+		if (asleep) blanket(g, f, x, top, base, pose);
 	};
 	// Dancing steps side to side on the beat; nodding along dips with the kick;
 	// a walk rises a row as each foot passes; landing on a seat sinks a row.
@@ -591,9 +628,10 @@ function sitter(
 	if (f.faded) faded(g, x, at, draw);
 	else draw(g, x + dx, at);
 	drawDoing(g, s, f, x + dx, at - up, n);
+	if (asleep) dream(g, s, f, x, at, n);
 	drawPet(g, s, f, x + dx, at, pose, n, up);
 	// Just off the bike, a drop of sweat runs now and then; the towel says the rest.
-	if (f.cooling && !s.still && Math.floor(s.t + n) % 4 === 0)
+	if (f.cooling && !asleep && !s.still && Math.floor(s.t + n) % 4 === 0)
 		rect(g, x - 7, at - up - 16 + Math.floor((s.t % 1) * 6), 1, 1, C.tealLight);
 	if (f.speaking) bubble(g, x + 4, at - up - 29, s);
 	if (f.sounding)
@@ -616,12 +654,93 @@ function ground(g: Ctx, x: number, y: number, rx = 5) {
 	g.globalAlpha = 1;
 }
 
+/**
+ * A blanket over someone asleep, in their cushion's colour: tucked under the
+ * chin, over the lap and down to the shins, its top edge folded back.
+ */
+function blanket(
+	g: Ctx,
+	f: Figure,
+	x: number,
+	top: number,
+	base: number,
+	pose: Pose,
+) {
+	const c = f.cushion;
+	const shade = shadeOf(c);
+	const half = pose === 'sofa' ? 8 : 9;
+	const hem = base + (pose === 'sofa' ? 3 : 0);
+	outlined(
+		g,
+		[
+			[x - 7, top - 9, 14, base - top + 6, c],
+			[x - half, base - 4, half * 2, hem - base + 4, c],
+		],
+		C.ink,
+	);
+	rect(g, x + 5, top - 7, 2, base - top + 3, shade);
+	rect(g, x + half - 2, base - 4, 2, hem - base + 4, shade);
+	rect(g, x - half, hem - 1, half * 2, 1, shade);
+	rect(g, x - 7, top - 4, 14, 1, mixed(c, C.paper, 0.35));
+	rect(g, x - half, base - 2, half * 2, 1, mixed(c, C.paper, 0.35));
+	rect(g, x - 7, top - 9, 14, 2, mixed(c, C.paper, 0.7));
+}
+
+/** Seconds a Z takes to rise off a sleeper and go; two are up at a time. */
+const Z_SEC = 4.2;
+
+/** What rises off someone asleep: Zs, or a thought of what they went for. */
+function dream(
+	g: Ctx,
+	s: SceneInput,
+	f: Figure,
+	x: number,
+	base: number,
+	n: number,
+) {
+	const rows = DREAMS[f.away ?? ''];
+	if (!rows) {
+		const from = s.still ? 0.2 : s.t / Z_SEC + n * 0.37;
+		for (let i = 0; i < 2; i++) {
+			const k = (from + i / 2) % 1;
+			inkedSprite(
+				g,
+				k < 0.4 ? SMALL_Z : GLYPHS.Z,
+				x + 6 + Math.round(k * 8),
+				base - 21 - Math.round(k * 16),
+				C.paper,
+				C.ink,
+			);
+		}
+		return;
+	}
+	const colour: Record<string, string> = {
+		a: C.amber,
+		b: C.teal,
+		c: C.cable,
+		g: C.leafLight,
+		k: C.ink,
+		w: C.woodDark,
+	};
+	const bob = s.still ? 0 : Math.floor(s.t * 0.8 + n * 0.5) % 2;
+	inkedSprite(g, ['1'], x + 7, base - 20, C.paper, C.ink);
+	inkedSprite(g, ['11', '11'], x + 9, base - 24, C.paper, C.ink);
+	const left = x + 7;
+	const y = base - 35 - bob;
+	inkedSprite(g, THOUGHT, left, y, C.paper, C.ink);
+	rows.forEach((row, j) => {
+		for (let i = 0; i < row.length; i++)
+			if (row[i] !== '.')
+				rect(g, left + 2 + i, y + 1 + j, 1, 1, colour[row[i]]);
+	});
+}
+
 /** Idle stretching: arms up for a couple of seconds, then down a while. */
 function stretching(s: SceneInput, n: number): boolean {
 	return s.still || (s.t + n * 2.3) % 9 < 2.2;
 }
 
-/** Seconds a breath takes, in and out; a nap breathes slower. */
+/** Seconds a breath takes, in and out; someone asleep breathes slower. */
 const BREATH_SEC = 3.4;
 
 /**
@@ -632,7 +751,7 @@ const BREATH_SEC = 3.4;
 function breathing(s: SceneInput, f: Figure, n: number, busy: boolean): number {
 	if (s.still || busy || f.faded) return 0;
 	if (f.speaking) return hash3(n, Math.floor(s.t * 2.5), 3) < 0.4 ? 1 : 0;
-	const sec = f.doing === 'nap' ? BREATH_SEC * 1.6 : BREATH_SEC;
+	const sec = f.away !== undefined ? BREATH_SEC * 1.6 : BREATH_SEC;
 	return (s.t + n * 0.83) % sec < sec * 0.4 ? 1 : 0;
 }
 
@@ -915,16 +1034,6 @@ function drawDoing(
 		case 'phone':
 			outlined(g, [[x - 2, base - 8, 4, 5, C.screen]], C.ink);
 			rect(g, x - 1, base - 7, 2, 3, C.tealLight);
-			break;
-		case 'nap':
-			if (s.still || Math.floor(s.t / 2 + n) % 2 === 0)
-				text(
-					g,
-					'Z',
-					x + 7,
-					base - 25 - (s.still ? 0 : Math.floor(s.t % 2) * 2),
-					C.lilac,
-				);
 			break;
 		case 'warm':
 			rect(g, x - 7, base - 8, 2, 2, f.skin);
@@ -1247,19 +1356,6 @@ function faded(
 	b.drawImage(drawn, 0, 0);
 	b.globalCompositeOperation = 'source-over';
 	g.drawImage(ghost, x - cx, base - cy);
-}
-
-function leftBehind(g: Ctx, f: Figure, x: number, base: number) {
-	const thing = LEFT_BEHIND[f.away ?? ''] ?? LEFT_BEHIND[''];
-	const w = thing.rows[0].length;
-	inkedSprite(
-		g,
-		thing.rows,
-		x - Math.floor(w / 2),
-		base - thing.rows.length,
-		C[thing.colour],
-		C.ink,
-	);
 }
 
 /** The trainer drawn at the rug's right, facing left; the others are moved and turned from it. */

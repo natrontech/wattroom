@@ -47,9 +47,8 @@ What v0 ships (#3022):
 
 - **The cowbell.** Every deck carries the fixed `bell-ring` key after the
   rider's own four cheers, whatever their reaction set holds. It is a cheer —
-  the same **one a second** per rider — that rings the cowbell cue instead of
-  the cheer's blip: the TR-808's, two square voices at **540 Hz** and
-  **800 Hz** through one bandpass at **880 Hz**, **0.3 s** long. **Once a
+  the same **one a second** per rider — that rings the cowbell instead of
+  the cheer's claps: a real bell, struck twice in **0.5 s**. **Once a
   tick**, however many rang it, and within the sound ceiling above.
 - **A bottle** goes to a rider **riding the session** in the voice channel you
   share, and to nobody else; the hub refuses the rest and says why. **One per
@@ -61,10 +60,10 @@ What v0 ships (#3022):
   block's prescription, so the spiral release's ten seconds at 0 W are not a
   valley. A running game asks what its mode does: a ramp's or the relay's own
   target, Floor is Lava's called zone, Watt Golf's hole (60–110 %, so never a
-  valley), a Sprint Roulette window from its klaxon; a Points Race, whose
+  valley), a Sprint Roulette window from its call; a Points Race, whose
   sprints come unannounced, and any mode the screen does not know are never a
   valley while they run. A rider a game has put out is asked only their own
-  easy spin. Then it is announced like a poke: the cue, and a line in the
+  easy spin. Then it is announced like a poke: glasses clinking, and a line in the
   timeline mid-ride. Held in memory, so a reload lets go of a bottle not yet
   taken.
 - **Eliminated riders** — Backyard Ramp and Floor is Lava put riders out one
@@ -85,11 +84,11 @@ What v0 ships (#3022):
 - **Race weight**: frozen at the flag. A weight changed within **14 days**, or a weight or FTP from the default source, rides unranked.
 - **Weight confirmation**: once every **90 days**, one tap through the FTP prompt, never a gate; a weight not confirmed within 90 days rides unranked.
 - **Results**: per Category D–A on the closing card only; a lone rider reads "rode alone in C". A restart voids the race. On an open ride each rider sees only their own placing.
-- **Start**: a **10 s** countdown, then a **3-minute** neutral zone at **0 %**, then the km-0 klaxon.
+- **Start**: a **10 s** countdown, then a **3-minute** neutral zone at **0 %**, then the km-0 `sprint` call.
 - **Riders**: a race starts with at least **2**; points need at least **3**. Disconnect grace **30 s**.
 - **Tick**: **4 Hz** once the leader's ETA to the finish is **30 s** or less.
 - **Category par** (W/kg): **D 2.2**, **C 2.85**, **B 3.6**, **A 4.3**. The pacer rides the same par (ADR-0068).
-- **The pacer** (#3281): on a solo route ride only, picked at a Category's par. Its CP is that par × **75 kg** and its W′ **20 kJ**; on grades of **4 %** or more it surges to **110 %** of par until its W′ balance falls to **25 %**, then holds par. Within **50 m** of it the bike computer shows the gap, and it sounds its horn at hairpins. Never in a session, bunch, race or game; it shelters nobody and pays nothing.
+- **The pacer** (#3281): on a solo route ride only, picked at a Category's par. Its CP is that par × **75 kg** and its W′ **20 kJ**; on grades of **4 %** or more it surges to **110 %** of par until its W′ balance falls to **25 %**, then holds par. Within **50 m** of it the bike computer shows the gap, and it rings its bell at hairpins. Never in a session, bunch, race or game; it shelters nobody and pays nothing.
 - **Shelter**: the open field of ADR-0077; results stay per Category.
 - **Critical power**: its lines are #3262's.
 - **Matches** (#3263): the RACE page counts your W′ balance as **4** matches, one burnt per **25 %** of W′ spent. Computed on your own screen from your own seconds, never on the tick; fitted from the 5- and 20-min bests it says it is an estimate, and with no curve it is hidden with a hint.
@@ -124,8 +123,7 @@ tests; the 50 % cap is a rule.
 | Attack            | at least **+1.0 W/kg** over the group mean, with no shelter, for at least **3 s**                                                                                           |
 | Timing            | an effort above **5 %** mean shelter is untimeable (rule; Road times)                                                                                                       |
 | RACE page         | the hub's shelter of the second just ridden (#3265): **in the wheel** at ≥ **15 %** held **1 s**, **in the wind** below **10 %** held **1.5 s**, a soft cue on each         |
-| Going by          | a rider whose gap to you changes sign and ends within **6 m** whooshes on their side: passing you on the left, passed on your right                                         |
-| Wind bed          | at ≥ **20 %** shelter the wind bed drops **4 dB**, its bandpass × **0.8** — with the bed itself (#3186)                                                                     |
+| Going by          | a rider whose gap to you changes sign and ends within **6 m** sounds a freewheel on their side: passing you on the left, passed on your right                               |
 | Trainer           | Cw = **0.39** × (1 − shelter) × k³ (Virtual gears), eased, written on a change of at least **5** points and at least **2 s** apart; a gear shift is exempt from the spacing |
 | No Cw             | a trainer that ignores Cw gets an equal grade offset                                                                                                                        |
 

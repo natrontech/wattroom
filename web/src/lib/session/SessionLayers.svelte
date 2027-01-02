@@ -300,7 +300,7 @@
 			sprint={live.tick?.sprint ?? connection.ride.blockSprint}
 			stats={connection.recording.live}
 			road={roster.block?.road ?? roster.roadReadout ?? undefined}
-			map={mapView(roster.ridden)}
+			map={mapView(roster.ridden, roster.ridden?.from)}
 			lthr={connection.profile.current.lthr}
 			game={live.tick?.game ?? null}
 			countdown={phase === 'countdown'

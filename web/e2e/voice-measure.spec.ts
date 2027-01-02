@@ -11,7 +11,7 @@ import { expect, test, voicePath } from './crew';
  *
  *   VOICE_DIR=/tmp/x VOICE_SCENE=bike pnpm exec playwright test voice-measure
  *
- * VOICE_DENOISE=0 turns noise cancellation off. VOICE_PHONE=1 sends from a
+ * VOICE_NOISE=off|light|strong picks another strength. VOICE_PHONE=1 sends from a
  * rider with a finger for a pointer; VOICE_PHONE_NS=0 takes Chrome's suppressor
  * off that phone again, for the before.
  *
@@ -193,14 +193,16 @@ test(`what the call hears: ${scene}`, async ({ riders, channels }) => {
 	for (const rider of [a, b]) {
 		await rider.context().grantPermissions(['microphone']);
 		await rider.context().addInitScript(tap, PHONE_NS);
-		if (process.env.VOICE_DENOISE === '0')
+		if (process.env.VOICE_NOISE)
 			await rider
 				.context()
-				.addInitScript(() =>
-					localStorage.setItem(
-						'wattroom.voice.v1',
-						JSON.stringify({ denoise: false }),
-					),
+				.addInitScript(
+					(noise) =>
+						localStorage.setItem(
+							'wattroom.voice.v1',
+							JSON.stringify({ noise }),
+						),
+					process.env.VOICE_NOISE,
 				);
 	}
 	// `device.coarse` reads this query; a real touch viewport would also turn

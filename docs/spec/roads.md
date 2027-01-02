@@ -75,6 +75,23 @@ Three filters on Routes, each an "at most"; one left on its name is no bound.
 | Climbing     | up to **250**, **500**, **1,000 m**                                                                                     |
 | At your pace | up to **1**, **2**, **3 h**: the road ridden as its road workout at the rider's FTP and weight; shown only with both set |
 
+## Scouting a route (defaults — tune in alpha)
+
+**Scout it**, on a route's page, in the free ride's road card and after an
+import: the route's world and map with no trainer and nobody riding, to see
+where it goes and put it right. Nothing is recorded and nobody is told. Any
+road can be scouted; only your own route whose place is stored can be edited.
+
+| Parameter         | Value                                                                                                                                                                        |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rolls at          | **30**, **60** or **120 km/h**; the arrow keys step **50 m**                                                                                                                 |
+| Edits             | start here, finish here, cut a stretch out, even out its heights; each undone one at a time                                                                                  |
+| A cut             | closes only where the road comes back to within **40 m** of where it left, its two ends slid up to **150 m** each to find that; two cuts that meet, as one                   |
+| Where a cut joins | the bend is eased over **25 m**, the heights over **60 m**                                                                                                                   |
+| Least left        | **2 km**, as for any route                                                                                                                                                   |
+| Spots to check    | a way there and back of **60–1,500 m** both ways together, passes within **15 m**; a grade of **+18 %** or **−14 %** and over, with the **7 %** flank within **120 m** of it |
+| Saved as          | a new route, under its own name. The old one stays with its rides. An edited Strava file stays its owner's alone                                                             |
+
 ## A route's place (ADR-0063)
 
 Privacy rules, not alpha defaults: loosening any of these takes an ADR.
@@ -84,6 +101,7 @@ Privacy rules, not alpha defaults: loosening any of these takes an ADR.
 | Privacy zone                  | a circle of **200–1,600 m**, about a fixed random offset from the point it hides                |
 | Default                       | **1,000 m** hidden at both ends of every route                                                  |
 | km-0 anchor                   | at least **1,000 m** outside every zone                                                         |
+| What stands along a route     | to its owner only; nothing within **1,000 m** of the zoom-**15** map square each end lies in, for the owner too, because a ride's picture is shown to others ([world.md](world.md) "Real scenery") |
 | A crew's corridor             | at most **±1,000 m**, stopping at the anchor; tiles withheld within max(anchor distance, **1,000 m**) of the true ends and of any zone |
 | An effort near a private end  | within **1,000 m** of the ride's ends: marked at save                                           |
 | An effort near a zone         | within **1,000 m** of any zone: hidden at read time                                             |

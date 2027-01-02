@@ -17,7 +17,7 @@ import { toRoute, type Route } from '#lib/road/route.ts';
 import { road } from './geometry';
 import { roadPieces } from './ground-stream';
 import { routeOfRoad } from './road-route';
-import { BLEND_M, WIDE_M } from './shared-road';
+import { BLEND_M, shareRoad, WIDE_M } from './shared-road';
 import { SHOULDER } from './terrain/road-profile';
 
 /**
@@ -251,5 +251,152 @@ describe('a route that never rides a road twice', () => {
 		const ribbon = (q: Route) =>
 			Array.from(road(q, { shoulder: SHOULDER }).attributes.position.array);
 		expect(ribbon(route)).toEqual(ribbon(recorded(r)));
+	});
+});
+
+describe("on a map's line, where a barometer has a street higher the second time", () => {
+	const STEP = 10;
+	/** A road through the corners, a sample every 10 m, each leg climbing evenly to its height. */
+	function line(...legs: [x: number, z: number, ele: number][]) {
+		const x = [0];
+		const z = [0];
+		const ele = [0];
+		for (const [tx, tz, e] of legs) {
+			const [fx, fz, fe] = [x.at(-1)!, z.at(-1)!, ele.at(-1)!];
+			const k = Math.round(Math.hypot(tx - fx, tz - fz) / STEP);
+			for (let i = 1; i <= k; i++) {
+				x.push(fx + ((tx - fx) * i) / k);
+				z.push(fz + ((tz - fz) * i) / k);
+				ele.push(fe + ((e - fe) * i) / k);
+			}
+		}
+		return { x, z, road: shareRoad(x, z, ele, STEP, true)! };
+	}
+	/** The most two samples drawn at one place differ in height. */
+	function apart(
+		x: ArrayLike<number>,
+		z: ArrayLike<number>,
+		ele: Float64Array,
+	) {
+		const at = new Map<string, number>();
+		let worst = 0;
+		for (let i = 0; i < x.length; i++) {
+			const key = `${Math.round(x[i])} ${Math.round(z[i])}`;
+			const first = at.get(key);
+			if (first === undefined) at.set(key, ele[i]);
+			else worst = Math.max(worst, Math.abs(ele[i] - first));
+		}
+		return worst;
+	}
+	/** The most it climbs or drops from one sample to the next. */
+	const steepest = (ele: Float64Array) =>
+		Math.max(...ele.slice(1).map((e, i) => Math.abs(e - ele[i])));
+
+	it.each([
+		[
+			'two streets one after the other (#4912)',
+			line(
+				[1000, 0, 0],
+				[1000, 500, 0],
+				[0, 500, 0],
+				[0, 0, 10],
+				[2000, 0, 10],
+				[2000, 500, 10],
+				[1000, 500, 10],
+				[1000, 0, 20],
+				[2000, 0, 20],
+				[2000, -500, 20],
+			),
+		],
+		[
+			'out, round a small block, and back',
+			line(
+				[1000, 0, 0],
+				[1000, 50, 2],
+				[1050, 50, 4],
+				[1050, 0, 6],
+				[1000, 0, 8],
+				[0, 0, 8],
+			),
+		],
+		[
+			'laps of a block',
+			line(
+				...[0, 4].flatMap((e): [number, number, number][] => [
+					[500, 0, e + 1],
+					[500, 500, e + 2],
+					[0, 500, e + 3],
+					[0, 0, e + 4],
+				]),
+				[500, 0, 9],
+				[500, 500, 10],
+			),
+		],
+		[
+			'from one street onto another that crossed it (#4919)',
+			line(
+				[1000, 0, 0],
+				[1000, 500, 0],
+				[500, 500, 6.5],
+				[500, -500, 6.5],
+				[0, -500, 6.5],
+				[0, 0, 6.5],
+				[500, 0, 6.5],
+				[500, 500, 6.5],
+			),
+		],
+		[
+			'from one street onto another that only met it at a corner (#4919)',
+			line(
+				[500, 0, 0],
+				[500, 500, 0],
+				[1000, 500, 0],
+				[1000, 0, 6.5],
+				[500, 0, 6.5],
+				[500, -500, 6.5],
+				[0, -500, 6.5],
+				[0, 0, 6.5],
+				[1000, 0, 6.5],
+			),
+		],
+	])('draws it at one height, with no step in it: %s', (_, { x, z, road }) => {
+		expect(apart(x, z, road.ele)).toBeLessThan(0.1);
+		expect(steepest(road.ele)).toBeLessThan(0.1 * STEP);
+	});
+
+	it.each([
+		[
+			'a bridge over the street',
+			20,
+			line(
+				[1000, 0, 0],
+				[1000, 500, 20],
+				[500, 500, 20],
+				[500, -500, 20],
+				[0, -500, 0],
+				[0, 0, 0],
+				[300, 0, 0],
+			),
+			0,
+		],
+		[
+			'a terrace 5 m beside the street',
+			6,
+			line(
+				[1000, 0, 0],
+				[1000, 505, 6],
+				[0, 505, 6],
+				[0, 5, 6],
+				[1000, 5, 6],
+				[1000, 505, 6],
+			),
+			5,
+		],
+	])('keeps the height of %s', (_, high, { x, z, road }, across) => {
+		const i = x.findLastIndex(
+			(v, k) => Math.abs(v - 500) < 1 && Math.abs(z[k] - across) < 1,
+		);
+		expect(i * STEP).toBeGreaterThan(1000);
+		expect(road.ele[i]).toBeCloseTo(high);
 	});
 });

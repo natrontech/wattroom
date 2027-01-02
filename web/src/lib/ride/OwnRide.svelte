@@ -68,6 +68,7 @@
 			session.state !== 'done'
 				? session.info.segmentIndex
 				: undefined,
+		watts: () => session?.info.targetWatts,
 		leadIn: () => session?.leadIn,
 		countdown: () =>
 			session?.state === 'countdown'

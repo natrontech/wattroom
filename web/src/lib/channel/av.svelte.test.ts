@@ -658,6 +658,23 @@ describe('createChannelAv', () => {
 		dispose();
 	});
 
+	// A reload while away (#480) steps out before the call is up again.
+	it('joined while away opens no mic, and says it will on the way back', async () => {
+		let av!: ReturnType<typeof createChannelAv>;
+		const dispose = $effect.root(() => {
+			av = createChannelAv(channelAddress('c', 'mfw', 'MFW'));
+		});
+		await av.setAway(true);
+		await av.join({ mic: true });
+		expect(av.status).toBe('live');
+		expect(av.micOn).toBe(false);
+		expect(av.micBeforeAway).toBe(true);
+		// Hanging up ends that promise with the call.
+		av.leave();
+		expect(av.micBeforeAway).toBe(false);
+		dispose();
+	});
+
 	// #354: the browser's own bar ends the share without asking us. LiveKit
 	// unpublishes the track and says so only through LocalTrackUnpublished —
 	// unheard, the button went on offering to stop a share already over, and

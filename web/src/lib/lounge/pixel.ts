@@ -204,7 +204,7 @@ export function inkedSprite(
 }
 
 /** The chalkboard's letters and the numbers: three to five pixels wide, five tall. */
-const GLYPHS: Record<string, readonly string[]> = {
+export const GLYPHS: Record<string, readonly string[]> = {
 	'0': ['111', '101', '101', '101', '111'],
 	'1': ['010', '110', '010', '010', '111'],
 	'2': ['111', '001', '111', '100', '111'],

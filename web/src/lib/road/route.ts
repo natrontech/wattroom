@@ -132,9 +132,15 @@ const SIGMA_M = 6;
 
 const cm = (m: number) => Math.round(m * 100) / 100;
 
-export function toRoute(points: TrackPoint[]): Route {
+/**
+ * `recorded` false: points off a route already made (edit.ts), which went
+ * through steps 2, 3 and 5 once. A second time would take the spot it turns
+ * round at for a spike, cut its corners and round its climbs off.
+ */
+export function toRoute(points: TrackPoint[], recorded = true): Route {
 	const frame = frameOf(points);
-	const clean = despike(project(points, frame));
+	const raw = project(points, frame);
+	const clean = recorded ? despike(raw) : { ...raw, cuts: 0 };
 	const loop = isLoop(clean);
 
 	// Before the resample, which allocates a sample a metre: a fix off the
@@ -149,10 +155,12 @@ export function toRoute(points: TrackPoint[]): Route {
 		throw new RouteError(
 			`This track covers ${(fine.length / 1000).toFixed(1)} km, and a route needs at least ${protocol.MinRouteMeters / 1000} km. Pick a longer track.`,
 		);
+	const bent = (a: Float64Array) =>
+		recorded ? gaussian(a, SIGMA_M / fine.step, loop) : a;
 	const line = resample(
 		{
-			x: Array.from(gaussian(fine.x, SIGMA_M / fine.step, loop)),
-			z: Array.from(gaussian(fine.z, SIGMA_M / fine.step, loop)),
+			x: Array.from(bent(fine.x)),
+			z: Array.from(bent(fine.z)),
 			e: Array.from(fine.e),
 		},
 		// An even count of 10 m steps, so every other sample lands on the end.
@@ -160,10 +168,12 @@ export function toRoute(points: TrackPoint[]): Route {
 	);
 	const { x, z, length, step } = line;
 
-	const smoothed = movingAverage(
-		rollingMedian(line.e, Math.round(MEDIAN_M / step / 2)),
-		Math.max(1, Math.round(AVERAGE_M / step / 2)),
-	);
+	const smoothed = recorded
+		? movingAverage(
+				rollingMedian(line.e, Math.round(MEDIAN_M / step / 2)),
+				Math.max(1, Math.round(AVERAGE_M / step / 2)),
+			)
+		: line.e;
 	const ele = holdGrade(smoothed, step);
 	let held = 0;
 	for (let i = 1; i < ele.length; i++)

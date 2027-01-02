@@ -6,8 +6,9 @@
  * volume, so stepping out of it is nobody else's business and there is no
  * roster of who is listening.
  *
- * Not persisted, like away (mixer.svelte.ts): being out is where a rider is
- * this sitting, not how they like their mix. A reload puts them back in.
+ * Not a setting, like away (mixer.svelte.ts): being out is where a rider is
+ * this sitting, not how they like their mix. A reload is the same sitting and
+ * keeps both (keep-note.svelte.ts).
  */
 
 /**
@@ -42,6 +43,10 @@ export const listening = {
 	},
 	get mode(): 'skip' | 'stop' | null {
 		return mode;
+	},
+	/** The play we walked out on. */
+	get leftOn(): string | null {
+		return leftOn;
 	},
 	/** Out now. `on` is what the deck is running, `durationSec` its length. */
 	stepOut(kind: 'skip' | 'stop', on: string | null, durationSec = 0) {

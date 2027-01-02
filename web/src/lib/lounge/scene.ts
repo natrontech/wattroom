@@ -143,7 +143,6 @@ export type Doing =
 	| 'sip'
 	| 'read'
 	| 'phone'
-	| 'nap'
 	| 'nod'
 	| 'stretch'
 	| 'type'
@@ -159,7 +158,6 @@ export const DOING_WORDS: Record<Doing, string> = {
 	sip: 'having a coffee',
 	read: 'reading',
 	phone: 'on their phone',
-	nap: 'having a nap',
 	nod: 'nodding along',
 	stretch: 'stretching',
 	type: 'at the laptop',

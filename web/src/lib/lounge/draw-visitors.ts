@@ -12,23 +12,26 @@ import { WINDOW } from '#lib/lounge/draw-window.ts';
 
 export const VISITOR_SPRITES: Record<Visitor, readonly string[]> = {
 	fox: [
-		'..o.o........',
-		'..ooo........',
-		'.kowo.ooooo..',
-		'wwoooooooooow',
-		'...ooooooooww',
-		'...o.o..o.o..',
-		'...k.k..k.k..',
+		'o...o...........',
+		'oo.oo.........ww',
+		'okoko........oow',
+		'wwowwoooooooooo.',
+		'.wkwooooooooooo.',
+		'..woooooooooo...',
+		'...oo.o..oo.o...',
+		'...k..k..k..k...',
 	],
 	cow: [
-		'w.w...........',
-		'wwww.wwwkkwww.',
-		'kwkwwwwkkkwwwk',
-		'wwwwwwwwwwwwww',
-		'ppwwkkwwwwwww.',
-		'ppwwkkwwpwww..',
-		'.w.w.....w.w..',
-		'.k.k.....k.k..',
+		'a....a..........',
+		'awwwka..........',
+		'kwwwkkwwkkkwwww.',
+		'.kwkwwwkkkkwwkkw',
+		'.wwwwwwwkkwwwkkw',
+		'.ppppwwwwwwwwwww',
+		'.pkkpwwwwwwwwwlw',
+		'..aawlllllllpwl.',
+		'...wlw.....wplw.',
+		'...k.k.....k.k..',
 	],
 	star: ['w........', '.wl......', '...wl....', '.....wla.'],
 	rainbow: [
@@ -49,15 +52,16 @@ export const VISITOR_SPRITES: Record<Visitor, readonly string[]> = {
 	],
 	mouse: ['.gg.....', 'kgggggg.', '..k.k..l'],
 	ibex: [
-		'b.b.......',
-		'.bb.......',
-		'..bb......',
-		'..kbb.....',
-		'..bbbbbbb.',
-		'...bbbbbbb',
-		'...bbbbbb.',
-		'...b.b.b.b',
-		'...k.k.k.k',
+		'..lll.......',
+		'.ll.ll......',
+		'.bbb.l......',
+		'bkbbb.......',
+		'bbbbbbbbbbb.',
+		'.w.bbbbbbbbb',
+		'...bbbbbbbbw',
+		'...bwwwwwbb.',
+		'...b.b..b.b.',
+		'...k.k..k.k.',
 	],
 	sleigh: [
 		'.b.b.........w..',
@@ -77,14 +81,16 @@ export const VISITOR_SPRITES: Record<Visitor, readonly string[]> = {
 		'....bbb....',
 	],
 	marmot: [
-		'..bbb..',
-		'.bkbkb.',
-		'.bbwbb.',
-		'..bbb..',
+		'.bb.bb.',
 		'.bbbbb.',
-		'.bbobb.',
-		'.bbobb.',
-		'.b...b.',
+		'.kbbbk.',
+		'.bwkwb.',
+		'.bwwwb.',
+		'bbooobb',
+		'bbooobb',
+		'kbooobk',
+		'.booob.',
+		'.bbbbb.',
 	],
 };
 
@@ -120,7 +126,7 @@ export function drawSprite(
 	});
 }
 
-/** Whether a visitor walks across the window, and which way. */
+/** Who walks across the window, left to right, and who flies, right to left. Every sprite is drawn facing left. */
 const WINDOW_WALKERS: Visitor[] = ['fox', 'cow', 'ibex'];
 const WINDOW_FLYERS: Visitor[] = ['sleigh', 'bat', 'drone'];
 
@@ -133,10 +139,10 @@ export function drawWindowVisitor(g: Ctx, s: SceneInput) {
 	const across = Math.round(X - wide + v.f * (W + wide));
 	const ground = Y + 30;
 	if (WINDOW_WALKERS.includes(v.kind)) {
-		drawSprite(g, v.kind, across, ground - size.length + 2);
+		drawSprite(g, v.kind, across, ground - size.length + 2, true);
 	} else if (WINDOW_FLYERS.includes(v.kind)) {
 		const bob = s.still ? 0 : Math.round(Math.sin(s.t * 3) * 2);
-		drawSprite(g, v.kind, X + W - (across - X) - wide, Y + 8 + bob, true);
+		drawSprite(g, v.kind, X + W - (across - X) - wide, Y + 8 + bob);
 	} else if (v.kind === 'star') {
 		if (v.f < 0.2)
 			drawSprite(g, 'star', X + 16 + Math.round(v.f * 200), Y + 4 + v.f * 40);

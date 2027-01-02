@@ -287,12 +287,16 @@ type Passkey struct {
 }
 
 type PersonalPlan struct {
-	ID        pgtype.UUID
-	UserID    pgtype.UUID
-	WorkoutID pgtype.UUID
-	Day       pgtype.Date
-	CreatedAt pgtype.Timestamptz
-	Coach     *string
+	ID             pgtype.UUID
+	UserID         pgtype.UUID
+	WorkoutID      pgtype.UUID
+	Day            pgtype.Date
+	CreatedAt      pgtype.Timestamptz
+	Coach          *string
+	LibraryID      *string
+	LibraryName    *string
+	LibraryMinutes *int32
+	TrainingID     pgtype.UUID
 }
 
 type Playlist struct {
@@ -496,6 +500,16 @@ type TrackPlay struct {
 	VideoID   string
 	Title     string
 	ChannelID pgtype.UUID
+}
+
+type TrainingPlan struct {
+	ID        pgtype.UUID
+	UserID    pgtype.UUID
+	Plan      string
+	StartDay  pgtype.Date
+	EndDay    pgtype.Date
+	FtpWatts  int32
+	CreatedAt pgtype.Timestamptz
 }
 
 type User struct {

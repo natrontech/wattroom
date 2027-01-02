@@ -106,12 +106,12 @@ class VoiceGate extends AudioWorkletProcessor {
 		const channel = inputs[0] && inputs[0][0];
 		const output = outputs[0];
 		if (!channel || !output || !output[0]) return true;
-		this.dsp.process(channel, output[0]);
+		this.dsp.process(channel, output[0], inputs[1] && inputs[1][0]);
 		this.since += (channel.length / sampleRate) * 1000;
 		if (this.since >= ${POST_MS}) {
 			this.since = 0;
-			const { level, open, threshold } = this.dsp;
-			this.port.postMessage({ level, open, threshold });
+			const { level, open, threshold, before, removed } = this.dsp;
+			this.port.postMessage({ level, open, threshold, before, removed });
 		}
 		return true;
 	}
@@ -230,6 +230,10 @@ export interface VoiceState {
 	open: boolean;
 	/** The mark gating the rider: theirs, or the room's when automatic. */
 	threshold: number;
+	/** The level before noise cancellation; 0 while there is none. */
+	before: number;
+	/** How many dB it takes off the room; null until a pause was heard. */
+	removed: number | null;
 }
 
 export interface VoiceGate extends MicMeter {
@@ -239,7 +243,8 @@ export interface VoiceGate extends MicMeter {
 /**
  * The transmit path's meter and gate in one worklet (`voice-dsp.ts`): the
  * gain moves on the audio thread, so a busy main thread no longer clips the
- * start of a word. Null where there is no worklet, and the
+ * start of a word. Its second input is the mic before noise cancellation,
+ * connected only while that runs. Null where there is no worklet, and the
  * chain falls back to gating from the main thread.
  */
 export async function createVoiceGate(
@@ -249,6 +254,7 @@ export async function createVoiceGate(
 ): Promise<VoiceGate | null> {
 	if (!(await addModule(ctx))) return null;
 	const node = new AudioWorkletNode(ctx, VOICE, {
+		numberOfInputs: 2,
 		outputChannelCount: [1],
 		processorOptions: voiceDspOptions(ctx.sampleRate),
 	});

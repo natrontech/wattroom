@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BELL } from '#lib/icons.ts';
 import type { GameState } from '#lib/protocol.ts';
-import { CUES } from '#lib/sound/cue-catalogue.ts';
 import type { LiveRider } from '#lib/channel/types.ts';
 import {
 	atRoadside,
@@ -31,42 +30,21 @@ describe('the roadside sound ceiling (ADR-0064)', () => {
 });
 
 describe('the cowbell (#3022)', () => {
-	// SPEC's roadside: the TR-808's two square voices through one bandpass.
-	it('is two square voices, 540 and 800 Hz, rung through a bandpass', () => {
-		const { voices } = CUES.cowbell;
-		expect(voices.map((v) => [v.type, 'freq' in v && v.freq])).toEqual([
-			['square', 540],
-			['square', 800],
-		]);
-		for (const voice of voices) {
-			expect(voice.filter?.type).toBe('bandpass');
-			expect(voice.filter?.from).toBeGreaterThan(800);
-			expect(voice.filter?.from).toBeLessThan(1000);
-			// A struck bell, not a drone: over well inside half a second.
-			expect(voice.at + voice.dur).toBeLessThanOrEqual(0.4);
-		}
-	});
-
 	it('rings for the bell key and never for a reaction', () => {
-		expect(cheerCues([{ emoji: BELL, from: 'Ana' }])).toEqual([
-			{ id: 'cowbell', semitones: 0 },
-		]);
-		expect(cheerCues([{ emoji: 'flame', from: 'Ana' }])).toEqual([
-			{ id: 'cheer', semitones: 0 },
-		]);
+		expect(cheerCues([{ emoji: BELL, from: 'Ana' }])).toEqual(['cowbell']);
+		expect(cheerCues([{ emoji: 'flame', from: 'Ana' }])).toEqual(['cheer']);
 	});
 
-	it('rings once a tick, and leaves the crowd pitch to the other cheers', () => {
+	it('rings once a tick, and and three other cheers are a crowd', () => {
 		const tick = [
 			{ emoji: BELL, from: 'Ana' },
 			{ emoji: BELL, from: 'Ben' },
 			{ emoji: 'flame', from: 'Cy' },
 			{ emoji: 'skull', from: 'Di' },
 		];
-		expect(cheerCues(tick)).toEqual([
-			{ id: 'cowbell', semitones: 0 },
-			{ id: 'cheer', semitones: 2 },
-		]);
+		expect(cheerCues(tick)).toEqual(['cowbell', 'cheer']);
+		tick.push({ emoji: 'flame', from: 'Eve' });
+		expect(cheerCues(tick)).toEqual(['cowbell', 'cheers']);
 		expect(cheerCues([])).toEqual([]);
 	});
 });

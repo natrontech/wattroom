@@ -1,5 +1,6 @@
 import { away, notify, type ReplyTo } from '#lib/notify.svelte.ts';
 import { shouldAnnounce } from '#lib/notify-once.ts';
+import type { CueId } from '#lib/sound/cue-catalogue.ts';
 import { play } from '#lib/sound/cues.ts';
 import { toasts, type ToastAction } from '#lib/toast.svelte.ts';
 import MessageCircle from '@lucide/svelte/icons/message-circle';
@@ -74,6 +75,14 @@ function divert(arrival: Arrival): boolean {
 	return false;
 }
 
+/** A person reaching for this rider and a session opening are not words. */
+const HEARD: Partial<Record<ArrivalKind, CueId>> = {
+	poke: 'poke',
+	bottle: 'bottle',
+	friend: 'poke',
+	session: 'invite',
+};
+
 /**
  * A message announced once (#568). A text channel's line, a session starting, a
  * friend's ask, a DM — all of them come through here, so an arrival sounds and
@@ -82,9 +91,7 @@ function divert(arrival: Arrival): boolean {
  */
 export function announce(arrival: Arrival): void {
 	if (arrival.reading || !shouldAnnounce(arrival.tag, arrival.at)) return;
-	// A poke and a bottle are one person reaching for this rider, not words.
-	const nudge = arrival.kind === 'poke' || arrival.kind === 'bottle';
-	play(nudge ? 'poke' : 'chat');
+	play(HEARD[arrival.kind] ?? 'chat');
 	// A written line wears the bubble — a chat channel's, as its sidebar row
 	// does, and a DM's — on the OS notification and on the toast alike.
 	const written = arrival.kind === 'chat' || arrival.kind === 'dm';
@@ -106,7 +113,11 @@ export function announce(arrival: Arrival): void {
 	// line waits too: it is no longer the room the rider is riding in, but
 	// the crew talking elsewhere (ADR-0058). A session starting elsewhere is
 	// still toasted — that is ADR-0042's whole point.
-	else if ((written || nudge) && divert(arrival)) return;
+	else if (
+		(written || arrival.kind === 'poke' || arrival.kind === 'bottle') &&
+		divert(arrival)
+	)
+		return;
 	else
 		toasts.push(
 			arrival.body ? `${arrival.title}: ${arrival.body}` : arrival.title,

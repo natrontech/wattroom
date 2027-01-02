@@ -1,3 +1,4 @@
+import { setWorld } from '#lib/sound/ambience.ts';
 import { setDuckLevel, setVolume as setCueVolume } from '#lib/sound/cues.ts';
 import { DUCK_DEFAULT } from '#lib/sound/ducking.ts';
 import { mixerStorage } from '#lib/sound/mixer-storage.ts';
@@ -15,46 +16,43 @@ const RIDER_GAIN_MAX = 2;
 function load(): {
 	music: number;
 	cues: number;
+	world: number;
 	board: number;
 	share: number;
 	duck: number;
 	duckSelf: boolean;
 	riders: Record<string, number>;
-	names: Record<string, string>;
 } {
 	try {
 		const raw = JSON.parse(mixerStorage.read() ?? '{}');
 		const riders: Record<string, number> = {};
-		const names: Record<string, string> = {};
 		for (const [id, gain] of Object.entries(raw.riders ?? {})) {
 			// Unity is the default, so an entry AT unity is a leftover, not a
 			// mix — and junk falls back to unity, which is the same thing.
 			const g = clamp(gain, 0, RIDER_GAIN_MAX, 1);
 			if (g === 1) continue;
 			riders[id] = g;
-			const name = raw.names?.[id];
-			if (typeof name === 'string' && name) names[id] = name;
 		}
 		return {
 			music: clamp(raw.music, 0, 100, 70),
 			cues: clamp(raw.cues, 0, 1, 0.7),
+			world: clamp(raw.world, 0, 1, 0.5),
 			board: clamp(raw.board, 0, 1, 0.7),
 			share: clamp(raw.share, 0, 1, 1),
 			duck: clamp(raw.duck, 0, 1, DUCK_DEFAULT),
 			duckSelf: raw.duckSelf === true,
 			riders,
-			names,
 		};
 	} catch {
 		return {
 			music: 70,
 			cues: 0.7,
+			world: 0.5,
 			board: 0.7,
 			share: 1,
 			duck: DUCK_DEFAULT,
 			duckSelf: false,
 			riders: {},
-			names: {},
 		};
 	}
 }
@@ -65,6 +63,12 @@ function clamp(v: unknown, lo: number, hi: number, fallback: number): number {
 
 let music = $state(70);
 let cues = $state(0.7);
+/**
+ * What a ride's 3D world sounds like, 0–1: its birds, water and bells. Under
+ * the cues fader, which silences both, and its own because a rider who is
+ * tired of the birds still wants the countdown.
+ */
+let world = $state(0.5);
 /**
  * The soundboard's level (#877, ADR-0033), 0–1. Its OWN channel, never the
  * cues fader: a quiet ride must not silence the board, and turning the board
@@ -90,19 +94,17 @@ let riders = $state<Record<string, number>>({});
  * where the rider is, not how they like the mix.
  */
 let muted = $state(false);
-// Who a stored fader belongs to, so the profile mixer can name a rider who
-// is not in the voice channel right now.
-let names = $state<Record<string, string>>({});
 const initial = load();
 music = initial.music;
 cues = initial.cues;
+world = initial.world;
 board = initial.board;
 share = initial.share;
 duck = initial.duck;
 duckSelf = initial.duckSelf;
 riders = initial.riders;
-names = initial.names;
 setCueVolume(cues);
+setWorld(world);
 setDuckLevel(duck);
 
 function persist() {
@@ -110,12 +112,12 @@ function persist() {
 		JSON.stringify({
 			music,
 			cues,
+			world,
 			board,
 			share,
 			duck,
 			duckSelf,
 			riders,
-			names,
 		}),
 	);
 }
@@ -136,6 +138,15 @@ export const mixer = {
 	setCues(v: number) {
 		cues = Math.min(1, Math.max(0, v));
 		setCueVolume(muted ? 0 : cues);
+		persist();
+	},
+	/** The 3D world's own sounds, 0–1 — see the note on the state above. */
+	get world() {
+		return world;
+	},
+	setWorld(v: number) {
+		world = Math.min(1, Math.max(0, v));
+		setWorld(world);
 		persist();
 	},
 	/** Soundboard level, 0–1 — see the note on the state above. */
@@ -192,32 +203,13 @@ export const mixer = {
 	riderGain(id: string): number {
 		return riders[id] ?? 1;
 	},
-	/**
-	 * Unity is the default, so setting a rider back to 1 forgets them — the
-	 * "riders you have adjusted" list is exactly what is stored. The name
-	 * rides along so that list can say who, after they have left.
-	 */
-	setRiderGain(id: string, v: number, name?: string) {
+	/** Unity is the default, so setting a rider back to 1 forgets them. */
+	setRiderGain(id: string, v: number) {
 		const gain = Math.min(RIDER_GAIN_MAX, Math.max(0, v));
 		const nextRiders = { ...riders };
-		const nextNames = { ...names };
-		if (gain === 1) {
-			delete nextRiders[id];
-			delete nextNames[id];
-		} else {
-			nextRiders[id] = gain;
-			if (name) nextNames[id] = name;
-		}
+		if (gain === 1) delete nextRiders[id];
+		else nextRiders[id] = gain;
 		riders = nextRiders;
-		names = nextNames;
 		persist();
-	},
-	/** Every rider set away from unity (#463), for the profile mixer to reset. */
-	get mixedRiders(): { id: string; name: string; gain: number }[] {
-		return Object.entries(riders).map(([id, gain]) => ({
-			id,
-			name: names[id] ?? 'a rider who has left',
-			gain,
-		}));
 	},
 };

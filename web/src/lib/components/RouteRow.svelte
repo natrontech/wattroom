@@ -27,6 +27,8 @@
 		back,
 		href,
 		note,
+		onpick,
+		disabled = false,
 	}: {
 		route: StoredRoute;
 		/** The shelf's row: the whole of it opens the route. */
@@ -51,6 +53,10 @@
 		 * to one line. Empty for none.
 		 */
 		note?: string;
+		/** A picker's row: the whole of it picks the route, and its name opens no page. */
+		onpick?: () => void;
+		/** The picker is busy with a pick. */
+		disabled?: boolean;
 	} = $props();
 
 	const chips = $derived(classChips(route.climbs));
@@ -62,7 +68,7 @@
 <article
 	class="relative flex min-h-14 items-center gap-3 rounded-lg px-3 py-2 transition-colors {selected
 		? 'bg-ink/10'
-		: card
+		: card || onpick
 			? 'hover:bg-ink/5'
 			: ''}"
 	title={menu ? MENU_HINT : undefined}
@@ -70,7 +76,17 @@
 >
 	<div class="min-w-0 flex-1">
 		<div class="flex items-start gap-1.5">
-			{#if href === null}
+			{#if onpick}
+				<button
+					type="button"
+					onclick={onpick}
+					{disabled}
+					aria-pressed={selected}
+					class="{name} text-left break-words after:absolute after:inset-0 after:rounded-lg"
+				>
+					{route.name}
+				</button>
+			{:else if href === null}
 				<span class="{name} break-words">{route.name}</span>
 			{:else}
 				<a
@@ -113,7 +129,9 @@
 	</div>
 	{#if action}
 		<!-- Above the row's stretched link, so the action is its own. -->
-		<div class="relative z-10 flex shrink-0 items-center gap-2">
+		<div
+			class="relative flex shrink-0 items-center gap-2 {onpick ? '' : 'z-10'}"
+		>
 			{@render action()}
 		</div>
 	{/if}
