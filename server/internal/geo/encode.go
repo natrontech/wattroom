@@ -230,12 +230,18 @@ func (s *sheet) pack(out []byte) []byte {
 func packHouses(out []byte, houses []house) []byte {
 	list := append([]house(nil), houses...)
 	// Neighbours side by side: their steps are small, and a block's are read together.
+	// A row of houses shares its x but for a float's last digits, which differ by
+	// processor: the order goes by what is sent.
 	sort.SliceStable(list, func(i, j int) bool {
 		a, b := list[i].at, list[j].at
-		if p, q := math.Floor(a.z/nearSide), math.Floor(b.z/nearSide); p != q {
+		a, b = pt{math.Round(a.x * 10), math.Round(a.z * 10)}, pt{math.Round(b.x * 10), math.Round(b.z * 10)}
+		if p, q := math.Floor(a.z/10/nearSide), math.Floor(b.z/10/nearSide); p != q {
 			return p < q
 		}
-		return a.x < b.x
+		if a.x != b.x {
+			return a.x < b.x
+		}
+		return a.z < b.z
 	})
 	for _, get := range []func(h house) float64{
 		func(h house) float64 { return h.at.x }, func(h house) float64 { return h.at.z },
