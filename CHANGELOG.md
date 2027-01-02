@@ -17,6 +17,13 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2027.01.13] - 2027-01-02
+
+### Fixed
+
+- Unplanning a ride from before yesterday now asks first, because that day can't be planned again. On a phone, your plan shows how well you hit each ride you did. (#4930)
+- On your own route's real map, the road no longer jumps metres up or down where you turn from one street you already rode onto another. (#4928)
+
 ## [2027.01.12] - 2027-01-02
 
 ### Added
@@ -5048,7 +5055,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.12...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.13...HEAD
+[2027.01.13]: https://github.com/natrontech/wattroom/compare/2027.01.12...2027.01.13
 [2027.01.12]: https://github.com/natrontech/wattroom/compare/2027.01.11...2027.01.12
 [2027.01.11]: https://github.com/natrontech/wattroom/compare/2027.01.10...2027.01.11
 [2027.01.10]: https://github.com/natrontech/wattroom/compare/2027.01.9...2027.01.10
