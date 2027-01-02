@@ -213,7 +213,7 @@
 	$effect(() => {
 		if (medal && !cheered) {
 			cheered = true;
-			play('fanfare');
+			play('medal');
 		}
 	});
 </script>

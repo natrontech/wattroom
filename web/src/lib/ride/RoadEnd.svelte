@@ -13,7 +13,7 @@
 
 	let left = $state(RIDE_BACK_AFTER_S);
 	$effect(() => {
-		play('block');
+		play('split', { say: 'The road ends here' });
 		const id = setInterval(() => {
 			left -= 1;
 			if (left <= 0) free.turn('back');

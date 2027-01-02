@@ -38,7 +38,7 @@ export function holdRampAlone(deps: { session: Session }) {
 			if (session.info.segmentIndex >= coolIndex()) break;
 			session.skip();
 		}
-		play('fanfare');
+		play('finish', { say: 'Test over' });
 		// The ride's own screen says it in a panel, which this would cover.
 		if (!drawsTheRide(location.pathname))
 			toasts.push('Test over · cool-down. End ride whenever you like.');

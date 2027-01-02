@@ -1,31 +1,54 @@
 import { ducking, onDuck } from '#lib/sound/duck.ts';
 import { DUCK_ATTACK_MS, DUCK_DEFAULT } from '#lib/sound/ducking.ts';
 import { CUES, type CueId } from '#lib/sound/cue-catalogue.ts';
-import { makeLimiter, scheduleVoices } from '#lib/sound/cue-graph.ts';
+import { makeLimiter, onset } from '#lib/sound/cue-graph.ts';
 import { glideTo } from '#lib/sound/glide.ts';
 import { hear } from '#lib/sound/heard.svelte.ts';
-import instruments from '#lib/sound/recorded/instruments.flac';
 
 /**
- * Session sound design (WATTROOM.md feel layer, #33).
- *
- * Tunes as data, played on recorded instruments (recorded/SOURCES.md): one
- * 130 KB file, fetched when the first sound is asked for.
- *
- * This is the engine: one AudioContext, the master under the mixer's
- * volume and the duck, and `play`. What each cue sounds like is the
- * catalogue in cue-catalogue.ts.
+ * Session sound design (WATTROOM.md feel layer, #33): the engine. One
+ * AudioContext, the master under the mixer's volume and the duck, and `play`.
+ * What there is to play is the catalogue in cue-catalogue.ts, one recording
+ * each (pack/SOURCES.md).
  */
+
+/** `no-inline`: the content policy lets the page fetch files, never data: URLs. */
+const PACK = import.meta.glob<string>('./pack/*.mp3', {
+	eager: true,
+	query: '?url&no-inline',
+	import: 'default',
+});
+const IDS = Object.keys(CUES) as CueId[];
 
 let ctx: AudioContext | undefined;
 let master: GainNode | undefined;
 /** Shared with the soundboard (#877) — see `bus()`. */
 let limiter: AudioNode | undefined;
-/** The instruments, once they are here. */
-let takes: AudioBuffer | null = null;
-let loading: Promise<void> | undefined;
-/** The longest a first cue waits for them before it plays as a plain tone. */
-const TAKES_WAIT_MS = 400;
+/** The pack's files as they came, and the ones played so far, decoded: all of it decoded is 30 MB. */
+const files = new Map<CueId, Promise<ArrayBuffer>>();
+const takes = new Map<CueId, Promise<{ buffer: AudioBuffer; from: number }>>();
+/** A sound this late is about something past: it stays silent. */
+const LATE_MS = 800;
+/** The same recording twice within this is one event heard twice, and rings hollow. */
+const TWICE_MS = 60;
+const last = new Map<CueId, number>();
+/** The big ones take turns: a medal waits for the finish's last chord, it never lands on it. */
+const IN_TURN: ReadonlySet<CueId> = new Set([
+	'finish',
+	'podium',
+	'medal',
+	'level-up',
+]);
+let stageFree = 0;
+/** Heard over and over: a hair faster or slower each time, as no two real ones are alike. */
+const VARIED: ReadonlySet<CueId> = new Set([
+	'shift-up',
+	'shift-down',
+	'cheer',
+	'cowbell',
+	'pass',
+	'swish',
+]);
 
 /** Volume the cues sit at. They are mixed *under* voice — this is not the headroom. */
 let volume = 0.7;
@@ -87,14 +110,33 @@ function unlock(): void {
 	for (const gesture of GESTURES) document.removeEventListener(gesture, unlock);
 }
 
-async function load(context: AudioContext): Promise<void> {
-	try {
-		const file = await (await fetch(instruments)).arrayBuffer();
-		takes = await context.decodeAudioData(file);
-	} catch (err) {
-		console.warn('cues: the instruments did not load', err);
+function file(id: CueId): Promise<ArrayBuffer> {
+	let got = files.get(id);
+	if (!got) {
+		got = fetch(PACK[`./pack/${id}.mp3`]).then((res) => {
+			if (!res.ok) throw new Error(`${id}: ${res.status}`);
+			return res.arrayBuffer();
+		});
+		files.set(id, got);
+		// One that failed is asked for again by the next sound that wants it.
+		got.catch(() => files.delete(id));
 	}
-	loading = undefined;
+	return got;
+}
+
+function take(context: AudioContext, id: CueId) {
+	let got = takes.get(id);
+	if (!got) {
+		got = file(id)
+			.then((bytes) => context.decodeAudioData(bytes))
+			.then((buffer) => ({ buffer, from: onset(buffer) }));
+		takes.set(id, got);
+		got.catch(() => {
+			takes.delete(id);
+			files.delete(id);
+		});
+	}
+	return got;
 }
 
 function ensure(): { ctx: AudioContext; master: GainNode } | null {
@@ -108,9 +150,10 @@ function ensure(): { ctx: AudioContext; master: GainNode } | null {
 		limiter = makeLimiter(ctx, ctx.destination);
 		master.connect(limiter);
 		master.gain.value = level();
+		// All of them (1.3 MB) behind the one being played: the sound that says
+		// the connection dropped has to be here before it does.
+		setTimeout(() => IDS.forEach((id) => void file(id).catch(() => {})));
 	}
-	// One that failed is asked for again by the next sound.
-	if (!takes) loading ??= load(ctx);
 	// Browsers start the context suspended until a user gesture; every play attempt retries.
 	// An iPhone stops it as `interrupted` after a phone call.
 	if (ctx.state !== 'running') void ctx.resume().catch(() => {});
@@ -130,7 +173,7 @@ export function unlockCues(): void {
 /**
  * The bus a channel other than the cues plugs into (#877, ADR-0033). The
  * soundboard needs a fader of its own, never the cue fader — but it wants the
- * same limiter, because an airhorn and a klaxon landing in the same second is
+ * same limiter, because an airhorn and a sprint landing in the same second is
  * exactly the pileup that limiter exists for. One context, two channels.
  */
 export function bus(): { ctx: AudioContext; input: AudioNode } | null {
@@ -190,7 +233,6 @@ export function setDuckLevel(next: number): void {
  * and lead it by 20. `pan` puts it on a side, -1 left to 1 right.
  */
 export interface CueTiming {
-	semitones?: number;
 	inMs?: number;
 	pan?: number;
 	/** What happened, in words, for the caption (heard.svelte.ts); else the cue's name. */
@@ -202,10 +244,10 @@ export const PAN_LIMIT = 0.8;
 
 export function play(
 	id: CueId,
-	{ semitones = 0, inMs = 0, pan = 0, say }: CueTiming = {},
+	{ inMs = 0, pan = 0, say }: CueTiming = {},
 ): void {
 	// debug-level so sound issues are diagnosable without ears on the machine
-	console.debug('[cue]', id, semitones || '', say ?? '');
+	console.debug('[cue]', id, say ?? '');
 	// A cue nobody can hear opens nothing: making the AudioContext costs a
 	// muted rider 88 ms in the task that enters a voice channel. Nor does it
 	// get a caption, which for silence is noise.
@@ -213,48 +255,44 @@ export function play(
 	const audio = ensure();
 	if (!audio) return;
 	hear(id, say);
+	const asked = performance.now();
+	if (asked - (last.get(id) ?? -Infinity) < TWICE_MS) return;
+	last.set(id, asked);
 	const { ctx: context, master: out } = audio;
 	const at = context.currentTime + Math.max(0, inMs) / 1000 + 0.01;
-	const shift = Math.pow(2, semitones / 12);
-	// A panner per cue, not one on the bus: two cues overlapping from
-	// different sides would otherwise drag each other to the last one's.
-	const side = context.createStereoPanner();
-	side.pan.value = Math.min(PAN_LIMIT, Math.max(-PAN_LIMIT, pan));
-	side.connect(out);
-
-	const sound = () =>
-		scheduleVoices(
-			context,
-			side,
-			CUES[id].voices,
-			Math.max(at, context.currentTime),
-			shift,
-			takes,
-		);
-	if (takes || !loading) sound();
-	else
-		void Promise.race([
-			loading,
-			new Promise((done) => setTimeout(done, TAKES_WAIT_MS)),
-		]).then(sound);
+	// A context no gesture has opened yet keeps its sounds waiting: without the
+	// wait here, a page full of them went off together on the first tap.
+	const open = context.state === 'running' ? null : context.resume();
+	Promise.all([take(context, id), open]).then(
+		([{ buffer, from }]) => {
+			if (performance.now() - asked > Math.max(0, inMs) + LATE_MS) return;
+			let start = Math.max(at, context.currentTime);
+			if (IN_TURN.has(id)) {
+				start = Math.max(start, stageFree);
+				stageFree = start + buffer.duration;
+			}
+			// A panner per cue, not one on the bus: two cues overlapping from
+			// different sides would otherwise drag each other to the last one's.
+			const side = context.createStereoPanner();
+			side.pan.value = Math.min(PAN_LIMIT, Math.max(-PAN_LIMIT, pan));
+			side.connect(out);
+			const source = context.createBufferSource();
+			source.buffer = buffer;
+			if (VARIED.has(id))
+				source.playbackRate.value = 0.97 + 0.06 * Math.random();
+			source.connect(side);
+			source.start(start, from);
+		},
+		(err) => console.warn('[cue]', id, 'did not play', err),
+	);
 }
 
-/** 3-2-1 rise up the minor triad so each tick tells you how many are left; 'go' resolves above them. */
-const TICK_STEPS: Record<number, number> = { 3: 0, 2: 3, 1: 7 };
-
+/** One of the 3-2-1 into a start. `go` is its zero. */
 export function playCountdownTick(secondsLeft: number): void {
-	play('countdown', { semitones: TICK_STEPS[secondsLeft] ?? 0 });
+	play(`count-${secondsLeft as 1 | 2 | 3}`);
 }
 
-/** The 3-2-1 before a harder block: the same rise, in the block tone's voice. */
+/** One of the 3-2-1 before a harder block. `harder` is its zero. */
 export function playLeadInTick(secondsLeft: number): void {
-	play('lead-in', { semitones: TICK_STEPS[secondsLeft] ?? 0 });
-}
-
-/** The full 3-2-1-go sequence, at real cadence. */
-export function playCountdown(): void {
-	playCountdownTick(3);
-	setTimeout(() => playCountdownTick(2), 1000);
-	setTimeout(() => playCountdownTick(1), 2000);
-	setTimeout(() => play('go'), 3000);
+	play(`lead-${secondsLeft as 1 | 2 | 3}`);
 }

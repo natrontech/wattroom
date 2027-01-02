@@ -284,14 +284,15 @@
 	const summited = $derived(free.repeats && metres >= EVEREST_M);
 	let wasSummited = untrack(() => summited);
 	$effect(() => {
-		if (summited && !wasSummited) play('fanfare');
+		if (summited && !wasSummited) play('medal', { say: 'Everest climbed' });
 		wasSummited = summited;
 	});
 	// The crew past Everest together (#3193): the same fanfare, once a session.
 	const crewSummited = $derived((together ?? 0) >= EVEREST_M);
 	let wasCrewSummited = untrack(() => crewSummited);
 	$effect(() => {
-		if (crewSummited && !wasCrewSummited) play('fanfare');
+		if (crewSummited && !wasCrewSummited)
+			play('medal', { say: 'Everest climbed together' });
 		wasCrewSummited = crewSummited;
 	});
 

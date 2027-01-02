@@ -252,22 +252,21 @@ Every change a rider makes in the room makes one quiet cue, on the cue fader and
 
 What nobody did stays silent: a visitor at the window, a visitor new to the album and the cuckoo on the hour are seen, never heard.
 
-| What                      | Cue                                   | Heard by              |
-| ------------------------- | ------------------------------------- | --------------------- |
-| The lamp                  | equip                                 | everyone              |
-| The window's weather      | shutter                               | everyone              |
-| The stove                 | whoosh                                | everyone              |
-| A mood                    | one of the three above, not all       | everyone              |
-| A pet of the cat          | purr                                  | everyone              |
-| The goldfish, the clock   | blub, cuckoo                          | whoever clicked       |
-| A heart                   | reaction                              | the two it is between |
-| A wave, a cheers          | reaction a third lower, cheer         | everyone              |
-| The stadium wave          | cheer, a third higher                 | everyone              |
-| Proscht                   | cheer, an octave higher               | everyone              |
-| A new km stone plate      | fanfare                               | every screen, once    |
-| A bite of the breakfast   | poke                                  | whoever clicked       |
-| The goldfish turning gold | summit                                | whoever clicked       |
-| An advent door            | equip                                 | everyone              |
-| A dip in the fondue       | poke, or fault when the bread is lost | everyone              |
-| A smash at the marmite    | poke                                  | whoever clicked       |
-| The marmite breaking      | cheer                                 | everyone              |
+| What                      | Sound                                     | Heard by              |
+| ------------------------- | ----------------------------------------- | --------------------- |
+| The lamp                  | lamp: a switch                            | everyone              |
+| The window's weather      | window: a mark tree                       | everyone              |
+| The stove                 | stove: a match lit                        | everyone              |
+| A mood                    | one of the three above, not all           | everyone              |
+| A pet of the cat          | purr                                      | everyone              |
+| The goldfish, the clock   | blub, cuckoo                              | whoever clicked       |
+| A heart                   | reaction                                  | the two it is between |
+| A wave, a cheers          | reaction, bottle (glasses)                | everyone              |
+| The stadium wave, Proscht | cheers: a crowd                           | everyone              |
+| A new km stone plate      | medal                                     | every screen, once    |
+| A bite of the breakfast   | reaction                                  | whoever clicked       |
+| The goldfish turning gold | summit                                    | whoever clicked       |
+| An advent door            | equip                                     | everyone              |
+| A dip in the fondue       | blub, or life-lost when the bread is lost | everyone              |
+| A smash at the marmite    | finale: two thumps                        | whoever clicked       |
+| The marmite breaking      | cheers                                    | everyone              |

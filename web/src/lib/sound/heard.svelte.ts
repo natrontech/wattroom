@@ -28,8 +28,14 @@ const SEEN: ReadonlySet<CueId> = new Set([
 	'shift-up',
 	'shift-down',
 	'shutter',
-	'countdown',
-	'lead-in',
+	'count-3',
+	'count-2',
+	'count-1',
+	'lead-3',
+	'lead-2',
+	'lead-1',
+	'on',
+	'off',
 ]);
 
 export const heard = $state({ list: [] as Heard[] });
@@ -38,7 +44,7 @@ let seq = 0;
 
 export function hear(id: CueId, say?: string, at = Date.now()): void {
 	if (SEEN.has(id)) return;
-	const text = say ?? CUES[id].label;
+	const text = say ?? CUES[id];
 	// The same words again within a moment are one line, the latest.
 	const last = heard.list[0];
 	const merged =

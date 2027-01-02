@@ -124,7 +124,7 @@
 	});
 	function closer() {
 		near = !near;
-		play('block', near ? {} : { semitones: -5 });
+		play(near ? 'on' : 'off');
 	}
 	/** Metres along the road as ridden, as metres along the map's line. */
 	const onLine = (m: number) => (land?.reverse ? land.line.length - m : m);
@@ -148,7 +148,7 @@
 	});
 	function zoom() {
 		mapZoom.toggle();
-		play('block', mapZoom.loop ? {} : { semitones: -5 });
+		play(mapZoom.loop ? 'on' : 'off');
 	}
 
 	const PIECES = 160;

@@ -188,7 +188,9 @@ describe('the ambience on the cues bus (#3186)', () => {
 		vi.stubGlobal('AudioContext', FakeAudioContext);
 		vi.stubGlobal('OfflineAudioContext', FakeAudioContext);
 		vi.stubGlobal('fetch', async (url: string) => {
-			fetched.push(url.split('/').pop()!.split('.')[0]);
+			// The cues' own pack comes with the bus, whatever the road.
+			if (url.includes('/recorded/'))
+				fetched.push(url.split('/').pop()!.split('.')[0]);
 			return { arrayBuffer: async () => new ArrayBuffer(8) };
 		});
 		vi.useFakeTimers();
@@ -211,11 +213,11 @@ describe('the ambience on the cues bus (#3186)', () => {
 		const { ambience } = await fresh();
 		ambience.hear(moving);
 		await arrive();
-		expect(fetched.sort()).toEqual(['birds', 'instruments']);
+		expect(fetched.sort()).toEqual(['birds']);
 		ambience.hear({ ...moving, brook: 1 });
 		ambience.hear({ ...moving, brook: 1 });
 		await arrive();
-		expect(fetched.sort()).toEqual(['birds', 'instruments', 'stream']);
+		expect(fetched.sort()).toEqual(['birds', 'stream']);
 		expect(looping).toHaveLength(2);
 		for (const { loopStart, loopEnd } of looping) {
 			expect(loopStart).toBeGreaterThan(0);

@@ -33,7 +33,7 @@ describe("a free ride's End and its undo (UX-07)", () => {
 		ending.end();
 		expect(calls).toEqual(['stop']);
 		expect(ending.open).toBe(true);
-		expect(heard).toEqual(['block']);
+		expect(heard).toEqual(['pause']);
 		expect(toasts.items.map((t) => [t.text, !!t.undo])).toEqual([
 			['Ride ended', true],
 		]);
@@ -59,7 +59,7 @@ describe("a free ride's End and its undo (UX-07)", () => {
 		vi.advanceTimersByTime(3000);
 		toasts.items[0].undo?.();
 		expect(calls).toEqual(['stop', 'resume']);
-		expect(heard).toEqual(['block', 'go']);
+		expect(heard).toEqual(['pause', 'resume']);
 		expect(toasts.items).toEqual([]);
 		vi.advanceTimersByTime(60_000);
 		expect(calls).toEqual(['stop', 'resume']);

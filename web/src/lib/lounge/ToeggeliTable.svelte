@@ -95,9 +95,9 @@
 		const goals = (table?.leftGoals ?? 0) + (table?.rightGoals ?? 0);
 		const phase = table?.phase ?? '';
 		untrack(() => {
-			if (goals > heard.goals) play('horn');
+			if (goals > heard.goals) play('cheers', { say: 'Goal' });
 			if (phase === 'over' && heard.phase !== 'over')
-				play(table?.winner === you ? 'fanfare' : 'summit');
+				play(table?.winner === you ? 'podium' : 'summit');
 			heard = { goals, phase };
 		});
 	});

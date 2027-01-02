@@ -83,14 +83,14 @@
 	];
 	/** What each of a game's sounds plays on the cue bus. */
 	const CUE: Record<Sound, CueId> = {
-		grab: 'handup',
-		miss: 'shutter',
-		throw: 'whoosh',
+		grab: 'reaction',
+		miss: 'off',
+		throw: 'swish',
 		hit: 'equip',
 		bull: 'cowbell',
-		hop: 'whoosh',
+		hop: 'swish',
 		pump: 'shift-up',
-		burst: 'elimination',
+		burst: 'life-lost',
 		attack: 'climb',
 	};
 	/** After a run ends, a press waits this long before it starts the next: a tap at the whistle is not a restart. */
@@ -194,7 +194,7 @@
 		endedAt = performance.now();
 		const score = game.score(run);
 		beat = bestBefore !== undefined && score > bestBefore;
-		play(beat ? 'fanfare' : 'summit');
+		play(beat ? 'podium' : 'summit');
 		await save(score);
 	}
 

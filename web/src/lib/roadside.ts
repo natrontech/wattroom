@@ -29,19 +29,15 @@ import type { CueId } from '#lib/sound/cue-catalogue.ts';
 
 /**
  * What one tick's cheers sound like. The bell is the roadside's one fixed
- * key and rings the cowbell — once a tick however many rang it, since a
- * cowbell pitched up by the crowd is no longer a cowbell. Every other cheer
- * keeps the blip, and a burst of them lands higher: the pitch is the crowd.
+ * key and rings the cowbell, once a tick however many rang it. Every other
+ * cheer claps, and three at once are a crowd.
  */
-export function cheerCues(
-	batch: readonly Cheer[],
-): { id: CueId; semitones: number }[] {
+export function cheerCues(batch: readonly Cheer[]): CueId[] {
 	const bells = batch.filter((cheer) => cheer.emoji === BELL).length;
 	const others = batch.length - bells;
-	const cues: { id: CueId; semitones: number }[] = [];
-	if (bells > 0) cues.push({ id: 'cowbell', semitones: 0 });
-	if (others > 0)
-		cues.push({ id: 'cheer', semitones: Math.min((others - 1) * 2, 12) });
+	const cues: CueId[] = [];
+	if (bells > 0) cues.push('cowbell');
+	if (others > 0) cues.push(others >= 3 ? 'cheers' : 'cheer');
 	return cues;
 }
 

@@ -119,15 +119,14 @@ export function createTabs(host: TabsHost) {
 			}
 			// A tap while the mic is still starting means "no": the open stands
 			// down instead of going live a second later (#4161).
-			// The presence pair an octave up: your own mic, heard without
-			// looking at the button.
+			// Your own mic, heard without looking at the button.
 			if (av.micOn || chain.starting) {
 				chain.close();
 				av.micOn = false;
-				play('leave', { semitones: 12, say: 'Mic muted' });
+				play('mic-off');
 			} else {
 				await mic.tryOpen();
-				if (av.micOn) play('join', { semitones: 12, say: 'Mic on' });
+				if (av.micOn) play('mic-on');
 			}
 			voiceHere();
 		},
