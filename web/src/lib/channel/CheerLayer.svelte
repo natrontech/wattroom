@@ -25,11 +25,10 @@
 		// (#3275) is this rider's alone and pops like a cheer for everyone.
 		const batch = ticked.filter((c) => !c.to || c.afar);
 		if (batch.length === 0) return;
-		// The bell rings the cowbell; the rest blip, higher for a crowd.
+		// The bell rings the cowbell; the rest clap, or cheer as a crowd.
 		// The cowbell is the roadside's sound, so it answers to its ceiling.
 		for (const cue of cheerCues(batch))
-			if (cue.id !== 'cowbell' || roadsideSound(Date.now()))
-				play(cue.id, { semitones: cue.semitones });
+			if (cue !== 'cowbell' || roadsideSound(Date.now())) play(cue);
 		const next = batch.map((cheer) => ({
 			...cheer,
 			key: counter++,

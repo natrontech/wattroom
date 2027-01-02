@@ -42,7 +42,7 @@ export function createEndWindow(
 		end() {
 			if (timer !== undefined) return;
 			ride.stop();
-			play('block', { semitones: -5, say: 'Ride ended' });
+			play('pause', { say: 'Ride ended' });
 			timer = setTimeout(() => ending.settle(), seconds * 1000);
 			toast = toasts.push('Ride ended', { undo: ending.undo, seconds });
 		},
@@ -50,7 +50,7 @@ export function createEndWindow(
 			if (timer === undefined) return;
 			close();
 			ride.resume();
-			play('go', { say: 'Riding again' });
+			play('resume', { say: 'Riding again' });
 		},
 		settle() {
 			if (timer === undefined) return;

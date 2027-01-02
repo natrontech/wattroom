@@ -43,18 +43,18 @@ describe('the shift cues', () => {
 		pair.stop();
 	});
 
-	it('plays block once per press at an end, and never on a held repeat', () => {
+	it('plays the dull click once per press at an end, and never on a held repeat', () => {
 		gear = top;
 		const pair = shift();
 		pair.press(1, 'screen');
 		// Held long enough for several repeats, all at the end.
 		vi.advanceTimersByTime(SHIFTER.holdMs + SHIFTER.repeatMs * 4);
 		pair.release('screen');
-		expect(cues).toEqual(['block']);
+		expect(cues).toEqual(['off']);
 		vi.advanceTimersByTime(SHIFTER.minGapMs);
 		pair.press(1, 'screen');
 		pair.release('screen');
-		expect(cues).toEqual(['block', 'block']);
+		expect(cues).toEqual(['off', 'off']);
 		pair.stop();
 	});
 

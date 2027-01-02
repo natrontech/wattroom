@@ -35,7 +35,7 @@ const cueFader = (): MenuSlider => ({
 	onInput: (value) => mixer.setCues(value / 100),
 	// On release, not on every input: a level you cannot hear is not a level
 	// you can set, and playing through a drag is a machine gun.
-	onChange: () => play('block'),
+	onChange: () => play('chat', { say: 'App sounds, this loud' }),
 });
 
 /**

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BELL } from '#lib/icons.ts';
 import type { GameState } from '#lib/protocol.ts';
-import { CUES } from '#lib/sound/cue-catalogue.ts';
 import type { LiveRider } from '#lib/channel/types.ts';
 import {
 	atRoadside,
@@ -31,33 +30,21 @@ describe('the roadside sound ceiling (ADR-0064)', () => {
 });
 
 describe('the cowbell (#3022)', () => {
-	it('is a struck bell and no drone: over well inside half a second', () => {
-		for (const { type, at, dur } of CUES.cowbell.voices) {
-			expect(type).toBe('cowbell');
-			expect(at + dur).toBeLessThanOrEqual(0.4);
-		}
-	});
-
 	it('rings for the bell key and never for a reaction', () => {
-		expect(cheerCues([{ emoji: BELL, from: 'Ana' }])).toEqual([
-			{ id: 'cowbell', semitones: 0 },
-		]);
-		expect(cheerCues([{ emoji: 'flame', from: 'Ana' }])).toEqual([
-			{ id: 'cheer', semitones: 0 },
-		]);
+		expect(cheerCues([{ emoji: BELL, from: 'Ana' }])).toEqual(['cowbell']);
+		expect(cheerCues([{ emoji: 'flame', from: 'Ana' }])).toEqual(['cheer']);
 	});
 
-	it('rings once a tick, and leaves the crowd pitch to the other cheers', () => {
+	it('rings once a tick, and and three other cheers are a crowd', () => {
 		const tick = [
 			{ emoji: BELL, from: 'Ana' },
 			{ emoji: BELL, from: 'Ben' },
 			{ emoji: 'flame', from: 'Cy' },
 			{ emoji: 'skull', from: 'Di' },
 		];
-		expect(cheerCues(tick)).toEqual([
-			{ id: 'cowbell', semitones: 0 },
-			{ id: 'cheer', semitones: 2 },
-		]);
+		expect(cheerCues(tick)).toEqual(['cowbell', 'cheer']);
+		tick.push({ emoji: 'flame', from: 'Eve' });
+		expect(cheerCues(tick)).toEqual(['cowbell', 'cheers']);
 		expect(cheerCues([])).toEqual([]);
 	});
 });

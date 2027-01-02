@@ -26,7 +26,7 @@ const CATEGORY = { HC: 'HC', I: '1', II: '2', III: '3', IV: '4' } as const;
  * - `flamme`: the flag's stamp as the last kilometre begins, no sound of its own;
  * - `summit`: cue `summit` as the strip enters, hit when it ends; confetti at HC and I;
  * - `split`: your ghost's gap called on the strip (#3246), cue `split` as it
- *   enters, hit when it ends; a new best at the road's end is a `pr`, cue `fanfare`.
+ *   enters, hit when it ends; a new best at the road's end is a `pr`, cue `medal`.
  * Called once by the surface that rides the road, never by a display — a
  * TV beside the desk would say it twice. Reduced motion keeps every cue; the
  * stylesheet turns each motion into a held stamp.
@@ -63,7 +63,7 @@ export function watchClimbCues(
 			} else if (e.kind === 'split' || e.kind === 'pr') {
 				climbStage.call =
 					e.stage === 'exit' ? null : (e.payloads.at(-1) as GhostCall);
-				if (on) play(e.kind === 'pr' ? 'fanfare' : 'split');
+				if (on) play(e.kind === 'pr' ? 'medal' : 'split');
 			}
 		}
 		if (queue.busy()) return;

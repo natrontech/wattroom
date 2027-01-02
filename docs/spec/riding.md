@@ -112,7 +112,7 @@ Every number below is a **default**, to be tuned in alpha from riders' reports, 
 - Debounce: **40 ms** per input source.
 - Rate: at most one shift per **100 ms**. Up to **3** more presses queue, and opposite presses cancel out.
 - Hold: a held control repeats after **400 ms**, then every **200 ms**.
-- Ends: nothing moves, and one `block` cue plays per press. A held repeat plays none.
+- Ends: nothing moves, and one `off` click plays per press. A held repeat plays none.
 - A source that disconnects releases whatever it held. A window that loses focus releases every held key.
 - There is no auto-shift, no countdown and no easing between gears (rule).
 
@@ -125,7 +125,7 @@ Every number below is a **default**, to be tuned in alpha from riders' reports, 
   - Anywhere else: disabled, with a one-line hint.
 - **Grade mode (default; amends ADR-0059).** The grade pair (**0.5 %** steps, as today) and Easier / Harder sit in slot 1's control row, each `btn-lg`; the number the grade pair moves is slot 1's trainer chip, and the gear has one home, the RIDE page (TARGETS D17; #3669 settled the earlier "gear between them"). On a road the pair is Easier / Harder only.
 - **Announce (default).**
-  - `shift-up` and `shift-down` cues on the cues bus: two short ticks, rising or falling.
+  - `shift-up` and `shift-down` on the cues bus: one click of a real shifter, brighter for harder.
   - The gear field reads "Gear 15", or "+3" when no real ratio is known, counted from "±0" where the ride started.
   - It is neon, never the watt accent, and never glows. It pulses once on a change, not at all under `prefers-reduced-motion`, and is aria-live polite.
 - **Keys (default).**

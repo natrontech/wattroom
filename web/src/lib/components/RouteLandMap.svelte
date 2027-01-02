@@ -71,7 +71,7 @@
 	);
 	function zoom() {
 		zoomed = !zoomed;
-		play('block', zoomed ? {} : { semitones: -5 });
+		play(zoomed ? 'on' : 'off');
 	}
 </script>
 

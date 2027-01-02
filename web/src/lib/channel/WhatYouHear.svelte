@@ -64,7 +64,7 @@
 		travel={UNIT_FADER}
 		value={mixer.cues}
 		onvalue={mixer.setCues}
-		onrelease={() => play('block')}
+		onrelease={() => play('chat', { say: 'App sounds, this loud' })}
 	/>
 	<!-- What a 3D ride sounds like, under the app sounds it plays among (#3186). -->
 	<FaderRow
@@ -113,7 +113,7 @@
 			travel={UNIT_FADER}
 			value={1 - mixer.duck}
 			onvalue={(v) => mixer.setDuck(1 - v)}
-			onrelease={() => play('block')}
+			onrelease={() => play('chat', { say: 'App sounds, this loud' })}
 			aria="When someone talks, music gets quieter by"
 		/>
 		<label

@@ -10,10 +10,9 @@ vi.mock('#lib/ride/buffer.ts', () => ({
 	})),
 }));
 
-const cues: { id: string; semitones?: number }[] = [];
+const cues: string[] = [];
 vi.mock('#lib/sound/cues.ts', () => ({
-	play: (id: string, o?: { semitones?: number }) =>
-		void cues.push({ id, semitones: o?.semitones }),
+	play: (id: string) => void cues.push(id),
 }));
 
 import { RAMP, rampWatts } from './free-ride-controls';
@@ -72,10 +71,7 @@ describe('a free ride’s warm-up and cool-down (#4100)', () => {
 		free.arm();
 		free.startRamp('warmup', 5);
 		pedal(free, 300);
-		expect(cues).toEqual([
-			{ id: 'block', semitones: undefined },
-			{ id: 'block', semitones: -5 },
-		]);
+		expect(cues).toEqual(['harder', 'split']);
 		expect(free.rampDone).toBe('warmup');
 		pedal(free, RAMP.doneSeconds);
 		expect(free.rampDone).toBeNull();

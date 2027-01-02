@@ -152,7 +152,7 @@
 	function roll() {
 		if (!playing && m >= ends[1] - 1) seek(ends[0]);
 		playing = !playing;
-		cue('block', playing ? {} : { semitones: -5 });
+		cue(playing ? 'on' : 'off');
 	}
 	$effect(() => {
 		if (!playing) return;
@@ -247,14 +247,14 @@
 		history = [...history, { edits: next, route }];
 		mark = null;
 		refused = null;
-		cue('block');
+		cue('on');
 	}
 	function undo() {
 		if (!dirty) return;
 		history = history.slice(0, -1);
 		mark = null;
 		refused = null;
-		cue('block', { semitones: -5 });
+		cue('off');
 	}
 	function cut() {
 		if (!marked || !on?.track) return;
@@ -292,7 +292,7 @@
 		refused = null;
 		mark = { span: checks[next].span };
 		seek(checks[next].at);
-		cue('block');
+		cue('on');
 	}
 
 	let saving = $state(false);
@@ -632,7 +632,7 @@
 							onclick={() => {
 								mark = { from: m };
 								refused = null;
-								cue('block');
+								cue('on');
 							}}
 							class="btn btn-secondary"
 						>

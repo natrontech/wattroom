@@ -90,7 +90,7 @@ describe('the climb card says so (#3645)', () => {
 });
 
 describe('your ghost’s calls take the strip (#3246)', () => {
-	it('stages each call once, on its own cue, a new best on the fanfare', async () => {
+	it('stages each call once, on its own cue, a new best on the medal', async () => {
 		vi.useFakeTimers();
 		vi.spyOn(performance, 'now').mockImplementation(() => Date.now());
 		played.length = 0;
@@ -130,7 +130,7 @@ describe('your ghost’s calls take the strip (#3246)', () => {
 		await tick();
 		vi.advanceTimersByTime(100);
 		expect(climbStage.call).toMatchObject({ line: '14 s faster' });
-		expect(played).toEqual(['split', 'fanfare']);
+		expect(played).toEqual(['split', 'medal']);
 		stop();
 		expect(climbStage.call).toBeNull();
 		vi.useRealTimers();

@@ -62,8 +62,9 @@ the protocol do not change.
 `{ "cadenceLow": 100 }`. Every riding surface shows the band
 on your cadence, coloured in or out of it at once; the execution score stays
 power-based. **The cue (defaults — tune in alpha)**: after **10 s** out of the
-band, or into a new block, an arrow and the lead-in tick, lower for too fast,
-say which way back, and the same tick at its own pitch says you are back. At
+band, or into a new block, an arrow and plucked strokes that speed up
+(`cadence-faster`) or slow down (`cadence-slower`) say which way back, and
+`cadence-good` says you are back. At
 most once a **minute**: riders of other apps ask to turn theirs off. A trainer
 that reports no cadence is never told off.
 
@@ -125,12 +126,16 @@ A workout may also carry top-level `"unscored": true`, which says its execution 
 beats with each tick, when the next block starts at least **15 % of FTP** above
 where this one ends, to the whole percent (default, tune in alpha). A block
 shorter than **20 s** counts nothing in, so 15/15s stay quiet. Never into or out
-of a sprint (its klaxon is its own) or a road block, on a road whose blocks end
+of a sprint (its call is its own) or a road block, on a road whose blocks end
 at metres, or on the ramp test; and no tick sounds while a sprint the coach
 armed is on. Riding alone and in a session alike; a pause never says a second
-twice. The tick is a cue of its own (`lead-in`), in the block tone's voice and
-key and under its loudness: the start's sharper ticks stay a start's and a
+twice. The ticks are sounds of their own (`lead-3` to `lead-1`), rising into
+`harder` and softer than it: the start's clearer count stays a start's and a
 sprint's.
+
+**A new block** sounds `harder` when it asks more watts than the last and
+`easier` when it asks fewer. The same watts, or a road block, which asks none,
+is `split`. A sprint block has its gun, and what follows one is `easier`.
 
 ## The library
 
@@ -288,4 +293,3 @@ The rest:
   over **1.5** times it is _more than you ride now_, under **0.8** _less_, else it
   _fits_, and those that fit are listed first. Hidden through the cold start. It
   never stops anyone from starting one.
-

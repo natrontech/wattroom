@@ -30,6 +30,7 @@ function quiet(over: Partial<SoundDeps> = {}): SoundDeps {
 		guard: () => 'running',
 		spiral: () => false,
 		block: () => undefined,
+		watts: () => 200,
 		game: () => null,
 		me: () => 'u1',
 		coach: () => undefined,
@@ -43,7 +44,7 @@ function quiet(over: Partial<SoundDeps> = {}): SoundDeps {
 // (#1412), so a rider on any place hears them.
 describe('createSessionSounds', () => {
 	// A session cancelled before it ran (#4562) says so to everyone; one
-	// that ran and ended has its fanfare and no second cue.
+	// that ran and ended has its finish and no second cue.
 	it('says a cancelled session, and not an ended one', async () => {
 		heard.cues.length = 0;
 		let coach = $state<string | undefined>('u2');
@@ -54,7 +55,7 @@ describe('createSessionSounds', () => {
 		await tick();
 		coach = undefined;
 		await tick();
-		expect(heard.cues).toEqual(['block']);
+		expect(heard.cues).toEqual(['pause']);
 		coach = 'u2';
 		phase = 'running';
 		await tick();
@@ -62,7 +63,7 @@ describe('createSessionSounds', () => {
 		phase = 'done';
 		coach = undefined;
 		await tick();
-		expect(heard.cues).toEqual(['fanfare']);
+		expect(heard.cues).toEqual(['finish']);
 		stop();
 	});
 
@@ -95,26 +96,26 @@ describe('createSessionSounds', () => {
 		// You passed b within a wheel's reach: heard on your right.
 		race = at(2, { inWheel: true, gaps: { b: -2 } });
 		await tick();
-		expect(heard.cues).toEqual(['wheel-in', 'whoosh@0.8']);
+		expect(heard.cues).toEqual(['wheel-in', 'pass@0.8']);
 		race = at(3, { inWheel: false, gaps: { b: -2 } });
 		await tick();
-		expect(heard.cues).toEqual(['wheel-in', 'whoosh@0.8', 'wheel-out']);
+		expect(heard.cues).toEqual(['wheel-in', 'pass@0.8', 'wheel-out']);
 		race = at(4, { inWheel: true, gaps: { b: -2 } });
 		await tick();
 		race = at(5, { inWheel: false, phase: 'finished', gaps: { b: 1 } });
 		await tick();
 		expect(heard.cues).toEqual([
 			'wheel-in',
-			'whoosh@0.8',
+			'pass@0.8',
 			'wheel-out',
 			'wheel-in',
 			// b came by you within reach: on your left.
-			'whoosh@-0.8',
+			'pass@-0.8',
 		]);
 		stop();
 	});
 
-	it('plays the klaxon, the gun and the fanfare for a sprint on any place', async () => {
+	it('plays the call, the gun and the podium for a sprint on any place', async () => {
 		heard.cues.length = 0;
 		clock.now = 10_000;
 		// Fake from the start: the interval is set the moment a sprint arms.
@@ -127,15 +128,15 @@ describe('createSessionSounds', () => {
 		expect(heard.cues).toEqual([]);
 		sprint = { startsAtMs: 13_000, endsAtMs: 28_000 };
 		await tick();
-		expect(heard.cues).toEqual(['klaxon']);
+		expect(heard.cues).toEqual(['sprint']);
 		clock.now = 14_000;
 		vi.advanceTimersByTime(100);
 		await tick();
-		expect(heard.cues).toEqual(['klaxon', 'go']);
+		expect(heard.cues).toEqual(['sprint', 'go']);
 		clock.now = 29_000;
 		vi.advanceTimersByTime(100);
 		await tick();
-		expect(heard.cues).toEqual(['klaxon', 'go', 'fanfare']);
+		expect(heard.cues).toEqual(['sprint', 'go', 'podium']);
 		vi.useRealTimers();
 		stop();
 	});
@@ -156,7 +157,7 @@ describe('createSessionSounds', () => {
 		await tick();
 		line = { ready: { jan: {} } };
 		await tick();
-		expect(heard.cues).toEqual(['join', 'block']);
+		expect(heard.cues).toEqual(['join', 'invite']);
 		stop();
 	});
 
@@ -173,11 +174,11 @@ describe('createSessionSounds', () => {
 		await tick();
 		guard = 'running';
 		await tick();
-		expect(heard.cues).toEqual(['block', 'tick:3', 'go']);
+		expect(heard.cues).toEqual(['pause', 'tick:3', 'go']);
 		stop();
 	});
 
-	// The block cue in a session (audit 2026-09-09): solo had it, the
+	// A block change in a session (audit 2026-09-09): solo had it, the
 	// session did not. A session starting or ending is not a block change.
 	it('says a block change, and only a block change', async () => {
 		heard.cues.length = 0;
@@ -191,14 +192,14 @@ describe('createSessionSounds', () => {
 		expect(heard.cues).toEqual([]);
 		block = 1;
 		await tick();
-		expect(heard.cues).toEqual(['block']);
+		expect(heard.cues).toEqual(['split']);
 		block = undefined;
 		await tick();
-		expect(heard.cues).toEqual(['block']);
+		expect(heard.cues).toEqual(['split']);
 		stop();
 	});
 
-	it('says the spiral release the way it says auto-pause', async () => {
+	it('says the spiral release as a pause, and its end as a resume', async () => {
 		heard.cues.length = 0;
 		let spiral = $state(false);
 		const stop = $effect.root(() => {
@@ -209,7 +210,7 @@ describe('createSessionSounds', () => {
 		await tick();
 		spiral = false;
 		await tick();
-		expect(heard.cues).toEqual(['block', 'go']);
+		expect(heard.cues).toEqual(['pause', 'resume']);
 		stop();
 	});
 
@@ -222,7 +223,7 @@ describe('createSessionSounds', () => {
 		await tick();
 		phase = 'done';
 		await tick();
-		expect(heard.cues).toEqual(['fanfare']);
+		expect(heard.cues).toEqual(['finish']);
 		stop();
 	});
 

@@ -8,15 +8,15 @@ import { createShiftDriver, type ShiftDir } from '#lib/ride/shifter.ts';
 /**
  * One ride's shifting (#3330): every input — the keys, the on-screen pair —
  * presses one shifter, each move is one Easier / Harder press on the ride,
- * and each is heard, since a rider does not watch the screen (ux.md): two
- * ticks rising or falling for a gear, `block` at an end, once per press and
+ * and each is heard, since a rider does not watch the screen (ux.md): a
+ * click for a gear, a dull one (`off`) at an end, once per press and
  * never on a held repeat (docs/SPEC.md "The shifter"). A press from an
  * input whose switch is off moves nothing (ADR-0084 "Inputs").
  */
 /** A shift heard, and felt on a paired controller that vibrates (ADR-0084 rule 2). */
 function announce(id: CueId) {
 	play(id);
-	shifterSlot.feel(id === 'block' ? 'end' : 'shift');
+	shifterSlot.feel(id === 'off' ? 'end' : 'shift');
 }
 
 export function createRideShift(
@@ -30,7 +30,7 @@ export function createRideShift(
 ) {
 	const driver = createShiftDriver(
 		(event) => {
-			if (event.kind === 'end') return cue('block');
+			if (event.kind === 'end') return cue('off');
 			const press = ride.easierHarder(event.dir);
 			if ('moved' in press && press.moved)
 				cue(event.dir > 0 ? 'shift-up' : 'shift-down');
