@@ -17,6 +17,12 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2027.01.11] - 2027-01-02
+
+### Fixed
+
+- When WattRoom updates while you are in a voice channel, the last minute now counts towards your voice time, and the last change to the lounge is kept. (#4923)
+
 ## [2027.01.10] - 2027-01-02
 
 ### Fixed
@@ -5036,7 +5042,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.10...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.11...HEAD
+[2027.01.11]: https://github.com/natrontech/wattroom/compare/2027.01.10...2027.01.11
 [2027.01.10]: https://github.com/natrontech/wattroom/compare/2027.01.9...2027.01.10
 [2027.01.9]: https://github.com/natrontech/wattroom/compare/2027.01.8...2027.01.9
 [2027.01.8]: https://github.com/natrontech/wattroom/compare/2027.01.7...2027.01.8
