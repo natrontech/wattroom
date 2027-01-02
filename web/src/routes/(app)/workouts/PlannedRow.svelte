@@ -9,6 +9,7 @@
 	import EffortMark from '#lib/components/EffortMark.svelte';
 	import MoreButton from '#lib/components/MoreButton.svelte';
 	import WorkoutShape from '#lib/components/WorkoutShape.svelte';
+	import { confirm } from '#lib/confirm.svelte.ts';
 	import type { MenuItem } from '#lib/context-menu.svelte.ts';
 	import { formatDuration } from '#lib/format.ts';
 	import { rideClick } from '#lib/nav/ask-ride.ts';
@@ -17,6 +18,7 @@
 	import { customWorkouts } from '#lib/workout/custom.svelte.ts';
 	import { flatten } from '#lib/workout/engine.ts';
 	import {
+		canPutBack,
 		dayLabel,
 		myPlan,
 		planWhat,
@@ -64,20 +66,35 @@
 	let opened = $state(false);
 	let moving = $state(false);
 
-	// Reversible, so at once with an undo (AGENTS.md product rules).
-	function unplan() {
+	// Reversible, so at once with an undo (AGENTS.md product rules). On a
+	// day the server no longer takes nothing can be put back, so it asks first.
+	async function unplan() {
 		const what = planWhat(ride);
-		void plan.remove(ride.id).then((err) => {
-			if (err) return void toasts.push(err, { tone: 'error' });
-			onchange?.();
-			toasts.push(`Unplanned “${ride.workoutName}”.`, {
-				undo: () =>
-					void plan.plan(what, ride.day).then((e) => {
-						if (e) toasts.push(e, { tone: 'error' });
-						onchange?.();
-					}),
-			});
-		});
+		const back = canPutBack(ride.day);
+		if (
+			!back &&
+			!(await confirm({
+				title: `Unplan ${ride.workoutName}?`,
+				body: 'Its day is over, so you cannot put it back there. To ride it after all, move it to another day.',
+				action: 'Unplan it',
+			}))
+		)
+			return;
+		const err = await plan.remove(ride.id);
+		if (err) return void toasts.push(err, { tone: 'error' });
+		onchange?.();
+		toasts.push(
+			`Unplanned “${ride.workoutName}”.`,
+			!back
+				? undefined
+				: {
+						undo: () =>
+							void plan.plan(what, ride.day).then((e) => {
+								if (e) toasts.push(e, { tone: 'error' });
+								onchange?.();
+							}),
+					},
+		);
 	}
 	const items = (): MenuItem[] => [
 		{
@@ -85,7 +102,7 @@
 			icon: CalendarClock,
 			onSelect: () => (moving = true),
 		},
-		{ label: 'Unplan', icon: X, onSelect: unplan },
+		{ label: 'Unplan', icon: X, onSelect: () => void unplan() },
 	];
 </script>
 
@@ -149,11 +166,15 @@
 			aria-label="Ridden. Open the ride"
 		>
 			<Check size={16} class="text-ok shrink-0" />
-			<span class="num max-sm:sr-only">
-				{ridden.executionScored !== false
-					? `${Math.round(ridden.execution * 100)}% on target`
-					: 'Ridden'}
-			</span>
+			{#if ridden.executionScored !== false}
+				<span class="num">
+					{Math.round(ridden.execution * 100)}%<span class="max-sm:sr-only">
+						{' on target'}
+					</span>
+				</span>
+			{:else}
+				<span class="max-sm:sr-only">Ridden</span>
+			{/if}
 		</a>
 	{:else}
 		<div class="flex shrink-0 items-center">

@@ -78,11 +78,14 @@
 			<button
 				disabled={busy || day === moving?.day}
 				onclick={() => void pick(day)}
-				class="btn btn-secondary"
+				class="btn btn-secondary first:col-span-2"
 			>
 				{dayLabel(day, now)}
 			</button>
 		{/each}
+	</div>
+	<label class="text-muted mt-4 block text-[13px]">
+		Or a later day
 		<input
 			type="date"
 			min={localDay(now)}
@@ -92,8 +95,7 @@
 				const input = e.currentTarget;
 				if (input.value && input.checkValidity()) void pick(input.value);
 			}}
-			aria-label="A later day"
-			class="input num min-w-0"
+			class="input num mt-1.5 w-full min-w-0"
 		/>
-	</div>
+	</label>
 </Modal>

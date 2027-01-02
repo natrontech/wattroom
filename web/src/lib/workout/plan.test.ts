@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+	canPutBack,
 	dayLabel,
 	localDay,
 	type PlannedRide,
@@ -36,6 +37,13 @@ vi.mock('#lib/api.ts', () => ({
 // A plan is the rider's own date (#4615): late evening must not roll into
 // tomorrow the way an ISO string in UTC would, and the week walks month ends.
 describe('the plan’s days', () => {
+	it('puts a ride back from the server’s yesterday on, as the server takes it', () => {
+		const now = Date.UTC(2026, 10, 19, 23, 30);
+		expect(canPutBack('2026-11-19', now)).toBe(true);
+		expect(canPutBack('2026-11-18', now)).toBe(true);
+		expect(canPutBack('2026-11-17', now)).toBe(false);
+	});
+
 	it('names the local date, not the UTC one', () => {
 		expect(localDay(new Date(2026, 10, 16, 23, 30))).toBe('2026-11-16');
 	});

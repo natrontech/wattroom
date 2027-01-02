@@ -238,6 +238,7 @@ are the crew's **schedule**, which mails the crew; the plan never does.
   whole weeks, Monday to Sunday: this one, then as far as a ride may be
   planned. Days gone by with nothing planned are left out. A workout is planned
   from its menu or from a free day, moved, and unplanned with an undo.
+  One from before yesterday asks first: that day cannot be planned again.
 - On a free day with no training plan running, today's row names one workout for
   the day's suggestion ([stats.md](stats.md)), one press to add.
 - When the suggestion asks for less than what is planned today, an **easier

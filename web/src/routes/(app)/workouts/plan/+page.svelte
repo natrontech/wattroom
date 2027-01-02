@@ -373,7 +373,9 @@
 		<div class="flex items-center gap-1">
 			<div class="min-w-0 flex-1">
 				<h2 class="section-title">{weekName}</h2>
-				<p class="text-muted num min-h-5 text-[13px]">{weekMeta}</p>
+				<p class="text-muted num min-h-5 text-[13px]">
+					{weekMeta || (plan.loaded && !plan.error ? 'Nothing planned' : '')}
+				</p>
 			</div>
 			<button
 				onclick={() => turn(-1)}

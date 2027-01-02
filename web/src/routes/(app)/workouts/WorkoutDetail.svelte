@@ -110,7 +110,7 @@
 	>
 		<div class="grid">{@render ride()}</div>
 		<div
-			class="mt-1.5 grid grid-cols-2 gap-x-1 sm:flex sm:flex-wrap sm:justify-center"
+			class="mt-1.5 grid grid-cols-[auto_auto] gap-x-1 sm:flex sm:flex-wrap sm:justify-center"
 		>
 			{#each items as item (item.label)}
 				<button
