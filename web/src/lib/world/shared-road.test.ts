@@ -332,6 +332,33 @@ describe("on a map's line, where a barometer has a street higher the second time
 				[500, 500, 10],
 			),
 		],
+		[
+			'from one street onto another that crossed it (#4919)',
+			line(
+				[1000, 0, 0],
+				[1000, 500, 0],
+				[500, 500, 6.5],
+				[500, -500, 6.5],
+				[0, -500, 6.5],
+				[0, 0, 6.5],
+				[500, 0, 6.5],
+				[500, 500, 6.5],
+			),
+		],
+		[
+			'from one street onto another that only met it at a corner (#4919)',
+			line(
+				[500, 0, 0],
+				[500, 500, 0],
+				[1000, 500, 0],
+				[1000, 0, 6.5],
+				[500, 0, 6.5],
+				[500, -500, 6.5],
+				[0, -500, 6.5],
+				[0, 0, 6.5],
+				[1000, 0, 6.5],
+			),
+		],
 	])('draws it at one height, with no step in it: %s', (_, { x, z, road }) => {
 		expect(apart(x, z, road.ele)).toBeLessThan(0.1);
 		expect(steepest(road.ele)).toBeLessThan(0.1 * STEP);

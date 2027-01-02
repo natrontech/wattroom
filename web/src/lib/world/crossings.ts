@@ -13,7 +13,7 @@
 import type { Route } from '#lib/road/route.ts';
 
 /** Metres along the route two samples lie apart at least to be two passes, not one bend. */
-const APART_M = 100;
+export const APART_M = 100;
 
 export type Crossing = {
 	/** Metres along the route where the earlier pass is crossed. */
