@@ -1,3 +1,4 @@
+import { APART_M as MEETS_APART_M, LEVEL_UP_TO_M } from './crossings';
 import { ROAD_W } from './terrain/road-profile';
 
 /**
@@ -117,13 +118,9 @@ export function shareRoad(
 		const len = Math.hypot(dx, dz) || 1;
 		return [dx / len, dz / len, len] as const;
 	};
-	/** Sample `p` on segment `s` of an earlier pass, if it can lie there: how far, and where. */
-	function onto(p: number, s: number) {
-		if (s + 1 > p - soon || on[s] || on[s + 1]) return null;
-		const [hx, hz] = dir(Math.min(p, n - 2));
+	/** The point of segment `s` nearest sample `p`: how far, where, and |cos| of the angle between the two. */
+	function nearest(p: number, s: number) {
 		const [ux, uz, len] = dir(s);
-		const cos = Math.abs(ux * hx + uz * hz);
-		if (cos < ALONGSIDE) return null;
 		const t = Math.min(
 			1,
 			Math.max(0, ((x[p] - x[s]) * ux + (z[p] - z[s]) * uz) / len),
@@ -132,11 +129,21 @@ export function shareRoad(
 		const qz = z[s] + (z[s + 1] - z[s]) * t;
 		const qe = ele[s] + (ele[s + 1] - ele[s]) * t;
 		const d = Math.hypot(x[p] - qx, z[p] - qz);
+		const [hx, hz] = dir(Math.min(p, n - 2));
+		const cos = Math.abs(ux * hx + uz * hz);
+		return { d, qx, qz, qe, cos, m: (s + t) * step };
+	}
+	/** Sample `p` on segment `s` of an earlier pass, if it can lie there. */
+	function onto(p: number, s: number) {
+		if (s + 1 > p - soon || on[s] || on[s + 1]) return null;
+		const q = nearest(p, s);
+		const { d, qe, cos } = q;
+		if (cos < ALONGSIDE) return null;
 		const same = mapped && d < SAME.within;
 		if (s + 1 > p - apart && !same) return null;
 		if (d > WIDE_M || Math.abs(qe - ele[p]) > (same ? SAME.rise : RISE_M))
 			return null;
-		return { d, qx, qz, qe, cos, m: (s + t) * step };
+		return q;
 	}
 	/** Keeps the nearer of sample `p`'s target and its point on segment `s`. */
 	function take(p: number, s: number) {
@@ -149,12 +156,15 @@ export function shareRoad(
 		te[p] = q.qe;
 		tm[p] = q.m;
 	}
-	for (let p = soon + 1; p < n; p++) {
+	/** Every segment within a cell's width of sample `p`. */
+	function* around(p: number) {
 		const ci = Math.floor(x[p] / cell);
 		const cj = Math.floor(z[p] / cell);
 		for (let i = ci - 1; i <= ci + 1; i++)
-			for (let j = cj - 1; j <= cj + 1; j++)
-				for (const s of grid.get(key(i, j)) ?? []) take(p, s);
+			for (let j = cj - 1; j <= cj + 1; j++) yield* grid.get(key(i, j)) ?? [];
+	}
+	for (let p = soon + 1; p < n; p++) {
+		for (const s of around(p)) take(p, s);
 		on[p] =
 			near[p] < SHARE_M || (near[p] < WIDE_M && level[p] >= PARALLEL) ? 1 : 0;
 	}
@@ -294,9 +304,39 @@ export function shareRoad(
 		for (let k = 1; k < over; k++)
 			out.ele[e + dir * k] += off * ease(1 - k / over);
 	}
-	let end = 0; // the last sample of the stretch before
+	let end = 0; // the last sample before that is drawn on an earlier pass, or meets one
+	/**
+	 * On a map's line, where the road up to sample `until` crosses an earlier
+	 * pass or touches it at a junction, it goes at that pass's height: a later
+	 * one that turns there from the one onto the other has one height to turn
+	 * at (#4919). A road that only runs beside it keeps its own.
+	 * shortcut: one recorded over LEVEL_UP_TO_M higher is taken for a bridge, so more drift than that still leaves a step: when the map says which crossings are bridges.
+	 */
+	function meet(until: number) {
+		if (!mapped) return;
+		for (let p = end + 1; p < until; p++) {
+			let d = SHARE_M;
+			let m = -1;
+			for (const s of around(p)) {
+				if ((p - s - 1) * step < MEETS_APART_M) continue;
+				const q = nearest(p, s);
+				if (q.d >= d || Math.abs(q.qe - ele[p]) > LEVEL_UP_TO_M) continue;
+				if (q.cos >= ALONGSIDE && q.d >= SAME.within) continue;
+				d = q.d;
+				m = q.m;
+			}
+			if (m < 0) continue;
+			settle(end, out.ele[end], p);
+			const [i, f] = sampleAt(m);
+			const height = out.ele[i] * (1 - f) + out.ele[i + 1] * f;
+			settle(p, height, Math.max(end, i + 1));
+			out.ele[p] = height;
+			end = p;
+		}
+	}
 	// Each stretch eases on at its start and off at its end, within it, where every sample has its point on the earlier pass nearby: no sample is pulled further than WIDE_M, and what that pass is itself.
 	for (const [a, b] of runs) {
+		meet(a);
 		const most = Math.floor((b - a) / 2);
 		const turned = mapped && a * step - tm[a] < SAME.turn;
 		// The stretch may lie on itself, lap after lap: in order, each sample after the one it lies on. Its first have theirs before it.
@@ -335,6 +375,7 @@ export function shareRoad(
 		if (b < n - 1) out.sharedOn[b + 1] = tm[b];
 		end = b;
 	}
+	meet(n);
 	settle(end, out.ele[end], n - 1);
 	return out;
 }
