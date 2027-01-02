@@ -26,13 +26,16 @@ type VoiceTime struct {
 	store *store.Store
 	log   *slog.Logger
 
+	// Held across a whole flush, so Drain finds what one in flight failed to write.
+	writing sync.Mutex
+
 	mu sync.Mutex
 	// Seconds not yet written, by rider id and by voice channel id.
 	riders, together map[string]int64
 }
 
-// NewVoiceTime starts the worker, which runs until ctx ends and writes what
-// is pending on its way out.
+// NewVoiceTime starts the worker, which runs until ctx ends. What is pending
+// then is Drain's to write.
 func NewVoiceTime(ctx context.Context, st *store.Store, log *slog.Logger) *VoiceTime {
 	k := &VoiceTime{store: st, log: log,
 		riders: make(map[string]int64), together: make(map[string]int64)}
@@ -42,14 +45,25 @@ func NewVoiceTime(ctx context.Context, st *store.Store, log *slog.Logger) *Voice
 		for {
 			select {
 			case <-ctx.Done():
-				k.flush(context.WithoutCancel(ctx))
 				return
 			case <-ticker.C:
-				k.flush(ctx)
+				k.flush(context.WithoutCancel(ctx))
 			}
 		}
 	})
 	return k
+}
+
+// Drain writes what is pending and reports whether all of it landed. It is a
+// step of the shutdown, before the store closes: a worker writing on its own
+// way out raced that close and lost, a minute in voice per rider and deploy.
+func (k *VoiceTime) Drain(timeout time.Duration) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	k.flush(ctx)
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	return len(k.riders)+len(k.together) == 0
 }
 
 // AddVoiceTime implements hub.VoiceTimeKeeper.
@@ -65,6 +79,8 @@ func (k *VoiceTime) AddVoiceTime(riders, together []string, seconds int) {
 }
 
 func (k *VoiceTime) flush(ctx context.Context) {
+	k.writing.Lock()
+	defer k.writing.Unlock()
 	k.mu.Lock()
 	riders, together := k.riders, k.together
 	k.riders, k.together = make(map[string]int64), make(map[string]int64)
