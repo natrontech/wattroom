@@ -118,7 +118,7 @@ export function shareRoad(
 		const len = Math.hypot(dx, dz) || 1;
 		return [dx / len, dz / len, len] as const;
 	};
-	/** The point of segment `s` nearest sample `p`: how far, and where. */
+	/** The point of segment `s` nearest sample `p`: how far, where, and |cos| of the angle between the two. */
 	function nearest(p: number, s: number) {
 		const [ux, uz, len] = dir(s);
 		const t = Math.min(
@@ -129,22 +129,21 @@ export function shareRoad(
 		const qz = z[s] + (z[s + 1] - z[s]) * t;
 		const qe = ele[s] + (ele[s + 1] - ele[s]) * t;
 		const d = Math.hypot(x[p] - qx, z[p] - qz);
-		return { d, qx, qz, qe, m: (s + t) * step };
+		const [hx, hz] = dir(Math.min(p, n - 2));
+		const cos = Math.abs(ux * hx + uz * hz);
+		return { d, qx, qz, qe, cos, m: (s + t) * step };
 	}
 	/** Sample `p` on segment `s` of an earlier pass, if it can lie there. */
 	function onto(p: number, s: number) {
 		if (s + 1 > p - soon || on[s] || on[s + 1]) return null;
-		const [hx, hz] = dir(Math.min(p, n - 2));
-		const [ux, uz] = dir(s);
-		const cos = Math.abs(ux * hx + uz * hz);
-		if (cos < ALONGSIDE) return null;
 		const q = nearest(p, s);
-		const { d, qe } = q;
+		const { d, qe, cos } = q;
+		if (cos < ALONGSIDE) return null;
 		const same = mapped && d < SAME.within;
 		if (s + 1 > p - apart && !same) return null;
 		if (d > WIDE_M || Math.abs(qe - ele[p]) > (same ? SAME.rise : RISE_M))
 			return null;
-		return { ...q, cos };
+		return q;
 	}
 	/** Keeps the nearer of sample `p`'s target and its point on segment `s`. */
 	function take(p: number, s: number) {
@@ -310,7 +309,8 @@ export function shareRoad(
 	 * On a map's line, where the road up to sample `until` crosses an earlier
 	 * pass or touches it at a junction, it goes at that pass's height: a later
 	 * one that turns there from the one onto the other has one height to turn
-	 * at (#4919). One high over it, as recorded, is on a bridge.
+	 * at (#4919). A road that only runs beside it keeps its own.
+	 * shortcut: one recorded over LEVEL_UP_TO_M higher is taken for a bridge, so more drift than that still leaves a step: when the map says which crossings are bridges.
 	 */
 	function meet(until: number) {
 		if (!mapped) return;
@@ -321,6 +321,7 @@ export function shareRoad(
 				if ((p - s - 1) * step < MEETS_APART_M) continue;
 				const q = nearest(p, s);
 				if (q.d >= d || Math.abs(q.qe - ele[p]) > LEVEL_UP_TO_M) continue;
+				if (q.cos >= ALONGSIDE && q.d >= SAME.within) continue;
 				d = q.d;
 				m = q.m;
 			}
