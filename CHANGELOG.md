@@ -17,6 +17,12 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2027.01.12] - 2027-01-02
+
+### Added
+
+- Every sound in the app is new, played on real instruments: harp and strings for your ride, brass for sprints and medals, a kalimba when someone joins, soft clicks for your own buttons. Each event has its own sound now. You can hear whether the next block is harder or easier, and someone joining is announced once instead of twice. (#4925)
+
 ## [2027.01.11] - 2027-01-02
 
 ### Fixed
@@ -5042,7 +5048,8 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.11...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.12...HEAD
+[2027.01.12]: https://github.com/natrontech/wattroom/compare/2027.01.11...2027.01.12
 [2027.01.11]: https://github.com/natrontech/wattroom/compare/2027.01.10...2027.01.11
 [2027.01.10]: https://github.com/natrontech/wattroom/compare/2027.01.9...2027.01.10
 [2027.01.9]: https://github.com/natrontech/wattroom/compare/2027.01.8...2027.01.9
