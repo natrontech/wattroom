@@ -128,15 +128,8 @@ func main() {
 		// the std logger bridges to (#2864); ERROR reaches the alerts.
 		ErrorLog: slog.NewLogLogger(log.Handler(), slog.LevelError),
 	}
-	var drains []drain
-	if w.hub != nil {
-		drains = append(drains, drain{"session saves", w.hub.Drain})
-	}
-	if w.gamify != nil {
-		drains = append(drains, drain{"queued XP", w.gamify.Drain})
-	}
 	log.Info("wattroom-server listening", "addr", addr)
-	if err := serve(ctx, srv, srv.ListenAndServe, log, drainGrace, drains...); err != nil {
+	if err := serve(ctx, srv, srv.ListenAndServe, log, drainGrace, w.drains...); err != nil {
 		log.Error("server exited", "err", err)
 		os.Exit(1)
 	}

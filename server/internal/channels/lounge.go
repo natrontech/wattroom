@@ -24,12 +24,15 @@ type LoungeKeeper struct {
 	store *store.Store
 	log   *slog.Logger
 
+	// Held across a whole flush, so Drain waits for one in flight.
+	writing sync.Mutex
+
 	mu    sync.Mutex
 	dirty map[string]protocol.LoungeState
 }
 
-// NewLoungeKeeper starts the worker, which runs until ctx ends and writes
-// what is left on its way out.
+// NewLoungeKeeper starts the worker, which runs until ctx ends. What is left
+// then is Drain's to write.
 func NewLoungeKeeper(ctx context.Context, st *store.Store, log *slog.Logger) *LoungeKeeper {
 	k := &LoungeKeeper{store: st, log: log, dirty: make(map[string]protocol.LoungeState)}
 	safego.Supervise(log, time.Now, "lounge keeper", ctx.Done(), func() {
@@ -38,14 +41,22 @@ func NewLoungeKeeper(ctx context.Context, st *store.Store, log *slog.Logger) *Lo
 		for {
 			select {
 			case <-ctx.Done():
-				k.flush(context.WithoutCancel(ctx))
 				return
 			case <-ticker.C:
-				k.flush(ctx)
+				k.flush(context.WithoutCancel(ctx))
 			}
 		}
 	})
 	return k
+}
+
+// Drain writes what is left and reports whether it was done in time: a step
+// of the shutdown, before the store closes (VoiceTime.Drain).
+func (k *LoungeKeeper) Drain(timeout time.Duration) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	k.flush(ctx)
+	return ctx.Err() == nil
 }
 
 // Load is the room as it was left. False is a room nobody has touched, or one
@@ -77,6 +88,8 @@ func (k *LoungeKeeper) Save(channel string, state protocol.LoungeState) {
 }
 
 func (k *LoungeKeeper) flush(ctx context.Context) {
+	k.writing.Lock()
+	defer k.writing.Unlock()
 	k.mu.Lock()
 	dirty := k.dirty
 	k.dirty = make(map[string]protocol.LoungeState)

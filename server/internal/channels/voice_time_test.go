@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"testing"
+	"time"
 
 	"github.com/natrontech/wattroom/server/internal/store"
 	"github.com/natrontech/wattroom/server/internal/store/db"
@@ -62,5 +63,31 @@ func TestVoiceTimeLandsAsCounters(t *testing.T) {
 	k.flush(t.Context())
 	if got, _ := st.Queries.UserVoiceSeconds(t.Context(), lena.ID); got != 120 {
 		t.Errorf("Lena's second minute: %d s, want 120", got)
+	}
+}
+
+// A deploy used to lose the minute not yet written: the store closed before
+// the worker's last flush. The stop waits on Drain, which writes it, and one
+// that could not says so and keeps the seconds.
+func TestVoiceTimeDrainWritesWhatIsPending(t *testing.T) {
+	st := storetest.Open(t)
+	kim, err := st.Queries.CreateUser(t.Context(), db.CreateUserParams{DisplayName: "kim", FtpWatts: 200, WeightKg: 75})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = st.Pool.Exec(context.Background(), "delete from users where id = $1", kim.ID) })
+	ctx, sigterm := context.WithCancel(t.Context())
+	k := NewVoiceTime(ctx, st, slog.New(slog.DiscardHandler))
+	k.AddVoiceTime([]string{store.UUIDString(kim.ID)}, nil, 60)
+	sigterm()
+
+	if k.Drain(0) {
+		t.Error("a drain with no time left says everything landed")
+	}
+	if !k.Drain(10 * time.Second) {
+		t.Error("the drain gave up")
+	}
+	if got, err := st.Queries.UserVoiceSeconds(t.Context(), kim.ID); err != nil || got != 60 {
+		t.Errorf("%d s in voice after the stop (%v), want 60", got, err)
 	}
 }

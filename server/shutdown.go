@@ -9,7 +9,9 @@ import (
 )
 
 // drain is one thing the stop waits on after the last request: the hub's
-// session saves, then the XP a session's close queued while they ran.
+// session saves, then the XP a session's close queued while they ran, then
+// what the keepers still hold in memory. The store closes after the last one,
+// so anything that writes on its way out has to be one.
 type drain struct {
 	what string
 	wait func(timeout time.Duration) bool
