@@ -80,6 +80,10 @@ export function channelAvApi(parts: AvParts) {
 		get away() {
 			return av.away;
 		},
+		/** Whether coming back opens the mic. */
+		get micBeforeAway() {
+			return conn.micBeforeAway;
+		},
 		setAway: publish.setAway,
 		get sharing() {
 			return av.sharing;
@@ -176,8 +180,8 @@ export function channelAvApi(parts: AvParts) {
 		 * rider, however many tabs they are connected from; a short ramp, so a
 		 * dragged slider does not zipper.
 		 */
-		setRiderGain(id: string, v: number, name?: string) {
-			mixer.setRiderGain(id, v, name);
+		setRiderGain(id: string, v: number) {
+			mixer.setRiderGain(id, v);
 			output.applyGains();
 		},
 		/**

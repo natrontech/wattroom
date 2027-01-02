@@ -1,5 +1,6 @@
-// Package plans is the rider's own plan (#4615): a workout from their shelf
-// on a day, seen by them alone. The crew schedule (internal/crews) is the
+// Package plans is the rider's own plan (#4615): a workout from their shelf or
+// WattRoom's library on a day, seen by them alone, and the training plan those
+// days may belong to (training.go). The crew schedule (internal/crews) is the
 // plan a crew sees and is mailed about; this one mails nobody. Home reads
 // today's, the Workouts page the week's, and an agent writes it over MCP.
 package plans
@@ -53,18 +54,25 @@ func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/plan", s.handleCreate)
 	mux.HandleFunc("PUT /api/plan/{id}", s.handleMove)
 	mux.HandleFunc("DELETE /api/plan/{id}", s.handleDelete)
+	mux.HandleFunc("POST /api/plan/training", s.handleFollow)
+	mux.HandleFunc("DELETE /api/plan/training/{id}", s.handleStop)
 }
 
 // PlanJSON is one planned day as the wire spells it.
 type PlanJSON struct {
-	ID          string `json:"id"`
-	Day         string `json:"day"` // YYYY-MM-DD, the rider's own date
-	WorkoutID   string `json:"workoutId"`
+	ID  string `json:"id"`
+	Day string `json:"day"` // YYYY-MM-DD, the rider's own date
+	// The workout on the rider's shelf, or LibraryID: one of WattRoom's own,
+	// which the web client holds. Never both.
+	WorkoutID   string `json:"workoutId,omitempty"`
+	LibraryID   string `json:"libraryId,omitempty"`
 	WorkoutName string `json:"workoutName"`
 	// The workout's length; absent where a road decides it.
 	Minutes int `json:"minutes,omitempty"`
 	// The coach that planned it (docs/spec/coach.md), absent for the rider's own.
 	Coach *string `json:"coach,omitempty"`
+	// The training plan this day belongs to.
+	TrainingID string `json:"trainingId,omitempty"`
 }
 
 // window is the days a plan may land on. `day` is the rider's date and the
@@ -119,7 +127,15 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request) {
 	for _, p := range plans {
 		out = append(out, p.JSON())
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"plans": out})
+	body := map[string]any{"plans": out}
+	switch training, err := s.store.Queries.LatestTrainingPlan(r.Context(), user.ID); {
+	case err == nil:
+		body["training"] = trainingJSONOf(training)
+	case !errors.Is(err, pgx.ErrNoRows):
+		httpx.Fail(w, s.log, "read training plan failed", err, "Your plan could not be loaded.", "user", store.UUIDString(user.ID))
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, body)
 }
 
 // Plan is one row with the workout it names, for the API and for MCP.
@@ -128,11 +144,22 @@ type Plan struct {
 }
 
 func (p Plan) JSON() PlanJSON {
-	return PlanJSON{
+	out := PlanJSON{
 		ID: store.UUIDString(p.Row.ID), Day: p.Row.Day.Time.Format(dayLayout),
-		WorkoutID: store.UUIDString(p.Row.WorkoutID), WorkoutName: p.Row.WorkoutName,
-		Minutes: minutesOf(string(p.Row.Definition)), Coach: p.Row.Coach,
+		WorkoutName: p.Row.WorkoutName, Coach: p.Row.Coach,
 	}
+	if p.Row.LibraryID != nil {
+		out.LibraryID = *p.Row.LibraryID
+		if p.Row.LibraryMinutes != nil {
+			out.Minutes = int(*p.Row.LibraryMinutes)
+		}
+	} else {
+		out.WorkoutID, out.Minutes = store.UUIDString(p.Row.WorkoutID), minutesOf(string(p.Row.Definition))
+	}
+	if p.Row.TrainingID.Valid {
+		out.TrainingID = store.UUIDString(p.Row.TrainingID)
+	}
+	return out
 }
 
 // minutesOf is a workout's length in whole minutes. A route ride is one road
@@ -165,7 +192,10 @@ func List(ctx context.Context, q *db.Queries, user pgtype.UUID, from, to pgtype.
 
 type createRequest struct {
 	WorkoutID string `json:"workoutId"`
-	Day       string `json:"day"`
+	libraryRef
+	Day string `json:"day"`
+	// An undo puts a day back into the training plan it left.
+	TrainingID string `json:"trainingId"`
 }
 
 func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) {
@@ -178,6 +208,10 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid_request", "That request could not be read.")
 		return
 	}
+	if req.LibraryID != "" {
+		s.createFromLibrary(w, r, user, req)
+		return
+	}
 	workoutID, err := store.ParseUUID(req.WorkoutID)
 	if err != nil {
 		httpx.WriteFieldError(w, http.StatusNotFound, "not_found", "That workout is not on your shelf.", "workoutId")
@@ -187,51 +221,64 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	fail := func(what string, err error) {
-		httpx.Fail(w, s.log, what, err, "The ride could not be planned. Try again.", "user", store.UUIDString(user.ID))
+	var id pgtype.UUID
+	if s.add(w, r, user, 1, func(q *db.Queries) error {
+		id, err = q.CreatePersonalPlan(r.Context(), db.CreatePersonalPlanParams{
+			UserID: user.ID, Day: day, WorkoutID: workoutID, Coach: tokens.CoachName(r.Context()),
+		})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return refusal{http.StatusNotFound, "not_found", "That workout is not on your shelf.", "workoutId"}
+		}
+		return err
+	}) {
+		httpx.WriteJSON(w, http.StatusCreated, map[string]any{
+			"id": store.UUIDString(id), "day": day.Time.Format(dayLayout), "workoutId": store.UUIDString(workoutID),
+		})
 	}
-	tx, err := s.store.Pool.Begin(r.Context())
-	if err != nil {
-		fail("plan create begin failed", err)
-		return
-	}
-	defer func() { _ = tx.Rollback(r.Context()) }()
-	q := s.store.Queries.WithTx(tx)
-	if err := q.LockUser(r.Context(), user.ID); err != nil {
-		fail("plan create lock failed", err)
-		return
-	}
-	first, _ := s.window()
-	held, err := q.CountUpcomingPersonalPlans(r.Context(), db.CountUpcomingPersonalPlansParams{
-		UserID: user.ID, Day: pgtype.Date{Time: first, Valid: true},
+}
+
+// refusal is an answer the rider can act on, out of a transaction.
+type refusal struct {
+	status               int
+	code, message, field string
+}
+
+func (r refusal) Error() string { return r.message }
+
+// add plans n more days in one transaction, with the rider's row locked and
+// the ceiling held. It answers a refusal or a failure itself and says whether
+// the days are in.
+func (s *Service) add(w http.ResponseWriter, r *http.Request, user db.User, n int, insert func(*db.Queries) error) bool {
+	err := pgx.BeginFunc(r.Context(), s.store.Pool, func(tx pgx.Tx) error {
+		q := s.store.Queries.WithTx(tx)
+		if err := q.LockUser(r.Context(), user.ID); err != nil {
+			return fmt.Errorf("lock: %w", err)
+		}
+		first, _ := s.window()
+		held, err := q.CountUpcomingPersonalPlans(r.Context(), db.CountUpcomingPersonalPlansParams{
+			UserID: user.ID, Day: pgtype.Date{Time: first, Valid: true},
+		})
+		if err != nil {
+			return fmt.Errorf("count: %w", err)
+		}
+		if held >= maxUpcoming {
+			return refusal{http.StatusTooManyRequests, "rate_limited",
+				fmt.Sprintf("You have %d rides planned, the most a plan holds. Remove one to make room.", maxUpcoming), ""}
+		}
+		if held+int64(n) > maxUpcoming {
+			return refusal{http.StatusTooManyRequests, "rate_limited",
+				fmt.Sprintf("A plan holds %d rides and you have %d. Remove some to make room for %d more.", maxUpcoming, held, n), ""}
+		}
+		return insert(q)
 	})
-	if err != nil {
-		fail("plan count failed", err)
-		return
+	switch {
+	case err == nil:
+		return true
+	case refuse(w, err):
+	default:
+		httpx.Fail(w, s.log, "plan create failed", err, "The ride could not be planned. Try again.", "user", store.UUIDString(user.ID))
 	}
-	if held >= maxUpcoming {
-		httpx.WriteError(w, http.StatusTooManyRequests, "rate_limited",
-			fmt.Sprintf("You have %d rides planned, the most a plan holds. Remove one to make room.", maxUpcoming))
-		return
-	}
-	id, err := q.CreatePersonalPlan(r.Context(), db.CreatePersonalPlanParams{
-		UserID: user.ID, Day: day, WorkoutID: workoutID, Coach: tokens.CoachName(r.Context()),
-	})
-	if errors.Is(err, pgx.ErrNoRows) {
-		httpx.WriteFieldError(w, http.StatusNotFound, "not_found", "That workout is not on your shelf.", "workoutId")
-		return
-	}
-	if err != nil {
-		fail("plan create failed", err)
-		return
-	}
-	if err := tx.Commit(r.Context()); err != nil {
-		fail("plan create commit failed", err)
-		return
-	}
-	httpx.WriteJSON(w, http.StatusCreated, map[string]any{
-		"id": store.UUIDString(id), "day": day.Time.Format(dayLayout), "workoutId": store.UUIDString(workoutID),
-	})
+	return false
 }
 
 func (s *Service) handleMove(w http.ResponseWriter, r *http.Request) {

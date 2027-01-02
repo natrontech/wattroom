@@ -246,7 +246,12 @@
 			stats={session.live}
 			skyline={tvSkyline}
 			road={session.road?.readout}
-			map={mapView(onRoad)}
+			map={mapView(
+				onRoad,
+				session.road
+					? { id: session.road.routeId, cut: session.road.cut }
+					: undefined,
+			)}
 			lthr={profile.current.lthr}
 			riders={[tvRider]}
 			segments={session.segments}

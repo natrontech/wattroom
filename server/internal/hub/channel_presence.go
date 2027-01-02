@@ -101,7 +101,11 @@ func (rm *channelState) leave(c *client) {
 	if last {
 		delete(rm.metrics, c.rider.ID)
 		// Away is presence, and the rider is no longer present (#706).
-		// Left behind, it would greet them as away on the next join.
+		// Left behind, it would greet them as away on the next join. The row
+		// voice keeps them on meanwhile says it still: a dropped socket told
+		// the channel an away rider was back.
+		gone := c.rider
+		gone.AwayReason, gone.Away = rm.away[c.rider.ID]
 		delete(rm.away, c.rider.ID)
 		// The seat stays through the grace window: a reload is a leave and a
 		// join inside it, and keeps the rider where they sat. The tick
@@ -114,7 +118,7 @@ func (rm *channelState) leave(c *client) {
 		// Not announced yet — nor out of the game: the tick does both once
 		// the grace window is out (sayDepartedLocked).
 		rm.departed[c.rider.ID] = rm.now()
-		rm.departedRiders[c.rider.ID] = c.rider
+		rm.departedRiders[c.rider.ID] = gone
 	}
 	metricRiders.Dec()
 }

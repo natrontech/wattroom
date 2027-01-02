@@ -80,6 +80,33 @@
 	browser.
 </p>
 
+<h2 class="section-title mt-10">Map data</h2>
+<p class="text-muted mt-2 text-[15px] leading-relaxed">
+	The 3D world along a route you import is drawn from
+	<a
+		href="https://www.openstreetmap.org/copyright"
+		rel="noreferrer"
+		class="hover:text-ink underline"
+	>
+		© OpenStreetMap contributors
+	</a>
+	(Open Database License), in the tiles of
+	<a
+		href="https://protomaps.com"
+		rel="noreferrer"
+		class="hover:text-ink underline"
+	>
+		Protomaps
+	</a>, and from heights by
+	<a
+		href="https://mapterhorn.com/attribution"
+		rel="noreferrer"
+		class="hover:text-ink underline"
+	>
+		Mapterhorn
+	</a>, which include © swisstopo and Copernicus data.
+</p>
+
 {#if failed}
 	<!-- The kit's two states, as every other page that loads something says
 	     them (#2178): a Banner with its Retry, and skeletons while it is in

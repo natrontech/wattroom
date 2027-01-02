@@ -66,7 +66,7 @@ describe('youMenu (#898)', () => {
 		// Nothing sounds while the thumb moves; the release demonstrates it.
 		expect(cues.played).toEqual([]);
 		fader.onChange?.(65);
-		expect(cues.played).toEqual(['block']);
+		expect(cues.played).toEqual(['chat']);
 		mixer.setCues(0.7);
 	});
 });

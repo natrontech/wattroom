@@ -287,17 +287,23 @@ func (rm *channelState) liveTrainersLocked(now time.Time) int {
 }
 
 func (rm *channelState) allow(kind, riderID string, now time.Time, min time.Duration) bool {
+	return rm.allowAhead(kind, riderID, now, min, 0)
+}
+
+// allowAhead is allow for presses that may arrive bunched: up to ahead's worth
+// of them pass at once (paced, remote.go).
+func (rm *channelState) allowAhead(kind, riderID string, now time.Time, min, ahead time.Duration) bool {
 	rm.mu.Lock()
 	defer rm.mu.Unlock()
 	if rm.lastInput == nil {
 		rm.lastInput = make(map[string]time.Time)
 	}
 	key := kind + ":" + riderID
-	if now.Sub(rm.lastInput[key]) < min {
-		return false
+	next, ok := paced(rm.lastInput[key], now, min, ahead)
+	if ok {
+		rm.lastInput[key] = next
 	}
-	rm.lastInput[key] = now
-	return true
+	return ok
 }
 
 func newChannelState(channel string) *channelState {

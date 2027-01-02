@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Every sound the app makes, by what makes it, and where voices come out
-	// (#179). The Sound panel and /settings/equipment both draw this. Each
-	// rider's own volume is `RiderVolumes`, so the panel can give it a column.
+	// (#179). The Sound panel and /settings/equipment both draw this. One
+	// rider's volume is in their own menu (person-menu.ts), not a list here.
 	import Select from '#lib/components/Select.svelte';
 	import { account } from '#lib/account.svelte.ts';
 	import FaderRow from '#lib/channel/FaderRow.svelte';
@@ -9,7 +9,9 @@
 	import { canPickOutput } from '#lib/channel/av-output.ts';
 	import { deviceOptions } from '#lib/channel/device-options.ts';
 	import type { SoundControls } from '#lib/channel/mic-check.ts';
+	import { device } from '#lib/device.svelte.ts';
 	import { mixer } from '#lib/sound/mixer.svelte.ts';
+	import { ambience } from '#lib/sound/ambience.ts';
 	import { play } from '#lib/sound/cues.ts';
 	import { applyLevels } from '#lib/sound/board.svelte.ts';
 	import {
@@ -62,7 +64,17 @@
 		travel={UNIT_FADER}
 		value={mixer.cues}
 		onvalue={mixer.setCues}
-		onrelease={() => play('block')}
+		onrelease={() => play('chat', { say: 'App sounds, this loud' })}
+	/>
+	<!-- What a 3D ride sounds like, under the app sounds it plays among (#3186). -->
+	<FaderRow
+		name="3D world"
+		hint="Birds, water, bells"
+		shown={percent(mixer.world)}
+		travel={UNIT_FADER}
+		value={mixer.world}
+		onvalue={mixer.setWorld}
+		onrelease={ambience.sample}
 	/>
 	<!-- Its own channel, never the app sounds' fader (#877, ADR-0033): a quiet
 	     ride must not silence the board, and turning the board down must not
@@ -101,7 +113,7 @@
 			travel={UNIT_FADER}
 			value={1 - mixer.duck}
 			onvalue={(v) => mixer.setDuck(1 - v)}
-			onrelease={() => play('block')}
+			onrelease={() => play('chat', { say: 'App sounds, this loud' })}
 			aria="When someone talks, music gets quieter by"
 		/>
 		<label
@@ -115,4 +127,7 @@
 			Also when I talk
 		</label>
 	</div>
+	<p class="text-muted mt-3 text-[13px]">
+		{device.coarse ? 'Hold' : 'Right-click'} a rider to set how loud you hear them.
+	</p>
 {/if}

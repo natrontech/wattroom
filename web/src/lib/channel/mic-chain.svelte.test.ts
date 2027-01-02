@@ -24,7 +24,7 @@ vi.mock('#lib/channel/mic-level.ts', () => ({
 vi.mock('#lib/channel/denoiser.ts', () => ({ createDenoiser: vi.fn() }));
 
 import { createDenoiser } from '#lib/channel/denoiser.ts';
-import { createVoiceGate } from '#lib/channel/mic-level.ts';
+import { type VoiceState, createVoiceGate } from '#lib/channel/mic-level.ts';
 import {
 	DENOISE_WAIT_MS,
 	SILENT_MS,
@@ -297,11 +297,7 @@ describe('what the call hears', () => {
 
 	it('tells the audio-thread gate who decides: the call, or the level', async () => {
 		const set = vi.fn();
-		let post: (s: {
-			level: number;
-			open: boolean;
-			threshold: number;
-		}) => void = () => {};
+		let post: (s: VoiceState) => void = () => {};
 		vi.mocked(createVoiceGate).mockImplementationOnce(
 			async (_c, _s, onState) => {
 				post = onState;
@@ -313,6 +309,13 @@ describe('what the call hears', () => {
 				};
 			},
 		);
+		const heard = {
+			level: 0.1,
+			open: true,
+			threshold: 0.012,
+			before: 0.2,
+			removed: 24,
+		};
 		let live = false;
 		const deps = host({ live: () => live });
 		const chain = createMicChain(deps);
@@ -321,14 +324,14 @@ describe('what the call hears', () => {
 			expect.objectContaining({ shut: true, auto: true }),
 		);
 		live = true;
-		post({ level: 0.1, open: true, threshold: 0.012 });
+		post(heard);
 		expect(set).toHaveBeenLastCalledWith(
 			expect.objectContaining({ shut: false }),
 		);
 		expect(chain.transmitting).toBe(true);
 		expect(chain.effectiveThreshold).toBe(0.012);
 		const calls = set.mock.calls.length;
-		post({ level: 0.1, open: true, threshold: 0.012 });
+		post(heard);
 		expect(set.mock.calls.length).toBe(calls); // nothing new, nothing sent
 		// The room it measured goes with it: the next open measures its own.
 		chain.close();
@@ -337,11 +340,12 @@ describe('what the call hears', () => {
 
 	describe('noise cancellation', () => {
 		const gate = { connect: vi.fn() } as unknown as AudioNode;
+		const set = vi.fn();
 		const withGate = () =>
 			vi.mocked(createVoiceGate).mockImplementationOnce(async () => ({
 				kind: 'worklet',
 				out: gate,
-				set: () => {},
+				set,
 				stop: () => {},
 			}));
 		const denoiser = () => ({
@@ -371,7 +375,10 @@ describe('what the call hears', () => {
 			expect(lift.disconnect).toHaveBeenCalledWith(gate);
 			expect(lift.connect).toHaveBeenCalledWith(made.node);
 			expect(made.node.connect).toHaveBeenCalledWith(gate);
-			expect(chain.noiseFault).toBe(false);
+			// The mic as it was goes beside it, for the strength and the meter.
+			expect(lift.connect).toHaveBeenLastCalledWith(gate, 0, 1);
+			expect(chain.noiseRunning).toBe(true);
+			expect(chain.noiseFault).toBe('');
 		});
 
 		it('goes in before the track does when it is already here', async () => {
@@ -388,9 +395,9 @@ describe('what the call hears', () => {
 		it('leaves a machine that cannot keep up on the gate alone, and says so', async () => {
 			withGate();
 			const made = denoiser();
-			let overloaded = () => {};
-			vi.mocked(createDenoiser).mockImplementationOnce(async (_, tooHeavy) => {
-				overloaded = tooHeavy;
+			let stopped = (_: 'slow' | 'load') => {};
+			vi.mocked(createDenoiser).mockImplementationOnce(async (_, tell) => {
+				stopped = tell;
 				return made;
 			});
 			const chain = createMicChain(host());
@@ -399,10 +406,17 @@ describe('what the call hears', () => {
 			const [lift] = gains;
 			lift.connect.mockClear();
 
-			overloaded();
+			stopped('slow');
 			expect(made.dispose).toHaveBeenCalled();
 			expect(lift.connect).toHaveBeenCalledWith(gate);
-			expect(chain.noiseFault).toBe(true);
+			expect(chain.noiseRunning).toBe(false);
+			expect(chain.noiseFault).toBe('slow');
+
+			// One that stops after its mic closed says nothing about the next.
+			chain.close();
+			chain.setNoise('standard');
+			stopped('slow');
+			expect(chain.noiseFault).toBe('');
 		});
 
 		it('keeps the mic when it cannot load, and says so', async () => {
@@ -411,7 +425,7 @@ describe('what the call hears', () => {
 			const chain = createMicChain(host());
 			expect(await chain.open()).toBe(true);
 			await settle();
-			expect(chain.noiseFault).toBe(true);
+			expect(chain.noiseFault).toBe('load');
 			expect(gains[0].disconnect).not.toHaveBeenCalled();
 		});
 
@@ -432,7 +446,26 @@ describe('what the call hears', () => {
 			await settle();
 			expect(deps.publish).not.toHaveBeenCalled();
 			expect(made.dispose).toHaveBeenCalled();
-			expect(chain.noiseFault).toBe(false);
+			expect(chain.noiseFault).toBe('');
+		});
+
+		it('changes strength in place, without loading the model again', async () => {
+			withGate();
+			vi.mocked(createDenoiser).mockResolvedValueOnce(denoiser());
+			const chain = createMicChain(host());
+			await chain.open();
+			chain.setNoise('light');
+			expect(set.mock.lastCall![0].keep).toBeCloseTo(0.178, 3); // -15 dB
+			chain.setNoise('strong');
+			expect(set.mock.lastCall![0].keep).toBeCloseTo(0.01, 3); // -40 dB
+			expect(createDenoiser).toHaveBeenCalledTimes(1);
+		});
+
+		it('says so where no worklet runs it', async () => {
+			const chain = createMicChain(host());
+			await chain.open();
+			expect(chain.noiseFault).toBe('browser');
+			expect(createDenoiser).not.toHaveBeenCalled();
 		});
 
 		it('comes out when the rider turns it off, and that is no fault', async () => {
@@ -442,10 +475,10 @@ describe('what the call hears', () => {
 			const chain = createMicChain(host());
 			await chain.open();
 			await settle();
-			chain.setNoiseSuppression(false);
+			chain.setNoise('off');
 			expect(made.dispose).toHaveBeenCalled();
 			expect(gains[0].connect).toHaveBeenLastCalledWith(gate);
-			expect(chain.noiseFault).toBe(false);
+			expect(chain.noiseFault).toBe('');
 		});
 	});
 });

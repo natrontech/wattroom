@@ -29,6 +29,39 @@ func (q *Queries) CountUpcomingPersonalPlans(ctx context.Context, arg CountUpcom
 	return count, err
 }
 
+const createLibraryPlan = `-- name: CreateLibraryPlan :one
+insert into personal_plans (user_id, day, library_id, library_name, library_minutes, training_id)
+values ($1::uuid, $2::date, $3::text, $4::text, $5::int,
+    (select t.id from training_plans t where t.id = $6::uuid and t.user_id = $1::uuid))
+returning id
+`
+
+type CreateLibraryPlanParams struct {
+	UserID         pgtype.UUID
+	Day            pgtype.Date
+	LibraryID      string
+	LibraryName    string
+	LibraryMinutes int32
+	TrainingID     pgtype.UUID
+}
+
+// One of WattRoom's library workouts on a day, by the id and the name the
+// client knows it by. Its training plan only while the rider still follows
+// it: an undo after the plan was stopped puts back the day alone.
+func (q *Queries) CreateLibraryPlan(ctx context.Context, arg CreateLibraryPlanParams) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, createLibraryPlan,
+		arg.UserID,
+		arg.Day,
+		arg.LibraryID,
+		arg.LibraryName,
+		arg.LibraryMinutes,
+		arg.TrainingID,
+	)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createPersonalPlan = `-- name: CreatePersonalPlan :one
 insert into personal_plans (user_id, workout_id, day, coach)
 select $1::uuid, w.id, $2::date, $3::text
@@ -58,6 +91,38 @@ func (q *Queries) CreatePersonalPlan(ctx context.Context, arg CreatePersonalPlan
 	return id, err
 }
 
+const createTrainingPlan = `-- name: CreateTrainingPlan :one
+insert into training_plans (user_id, plan, start_day, end_day, ftp_watts)
+select $1::uuid, $2::text, $3::date, $4::date, $5::int
+where not exists (
+    select 1 from training_plans t where t.user_id = $1::uuid and t.end_day >= $3::date
+)
+returning id
+`
+
+type CreateTrainingPlanParams struct {
+	UserID   pgtype.UUID
+	Plan     string
+	StartDay pgtype.Date
+	EndDay   pgtype.Date
+	FtpWatts int32
+}
+
+// One plan at a time: none while another still runs on its first day, or
+// begins after it. Read with the rider's row locked, as the ceiling is.
+func (q *Queries) CreateTrainingPlan(ctx context.Context, arg CreateTrainingPlanParams) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, createTrainingPlan,
+		arg.UserID,
+		arg.Plan,
+		arg.StartDay,
+		arg.EndDay,
+		arg.FtpWatts,
+	)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const deletePersonalPlan = `-- name: DeletePersonalPlan :execrows
 delete from personal_plans where id = $1 and user_id = $2
 `
@@ -75,8 +140,42 @@ func (q *Queries) DeletePersonalPlan(ctx context.Context, arg DeletePersonalPlan
 	return result.RowsAffected(), nil
 }
 
+const deleteTrainingPlan = `-- name: DeleteTrainingPlan :execrows
+delete from training_plans where id = $1 and user_id = $2
+`
+
+type DeleteTrainingPlanParams struct {
+	ID     pgtype.UUID
+	UserID pgtype.UUID
+}
+
+func (q *Queries) DeleteTrainingPlan(ctx context.Context, arg DeleteTrainingPlanParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteTrainingPlan, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteTrainingRidesFrom = `-- name: DeleteTrainingRidesFrom :exec
+delete from personal_plans where user_id = $1::uuid and training_id = $2::uuid and day >= $3::date
+`
+
+type DeleteTrainingRidesFromParams struct {
+	UserID     pgtype.UUID
+	TrainingID pgtype.UUID
+	FromDay    pgtype.Date
+}
+
+// What is still to ride of a plan being stopped.
+func (q *Queries) DeleteTrainingRidesFrom(ctx context.Context, arg DeleteTrainingRidesFromParams) error {
+	_, err := q.db.Exec(ctx, deleteTrainingRidesFrom, arg.UserID, arg.TrainingID, arg.FromDay)
+	return err
+}
+
 const getPersonalPlan = `-- name: GetPersonalPlan :one
-select p.day, p.workout_id from personal_plans p where p.id = $1 and p.user_id = $2
+select p.day, p.workout_id, coalesce(p.library_name, '')::text as library_name
+from personal_plans p where p.id = $1 and p.user_id = $2
 `
 
 type GetPersonalPlanParams struct {
@@ -85,22 +184,50 @@ type GetPersonalPlanParams struct {
 }
 
 type GetPersonalPlanRow struct {
-	Day       pgtype.Date
-	WorkoutID pgtype.UUID
+	Day         pgtype.Date
+	WorkoutID   pgtype.UUID
+	LibraryName string
 }
 
 // One planned day of the rider's, for a coach to say what it unplanned.
 func (q *Queries) GetPersonalPlan(ctx context.Context, arg GetPersonalPlanParams) (GetPersonalPlanRow, error) {
 	row := q.db.QueryRow(ctx, getPersonalPlan, arg.ID, arg.UserID)
 	var i GetPersonalPlanRow
-	err := row.Scan(&i.Day, &i.WorkoutID)
+	err := row.Scan(&i.Day, &i.WorkoutID, &i.LibraryName)
+	return i, err
+}
+
+const latestTrainingPlan = `-- name: LatestTrainingPlan :one
+select id, plan, start_day, end_day, ftp_watts from training_plans
+where user_id = $1 order by start_day desc limit 1
+`
+
+type LatestTrainingPlanRow struct {
+	ID       pgtype.UUID
+	Plan     string
+	StartDay pgtype.Date
+	EndDay   pgtype.Date
+	FtpWatts int32
+}
+
+func (q *Queries) LatestTrainingPlan(ctx context.Context, userID pgtype.UUID) (LatestTrainingPlanRow, error) {
+	row := q.db.QueryRow(ctx, latestTrainingPlan, userID)
+	var i LatestTrainingPlanRow
+	err := row.Scan(
+		&i.ID,
+		&i.Plan,
+		&i.StartDay,
+		&i.EndDay,
+		&i.FtpWatts,
+	)
 	return i, err
 }
 
 const listPersonalPlans = `-- name: ListPersonalPlans :many
-select p.id, p.day, p.workout_id, w.name as workout_name, w.definition, p.coach
+select p.id, p.day, p.workout_id, coalesce(w.name, p.library_name, '')::text as workout_name,
+    w.definition, p.coach, p.library_id, p.library_minutes, p.training_id
 from personal_plans p
-join workouts w on w.id = p.workout_id
+left join workouts w on w.id = p.workout_id
 where p.user_id = $1::uuid and p.day between $2::date and $3::date
 order by p.day, p.created_at, p.id
 `
@@ -112,16 +239,19 @@ type ListPersonalPlansParams struct {
 }
 
 type ListPersonalPlansRow struct {
-	ID          pgtype.UUID
-	Day         pgtype.Date
-	WorkoutID   pgtype.UUID
-	WorkoutName string
-	Definition  []byte
-	Coach       *string
+	ID             pgtype.UUID
+	Day            pgtype.Date
+	WorkoutID      pgtype.UUID
+	WorkoutName    string
+	Definition     []byte
+	Coach          *string
+	LibraryID      *string
+	LibraryMinutes *int32
+	TrainingID     pgtype.UUID
 }
 
 // One rider's plans from one day through another, in day order, each with
-// the workout it names as the shelf holds it now.
+// the workout it names as the shelf holds it now, or the library one it kept.
 func (q *Queries) ListPersonalPlans(ctx context.Context, arg ListPersonalPlansParams) ([]ListPersonalPlansRow, error) {
 	rows, err := q.db.Query(ctx, listPersonalPlans, arg.UserID, arg.FromDay, arg.ToDay)
 	if err != nil {
@@ -138,6 +268,9 @@ func (q *Queries) ListPersonalPlans(ctx context.Context, arg ListPersonalPlansPa
 			&i.WorkoutName,
 			&i.Definition,
 			&i.Coach,
+			&i.LibraryID,
+			&i.LibraryMinutes,
+			&i.TrainingID,
 		); err != nil {
 			return nil, err
 		}

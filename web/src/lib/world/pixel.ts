@@ -4,7 +4,7 @@
 // the words' layer, the motion clock, the room's ordered dither.
 import * as THREE from 'three';
 
-/** The layer words draw on: over the pass, never blurred. */
+/** The layer words draw on: over the pass, never inked. */
 export const WORDS = 1;
 
 /** On while Diorama 3D draws (diorama.ts): the light takes the same steps, at the screen's own pixels. */

@@ -162,7 +162,7 @@ describe('the phone remote (#3217)', () => {
 	const rig = (shifts = true) => {
 		const driver = {
 			press: vi.fn(),
-			release: vi.fn(),
+			drop: vi.fn(),
 			shifts: () => shifts,
 			trim: vi.fn(),
 		};
@@ -182,7 +182,7 @@ describe('the phone remote (#3217)', () => {
 			[1, 'remote'],
 			[-1, 'remote'],
 		]);
-		expect(driver.release).toHaveBeenCalledTimes(2);
+		expect(driver.drop).toHaveBeenCalledTimes(2);
 		expect(driver.trim).not.toHaveBeenCalled();
 	});
 

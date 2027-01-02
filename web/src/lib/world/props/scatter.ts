@@ -44,6 +44,8 @@ export type Village = {
 	name: string;
 	line: number;
 	s: number;
+	/** Its houses are the map's (real/town.ts): none are generated for it, and its gardens have trees. */
+	built?: boolean;
 };
 
 export type Place = {
@@ -132,6 +134,8 @@ export function villageSites(place: Place): Village[] {
 	};
 	const own = ground.scene?.names.villages;
 	const out: Village[] = [];
+	// A real place's villages are the map's, and nobody invents one beside them.
+	if (ground.scene?.real) flats.clear();
 	for (const [tile, slots] of [...flats].sort(([a], [b]) =>
 		a < b ? -1 : a > b ? 1 : 0,
 	)) {
@@ -165,7 +169,7 @@ export function villageSites(place: Place): Village[] {
 				}
 			}
 		});
-		if (site) out.push(site);
+		if (site) out.push(h.built ? { ...(site as Village), built: true } : site);
 	}
 	// A designed road's villages take its own names, in the order the road meets them (designed.ts).
 	return out;
@@ -239,6 +243,7 @@ export function scatter(place: Place, placer: Placer, villages: Village[]) {
 	function housesOf(site: Village): Candidate<Prop>[] {
 		const done = villageHouses.get(site);
 		if (done) return done;
+		if (site.built) return [];
 		const out: Candidate<Prop>[] = [];
 		const w = walks[site.line];
 		const stroke = strokes[site.line];
@@ -276,7 +281,9 @@ export function scatter(place: Place, placer: Placer, villages: Village[]) {
 		return out;
 	}
 	const within = (x: number, z: number, m: number) =>
-		villages.some((v) => (v.x - x) * (v.x - x) + (v.z - z) * (v.z - z) < m * m);
+		villages.some(
+			(v) => !v.built && (v.x - x) * (v.x - x) + (v.z - z) * (v.z - z) < m * m,
+		);
 	const inVillage = (x: number, z: number) => within(x, z, VILLAGE_R);
 	const inFields = (x: number, z: number) => within(x, z, FIELDS_M);
 
@@ -309,6 +316,8 @@ export function scatter(place: Place, placer: Placer, villages: Village[]) {
 		const b = biomeAt(f.x, f.z);
 		const out: Candidate<Prop>[] = [];
 		const barn =
+			// Where a map shows what stands, no farm is invented.
+			!ground.scene?.mappedAt?.(f.x, f.z) &&
 			ground.clearOf(f.x, f.z, 16) &&
 			(b === Biome.Meadow || b === Biome.Alpine) &&
 			candidate(
@@ -418,6 +427,7 @@ export function scatter(place: Place, placer: Placer, villages: Village[]) {
 			if (d < 35 || d > 155) return;
 			const b = biomeAt(cx, cz);
 			if (b !== Biome.Meadow && b !== Biome.Alpine) return;
+			if (ground.scene?.real && ground.scene.coverAt(cx, cz) === 'town') return;
 			const herd = 3 + Math.floor(u(prop(i, j, 1003)) * 5);
 			for (let k = 0; k < herd; k++) {
 				const r = (c: number) => u(prop(i, j, 1010 + k * 3 + c));

@@ -398,6 +398,26 @@ func TestARiderStillInVoiceStaysOnTheRoster(t *testing.T) {
 	}
 }
 
+// An away rider whose socket drops while voice holds their row is still away
+// on it: the row said they were back, and every screen played the cue for it.
+func TestAnAwayRiderStaysAwayOnALostLink(t *testing.T) {
+	now := pat(0)
+	rm := presenceRoom(&now)
+	kim := socket("r-kim", "Kim")
+	rm.join(kim)
+	rm.setVoice(map[string]struct{}{"r-kim": {}})
+	rm.setAway("r-kim", true, "shower")
+
+	rm.leave(kim)
+	rm.mu.Lock()
+	defer rm.mu.Unlock()
+	var tick protocol.ServerTick
+	rm.rosterLocked(&tick, rm.now)
+	if len(tick.Roster) != 1 || !tick.Roster[0].Away || tick.Roster[0].AwayReason != "shower" {
+		t.Fatalf("roster %+v, want Kim showering", tick.Roster)
+	}
+}
+
 // The socket redialling inside voice is the same flap as ever: no line, and
 // one roster entry, with live data again (#4090).
 func TestARiderBackFromALostLinkIsOneEntry(t *testing.T) {

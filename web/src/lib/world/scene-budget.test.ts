@@ -6,6 +6,7 @@ import { toRoute, type Route } from '#lib/road/route.ts';
 import { HOME_ROADS, homeRoute } from '#lib/ride/home-roads.ts';
 import { DIORAMA_RIDE, RIDE } from './look.test-helper';
 import { routeOfRoad } from './road-route';
+import { goldenPlace, goldenRoad } from './real/golden.test-helper';
 import { BUILD_MS } from './world.test-helper';
 import { pageGrids } from './chunks/grids';
 import { compose, type Composed } from './compose';
@@ -438,14 +439,26 @@ describe('the ride’s scene budget, high tier (#3083)', () => {
 	});
 });
 
-describe('a designed loop’s scene budget, high tier', () => {
-	// The Col de Berne: the map's whole land, its lake, the pass with its granite, galleries and a tunnel, every other loop's road and the gravel lanes drawn. The chase camera every 4 km, in the Diorama look a ride draws.
-	it(
-		'holds the map’s scene to the high tier along its loop',
-		async () => {
-			const route = routeOfRoad(
-				(await homeRoute(HOME_ROADS.find((r) => r.id === 'berne')!)).road,
-			);
+describe('a drawn land’s scene budget, high tier', () => {
+	// The Col de Berne: the map's whole land, its lake, the pass with its granite, galleries and a tunnel, every other loop's road and the gravel lanes drawn. And a real place, its houses and streets. The chase camera every few kilometres, in the Diorama look a ride draws.
+	it.each([
+		[
+			'the map’s scene along its loop',
+			4000,
+			async () =>
+				routeOfRoad(
+					(await homeRoute(HOME_ROADS.find((r) => r.id === 'berne')!)).road,
+				),
+		],
+		[
+			'a real place along its road',
+			1000,
+			async () => routeOfRoad(goldenRoad, true, { place: goldenPlace }),
+		],
+	])(
+		'holds %s to the high tier',
+		async (_, every, routed) => {
+			const route = await routed();
 			const world = generate(route);
 			const w = compose(
 				{
@@ -462,7 +475,7 @@ describe('a designed loop’s scene budget, high tier', () => {
 			const rig = makeRig(route, world);
 			const you = new THREE.Vector3();
 			const frames: Frame[] = [];
-			for (let d = 0; d < route.length; d += 4000) {
+			for (let d = 0; d < route.length; d += every) {
 				rig.reset();
 				for (let k = 0; k < 3; k++) {
 					const p = at(route, d);

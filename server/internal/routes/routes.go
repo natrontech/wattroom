@@ -25,6 +25,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/natrontech/wattroom/server/internal/budget"
+	"github.com/natrontech/wattroom/server/internal/geo"
 	"github.com/natrontech/wattroom/server/internal/httpx"
 	"github.com/natrontech/wattroom/server/internal/road"
 	"github.com/natrontech/wattroom/server/internal/secrets"
@@ -62,13 +63,18 @@ type Service struct {
 	keys   *secrets.Cipher
 	riding Riding
 	saves  *budget.Budget[pgtype.UUID]
-	log    *slog.Logger
+	// land is the operator's map, places what has been built from it (place.go).
+	land      *geo.Source
+	places    *placeCache
+	placeAsks *budget.Budget[pgtype.UUID]
+	log       *slog.Logger
 }
 
 // New takes the server's key; nil, or one not configured, stores roads only.
 func New(st *store.Store, users Users, keys *secrets.Cipher, log *slog.Logger) *Service {
 	return &Service{store: st, users: users, keys: keys, log: log,
-		saves: budget.New[pgtype.UUID](savesPerWindow, saveWindow)}
+		saves:  budget.New[pgtype.UUID](savesPerWindow, saveWindow),
+		places: newPlaceCache(), placeAsks: budget.New[pgtype.UUID](placesPerWindow, saveWindow)}
 }
 
 func (s *Service) Register(mux *http.ServeMux) {
@@ -78,6 +84,7 @@ func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("PATCH /api/routes/{id}", s.handleRename)
 	mux.HandleFunc("DELETE /api/routes/{id}", s.handleDelete)
 	mux.HandleFunc("GET /api/routes/{id}/shape", s.handleShape)
+	mux.HandleFunc("GET /api/routes/{id}/place", s.handlePlace)
 	mux.HandleFunc("GET /api/routes/{id}/attempts", s.handleAttempts)
 	mux.HandleFunc("GET /api/routes/{id}/ghost", s.handleGhost)
 	mux.HandleFunc("GET /api/world", s.handleWorld)
@@ -262,6 +269,7 @@ func (s *Service) handleDelete(w http.ResponseWriter, r *http.Request) {
 		notFound(w)
 		return
 	}
+	s.places.drop(store.UUIDString(id))
 	w.WriteHeader(http.StatusNoContent)
 }
 

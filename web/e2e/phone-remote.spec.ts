@@ -161,7 +161,9 @@ test('the phone holds its controls while cut off, and catches up after', async (
 		phoneLine.cut();
 		await expect(remote.getByRole('alert')).toContainText('No connection');
 		await expect(pause).toBeDisabled();
-		await expect(remote.getByRole('button', { name: 'Done' })).toBeEnabled();
+		await expect(
+			remote.getByRole('button', { name: 'Close the remote' }),
+		).toBeEnabled();
 
 		// Paused at the desk meanwhile: the phone knows once it is back.
 		await desk.getByRole('button', { name: 'Pause', exact: true }).click();
@@ -178,6 +180,69 @@ test('the phone holds its controls while cut off, and catches up after', async (
 		await expect(
 			remote.getByRole('button', { name: 'Resume', exact: true }),
 		).toBeEnabled({ timeout: 15_000 });
+	} finally {
+		await deskContext.close();
+		await phoneContext.close();
+	}
+});
+
+/**
+ * A phone that slept can hold a dead socket the browser still calls open: a
+ * press went nowhere, and the remote looked fine.
+ */
+test('the phone dials again when nobody answers its press', async ({
+	browser,
+	baseURL,
+}) => {
+	const rider = 'Phone Slept Rider';
+	const deskContext = await screen(browser, baseURL, {
+		viewport: { width: 1440, height: 900 },
+	});
+	const phoneContext = await screen(browser, baseURL, {
+		viewport: { width: 390, height: 844 },
+		isMobile: true,
+		hasTouch: true,
+	});
+	try {
+		const desk = await deskContext.newPage();
+		await signInAs(desk, rider, '/ride?w=smoke-test');
+		await desk.getByRole('button', { name: 'Ride simulated' }).click();
+		await desk.getByRole('button', { name: 'Start the ride' }).click();
+		await expect(desk.getByTestId('ride-clock')).toBeVisible({
+			timeout: 15_000,
+		});
+
+		const phone = await phoneContext.newPage();
+		// The first socket can be muted both ways; it never closes.
+		let sockets = 0;
+		let asleep = false;
+		await phone.routeWebSocket(/\/ws\/presence/, (ws) => {
+			const first = ++sockets === 1;
+			const server = ws.connectToServer();
+			ws.onMessage((m) => {
+				if (!(first && asleep)) server.send(m);
+			});
+			server.onMessage((m) => {
+				if (!(first && asleep)) ws.send(m);
+			});
+		});
+		await signInAs(phone, rider, '/home');
+		await phone
+			.getByRole('button', { name: 'Use as your remote' })
+			.click({ timeout: 15_000 });
+		const remote = phone.getByTestId('phone-remote');
+		const pause = remote.getByRole('button', { name: 'Pause', exact: true });
+		await expect(pause).toBeEnabled({ timeout: 15_000 });
+
+		asleep = true;
+		await pause.click();
+		await expect(remote.getByTestId('remote-view')).toHaveText(
+			'Connected again',
+			{ timeout: 15_000 },
+		);
+		await expect(desk.getByText('Paused', { exact: true })).toHaveCount(0);
+		await pause.click();
+		await expect(desk.getByText('Paused', { exact: true })).toBeVisible();
 	} finally {
 		await deskContext.close();
 		await phoneContext.close();
@@ -286,6 +351,8 @@ test('the phone ends a free ride in a voice channel', async ({
 		const remote = phone.getByTestId('phone-remote');
 		const remoteEnd = remote.getByRole('button', { name: 'End ride' });
 		await expect(remoteEnd).toBeEnabled({ timeout: 15_000 });
+		// A crew to cheer.
+		await expect(remote.getByRole('button', { name: 'Cheer' })).toBeEnabled();
 
 		// The desk's own drop takes the remote away only until it is back.
 		deskLine.cut();

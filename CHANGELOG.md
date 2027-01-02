@@ -17,6 +17,91 @@ not a second copy of `git log`.
 
 ## [Unreleased]
 
+## [2027.01.12] - 2027-01-02
+
+### Added
+
+- Every sound in the app is new, played on real instruments: harp and strings for your ride, brass for sprints and medals, a kalimba when someone joins, soft clicks for your own buttons. Each event has its own sound now. You can hear whether the next block is harder or easier, and someone joining is announced once instead of twice. (#4925)
+
+## [2027.01.11] - 2027-01-02
+
+### Fixed
+
+- When WattRoom updates while you are in a voice channel, the last minute now counts towards your voice time, and the last change to the lounge is kept. (#4923)
+
+## [2027.01.10] - 2027-01-02
+
+### Fixed
+
+- The sounds of a ride are new, and all of them are real recordings. Outside you hear birds, brooks, rain, cows and church bells instead of a hum, and the countdown, climbs, sprints and gear shifts play softly on a marimba instead of beeping. (#4921)
+- On your own route's real map, a street you ride more than once no longer sinks into the ground in places. Each time you come back to it, it is the same road at the same height. (#4920)
+
+## [2027.01.9] - 2027-01-01
+
+### Fixed
+
+- Riding your own route looks and sounds better. An airport beside it is there, with its runway, planes and name. Rivers and streams lie where they belong, and every side street meets the road. The picture is sharp from edge to edge, with no blur and no dark corners. The ride's sounds are new: wind, water, rain and a few bells, much quieter and without the hiss, with their own "3D world" slider in the sound settings. Scouting a route is silent. (#4917)
+
+## [2027.01.8] - 2027-01-01
+
+### Added
+
+- Scout a route: go along it in 3D or on the map with no trainer, cut out a wrong turn, even out a height that jumped, set a new start or finish, and save it as a new route. Your own route now lies on a real map with streets, houses, woods and water, on its page and while you ride. Picking a road for a free ride is one clear list. (#4915)
+
+### Fixed
+
+- On a route file that laps the same road three times or more, riders no longer end up on the grass on later laps. (#4914)
+
+## [2027.01.7] - 2027-01-01
+
+### Added
+
+- Removing background noise now has Light, Standard and Strong, and you hear a change at once. The mic meter shows what your mic picks up next to what is left of it, and a line says whether it is working and how much quieter your room sounds to the crew. Riders who sit far from their mic or speak softly no longer come through almost muted: less of their voice is taken, and it is brought up to the level of everyone else's. (#4910)
+
+## [2027.01.6] - 2027-01-01
+
+### Added
+
+- Ride a route you imported and you now ride through the real place: its houses, streets, rivers, lakes, woods and hills, in WattRoom's own look. Only you see it. Crewmates ride the same road through an invented country, and the kilometre around your start and finish stays invented for you too. It needs a map on the server (deploy/README.md, "The map"), which covers the area its operator chose. (#4908)
+
+### Fixed
+
+- Cows by the road look like cows now, in patched white, brown and Valais black, and some look up at you as you ride by. Trees no longer have a side cut off, and the animals outside the lounge window walk forwards. (#4907)
+- The Sound and camera panel fits its window again. A headset with a long name used to push the speaker picker and the volume levels out of view. (#4906)
+
+## [2027.01.5] - 2027-01-01
+
+### Added
+
+- Go away in the lounge and you now fall asleep in your seat under a blanket, with a thought bubble showing whether you are eating, showering or on a nature break. Before, you vanished and left a tiny mug. (#4904)
+
+## [2027.01.4] - 2027-01-01
+
+### Added
+
+- The phone remote is redesigned: your gear or target in big figures over Easier and Harder, one switch for what the big screen shows, and only the controls that work right now. Quick taps all count, and a phone that was asleep reconnects by itself or tells you when your riding screen is not answering. (#4901)
+- The Sound and camera panel is smaller: your mic and camera, and what you hear. Right-click (or hold) a rider to set how loud you hear them. For recent sounds, tap the caption that pops up when one plays. (#4900)
+- The Plan page has eight training plans, from Back on the Bike to Raise Your FTP and Climb a Long Pass. Pick a start and your days, see each week fill as you ride, and move a ride when life gets in the way. Suggestions now look at how hard your last week was, and on a tired day an easier ride is offered in place of a hard one you had planned. (#4897)
+
+### Fixed
+
+- Reloading the page no longer takes you out of your voice channel or your session, whatever page you are on. If you were away you stay away, with the same reason, and your mic stays shut until you press I'm back. Sitting out the music survives a reload too. (#4902)
+- Chalk at a roundabout lies on the road, not on the island's edge (#4898)
+
+## [2027.01.3] - 2027-01-01
+
+### Added
+
+- Right-click (or hold) a rider anywhere, in the lounge, on their tile or in the sidebar, to set how loud you hear them or mute them just for you. Your mic also follows when you change your computer's default device mid-call. (#4895)
+- The phone remote no longer has a Hold to talk button, and a controller's Push to Talk button does nothing. Your mic opens by itself when you speak; mute is how you stay quiet. (#4894)
+- The library is sorted by focus and has 31 new workouts, among them a whole set about cadence. Open one to see every step in your own watts, or take it straight to a crew to ride now or plan for later. (#4893)
+- The sound settings are now two plain questions: what the crew hears from you, and what you hear. Test your mic in Settings before you join a call, and turn any rider in the call up or down right from the Sound and camera panel. (#4892)
+
+### Fixed
+
+- Switching your mic, camera or speakers during a call now works without dropping you. The level meter, the automatic gate and the mic test show what the call really hears. Push-to-talk is gone: everyone talks by voice activation now. (#4891)
+- On a wide screen, the buttons that appear when you point at a chat message now sit at the right edge of the row instead of in the middle of it. (#4890)
+
 ## [2027.01.2] - 2027-01-01
 
 ### Added
@@ -4963,7 +5048,17 @@ the git history.*
   reachable for as long as it had been running. The fix itself is unchanged;
   only the claim about impact was false.
 
-[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.2...HEAD
+[Unreleased]: https://github.com/natrontech/wattroom/compare/2027.01.12...HEAD
+[2027.01.12]: https://github.com/natrontech/wattroom/compare/2027.01.11...2027.01.12
+[2027.01.11]: https://github.com/natrontech/wattroom/compare/2027.01.10...2027.01.11
+[2027.01.10]: https://github.com/natrontech/wattroom/compare/2027.01.9...2027.01.10
+[2027.01.9]: https://github.com/natrontech/wattroom/compare/2027.01.8...2027.01.9
+[2027.01.8]: https://github.com/natrontech/wattroom/compare/2027.01.7...2027.01.8
+[2027.01.7]: https://github.com/natrontech/wattroom/compare/2027.01.6...2027.01.7
+[2027.01.6]: https://github.com/natrontech/wattroom/compare/2027.01.5...2027.01.6
+[2027.01.5]: https://github.com/natrontech/wattroom/compare/2027.01.4...2027.01.5
+[2027.01.4]: https://github.com/natrontech/wattroom/compare/2027.01.3...2027.01.4
+[2027.01.3]: https://github.com/natrontech/wattroom/compare/2027.01.2...2027.01.3
 [2027.01.2]: https://github.com/natrontech/wattroom/compare/2027.01.1...2027.01.2
 [2027.01.1]: https://github.com/natrontech/wattroom/compare/2026.12.18...2027.01.1
 [2026.12.18]: https://github.com/natrontech/wattroom/compare/2026.12.17...2026.12.18

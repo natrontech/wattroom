@@ -63,8 +63,6 @@ export interface ClaimHost {
 	/** The mic path has no fault to report once the mic lives elsewhere. */
 	clearFault(): void;
 	closeCam(): Promise<void>;
-	/** Re-stamp the "I was in voice here" note, so it stops vetoing a rejoin. */
-	noteVoice(): void;
 }
 
 export type Claims = ReturnType<typeof createClaims>;
@@ -126,8 +124,6 @@ export function createClaims(host: ClaimHost) {
 		host.clearFault();
 		micBeforeHandoff = host.micOn();
 		if (micBeforeHandoff) host.closeMic();
-		// The note stops vetoing a rejoin in the tab that now holds the mic.
-		host.noteVoice();
 		await host.closeCam();
 		// Screenshare deliberately stays. Sharing a laptop screen while riding
 		// from the tablet is a real thing to want, and unlike a mic two shares

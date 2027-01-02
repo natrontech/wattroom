@@ -328,7 +328,7 @@
 		dip = { at: clock, lost: breadLost(seq) };
 		ring(
 			`dip ${seq}`,
-			dip.lost ? 'fault' : 'poke',
+			dip.lost ? 'life-lost' : 'blub',
 			TABLE_X,
 			dip.lost ? `${name} loses the bread` : `${name} dips the bread`,
 			0,
@@ -343,7 +343,7 @@
 	$effect(() => {
 		const at = lounge?.smashedAt ?? 0;
 		if (smashSeen !== undefined && at > smashSeen) {
-			ring('marmite', 'cheer', TABLE_X, 'The marmite is smashed');
+			ring('marmite', 'cheers', TABLE_X, 'The marmite is smashed');
 			toasts.push('The marmite is smashed: marzipan for everyone.');
 		}
 		smashSeen = at;
@@ -602,7 +602,7 @@
 	function celebratePlate(plates: number) {
 		const km = `${(plates * 1000).toLocaleString('de-CH')} km together`;
 		plateAt = burstAt = clock;
-		play('fanfare', { say: km });
+		play('medal', { say: km });
 		toasts.push(`${km}. A new plate on the km stone.`);
 	}
 
@@ -662,7 +662,7 @@
 				(c) => c.level === undefined || !byId.get(c.id)?.you,
 			);
 			if (heard.length)
-				play(heard.some((c) => c.level !== undefined) ? 'fanfare' : 'summit');
+				play(heard.some((c) => c.level !== undefined) ? 'level-up' : 'summit');
 		});
 	});
 	/** Who dances right now: a cheer of theirs, unless they are doing something else. */
@@ -1004,10 +1004,10 @@
 				if (r.id === you || r.emoteTo === you)
 					ring('heart', 'reaction', by, `${r.name} sends a heart`, 0);
 			} else if (r.emote === 'wave') {
-				ring(`wave ${r.id}`, 'reaction', by, `${r.name} waves`, 0, -3);
+				ring(`wave ${r.id}`, 'reaction', by, `${r.name} waves`, 0);
 				if (crowd(waves, WAVES_TO_START)) startWave();
 			} else if (r.emote === 'cheers') {
-				ring(`cheers ${r.id}`, 'cheer', by, `${r.name} raises a mug`, 0);
+				ring(`cheers ${r.id}`, 'bottle', by, `${r.name} raises a mug`, 0);
 				if (crowd(cheersAt, CHEERS_TO_PROSCHT)) proscht();
 			} else if (r.emote === 'stadium') startWave();
 		}
@@ -1037,7 +1037,7 @@
 	function startWave() {
 		if (clock - waveAt < WAVE_SEC) return;
 		waveAt = clock;
-		ring('stadium', 'cheer', 160, 'A stadium wave', WAVE_SEC, 4);
+		ring('stadium', 'cheers', 160, 'A stadium wave', WAVE_SEC);
 	}
 
 	/** Proscht: every mug in the room goes up, and confetti falls. */
@@ -1047,7 +1047,7 @@
 	function proscht() {
 		if (clock - proschtAt < PROSCHT_SEC) return;
 		proschtAt = burstAt = clock;
-		ring('proscht', 'cheer', 160, 'Proscht!', PROSCHT_SEC, 12);
+		ring('proscht', 'cheers', 160, 'Proscht!', PROSCHT_SEC);
 		if (!albumLoaded || album.some((s) => s.kind === 'proscht')) return;
 		album = [...album, { kind: 'proscht', seenAt: new Date().toISOString() }];
 		void saveSighting(station, 'proscht');
@@ -1057,9 +1057,9 @@
 	/** Where the clock, the lamp, the window, the stove and the bowl sound from. */
 	const CLOCK_X = 227;
 	const FLIPS = {
-		lamp: { cue: 'equip', x: 89, say: 'The lamp' },
-		window: { cue: 'shutter', x: 160, say: 'The window' },
-		stove: { cue: 'whoosh', x: 226, say: 'The stove' },
+		lamp: { cue: 'lamp', x: 89, say: 'The lamp' },
+		window: { cue: 'window', x: 160, say: 'The window' },
+		stove: { cue: 'stove', x: 226, say: 'The stove' },
 	} satisfies Record<string, { cue: CueId; x: number; say: string }>;
 
 	/**
@@ -1069,19 +1069,12 @@
 	 * while the tab is hidden, and its sounds do not.
 	 */
 	const rang = new Map<string, number>();
-	function ring(
-		what: string,
-		cue: CueId,
-		x: number,
-		say: string,
-		hold = 2,
-		semitones = 0,
-	) {
+	function ring(what: string, cue: CueId, x: number, say: string, hold = 2) {
 		const now = performance.now() / 1000;
 		if (now - (rang.get(what) ?? -Infinity) < hold) return;
 		rang.set(what, now);
 		const { ox } = middleOf(roomW, roomH, cinema);
-		play(cue, { pan: ((ox + x) / roomW - 0.5) * 1.2, say, semitones });
+		play(cue, { pan: ((ox + x) / roomW - 0.5) * 1.2, say });
 	}
 	const flipped = (what: keyof typeof FLIPS) =>
 		ring(what, FLIPS[what].cue, FLIPS[what].x, FLIPS[what].say);
@@ -1100,6 +1093,14 @@
 		doingOf = Object.fromEntries(
 			all.flatMap((f) => (f ? [[f.id, f.doing ?? '']] : [])),
 		);
+	}
+
+	/** The same for one rider, or why they are away. */
+	function upTo(id: string): string {
+		const r = byId.get(id);
+		return r?.away
+			? awayState(r.awayReason).label.toLowerCase()
+			: DOING_WORDS[doingOf[id] ?? ''];
 	}
 
 	function heart(x: number, y: number) {
@@ -1178,7 +1179,7 @@
 				box: { x: who.x - ox - 9, y: who.head - oy - 2, w: 18, h: 25 },
 				says: r?.you
 					? 'You: wave, dance, change your look'
-					: `${r?.name ?? ''}, ${DOING_WORDS[doingOf[who.id] ?? '']}`,
+					: `${r?.name ?? ''}, ${upTo(who.id)}`,
 			};
 		}
 		if (place) return { kind: 'seat', seat, box: place, says: 'Sit here' };
@@ -1318,12 +1319,12 @@
 			if (on === 'fondue') live?.room({ emote: 'dip' });
 			else if (on === 'marmite') {
 				live?.room({ emote: 'smash' });
-				ring('smash', 'poke', TABLE_X, 'You smash the marmite', 0);
+				ring('smash', 'finale', TABLE_X, 'You smash the marmite', 0);
 			} else if (on) {
 				bites = takeBite(day.key);
 				ring(
 					'bite',
-					'poke',
+					'reaction',
 					TABLE_X,
 					on === 'zopf' ? 'A bite of the Zopf' : 'A Gipfeli',
 					0,
@@ -1492,7 +1493,7 @@
 								onclick={(e) => touch(tag.id, e)}
 								title={r.you
 									? 'You: your look, a wave, a dance'
-									: `${r.name}, ${DOING_WORDS[doingOf[r.id] ?? '']}`}
+									: `${r.name}, ${upTo(r.id)}`}
 								aria-label={described(tag.id)}
 								class="font-display pixel-words absolute flex -translate-x-1/2 items-center gap-1 leading-none font-semibold whitespace-nowrap {scale >=
 								4
@@ -1518,7 +1519,7 @@
 										{levelFromXp(r.totalXp)}
 									</span>{/if}
 								<span class="min-w-0 truncate">{r.name}</span>
-								{#if r.muted}<MicOff
+								{#if r.muted && !r.away}<MicOff
 										size={12}
 										class="text-muted shrink-0"
 									/>{/if}

@@ -30,7 +30,7 @@ Cost: S is one PR, M a few, L a milestone, XL new infrastructure or operations.
 
 **Real places and climb names on your road** (L; #3127, #3128, #3131, #3134, #3136, #3148). Village signs, the pass sign, fountains and churches stand at their real metres in the world. Climbs carry their real names on the climb card and in the FTP prompt. A road that reads like itself is more fun, but generated villages and numbered climbs already give rhythm. Needs: 'A real map of your route' (the geo pack) and 'Privacy zones'.
 
-**A real map of your route** (XL; #3124, #3125, #3126, #3133, #3138). The route page, the picker and the ride page show a map of the road. It comes from WattRoom's own weekly copy of OpenStreetMap, credited on every surface. Riders like to see where a road goes, but the route drawing and profile already show what they will ride. Needs: Disk and a weekly timer on the operator's host (janlauber/homelab).
+**A real map of your route** (XL; #3124, #3125, #3126, #3133, #3138). The route page, the picker and the ride page show a map of the road. It comes from WattRoom's own weekly copy of OpenStreetMap, credited on every surface. Riders like to see where a road goes, but the route drawing and profile already show what they will ride. Since 2027-01 your own route has one on its page, in the scout and on the ride, drawn by WattRoom from the land its world is built of; a map that pans and zooms freely, with every street's name, is what stays parked. Needs: Disk and a weekly timer on the operator's host (janlauber/homelab).
 
 **Real gradients from survey heights** (XL; #3129, #3130). An imported route rides on swisstopo heights in Switzerland and Copernicus heights elsewhere. Bridges and tunnels ride flat, and grades match the real road. The trainer's resistance follows the true grade instead of GPS noise, which a rider feels on every climb. Needs: The geo pack host from 'A real map of your route' and map matching from 'Real places and climb names'.
 
@@ -70,7 +70,7 @@ Cost: S is one PR, M a few, L a milestone, XL new infrastructure or operations.
 
 ## M17: The living world
 
-**Real villages, fields, forests and water along your road** (XL; #3179, #3180, #3181, #3182). The world draws the real place: houses on real footprints, fields, forest, streams with bridges, and lakes. Houses take regional styles, and inside privacy zones the generator still invents the scenery. Riding through a village you know is a pull, but the generated world already looks plausible. Needs: The M14 real map: the geo pack on the host (#3124, #3125) and the corridor (#3128).
+**Real scenery for a crew** (M; from #3179). A rider's own route rides through the real place since January 2027 ([docs/spec/world.md](../spec/world.md) "Real scenery"); a crew on it still rides an invented country. Needs: Jan's yes, and new words in the privacy notice, which promises a crew is never told where a road is.
 
 **Alpine road furniture and real landmarks** (L; #3271, #3183, #3184). Avalanche galleries, snow poles, huts, summit crosses and cattle grids appear where the map has them. Real landmarks take fixed slots in the set-piece schedule, and small kits fill long empty stretches. It makes a pass look like a pass; filler for long empty stretches is what riders would miss most. Needs: The M14 corridor (#3128, #3179).
 

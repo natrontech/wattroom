@@ -57,12 +57,13 @@ export function dress(
 		name: r.name,
 		...outfitOf(r.id, r.loungeLook),
 		speaking: !!r.speaking,
-		muted: !!r.muted,
+		// Away closes the mic too: asleep says it, without the headphones.
+		muted: !!r.muted && !r.away,
 		away: r.away ? (r.awayReason ?? '') : undefined,
 		sounding: !!r.sounding,
 		faded: !!r.linkLost,
 		seat: r.seat,
-		emote: r.emote,
+		emote: r.away ? undefined : r.emote,
 	};
 }
 
@@ -166,7 +167,7 @@ export function idleOf(id: string, sec: number, music: boolean): Doing {
 	const slot = Math.floor((sec + (fnv(id) % IDLE_SLOT_SEC)) / IDLE_SLOT_SEC);
 	const pick = hash3(fnv(id), slot, 61);
 	if (pick < 0.3) return '';
-	const list: Doing[] = ['sip', 'read', 'phone', 'stretch', 'sip', 'nap'];
+	const list: Doing[] = ['sip', 'read', 'phone', 'stretch', 'sip'];
 	if (music) list.push('nod', 'nod');
 	return list[Math.floor(hash3(fnv(id), slot, 67) * list.length)];
 }
@@ -302,7 +303,10 @@ export function crewOf(
 	const rest = seatedOf(riders, away, cooling);
 	const up = (f: Figure): Figure => ({
 		...f,
-		doing: f.speaking ? '' : idleOf(f.id, now.sec, now.music),
+		doing:
+			f.speaking || f.away !== undefined
+				? ''
+				: idleOf(f.id, now.sec, now.music),
 	});
 	// Slots: the sofa's seats 0 to 3, then SEATS + each floor spot.
 	const spots = floorSpots(Math.max(SCENE_W, w), h, cinema);
@@ -322,7 +326,11 @@ export function crewOf(
 		const place = PLACES.find((p) => p.seat === f.seat);
 		if (place && !taken.has(place.seat) && (!place.front || front)) {
 			taken.add(place.seat);
-			placed.push({ f: { ...f, doing: place.doing }, x: place.x, y: place.y });
+			placed.push({
+				f: { ...f, doing: f.away === undefined ? place.doing : '' },
+				x: place.x,
+				y: place.y,
+			});
 			continue;
 		}
 		const want = f.seat && f.seat <= SEATS ? f.seat - 1 : was.get(f.id);
@@ -483,9 +491,9 @@ function goalsOf(crew: Crew) {
 /**
  * The crew with whoever is on the way to their place lifted out of it and
  * walking: a newcomer from the door on the left wall, anyone whose place
- * changed from where they were. Nobody walks while the room settles, onto a
- * trainer, or while away. `walks` is rewritten, so a screen passes the same
- * one every frame; `room` names the room's size.
+ * changed from where they were, awake until they are there. Nobody walks
+ * while the room settles, or onto a trainer. `walks` is rewritten, so a screen
+ * passes the same one every frame; `room` names the room's size.
  */
 export function walk(crew: Crew, walks: Walks, t: number, room: string): Crew {
 	if (walks.room !== room) {
@@ -513,7 +521,7 @@ export function walk(crew: Crew, walks: Walks, t: number, room: string): Crew {
 		if (was && was.x === to.x && was.y === to.y) continue;
 		const going = walks.on.get(id);
 		walks.on.delete(id);
-		if (!settled || to.jump || to.f.away !== undefined) continue;
+		if (!settled || to.jump) continue;
 		const from = going ? along(going, t) : (was ?? DOOR_SPOT);
 		const path = pathOf({ x: from.x, y: from.y }, to);
 		const len = path.reduce(
@@ -555,7 +563,7 @@ export function walk(crew: Crew, walks: Walks, t: number, room: string): Crew {
 		placed: off(crew.placed),
 		standing: off(crew.standing),
 		walking: [...walks.on].map(([id, w]) => ({
-			f: { ...goals.get(id)!.f, doing: '' },
+			f: { ...goals.get(id)!.f, doing: '', away: undefined },
 			...along(w, t),
 			step: Math.floor((t - w.start) * 8) % 4,
 			crouch: squat(w, t),

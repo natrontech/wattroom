@@ -66,7 +66,8 @@ export function surfaceOf(route: Route, lift = ROAD_LIFT) {
 		const p = own(d, u);
 		const on = earlierAt(route, d);
 		if (on >= 0) {
-			const q = footOn(route, on, p.x, p.z);
+			// Short of halfway between the two: a ride that turned on the spot finds its way out there, never itself.
+			const q = footOn(route, on, p.x, p.z, (on + onRoad(route, d)) / 2);
 			// Eased over its shoulder, or a rider would hop and tip where the two asphalts meet.
 			const w = 1 - smoothstep(ROAD_W / 2 - 0.1, FORMATION, q.off);
 			if (w > 0) p.y += (seen(q.d, q.u).y - p.y) * w;
@@ -147,12 +148,19 @@ function banksAlong(route: Route): Float64Array | null {
 }
 
 /** The point of a road near its metre `near` that (x, z) lies beside: its metre, how far left of it and how far off. */
-function footOn(route: Route, near: number, x: number, z: number) {
+function footOn(
+	route: Route,
+	near: number,
+	x: number,
+	z: number,
+	most = Infinity,
+) {
 	const reach = 60;
 	const a = Math.max(0, Math.floor((near - reach) / route.step));
 	const b = Math.min(
 		route.x.length - 2,
 		Math.ceil((near + reach) / route.step),
+		Math.ceil(most / route.step) - 1,
 	);
 	let off = Infinity;
 	let d = near;

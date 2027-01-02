@@ -4,6 +4,7 @@ import { gameCues, golfMoment } from '#lib/session/game-cues.ts';
 import { lineCue } from '#lib/session/start-line.ts';
 import { serverNow } from '#lib/server-clock.ts';
 import { changes } from '#lib/sound/changes.ts';
+import type { CueId } from '#lib/sound/cue-catalogue.ts';
 import { PAN_LIMIT, play, playCountdownTick } from '#lib/sound/cues.ts';
 import type { RaceReadout } from '#lib/race/race-view.ts';
 import { passes } from '#lib/race/wheel.ts';
@@ -42,13 +43,19 @@ export interface SoundDeps extends RideSoundDeps {
 	startLine: () => StartLine | null | undefined;
 }
 
+/** What the start line's sounds say under it, for a caption. */
+const LINE_SAYS: Partial<Record<CueId, string>> = {
+	invite: 'The start line is open',
+	join: 'A rider is at the start line',
+	leave: 'A rider left the start line',
+	equip: 'A trainer is ready',
+};
+
 export function createSessionSounds(deps: SoundDeps) {
 	// Pause and resume are the one phase change that tells the legs to do
-	// something different, and they were the silent one (#834). The block cue
-	// is exactly right for it: the target just changed.
+	// something different, and they were the silent one (#834).
 	const heardPause = changes<boolean>((paused) =>
-		play('block', {
-			semitones: paused ? -5 : 0,
+		play(paused ? 'pause' : 'resume', {
 			say: paused ? 'Session paused' : 'Session resumed',
 		}),
 	);
@@ -59,7 +66,7 @@ export function createSessionSounds(deps: SoundDeps) {
 	// that as a crash rather than the coach stopping it.
 	const heardEnd = changes<string>((phase, previous) => {
 		if (phase === 'done' && (previous === 'running' || previous === 'paused'))
-			play('fanfare', { say: 'Session finished' });
+			play('finish', { say: 'Session finished' });
 	});
 	$effect(() => heardEnd(deps.phase() ?? 'idle'));
 
@@ -69,19 +76,19 @@ export function createSessionSounds(deps: SoundDeps) {
 	// visual half; a toast says why they did.
 	const heardCoach = changes<string>((coach, previous) => {
 		if (!coach || coach !== deps.me() || !previous) return;
-		play('handoff');
+		play('handoff', { say: 'You are coaching now' });
 		toasts.push("You're coaching the session now.");
 	});
 	$effect(() => heardCoach(deps.coach() ?? ''));
 
 	// A session cancelled before its count-in finished (#4562): the pick,
 	// the start line or the countdown is gone, for everyone who saw it. One
-	// that ran and ended passes through `done` and has its fanfare above.
+	// that ran and ended passes through `done` and has its finish above.
 	// A cancel pressed on this screen has its own toast, with the Undo; the
 	// coach whose session somebody else cancelled hears it like everyone.
 	const heardOpen = changes<string>((coach, previous) => {
 		if (coach || !previous || deps.phase() === 'done') return;
-		play('block', { semitones: -5 });
+		play('pause', { say: 'Session cancelled' });
 		if (!cancelledOnThisScreen()) toasts.push('The session was cancelled.');
 	});
 	$effect(() => heardOpen(deps.coach() ?? ''));
@@ -112,7 +119,7 @@ export function createSessionSounds(deps: SoundDeps) {
 		seenLine = line;
 		if (before === undefined) return;
 		const cue = lineCue(before, line);
-		if (cue) play(cue.id, { semitones: cue.shift });
+		if (cue) play(cue, { say: LINE_SAYS[cue] });
 	});
 
 	// A game's cues from here, like the sprint's (#1412 for sprints, audit
@@ -137,7 +144,7 @@ export function createSessionSounds(deps: SoundDeps) {
 		heardWheel(!!race.inWheel);
 		if (before && before.at !== race.at)
 			for (const side of passes(before, race))
-				play('whoosh', { pan: side * PAN_LIMIT });
+				play('pass', { pan: side * PAN_LIMIT });
 	});
 }
 
@@ -152,8 +159,7 @@ export function createGameSounds(deps: Pick<SoundDeps, 'game' | 'me'>): void {
 		const before = seenGame;
 		seenGame = game;
 		if (!game) return;
-		for (const cue of gameCues(before, game, deps.me()))
-			play(cue.id, { semitones: cue.shift });
+		for (const cue of gameCues(before, game, deps.me())) play(cue);
 	});
 
 	// Watt Golf's run-in is a clock, not a state change: which second was

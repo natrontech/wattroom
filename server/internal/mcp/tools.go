@@ -107,7 +107,9 @@ var tools = []tool{
 		Name:  "get_schedule",
 		Title: "Plan and crew sessions",
 		Description: "What is planned: `plan`, the rider's own planned days from yesterday on (`id`, `day`, " +
-			"`workoutId`, `workoutName`, its `minutes` unless it is a `Route ride`, `coach` when a coach planned it); the rider's crews (`id`, `name`); and `sessions`, every crew session from " +
+			"`workoutId`, `workoutName`, its `minutes` unless it is a `Route ride`, `coach` when a coach planned it; " +
+			"`libraryId` in place of `workoutId` on a WattRoom library workout, and `trainingId` on a day of the " +
+			"training plan the rider follows, so plan around those); the rider's crews (`id`, `name`); and `sessions`, every crew session from " +
 			"now on, soonest first (workout, `startsAt`, crew, voice channel, how many said they are in, `mine` " +
 			"when the rider planned it). A " +
 			"session on a route reads `Route ride` with its `km` and `gainM`.",
@@ -223,7 +225,8 @@ var tools = []tool{
 		Name:  "unplan_workout",
 		Title: "Unplan a day",
 		Description: "Takes a planned workout off its day; the workout stays on the shelf. Answers its `day` " +
-			"and `workoutId`, which plan_workout takes to put it back.",
+			"and `workoutId`, which plan_workout takes to put it back. A WattRoom library workout answers its " +
+			"`workoutName` alone: only the rider can plan it again, so ask first.",
 		InputSchema: object(map[string]any{"planId": planID}, "planId"),
 		Annotations: changes,
 		write:       true,

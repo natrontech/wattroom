@@ -94,6 +94,21 @@ export const AUTO_MAX = 0.05;
 export const FLOOR_WINDOW_MS = 5000;
 export const FLOOR_TAU_MS = 20;
 
+/**
+ * How much noise cancellation may take (SPEC), in dB. On real voices quality
+ * is flat from 25 to 30 and falls on both sides (RESEARCH §22.9). 40 was the
+ * only setting until 2027-01, set on synthetic speech. Light is for a soft or
+ * distant voice: across a room it loses a quarter of the words 28 does.
+ */
+export const NOISE_DB = { light: 15, standard: 28, strong: 40 } as const;
+export type NoiseStrength = 'off' | keyof typeof NOISE_DB;
+
+/** SPEC: DeepFilterNet3's 30 ms, and 512 samples to gather its frames. */
+export const DENOISE_DELAY = 1952;
+/** SPEC: a voice noise cancellation left quiet comes back up to -26 dBFS. */
+export const LIFT_TO = 0.05;
+export const LIFT_MAX_DB = 10;
+
 export function voiceDspOptions(sampleRate: number): VoiceDspOptions {
 	return {
 		sampleRate,
@@ -109,5 +124,11 @@ export function voiceDspOptions(sampleRate: number): VoiceDspOptions {
 		autoMax: AUTO_MAX,
 		floorWindowMs: FLOOR_WINDOW_MS,
 		floorTauMs: FLOOR_TAU_MS,
+		dryDelay: DENOISE_DELAY,
+		liftTo: LIFT_TO,
+		liftMaxDb: LIFT_MAX_DB,
+		liftTauMs: 2000,
+		liftPeak: 0.9,
+		quietRoom: 0.002,
 	};
 }

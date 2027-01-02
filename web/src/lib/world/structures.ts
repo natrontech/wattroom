@@ -12,6 +12,7 @@ import type { Route } from '#lib/road/route.ts';
 import { LIT, SNOWED_BY } from './materials';
 import { prng } from './rand';
 import { surfaceOf, yOf } from './road-surface';
+import { sharedAt } from './shared-road';
 import {
 	BORE_BOXES,
 	GALLERY,
@@ -21,6 +22,7 @@ import {
 	TUBE,
 } from './structure-sizes';
 import { FORMATION, ROAD_W } from './terrain/road-profile';
+import type { World } from './world';
 
 /** The colours of what is built: granite and concrete, steel, a tunnel's dark and its lamps, the earth and the snow on a gallery's roof. */
 export type WorksColors = {
@@ -162,7 +164,7 @@ const section = (
 /** A box standing on frame `f`'s road, `along` by `across` at its top, `wider` more at its foot, from scene height `foot` to `top`: a pier, a post. Its four sides and its top. */
 function column(
 	b: Build,
-	f: Frame,
+	f: Pick<Frame, 'at'>,
 	u: number,
 	along: number,
 	across: number,
@@ -234,6 +236,57 @@ function highest(
 		high = Math.max(high, p.ele - groundAt(p.x, p.z));
 	}
 	return high;
+}
+
+/** A pipe's end: a low stone wall across the brook, its foot sunk, and the pipe's dark mouth in it. Metres. */
+const PIPE_END = { thick: 0.45, past: 0.9, up: 0.55, mouth: 1.5, sunk: 1.2 };
+
+/** The stone walls where a brook runs into the road's fill and out of it (world.pipes). */
+export function pipeEnds(
+	out: Pieces,
+	key: string,
+	route: Route,
+	ends: World['pipes'],
+	colors: WorksColors,
+) {
+	const stone = tone(colors.stone);
+	const dark = tone(colors.dark);
+	for (const { x, z, way, level, wide, metre } of ends) {
+		const b = out.at(key, metre);
+		const y = yOf(route, level);
+		const at = (u: number, h: number, a = 0) =>
+			new THREE.Vector3(
+				x - way[1] * u + way[0] * a,
+				h,
+				z + way[0] * u + way[1] * a,
+			);
+		column(
+			b,
+			{ at },
+			0,
+			PIPE_END.thick,
+			wide + 2 * PIPE_END.past,
+			y - PIPE_END.sunk,
+			y + PIPE_END.up,
+			stone,
+		);
+		const [half, face] = [
+			Math.min(PIPE_END.mouth, wide) / 2,
+			PIPE_END.thick / 2 + 0.03,
+		];
+		const top = y + PIPE_END.up - 0.15;
+		b.cap(
+			[
+				at(-half, y - PIPE_END.sunk, face),
+				at(-half, top - 0.2, face),
+				at(-half * 0.6, top, face),
+				at(half * 0.6, top, face),
+				at(half, top - 0.2, face),
+				at(half, y - PIPE_END.sunk, face),
+			],
+			dark,
+		);
+	}
 }
 
 /**
@@ -724,29 +777,46 @@ export function stoneFromOf(climate: { snowline: number; treeline: number }) {
 /** What a road's stretch is given beside it, by how the land lies there and how high it is: what the tests read. */
 export type Edge = 'rail' | 'parapet' | 'guard' | 'wall';
 
+/** A road whose metres this far before and after a spot lie within that of each other turns round on it (the tightest hairpin's are twice as far apart), and no rail stands within `clear` of it: the road itself goes on. */
+const TURN = { by: 10, within: 6, clear: 16 };
+
+/** A stretch of the road given nothing beside it, on one side (+1 left of travel) or both. */
+type Skip = readonly [from: number, to: number, side?: number];
+
 /**
  * Where a road is given what, on each side, in runs of metres: a rail on
  * the drop side of the valley's roads, the mountain's granite parapet
  * there instead; guard stones where the mountain road's edge falls a
  * little; a retaining wall where it is cut into the slope. Nothing on a
- * bridge, in a gallery or a tunnel (`skip`). `stoneFrom` is the height,
+ * bridge, in a gallery or a tunnel, or across a street's mouth (`skip`). `stoneFrom` is the height,
  * metres above sea, from which a road is the mountain's.
  */
 export function edgesOf(
 	route: Route,
 	groundAt: (x: number, z: number) => number,
-	skip: readonly (readonly [number, number])[],
+	skip: readonly Skip[],
 	stoneFrom: number,
 ): { edge: Edge; side: number; from: number; to: number }[] {
 	const out: { edge: Edge; side: number; from: number; to: number }[] = [];
 	const count = Math.floor(route.length / READ.step);
-	const skipped = (d: number) =>
-		skip.some(([a, b]) => d >= a - 2 && d <= b + 2);
+	const skipped = (d: number, side: number) =>
+		skip.some(
+			([a, b, only]) =>
+				d >= a - 2 && d <= b + 2 && (only === undefined || only === side),
+		);
+	const turns: number[] = [];
+	for (let d = TURN.by; d <= route.length - TURN.by; d += TURN.by / 2) {
+		const [a, b] = [at(route, d - TURN.by), at(route, d + TURN.by)];
+		if (Math.hypot(b.x - a.x, b.z - a.z) < TURN.within) turns.push(d);
+	}
+	/** Nothing beside a turn on the spot, nor twice beside a road ridden twice: the first pass has it. */
+	const bare = (d: number) =>
+		sharedAt(route, d) >= 1 || turns.some((t) => Math.abs(d - t) < TURN.clear);
 	for (const side of [1, -1]) {
 		const kinds: (Edge | null)[] = [];
 		for (let i = 0; i <= count; i++) {
 			const d = i * READ.step;
-			if (skipped(d)) {
+			if (skipped(d, side) || bare(d)) {
 				kinds.push(null);
 				continue;
 			}
@@ -783,7 +853,7 @@ export function roadEdges(
 	key: string,
 	route: Route,
 	groundAt: (x: number, z: number) => number,
-	skip: readonly (readonly [number, number])[],
+	skip: readonly Skip[],
 	stoneFrom: number,
 	colors: WorksColors,
 	snow: (d: number) => number = () => 0,
@@ -794,7 +864,10 @@ export function roadEdges(
 	const runs = edgesOf(route, groundAt, skip, stoneFrom);
 	// A rail that runs up to a bridge carries on onto its walkway, unramped.
 	const nearSkip = (d: number) =>
-		skip.some(([a, b]) => Math.abs(d - a) < 6 || Math.abs(d - b) < 6);
+		skip.some(
+			([a, b, only]) =>
+				only === undefined && (Math.abs(d - a) < 6 || Math.abs(d - b) < 6),
+		);
 	for (const { edge, side, from, to } of runs) {
 		const rand = prng(Math.round(from * 13 + side * 7 + 1));
 		if (edge === 'rail')

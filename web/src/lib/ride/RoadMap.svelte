@@ -1,3 +1,8 @@
+<script module lang="ts">
+	/** Your own route's Map close round you, or the whole of it: kept while the app is open, across the views. */
+	let near = $state(false);
+</script>
+
 <script lang="ts">
 	/**
 	 * The Map view (the ride HUD, 2026-11): the road from above as the ground
@@ -7,12 +12,12 @@
 	 * a thin muted line, you are a ring, the riders around you are ink dots
 	 * with their names, each classed climb names its class at its top, and the
 	 * road's end says how far there is to go. No north, no names of places, no
-	 * coordinates: the shape a crew is sent (ADR-0063). A loop of one of
-	 * WattRoom's designed lands (Wattalp, the Valley's Rahmental) is the
-	 * exception: WattRoom's own land, no place of anyone's, so it is drawn on
-	 * the map it runs through (LandMap.svelte), its loop on top: zoomed to the
-	 * loop with the land round it, or the whole land, one tap on the map
-	 * turning it (map-zoom.svelte.ts).
+	 * coordinates: the shape a crew is sent (ADR-0063). Two roads are drawn on
+	 * the map they run through instead, one tap on it turning it between close
+	 * and whole: your own route on the real one, which the server draws up for
+	 * its owner alone (RealMap.svelte), and a loop of one of WattRoom's designed
+	 * lands (Wattalp, the Valley's Rahmental) on that land's (LandMap.svelte,
+	 * map-zoom.svelte.ts).
 	 */
 	import Flag from '@lucide/svelte/icons/flag';
 	import ZoomIn from '@lucide/svelte/icons/zoom-in';
@@ -70,6 +75,57 @@
 		};
 	});
 	const land = $derived(placed?.road === view.road ? placed : null);
+	// The real land, the same the 3D world is built from: none for a road that
+	// is not the rider's own, or off the server's map.
+	let real = $state.raw<{
+		key: string;
+		place: import('#lib/world/real/data.ts').RealPlace;
+		Map: typeof import('#lib/world/RealMap.svelte').default;
+	} | null>(null);
+	const from = $derived(view.from);
+	const realKey = $derived(from ? `${from.id} ${!!from.cut}` : '');
+	$effect(() => {
+		const key = realKey;
+		const route = untrack(() => from);
+		if (!route) return;
+		let gone = false;
+		void import('#lib/world/real/load.ts').then(async ({ loadPlace }) => {
+			const found = await loadPlace(route);
+			if (!found || gone) return;
+			const Map = (await import('#lib/world/RealMap.svelte')).default;
+			if (!gone) real = { key, place: found.place, Map };
+		});
+		return () => {
+			gone = true;
+		};
+	});
+	// `view` is new every tick: the map under it is drawn again only for
+	// another place or the other way round.
+	const turned = $derived(!!from?.turned);
+	const ground = $derived(
+		real && real.key === realKey
+			? { Map: real.Map, at: { place: real.place, turned } }
+			: null,
+	);
+	/** Metres across the map close round you: a few minutes' riding, and the small map's next one. */
+	const NEAR_M = { full: 2500, mini: 900 };
+	/** What stands over the Map view, as the surface pads it: a real map runs on under it, its road kept clear. */
+	let box = $state<HTMLElement>();
+	const inset = $derived.by(() => {
+		const all = w > 0 && h > 0 && !mini && box?.offsetParent;
+		if (!all || !box) return undefined;
+		const [top, left] = [box.offsetTop, box.offsetLeft];
+		return {
+			top,
+			left,
+			right: all.clientWidth - left - w,
+			bottom: all.clientHeight - top - h,
+		};
+	});
+	function closer() {
+		near = !near;
+		play(near ? 'on' : 'off');
+	}
 	/** Metres along the road as ridden, as metres along the map's line. */
 	const onLine = (m: number) => (land?.reverse ? land.line.length - m : m);
 	/** The loop with the land round it, to the screen's shape: none where that draws the land less than 1.25 times as large, as a loop round the land's edge (Kette, the Valley) does. */
@@ -92,7 +148,7 @@
 	});
 	function zoom() {
 		mapZoom.toggle();
-		play('block', mapZoom.loop ? {} : { semitones: -5 });
+		play(mapZoom.loop ? 'on' : 'off');
 	}
 
 	const PIECES = 160;
@@ -182,10 +238,48 @@
 	<div
 		data-testid={mini ? 'mini-map' : 'road-map'}
 		class="relative h-full w-full"
+		bind:this={box}
 		bind:clientWidth={w}
 		bind:clientHeight={h}
 	>
-		{#if land}
+		{#if ground}
+			<div
+				class="absolute {mini ? 'inset-0' : '-z-10'}"
+				style={inset &&
+					`inset:${[inset.top, inset.right, inset.bottom, inset.left].map((px) => `${-px}px`).join(' ')}`}
+			>
+				<ground.Map
+					place={ground.at}
+					road={view.road}
+					climbs={view.climbs}
+					m={view.m}
+					ridden
+					{mates}
+					{toGo}
+					across={mini ? NEAR_M.mini : near ? NEAR_M.full : undefined}
+					{mini}
+					{inset}
+				/>
+			</div>
+			{#if !mini}
+				<!-- The whole map is the target, as a land's is. -->
+				<button
+					type="button"
+					data-testid="map-zoom"
+					class="absolute inset-0 cursor-pointer"
+					aria-label={near ? 'Show the whole route' : 'Show the map round you'}
+					onclick={closer}
+				>
+					<span
+						class="border-frame bg-surface/90 text-ink pointer-events-none absolute right-3 bottom-3 flex items-center gap-1.5 rounded border px-[0.5em] py-[0.15em] text-[max(16px,2.4vh)] leading-snug font-bold whitespace-nowrap"
+					>
+						{#if near}<ZoomOut aria-hidden="true" class="size-[1em]" />
+							Whole route{:else}<ZoomIn aria-hidden="true" class="size-[1em]" />
+							Round you{/if}
+					</span>
+				</button>
+			{/if}
+		{:else if land}
 			{#snippet drawn(box?: import('#lib/world/land-map.ts').MapBox)}
 				<land.Map
 					map={land.map}

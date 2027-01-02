@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Bike from '@lucide/svelte/icons/bike';
+	import Footprints from '@lucide/svelte/icons/footprints';
 	import ListOrdered from '@lucide/svelte/icons/list-ordered';
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import Users from '@lucide/svelte/icons/users';
@@ -51,6 +52,8 @@
 		primary?: string;
 		/** Whether Which stretch applies: Terrain Match picks its own start. */
 		stretch: boolean;
+		/** It needs no trainer, so any device may. */
+		anywhere?: boolean;
 		href: (fromM: number) => string;
 	};
 	const WAYS: Way[] = [
@@ -79,6 +82,15 @@
 			primary: 'Pick a workout',
 			stretch: false,
 			href: () => `/workouts?on=${encodeURIComponent(id)}`,
+		},
+		{
+			key: 'scout',
+			icon: Footprints,
+			label: 'Scout it',
+			line: 'No trainer: look it over, cut and fix it',
+			stretch: false,
+			anywhere: true,
+			href: () => `/workouts/routes/${encodeURIComponent(id)}/scout`,
 		},
 	];
 	let asking = $state(false);
@@ -196,7 +208,7 @@
 		</div>{/if}
 
 	<div class="order-first lg:order-none {onaction ? 'lg:max-xl:hidden' : ''}">
-		{#if spectator}
+		{#if spectator && !chosen.anywhere}
 			<button type="button" disabled class="btn btn-primary btn-lg w-full">
 				{chosen.primary ?? chosen.label}
 			</button>

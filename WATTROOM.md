@@ -13,7 +13,7 @@ Indoor training is boring alone. Zwift answers with a game world; WattRoom answe
 - Roads: a rider's own route or a library climb, ridden in a 3D world in any mode.
 - A hosted service at **wattroom.ch**, open source under **AGPL-3.0**, funded by donations only.
 
-It is not a training plan generator, not an open world, and not a content treadmill.
+It is not a training plan generator, not an open world, and not a content treadmill. It has a handful of hand-written training plans; none is made up for a rider, and none changes itself.
 
 ## Stack and operations
 
@@ -52,7 +52,7 @@ It is not a training plan generator, not an open world, and not a content treadm
 - A ride belongs to the rider: one per device, owned by the app shell, ended only by End ride. Navigation never ends it.
 - One rider, one voice: the first screen to join voice carries voice and camera, every other screen is a controller.
 - A rider's phone is the remote of their ride wherever it started. A ride alone reaches it on the rider's own lane of the lobby socket, which carries nothing to anyone else.
-- The phone remote and the now bar are one set of ride controls, drawn from one list: the phone offers what the riding screen's bar offers, and holds the rest with a line that says why. The remote fits the phone's screen and never scrolls.
+- The phone remote runs the now bar's own controls, and draws only what works now: what the big screen shows, the crew, the workout's clock, and Easier and Harder under the thumb with the gear as the one big number. The bar's ⚑ stays on the bar. The remote fits the phone's screen and never scrolls.
 - One sensor, one screen: the hub arbitrates which screen holds a trainer.
 - The client owns the trainer and the workout. A network hiccup never drops a target. Trainer reconnect mid-interval is core, not polish.
 - Trainers are FTMS behind the `Trainer` interface, with a simulator for development and CI. Control-point writes are serialized. ANT+ is out.
@@ -60,6 +60,7 @@ It is not a training plan generator, not an open world, and not a content treadm
 - Heart-rate zones anchor on LTHR. Training load uses Coggan math under trademark-safe names, and nudges, never gates.
 - Virtual gears are a multiplier on the simulated road: no dip on a shift, no auto-shift, no Zwift protocol.
 - A planned week comes from intervals.icu, pulled once; the token and the week are kept nowhere.
+- A training plan is a few weeks of library workouts put on a rider's own days, one at a time. The app offers an easier ride on a tired day and never swaps one by itself.
 - Sprint moments flip the trainer from ERG to SIM for the window, then back.
 - Game modes are rule modules over the workout engine, all targets relative to FTP.
 - A game picked on a ride alone runs on that ride, counted in like a workout. The hub keeps its score on the rider's own lane; no crew sees it.
@@ -77,13 +78,14 @@ It is not a training plan generator, not an open world, and not a content treadm
 - The roadside paints, sounds and informs. It never touches a trainer, a position or a score.
 - The world is keyed by place, never by the route file. A climb belongs to the map.
 - Maps come from our own copy of OpenStreetMap, served from wattroom.ch.
+- Your own route rides through what really stands along it, and is mapped on it, read from that copy and a survey's heights by our server. No map company is asked for it, and nobody, you included, is shown what stands round its two ends.
 - A route keeps its place with care: sealed or not stored, cut per audience by the server.
 - The rider is a figure that is dressed, never measured: a chosen build, height and skin tone, no face.
 - Cosmetics are earned, never bought, traded, random or expiring.
 
 ## Music, voice and media
 
-- Voice goes out full-band Opus. DeepFilterNet3 on the rider's machine takes the noise out, then a gate that sets itself from the room shuts the pauses. The browser's own noise suppression stays off, except on a phone, which runs neither of those. The echo canceller hears crew voices only, never music. Voice is processed, music never is.
+- Voice goes out full-band Opus. DeepFilterNet3 on the rider's machine takes the noise out, as much as the rider picks, and shows what it took; then a gate that sets itself from the room shuts the pauses. The browser's own noise suppression stays off, except on a phone, which runs neither of those. The echo canceller hears crew voices only, never music. Voice is processed, music never is.
 - The jukebox is a synced YouTube queue. YouTube's terms bind the player: a tile of at least 200×200 px, always visible while it plays, nothing overlaid, no audio-only mode, no auto-advance while it is off screen.
 - A YouTube playlist is one queue entry. A saved playlist is a saved queue. Uploaded MP3s join the crew's pool.
 - Spotify is a link out, never an API integration.

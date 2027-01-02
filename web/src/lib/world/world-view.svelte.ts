@@ -49,7 +49,7 @@ export const HELD_S = 300;
 let caps: { webgl2: boolean; multiDraw: boolean } | null = null;
 
 /** What this browser can draw, asked once a page on a throwaway context let go at once. */
-function capabilities() {
+export function capabilities() {
 	if (caps) return caps;
 	try {
 		const gl = document.createElement('canvas').getContext('webgl2');

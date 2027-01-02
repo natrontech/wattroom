@@ -131,6 +131,27 @@ describe('channelConnection', () => {
 		vi.restoreAllMocks();
 	});
 
+	it('comes back after a reload from any page but another channel (#480)', async () => {
+		const note = { key: 'v:lounge', crew: 'c', name: 'Lounge', mic: false };
+		const tab = { 'wattroom.tab.v1': 'tab-a' } as Record<string, string>;
+		const store = {
+			getItem: (key: string) =>
+				tab[key] ??
+				JSON.stringify({ 'tab-a': { ...note, at: Date.now(), left: true } }),
+			setItem() {},
+		};
+		vi.stubGlobal('sessionStorage', store);
+		vi.stubGlobal('localStorage', store);
+		try {
+			await channelConnection.comeBack('/crew/c/v/other');
+			expect(channelConnection.call).toBe(null);
+			await channelConnection.comeBack('/workouts');
+			expect(channelConnection.call?.address.home).toBe('/crew/c/v/lounge');
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
 	it('rides a live session only once you joined it (ADR-0059)', () => {
 		vi.spyOn(account, 'me', 'get').mockReturnValue({ id: 'me' } as never);
 		const connection = channelConnection.join(

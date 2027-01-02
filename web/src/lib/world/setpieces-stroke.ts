@@ -51,6 +51,8 @@ const SIZE: Partial<Record<PieceKind | 'herd', Size>> = {
 	herd: 'medium',
 	chapel: 'landmark',
 };
+/** What a map shows where it stands: none is invented on a real place (real/town.ts draws its own). */
+const MAPPED = new Set<PieceKind>(['house', 'barn', 'chapel', 'hut']);
 /** Where a piece is tried along the road from where it was planned, nearest first. */
 const SHIFTS = [0, 15, -15, 30, -30, 45, -45, 60, -60];
 /** A stretch this steep over STEEP_M gets the danger sign (#4240): Swiss roads sign steep grades from about 8 %. */
@@ -358,7 +360,8 @@ export function planStroke(line: Line, k: number, plan: Plan) {
 				if (
 					!ground.clearOf(x, z, need) ||
 					!free(x, z, k) ||
-					biomeAt(x, z) === null
+					biomeAt(x, z) === null ||
+					(MAPPED.has(kind) && ground.scene?.mappedAt?.(x, z))
 				)
 					continue;
 				const turn =
@@ -766,7 +769,10 @@ export function planStroke(line: Line, k: number, plan: Plan) {
 					) ?? s;
 			const q = w.at(gate);
 			plan.named(here);
-			const top = `${Math.round(p.h)} m`;
+			// A real pass has a name already, and the map does not say it: its height alone.
+			const real = ground.scene?.real;
+			const top = `${Math.round(p.h + (real?.datum ?? 0))} m`;
+			const words = real ? [top] : [here.pass, top];
 			const g = filed(s);
 			const at = (
 				kind: KitKind & PieceKind,
@@ -798,14 +804,16 @@ export function planStroke(line: Line, k: number, plan: Plan) {
 				at('flag', 'kit', -14 + f * 5, -1, 11, 10, sub(3e6, 3 + f), {
 					flag: f,
 				});
-			sign(s - 30, 1, PASS_SIGN_OFF, 'pass', [here.pass, top], 2.6, 1.1);
-			sign(s + 30, -1, PASS_SIGN_OFF, 'pass', [here.pass, top], 2.6, 1.1);
+			sign(s - 30, 1, PASS_SIGN_OFF, 'pass', words, 2.6, 1.1);
+			sign(s + 30, -1, PASS_SIGN_OFF, 'pass', words, 2.6, 1.1);
 			if (posts(gate))
 				arches.push({
 					x: q.x,
 					z: q.z,
 					turn: q.along,
-					label: `KOM · ${here.pass.toUpperCase()}`,
+					label: real
+						? `KOM · ${((cl.topM - cl.startM) / 1000).toFixed(1)} KM`
+						: `KOM · ${here.pass.toUpperCase()}`,
 				});
 		}
 	}

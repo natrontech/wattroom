@@ -246,7 +246,8 @@ export const PIXEL_LAND = /* glsl */ `
 		float patchy = mix(landNoise(pos.xz / 11.0) * 0.7 + (dist < 70.0 ? landNoise(pos.xz / 3.6) * 0.3 : 0.15), 0.48, smoothstep(250.0, 400.0, dist));
 		if (patchy > 0.6) c = c * 1.14 + vec3(0.012, 0.022, 0.0);
 		else if (patchy < 0.36) c *= 0.86;
-		return c;
+		// On a hill across the valley a field is a small square: a hint of it there, never a mosaic.
+		return mix(c, base, 0.8 * smoothstep(500.0, 1300.0, dist));
 	}
 	/** A round dot in each cell of q whose hash passes over, size of the cell across: its hash, or -1 off it. */
 	float landDot(vec2 q, float over, float size) {
@@ -316,11 +317,11 @@ export const PIXEL_LAND = /* glsl */ `
 		float f = fwidth(n) + 0.03;
 		return smoothstep(n - f, n + f, share);
 	}
-	// Rock: a cliff in strata, a darker band every few metres of its height; at its foot, scree.
+	// Rock: a cliff in strata, a darker band every few metres of its height, gone before they close up into lines; at its foot, scree.
 	vec3 rockLand(vec3 c, vec3 pos, float dist, float up, float bare) {
 		float s = pos.y / 3.4 + landNoise(pos.xz / 18.0) * 1.6;
 		float fs = fwidth(s) + 1e-4;
-		float strata = (1.0 - smoothstep(0.22 - fs, 0.22 + fs, fract(s))) * smoothstep(0.86, 0.7, up) * (1.0 - smoothstep(500.0, 800.0, dist));
+		float strata = (1.0 - smoothstep(0.22 - fs, 0.22 + fs, fract(s))) * smoothstep(0.86, 0.7, up) * (1.0 - smoothstep(90.0, 260.0, dist));
 		c *= 1.0 - 0.13 * strata;
 		float k = landDot(pos.xz / 1.3, 0.5, 0.36 + 0.1 * landHash(floor(pos.xz / 1.3) + 3.0));
 		float scree = step(0.0, k) * bare * smoothstep(0.7, 0.86, up) * (1.0 - smoothstep(90.0, 140.0, dist));

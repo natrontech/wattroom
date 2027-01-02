@@ -9,6 +9,7 @@
 
 	let {
 		level = 0,
+		before = 0,
 		effective,
 		setting,
 		transmitting = false,
@@ -18,6 +19,8 @@
 	}: {
 		/** Own mic level this instant, analyser RMS 0..1. */
 		level?: number;
+		/** The same before noise cancellation took its part: the pale bar. */
+		before?: number;
 		/** The mark actually gating you: the room's, or yours doubled under
 		 *  music. None while nothing is gating you. */
 		effective?: number;
@@ -58,7 +61,11 @@
 		style="left: {HALF_THUMB}px; right: {HALF_THUMB}px"
 	>
 		<div
-			class="h-full rounded-full {transmitting
+			class="bg-ink/25 absolute inset-y-0 left-0 rounded-full transition-[width] duration-(--dur-press)"
+			style="width: {gatePct(before)}%"
+		></div>
+		<div
+			class="relative h-full rounded-full {transmitting
 				? 'bg-z4'
 				: 'bg-muted/60'} transition-[width] duration-(--dur-press)"
 			style="width: {gatePct(level)}%"

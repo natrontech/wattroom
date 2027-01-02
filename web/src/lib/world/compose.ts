@@ -145,8 +145,6 @@ export type MountOptions = {
 	onRung?: (rung: Rung, why: 'probe' | 'slow') => void;
 	/** A sound the road makes: the cowbell, as the bunch rides past someone a game put out (#3114), and the crowd at a line you ride up to (lines.ts). */
 	onCue?: (cue: 'cowbell' | 'finale') => void;
-	/** A flock took off by the road (skylife.ts): its wings, part of the ambience. */
-	onFlock?: () => void;
 	/** Where the streamed ground's chunks come from: the page's copy, then the build worker (#3606). */
 	grids?: (got: GotGrid) => Grids;
 	/**
@@ -356,9 +354,7 @@ export function compose(opts: MountOptions, dom: HTMLElement | null) {
 		roadside = diorama ? makeRoadside(route, world, lines) : null;
 		roadside?.update(you.d, true);
 		if (roadside) scene.add(roadside.group);
-		skylife = diorama
-			? makeSkylife(route, world, style, lines, opts.onFlock)
-			: null;
+		skylife = diorama ? makeSkylife(route, world, style, lines) : null;
 		if (skylife) scene.add(skylife.group);
 		if (opts.ghosts) {
 			// Diorama's ghosts are your room sprite, as you are (crew.ts).
@@ -470,7 +466,7 @@ export function compose(opts: MountOptions, dom: HTMLElement | null) {
 			mode === 'orbit',
 			mode === 'side',
 		);
-		// The wind at the frame's edges (pixel.ts): none under reduced motion, the steady camera or the model view.
+		// How far rain and snow lean into you (diorama.ts): not at all under reduced motion, the steady camera or the model view.
 		MOTION.speed.value =
 			mode === 'chase' && !(opts.steady?.() ?? false) ? you.v : 0;
 		MOTION.time.value = performance.now() / 1000;

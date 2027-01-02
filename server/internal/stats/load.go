@@ -89,25 +89,55 @@ type Suggestion struct {
 	Why    string `json:"why"`
 }
 
-// SuggestToday runs SPEC's rule table — first match wins, nil means no
-// suggestion. Callers enforce the 28-day cold start.
-func SuggestToday(
-	formPct, fitnessNow, fitness7dAgo, yesterdayLoad, medianRideLoad float64,
-	daysSinceLast int,
-) *Suggestion {
+// Hard says whether a ride was one: SPEC's floor of intensity, held long
+// enough to count.
+func Hard(normWatts, ftpWatts, seconds int) bool {
+	return ftpWatts > 0 && seconds >= hardSeconds &&
+		float64(normWatts) >= hardIntensity*float64(ftpWatts)
+}
+
+const (
+	hardIntensity = 0.80
+	hardSeconds   = 20 * 60
+	// hardDaysWeek is how many hard days a week holds before the next ride is
+	// better easy.
+	hardDaysWeek = 2
+)
+
+// Recent is what SuggestToday reads about a rider's last days.
+type Recent struct {
+	FormPct                       float64
+	Fitness, FitnessWeekAgo       float64
+	YesterdayLoad, MedianRideLoad float64
+	DaysSinceLast                 int
+	// Days with a hard ride among the last seven, today among them, and
+	// whether the latest was today or yesterday.
+	HardDays int
+	JustHard bool
+}
+
+// SuggestToday runs SPEC's rule table: first match wins. Callers enforce the
+// 28-day cold start.
+func SuggestToday(r Recent) *Suggestion {
 	switch {
-	case formPct < -30:
+	case r.FormPct < -30:
 		return &Suggestion{Intent: "recover", Why: "carrying serious load"}
-	case daysSinceLast >= 14:
+	case r.DaysSinceLast >= 14:
 		return &Suggestion{Intent: "restart", Why: "first ride back after a break"}
-	case medianRideLoad > 0 && yesterdayLoad > 1.5*medianRideLoad:
+	case r.MedianRideLoad > 0 && r.YesterdayLoad > 1.5*r.MedianRideLoad:
 		return &Suggestion{Intent: "endurance", Why: "yesterday was big"}
-	case fitnessNow-fitness7dAgo > 8:
+	case r.Fitness-r.FitnessWeekAgo > 8:
 		return &Suggestion{Intent: "endurance", Why: "load is climbing fast"}
-	case formPct >= 5:
+	case r.JustHard:
+		return &Suggestion{Intent: "endurance", Why: "an easy one after a hard one"}
+	case r.FormPct >= 5:
 		return &Suggestion{Intent: "intensity", Why: "you're fresh"}
+	case r.HardDays >= hardDaysWeek:
+		return &Suggestion{Intent: "endurance", Why: "two hard days in the last week already"}
+	case r.HardDays == 1:
+		return &Suggestion{Intent: "intensity", Why: "room for one more hard ride this week"}
 	default:
-		return nil
+		return &Suggestion{Intent: "intensity", Why: "no hard ride in the last week"}
 	}
 }
 

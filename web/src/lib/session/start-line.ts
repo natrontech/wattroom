@@ -166,14 +166,14 @@ export function roadCard(
 export function lineCue(
 	before: StartLine | null,
 	after: StartLine | null,
-): { id: CueId; shift?: number } | null {
+): CueId | null {
 	if (!after) return null;
-	if (!before) return { id: 'block' };
+	if (!before) return 'invite';
 	const trainers = (line: StartLine) =>
 		Object.values(line.ready).filter((r) => r.trainer).length;
 	const riders = (line: StartLine) => Object.keys(line.ready).length;
-	if (trainers(after) > trainers(before)) return { id: 'equip' };
-	if (riders(after) > riders(before)) return { id: 'join', shift: 5 };
-	if (riders(after) < riders(before)) return { id: 'leave', shift: 5 };
+	if (trainers(after) > trainers(before)) return 'equip';
+	if (riders(after) > riders(before)) return 'join';
+	if (riders(after) < riders(before)) return 'leave';
 	return null;
 }

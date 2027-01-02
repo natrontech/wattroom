@@ -94,8 +94,9 @@ export const FORM_SENTENCES: Record<string, string> = {
 // SPEC's suggestion → workout-focus mapping. A badge, never a gate.
 const INTENT_FOCUSES: Record<string, Focus[]> = {
 	recover: ['Recovery'],
-	restart: ['Recovery', 'Endurance'],
-	endurance: ['Endurance'],
+	restart: ['Endurance', 'Recovery'],
+	// Cadence as far as it is light: lib/workout/suggest.ts.
+	endurance: ['Endurance', 'Cadence'],
 	intensity: ['Sweet spot', 'Threshold', 'VO₂ max'],
 };
 

@@ -170,10 +170,13 @@ export function createFreeRide(deps: {
 		if (!ramp || rampTarget === null) return;
 		watts = rampTarget;
 		picked = early ? 'watts' : ramp.back;
-		if (!early) done = { kind: ramp.kind, left: RAMP.doneSeconds };
+		const { kind } = ramp;
+		if (!early) done = { kind, left: RAMP.doneSeconds };
 		ramp = null;
-		// A ramp's start and end announce themselves (ux.md): falling here.
-		play('block', { semitones: -5 });
+		// A ramp's start and end announce themselves (ux.md).
+		play('split', {
+			say: kind === 'warmup' ? 'Warm-up over' : 'Cool-down over',
+		});
 	}
 	let startedAt = $state<number | null>(null);
 	let seconds = $state(0);
@@ -228,7 +231,7 @@ export function createFreeRide(deps: {
 		if (!onRoad || on === repeating || (on && up === null)) return;
 		repeating = on;
 		onRoad.laps.repeats = on ? up : null;
-		play('block', on ? {} : { semitones: -5 });
+		play(on ? 'on' : 'off');
 	}
 	// The route a ride on it saves against: never a borrowed one (#3621).
 	const saveOn = $derived(
@@ -267,7 +270,8 @@ export function createFreeRide(deps: {
 		const way = onRoad.laps.reverse;
 		here = onRoad.laps.second(watts, at);
 		// A repeat's turn at either end announces itself (ux.md).
-		if (repeating && onRoad.laps.reverse !== way) play('block');
+		if (repeating && onRoad.laps.reverse !== way)
+			play('split', { say: 'Turning round' });
 		return began;
 	}
 
@@ -355,6 +359,10 @@ export function createFreeRide(deps: {
 		/** Pedalled at least once since it was armed. */
 		get recording() {
 			return startedAt !== null;
+		},
+		/** The route it is on, to start it elsewhere along it. */
+		get route(): RideableRoute | null {
+			return onRoad?.route ?? null;
 		},
 		/** The ride's pedalled seconds; once it ends, the time it ended on. */
 		get seconds() {
@@ -482,7 +490,8 @@ export function createFreeRide(deps: {
 				back: mode,
 			};
 			done = null;
-			play('block');
+			if (kind === 'warmup') play('harder', { say: 'Warm-up started' });
+			else play('easier', { say: 'Cool-down started' });
 		},
 		/** Stop: the ramp's target stays held, in watts. */
 		stopRamp() {

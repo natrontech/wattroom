@@ -13,7 +13,7 @@
 import { at, leftOf } from '#lib/road/along.ts';
 import type { Route } from '#lib/road/route.ts';
 import { Biome } from './biome';
-import { wetWithin } from './designed';
+import { sceneOf, wetWithin } from './designed';
 import { EXAG, yOf } from './geometry';
 import { kitSpec, PIECE_MODELS, PROP_KINDS, type KitKind } from './props/kit';
 import { tileOf } from './props/tiles';
@@ -195,6 +195,8 @@ export function roadsidePlacer(
 	lines: readonly { m: number }[] = [],
 ) {
 	const villages = world.villageNames.map((v) => v.d);
+	const { town } = world;
+	const mapped = town && sceneOf(route.scene);
 	const nearVillage = (d: number) =>
 		villages.some((v) => Math.abs(v - d) < VILLAGE_M);
 	const last = Math.max(0, Math.ceil(route.length / BLOCK_M) - 1);
@@ -247,11 +249,14 @@ export function roadsidePlacer(
 					continue;
 				}
 				// The world's stand noise a little way out decides: in a group a forest, in a gap a meadow.
-				const forest =
-					world.standAt(
-						p.x + lx * side * (edge + 8),
-						p.z + lz * side * (edge + 8),
-					) > FOREST_CUT;
+				const [fx, fz] = [
+					p.x + lx * side * (edge + 8),
+					p.z + lz * side * (edge + 8),
+				];
+				// On a real place the map has.
+				const forest = mapped
+					? world.biomeAt(fx, fz) === Biome.Forest
+					: world.standAt(fx, fz) > FOREST_CUT;
 				if (forest) {
 					put(
 						d,
@@ -375,6 +380,9 @@ export function roadsidePlacer(
 				return false;
 			// Nothing grows under a gallery's roof, nor near enough to reach through its wall or in between its pillars.
 			if (world.roofedAt?.(c.x, c.z, reach(c.art))) return false;
+			// Nor in a real place's houses or on its streets, and no herd between them.
+			if (town?.blocks(c.x, c.z, reach(c.art))) return false;
+			if (name === 'cow' && mapped?.coverAt(c.x, c.z) === 'town') return false;
 			const foot = FOOT[name];
 			return blocks.every(
 				(o) => Math.hypot(o.x - c.x, o.z - c.z) >= o.r + foot,

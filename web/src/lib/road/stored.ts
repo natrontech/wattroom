@@ -29,6 +29,8 @@ export type StoredRoute = {
 	road?: string;
 	/** Why the map is missing, when it is. */
 	hint?: string;
+	/** Whether its heights came from the file, or it had none and the road is flat. */
+	eleSource?: string;
 	/** On one route's read: it ends where it began. Absent before #3680. */
 	loop?: boolean;
 };

@@ -36,7 +36,6 @@
 		channelContextValue,
 		type ChannelShellProps,
 	} from '#lib/channel/context-value.svelte.ts';
-	import { readNotes, shouldRejoinVoice, tabId } from '#lib/channel/rejoin.ts';
 	import { takeVoice, type VoiceIntent } from '#lib/channel/voice-intent.ts';
 	import { stageSlot } from '#lib/channel/stage-slot.svelte.ts';
 	import { modals } from '#lib/modals.svelte.ts';
@@ -60,39 +59,22 @@
 	// (#251): ?voice=1 auto-joins once on mount; join() is idempotent.
 	if (page.url.searchParams.has('voice') && voiceUp(account.me)) void av.join();
 
-	// A refresh puts you back in voice (#480), beside the click below. The
-	// note this tab left behind says which channel and how recently; rejoin.ts
-	// decides, and the mic comes back exactly as the rider left it — the
-	// camera does not, because nothing here opens a capture device that was
-	// already shut. Waits for the account: a reload is precisely the cold
-	// start where avEnabled is not known yet at init.
-	//
-	// A click on this channel in the sidebar is the other way in (#2702): the
-	// rider tapped it, so it joins, with the mic and a live camera carried
-	// from the channel they left. Taken on every mount so a click whose page
-	// never arrived cannot join a later one.
-	let rejoinAsked = false;
+	// A click on this channel in the sidebar joins its voice (#2702), with the
+	// mic and a live camera carried from the channel the rider left. Taken on
+	// every mount so a click whose page never arrived cannot join a later one.
+	// A reload's way back in is the connection's own (keep-note.svelte.ts).
+	let clickTaken = false;
 	$effect(() => {
-		if (rejoinAsked || !account.loaded) return;
-		rejoinAsked = true;
+		if (clickTaken || !account.loaded) return;
+		clickTaken = true;
 		const clicked = takeVoice(props.address.key, Date.now());
 		if (page.url.searchParams.has('voice')) return; // that mount is spoken for
-		if (clicked) {
-			if (voiceUp(account.me)) void joinClicked(clicked);
-			return;
-		}
-		const back = shouldRejoinVoice({
-			notes: readNotes(),
-			tab: tabId(),
-			// The note is keyed by the place (#2449).
-			key: props.address.key,
-			avEnabled: voiceUp(account.me),
-			now: Date.now(),
-		});
-		if (back) void av.join({ mic: back.mic });
+		if (clicked && voiceUp(account.me)) void joinClicked(clicked);
 	});
 
 	async function joinClicked(clicked: VoiceIntent) {
+		// Before the voice, which then opens no mic.
+		if (clicked.away !== undefined) connection.setAway(true, clicked.away);
 		await av.join(clicked.mic === undefined ? {} : { mic: clicked.mic });
 		if (clicked.cam && av.status === 'live' && !av.camOn) await av.toggleCam();
 	}
@@ -326,6 +308,7 @@
 		guard: () => rideCtl.guard,
 		spiral: () => rideCtl.spiralActive,
 		block: () => (running ? roster.block?.index : undefined),
+		watts: () => roster.block?.watts,
 		// For the legs in the session, never a rider on their own ride beside it.
 		leadIn: () =>
 			running && roster.you.inSession ? roster.block?.leadIn : undefined,

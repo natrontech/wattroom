@@ -95,6 +95,16 @@ func (x *export) plan() category {
 	}}
 }
 
+func (x *export) trainingPlans() category {
+	return category{"training-plans.json", []string{"training_plans"}, func() (any, error) {
+		rows, err := x.q.ExportUserTrainingPlans(x.ctx, x.user.ID)
+		return mapRows(rows, err, func(row db.ExportUserTrainingPlansRow) any {
+			return map[string]any{"plan": row.Plan, "startDay": row.StartDay.Time.Format(time.DateOnly),
+				"endDay": row.EndDay.Time.Format(time.DateOnly), "ftp": row.FtpWatts, "startedAt": row.CreatedAt.Time}
+		})
+	}}
+}
+
 func (x *export) xp() category {
 	return category{"xp.json", []string{"xp_events"}, func() (any, error) {
 		rows, err := x.q.ExportUserXp(x.ctx, x.user.ID)

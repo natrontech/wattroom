@@ -1,10 +1,10 @@
 /**
  * The hub passes a riding screen's gear, pause or view answer once per kind
- * every 100 ms (server remoteMinGap) and drops the rest without a word. A
- * press answered right after another answer of its kind was lost, and the
- * phone kept showing Pause on a paused ride. So the first answer goes at once
- * and a later one waits out the gap, the newest replacing any still waiting:
- * the phone always ends on the screen's state.
+ * every 100 ms (server remoteMinGap), a few bunched by the network aside, and
+ * drops the rest without a word. A press answered right after another answer
+ * of its kind was lost, and the phone kept showing Pause on a paused ride. So
+ * the first answer goes at once and a later one waits out the gap, the newest
+ * replacing any still waiting: the phone always ends on the screen's state.
  */
 export const ANSWER_GAP_MS = 150;
 

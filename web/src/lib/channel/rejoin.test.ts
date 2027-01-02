@@ -116,6 +116,42 @@ describe('shouldRejoinVoice (#480)', () => {
 		).toEqual({ mic: true });
 	});
 
+	it('ignores a tab that closed: it holds no mic', () => {
+		expect(
+			ask({
+				notes: {
+					[mine]: { key: 'v:mfw', at: NOW - 5_000, mic: true },
+					[other]: { key: 'v:mfw', at: NOW - 1_000, mic: true, left: true },
+				},
+			}),
+		).toEqual({ mic: true });
+	});
+
+	it('stays out of a voice the rider had hung up, in the channel still', () => {
+		expect(
+			ask({
+				notes: {
+					[mine]: { key: 'v:mfw', at: NOW - 5_000, mic: true, voice: false },
+				},
+			}),
+		).toBe(null);
+	});
+
+	it('says what coming back from away does to the mic', () => {
+		expect(
+			ask({
+				notes: {
+					[mine]: {
+						key: 'v:mfw',
+						at: NOW - 5_000,
+						mic: false,
+						away: { reason: '', mic: true },
+					},
+				},
+			}),
+		).toEqual({ mic: true });
+	});
+
 	it('stays out, and does not throw, on a missing or corrupt store', () => {
 		// Cleared storage, a hand-edited key, a record from a version that
 		// never existed: a rider just does not rejoin.

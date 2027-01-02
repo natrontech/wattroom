@@ -15,15 +15,9 @@ import type { CueId } from '#lib/sound/cue-catalogue.ts';
  * memory of its own beyond the previous state — the ad-hoc `Set` and boolean
  * it used to carry are what silenced a second game in the same panel (#834).
  */
-export interface GameCue {
-	id: CueId;
-	/** Semitones. A cue reused at a different weight rather than a new sound. */
-	shift?: number;
-}
-
 /**
  * Modes whose round boundary is a new target with nothing else announcing it.
- * Watt Golf has its own run-in countdown and Sprint Roulette has its klaxon
+ * Watt Golf has its own run-in countdown and Sprint Roulette has its call
  * below, so neither wants a second cue on the same moment.
  */
 const RAMP_MODES = new Set(['backyard-ramp', 'collective-ramp']);
@@ -32,13 +26,13 @@ export function gameCues(
 	before: GameState | null | undefined,
 	now: GameState,
 	me: string | undefined,
-): GameCue[] {
+): CueId[] {
 	// Nothing to compare against, or a different game entirely: this is a
 	// first look, not a change. Announcing it would greet every rider with
 	// the state of a game already in progress.
 	if (!before || before.mode !== now.mode) return [];
 
-	const cues: GameCue[] = [];
+	const cues: CueId[] = [];
 	const mine = me ? now.riders?.[me] : undefined;
 	const wasMine = me ? before.riders?.[me] : undefined;
 
@@ -48,7 +42,7 @@ export function gameCues(
 	const newlyOut = Object.entries(now.riders ?? {}).some(
 		([id, rider]) => rider.eliminated && !before.riders?.[id]?.eliminated,
 	);
-	if (newlyOut) cues.push({ id: 'elimination' });
+	if (newlyOut) cues.push('elimination');
 
 	// Your own life, which is yours alone: eight riders' lives burning would
 	// be noise. Silent when it was the last one — being knocked out already
@@ -56,33 +50,33 @@ export function gameCues(
 	const lives = mine?.lives ?? 0;
 	const livesBefore = wasMine?.lives ?? 0;
 	if (livesBefore > 0 && lives < livesBefore && !mine?.eliminated)
-		cues.push({ id: 'elimination', shift: 12 });
+		cues.push('life-lost');
 
 	// Team Relay: you are on front now, at 110 % FTP. The most actionable
 	// event in the product, and the one that was silent.
-	if (mine?.onFront && !wasMine?.onFront) cues.push({ id: 'handoff' });
+	if (mine?.onFront && !wasMine?.onFront) cues.push('handoff');
 
 	// Floor is Lava: the called zone moved, and 5 s later it starts costing
-	// lives. Same cue as a workout's block change, because it is the same
-	// thing — the target just changed.
+	// lives. A workout's block change, because it is the same thing: the
+	// target went up or down.
 	if (now.calledZone && now.calledZone !== before.calledZone)
-		cues.push({ id: 'block' });
+		cues.push(now.calledZone > (before.calledZone ?? 0) ? 'harder' : 'easier');
 
 	// A ramp round: the line climbs, so this is a target change too.
 	if (RAMP_MODES.has(now.mode) && now.round && now.round !== before.round)
-		cues.push({ id: 'block' });
+		cues.push('harder');
 
-	// Sprint Roulette's klaxon (#1587): nothing sounded it — the shell's
-	// klaxon is keyed on the session's own sprint, which this mode never sets.
+	// Sprint Roulette's call (#1587): nothing sounded it — the shell's
+	// call is keyed on the session's own sprint, which this mode never sets.
 	// The window appears on the tick three seconds before it opens, so that
-	// tick IS the klaxon; the 3-2-1 and the gun follow once the start rides
+	// tick IS the call; the 3-2-1 and the gun follow once the start rides
 	// the wire (#1578).
 	if (
 		now.mode === 'sprint-roulette' &&
 		now.roundEndsAtMs &&
 		now.roundEndsAtMs !== before.roundEndsAtMs
 	)
-		cues.push({ id: 'klaxon' });
+		cues.push('sprint');
 
 	// The podium, once — guarded by the phase moving rather than by the
 	// panel remembering, so a second game gets its fanfare back (#834).
@@ -91,7 +85,7 @@ export function gameCues(
 		before.phase !== 'done' &&
 		(now.podium?.length ?? 0) > 0
 	)
-		cues.push({ id: 'fanfare' });
+		cues.push('podium');
 
 	return cues;
 }

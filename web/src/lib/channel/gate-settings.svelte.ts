@@ -1,4 +1,5 @@
 import { mixer } from '#lib/sound/mixer.svelte.ts';
+import { NOISE_DB, type NoiseStrength } from '#lib/channel/gate.ts';
 import { GATE_DEFAULT, clampThreshold } from '#lib/channel/gate-scale.ts';
 
 /**
@@ -18,7 +19,7 @@ export function createGateSettings() {
 	/** The gate sets its own mark from the room's noise floor (SPEC). */
 	let auto = $state(true);
 	/** Noise cancellation: on until the rider says otherwise (SPEC). */
-	let denoise = $state(true);
+	let noise = $state<NoiseStrength>('standard');
 	/** Reactive: the rail draws the EFFECTIVE threshold, and music moves it. */
 	let deckPlaying = $state(false);
 
@@ -30,7 +31,10 @@ export function createGateSettings() {
 		// clear a fan the gate no longer hears, and would clip a soft word now.
 		// Every save used to write `ns: false`, chosen or not.
 		if (saved.handSet === true) auto = false;
-		if (saved.denoise === false) denoise = false;
+		// `denoise` was the switch before there was a strength to pick.
+		if (saved.noise === 'off' || Object.hasOwn(NOISE_DB, saved.noise ?? ''))
+			noise = saved.noise;
+		else if (saved.denoise === false) noise = 'off';
 	} catch {
 		// storage blocked: SPEC defaults stand
 	}
@@ -39,7 +43,7 @@ export function createGateSettings() {
 		try {
 			localStorage.setItem(
 				VOICE_KEY,
-				JSON.stringify({ threshold, handSet: !auto, denoise }),
+				JSON.stringify({ threshold, handSet: !auto, noise }),
 			);
 		} catch {
 			// per-device convenience only
@@ -53,8 +57,8 @@ export function createGateSettings() {
 		get auto() {
 			return auto;
 		},
-		get denoise() {
-			return denoise;
+		get noise() {
+			return noise;
 		},
 		/**
 		 * SPEC: while the jukebox plays the threshold doubles. The gate reads
@@ -84,8 +88,8 @@ export function createGateSettings() {
 			auto = on;
 			persist();
 		},
-		setDenoise(on: boolean) {
-			denoise = on;
+		setNoise(next: NoiseStrength) {
+			noise = next;
 			persist();
 		},
 		setDeckPlaying(playing: boolean) {

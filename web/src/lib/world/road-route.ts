@@ -6,6 +6,8 @@ import type { Route } from '#lib/road/route.ts';
 import { walk } from './place/stroke';
 import { crossingsOf, levelCrossings, meetingsOf } from './crossings';
 import { designedFor, designedLine } from './designed';
+import type { RealPlace } from './real/data';
+import { keepPlace, lineAt, ownerM } from './real/scene';
 import { shareRoad } from './shared-road';
 
 /** Metres between the route's samples, as a route file's are (route.ts). */
@@ -18,9 +20,10 @@ const STEP_M = 10;
  * so the owner's world and the crew's are built alike. Metre 0 is the
  * road's first sample, the one the ride's own metres count from. A stretch
  * it rides twice is drawn once (shared-road.ts); `share` false draws every
- * pass where it was recorded.
+ * pass where it was recorded. `real`: what stands along it in the real world,
+ * as far as the server shows it: the road then lies where its map has it.
  */
-export function routeOfRoad(road: Road, share = true): Route {
+export function routeOfRoad(road: Road, share = true, real?: RidePlace): Route {
 	// A designed road is drawn on the line it was designed on, where its scene's water and peaks lie (designed.ts): a walk of its turns drifts tens of metres off it.
 	const designed = designedFor(road);
 	const drawnOn = designed && designedLine(designed);
@@ -28,7 +31,11 @@ export function routeOfRoad(road: Road, share = true): Route {
 		x: wx,
 		z: wz,
 		part,
-	} = drawnOn ? { x: drawnOn.x, z: drawnOn.z, part: drawnOn.step } : walk(road);
+	} = drawnOn
+		? { x: drawnOn.x, z: drawnOn.z, part: drawnOn.step }
+		: real
+			? mapped(road, real)
+			: walk(road);
 	const n = Math.max(2, Math.round(road.length / STEP_M) + 1);
 	const step = road.length / (n - 1);
 	const x = new Float64Array(n);
@@ -45,17 +52,22 @@ export function routeOfRoad(road: Road, share = true): Route {
 	}
 	// A road that ends where it began ends at the height it began at. One whose end stands high over its start, a hairpin's upper leg beside its lower, has two ends.
 	const home = Math.abs(ele[n - 1] - ele[0]) <= HOME_RISE_M;
-	const flat = home && closeWalk(x, z, road.length) ? closeHeights(ele) : ele;
-	// Centred, as a route file's frame is: the horizon stands round the middle. A designed line is centred already, and its scene lies in that frame.
-	const cx = drawnOn ? 0 : x.reduce((s, v) => s + v, 0) / n;
-	const cz = drawnOn ? 0 : z.reduce((s, v) => s + v, 0) / n;
+	const flat = real
+		? levelled(ele, step, real)
+		: home && closeWalk(x, z, road.length)
+			? closeHeights(ele)
+			: ele;
+	// Centred, as a route file's frame is: the horizon stands round the middle. A designed line is centred already, and its scene lies in that frame, as a real place's does in its own.
+	const placed = drawnOn || real;
+	const cx = placed ? 0 : x.reduce((s, v) => s + v, 0) / n;
+	const cz = placed ? 0 : z.reduce((s, v) => s + v, 0) / n;
 	for (let k = 0; k < n; k++) {
 		x[k] -= cx;
 		z[k] -= cz;
 	}
 	const gain = gainOf(ele);
 	// A road ridden twice is drawn once (#4531): its metres and grades stay as recorded.
-	const drawn = share ? shareRoad(x, z, flat, step) : null;
+	const drawn = share ? shareRoad(x, z, flat, step, !!real) : null;
 	// And one that crosses itself meets there at one height (crossings.ts).
 	const line = {
 		x: drawn?.x ?? x,
@@ -64,6 +76,7 @@ export function routeOfRoad(road: Road, share = true): Route {
 		step,
 		length: road.length,
 		shared: drawn?.shared,
+		sharedOn: drawn?.sharedOn,
 	};
 	const level = levelCrossings(line);
 	const bare = meetingsOf(crossingsOf(line), drawn?.joins);
@@ -85,10 +98,34 @@ export function routeOfRoad(road: Road, share = true): Route {
 		climbs: climbsOf(road),
 		fixed: { spikes: 0, heldM: 0 },
 		...(designed && { scene: designed.id }),
+		...(real && { scene: keepPlace(real.place, !!real.turned) }),
 		...(drawn && { shared: drawn.shared, sharedOn: drawn.sharedOn }),
 		...(bare.length > 0 && { bare }),
 	};
 }
+
+/** A real place a road is ridden through, and whether that road runs the other way round from its owner's. */
+export type RidePlace = { place: RealPlace; turned?: boolean };
+
+/** A road on the line its map has it on: a crew's cut, which starts between two points of it, straight on from the last. */
+function mapped(road: Road, { place, turned }: RidePlace) {
+	const { x, z, part } = walk(road);
+	for (let i = 0; i < x.length; i++)
+		[x[i], z[i]] = lineAt(place, ownerM(place, i * part, turned));
+	return { x, z, part };
+}
+
+/** A road's heights as the server fitted its ground to them: a loop's barometer's miss spread along the owner's whole road, as closeHeights spreads it. */
+const levelled = (
+	ele: Float64Array,
+	step: number,
+	{ place: p, turned }: RidePlace,
+) =>
+	p.driftM === 0
+		? ele
+		: ele.map(
+				(h, k) => h + p.driftM * (0.5 - ownerM(p, k * step, turned) / p.length),
+			);
 
 /**
  * And no higher over it than this, metres: a barometer drifts as much over a

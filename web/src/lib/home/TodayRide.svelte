@@ -12,7 +12,10 @@
 	import { formatDuration } from '#lib/format.ts';
 	import { rideClick } from '#lib/nav/ask-ride.ts';
 	import { customWorkouts } from '#lib/workout/custom.svelte.ts';
+	import EasierToday from '#lib/workout/EasierToday.svelte';
 	import { flatten } from '#lib/workout/engine.ts';
+	import type { PlannedRide } from '#lib/workout/plan.svelte.ts';
+	import { plannedWorkout } from '#lib/workout/planned.ts';
 	import type { TodayRow } from './today';
 
 	let {
@@ -26,25 +29,23 @@
 	const next = $derived(lead ? rows.find((row) => !row.ridden) : undefined);
 	const rest = $derived(rows.filter((row) => row !== next));
 
-	// Its shape is the shelf's. Its room is kept while that is read, so the
+	// Its shape is its workout's. Its room is kept while that is read, so the
 	// button under it stays under the finger; a road, which asks for no watts,
 	// has none.
 	const shelf = customWorkouts();
 	void shelf.fresh();
-	const segments = $derived.by(() => {
-		const saved = shelf.byId(next?.plan.workoutId ?? '');
-		return saved
-			? flatten(saved.workout).filter((seg) => seg.kind !== 'road')
-			: [];
-	});
+	const ftp = $derived(account.me?.ftpWatts ?? 200);
+	const of = (plan: PlannedRide) =>
+		plannedWorkout(plan, shelf, ftp, account.me?.lthr);
+	const workout = $derived(next && of(next.plan).workout);
+	const segments = $derived(
+		workout ? flatten(workout).filter((seg) => seg.kind !== 'road') : [],
+	);
 </script>
 
 {#snippet go({ plan, ridden }: TodayRow, cls: string)}
-	<a
-		href="/ride?w={plan.workoutId}"
-		onclick={(e) => rideClick(e, { pick: plan.workoutId })}
-		class="btn {cls}"
-	>
+	{@const { href, pick } = of(plan)}
+	<a {href} onclick={(e) => pick && rideClick(e, { pick })} class="btn {cls}">
 		<Play size={15} />
 		{ridden ? 'Ride it again' : 'Ride it'}
 	</a>
@@ -60,18 +61,23 @@
 						: ''}
 				</p>
 				<h2 class="lead-title">{next.plan.workoutName}</h2>
+				{#if workout}
+					<div class="mt-4 empty:hidden">
+						<EasierToday ride={next.plan} {workout} />
+					</div>
+				{/if}
 			</div>
 			<div class="p-4 max-sm:order-last sm:p-6">
 				{@render go(next, 'btn-primary btn-lg w-full sm:min-w-36')}
 			</div>
-			{#if segments.length > 0 || !shelf.loaded}
+			{#if segments.length > 0 || (next.plan.workoutId && !shelf.loaded)}
 				<!-- It fades into the ground it stands on. -->
 				<div
 					class="to-neon/25 relative bg-linear-to-b from-transparent sm:col-span-2"
 				>
 					<WorkoutShape
 						{segments}
-						ftp={account.me?.ftpWatts ?? 200}
+						{ftp}
 						class="h-32 w-full opacity-90 sm:h-44"
 					/>
 					<div

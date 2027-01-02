@@ -10,7 +10,7 @@ const connection = vi.hoisted(() => ({
 	current: null as null | {
 		av: {
 			voice: Record<string, 'live' | 'muted'>;
-			setRiderGain: (id: string, gain: number, name?: string) => void;
+			setRiderGain: (id: string, gain: number) => void;
 		};
 		live?: {
 			tick?: {
@@ -295,7 +295,7 @@ describe('personMenu volume', () => {
 
 	it('leads with the volume of a rider you hear, and writes through av', () => {
 		hearing({ u1: 'muted' });
-		mixer.setRiderGain('u1', 1.4, 'Ada');
+		mixer.setRiderGain('u1', 1.4);
 		const entries = personMenu('u1', () => {});
 		expect(labels(entries).slice(0, 5)).toEqual([
 			'Volume, only for you',
@@ -313,12 +313,12 @@ describe('personMenu volume', () => {
 			200,
 		]);
 		fader.onInput(80);
-		expect(setRiderGain).toHaveBeenCalledWith('u1', 0.8, 'Ada');
+		expect(setRiderGain).toHaveBeenCalledWith('u1', 0.8);
 	});
 
 	it('mutes a rider for you alone, with the level they had one tap away', () => {
 		hearing({ u1: 'live' });
-		mixer.setRiderGain('u1', 1.4, 'Ada');
+		mixer.setRiderGain('u1', 1.4);
 		const press = (label: string) =>
 			items(personMenu('u1', () => {}))
 				.find((item) => item.label === label)!

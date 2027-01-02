@@ -4,6 +4,7 @@ import type { Route } from '#lib/road/route.ts';
 import { yOf } from '../geometry';
 import { LEAVE } from '../ground-stream';
 import * as P from '../props';
+import { BODIES, BODY_MODELS, type Body } from '../real/houses';
 import type { PieceKind } from '../setpieces';
 import type { PropColors } from '../styles';
 import type { PropKind } from './kit';
@@ -18,11 +19,11 @@ import type { Turn } from './roads';
  * far ring, and is let go past it.
  */
 
-/** Every model the dressing draws: the props, the set pieces, and each flag's colour as its own. */
+/** Every model the dressing draws: the props, the set pieces, each flag's colour as its own, and the bodies of a real place's houses. */
 export type DrawKind =
-	PropKind | Exclude<PieceKind, 'flag'> | `flag${0 | 1 | 2 | 3}`;
-export type Family = 'trees' | 'buildings' | 'stock';
-export const FAMILY: Record<DrawKind, Family> = {
+	PropKind | Exclude<PieceKind, 'flag'> | `flag${0 | 1 | 2 | 3}` | Body;
+export type Family = 'trees' | 'buildings' | 'stock' | 'houses';
+export const FAMILY: Record<Exclude<DrawKind, Body>, Family> = {
 	spruce: 'trees',
 	broadleaf: 'trees',
 	linden: 'trees',
@@ -56,6 +57,9 @@ export const FAMILY: Record<DrawKind, Family> = {
 	flag2: 'buildings',
 	flag3: 'buildings',
 };
+/** A body's is its own: it is no kit, but a box of a house's size. */
+const familyOf = (k: DrawKind): Family =>
+	k in FAMILY ? FAMILY[k as keyof typeof FAMILY] : 'houses';
 
 type Models = (c: PropColors) => THREE.BufferGeometry;
 type Form = [near: Models, far: Models];
@@ -110,6 +114,10 @@ const MODELS: Record<DrawKind, Form[]> = {
 	flag1: [[flag(1), flag(1)]],
 	flag2: [[flag(2), flag(2)]],
 	flag3: [[flag(3), flag(3)]],
+	...(Object.fromEntries(BODIES.map((b) => [b, [BODY_MODELS[b]]])) as Record<
+		Body,
+		Form[]
+	>),
 };
 
 /**
@@ -136,6 +144,8 @@ export type Drawn = {
 	base: number;
 	turn: Turn;
 	scale: number;
+	/** Metres across, up and along that a body one metre each way is drawn: a real place's house. */
+	size?: readonly [number, number, number];
 };
 
 /**
@@ -166,12 +176,15 @@ function flat(g: THREE.BufferGeometry): THREE.BufferGeometry {
 export function batchProps(
 	route: Route,
 	colors: PropColors,
-	materials: Record<Family | 'lights', THREE.Material>,
+	/** `houses`: a real place's only, and its batch with it. */
+	materials: Record<Exclude<Family, 'houses'> | 'lights', THREE.Material> & {
+		houses?: THREE.Material;
+	},
 ) {
 	const meshes = new Map<Family | 'lights', THREE.BatchedMesh>();
 	/** Each kind's forms, each as its near and far geometry's id in its family's batch. */
 	const geometry = new Map<DrawKind, [number, number][]>();
-	const kinds = Object.keys(FAMILY) as DrawKind[];
+	const kinds = Object.keys(MODELS) as DrawKind[];
 	/** A batch for `models`, its instances culled one by one. */
 	function batch(models: THREE.BufferGeometry[], material: THREE.Material) {
 		const vertices = [...new Set(models)].reduce(
@@ -185,15 +198,17 @@ export function batchProps(
 		mesh.sortObjects = false;
 		return mesh;
 	}
-	for (const family of ['trees', 'buildings', 'stock'] as const) {
-		const mine = kinds.filter((k) => FAMILY[k] === family);
+	for (const family of ['trees', 'buildings', 'stock', 'houses'] as const) {
+		const material = materials[family];
+		if (!material) continue;
+		const mine = kinds.filter((k) => familyOf(k) === family);
 		const models = mine.map((k) =>
 			MODELS[k].map(([toNear, toFar]) => {
 				const near = flat(toNear(colors));
 				return [near, toFar === toNear ? near : flat(toFar(colors))] as const;
 			}),
 		);
-		const mesh = batch(models.flat(2), materials[family]);
+		const mesh = batch(models.flat(2), material);
 		mine.forEach((k, i) =>
 			geometry.set(
 				k,
@@ -289,7 +304,7 @@ export function batchProps(
 		) {
 			const tile: Tile = { cx, cz, ring: 0, members: [] };
 			for (const p of things) {
-				const mesh = meshes.get(FAMILY[p.kind])!;
+				const mesh = meshes.get(familyOf(p.kind))!;
 				const form = p.form ?? 0;
 				const n = instance(mesh, idOf(p.kind, form, 0));
 				q.setFromAxisAngle(up, Math.atan2(p.turn[1], p.turn[0]));
@@ -298,11 +313,11 @@ export function batchProps(
 					m.compose(
 						at.set(p.x, yOf(route, p.base), p.z),
 						q,
-						size.setScalar(p.scale),
+						p.size ? size.set(...p.size) : size.setScalar(p.scale),
 					),
 				);
 				// Every tree sets its shade: an instance's room is reused, its last shade with it.
-				if (FAMILY[p.kind] === 'trees')
+				if (familyOf(p.kind) === 'trees')
 					mesh.setColorAt(
 						n,
 						p.snow

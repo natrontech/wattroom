@@ -28,7 +28,7 @@ const OUTCROP_CUT = 0.35;
 export function landUse(
 	noise: Relief,
 	/** A designed scene (designed.ts): its water, the ground it lays out by hand, and where its snow and trees stop. */
-	scene?: Pick<Scene, 'waterAt' | 'coverAt' | 'climate'>,
+	scene?: Pick<Scene, 'waterAt' | 'channelAt' | 'coverAt' | 'climate'>,
 ) {
 	const { snowline, treeline: trees } = climateOf(scene);
 	return (
@@ -43,7 +43,9 @@ export function landUse(
 		const bare = (biome: Biome): Cover => ({ biome, forest: 0 });
 		// A bed, and the hand's width of shore the water laps.
 		const level = scene?.waterAt(x, z) ?? null;
-		if (level !== null && h < level + 0.1) return bare(Biome.Water);
+		// Running water covers its own bed: the one corner of the ground in a brook, painted as its water, was a dark patch on the grass either side of it.
+		if (level !== null && h < level + 0.1 && !scene?.channelAt?.(x, z))
+			return bare(Biome.Water);
 		const treeline = trees + 80 * noise('biome', [16 * CHUNK_M], x, z);
 		// A scene's own snowline wanders, as a snowfall's edge does; the generator's is a far summit's, and stays level.
 		const snowy =
@@ -61,8 +63,14 @@ export function landUse(
 					: Biome.Snow,
 			);
 		const laid = scene?.coverAt(x, z) ?? null;
+		if (laid === 'water') return bare(Biome.Water);
+		if (laid === 'ice') return bare(Biome.Snow);
 		// A verge is mown grass; through a bog, over dry ground or across an alp the road has none.
 		if (d < 5 && (laid === null || MOWN.has(laid))) return bare(Biome.Verge);
+		// A map's wood stands on any slope a wood can, and its bare rock is bare at any height.
+		if (laid === 'forest' && slope <= 1.3)
+			return { biome: Biome.Forest, forest: 1 };
+		if (laid === 'rock') return bare(Biome.Rock);
 		// A road's earthworks are grown over, rock only in outcrops: a cutting
 		// painted rock whole was a bare wall beside the road (#3838).
 		if (
@@ -70,7 +78,7 @@ export function landUse(
 			(d >= EARTHWORKS_M || noise('biome', [CHUNK_M / 4], x, z) > OUTCROP_CUT)
 		)
 			return bare(Biome.Rock);
-		if (h > treeline) return bare(Biome.Alpine);
+		if (h > treeline && laid !== 'town') return bare(Biome.Alpine);
 		if (laid !== null && !snowy) {
 			// Tussocks of pale grass in the bog, and of green on the dry ground.
 			const patch = noise('biome', [CHUNK_M / 2, CHUNK_M / 4], x, z);
@@ -86,7 +94,18 @@ export function landUse(
 			// A river's gravel bars: bare stone, nothing grows on them.
 			if (laid === 'gravel') return bare(Biome.Rock);
 			// A wood: forest, its edge the cover's own.
-			if (laid === 'wood') return { biome: Biome.Forest, forest: 1 };
+			if (laid === 'wood' || laid === 'forest')
+				return { biome: Biome.Forest, forest: 1 };
+			// Scrub: thickets in rough grass.
+			if (laid === 'scrub')
+				return patch > 0.1
+					? { biome: Biome.Forest, forest: 0.6 }
+					: bare(Biome.Alpine);
+			// Gardens and squares; and meadows, a mown one among them.
+			if (laid === 'town')
+				return bare(patch > 0.3 ? Biome.Meadow : Biome.Verge);
+			if (laid === 'meadow')
+				return bare(patch > 0.34 ? Biome.Verge : Biome.Meadow);
 			return bare(fieldAt(x, z, noise));
 		}
 		const north = slope > 1e-4 ? gz / slope : 0;
@@ -106,7 +125,17 @@ export function landUse(
 export type LandUse = ReturnType<typeof landUse>;
 
 /** The covers a road keeps its mown verge through: fields, an alp, a wood. */
-const MOWN = new Set(['fields', 'alp', 'wood', 'scree']);
+const MOWN = new Set([
+	'fields',
+	'alp',
+	'wood',
+	'scree',
+	'forest',
+	'scrub',
+	'meadow',
+	'town',
+	'rock',
+]);
 
 /** A field's size, metres along its furrows and across them, and the bearing they run on: a valley's strips run down it. */
 const FIELD = { long: 190, wide: 75, turn: 0.18 };
