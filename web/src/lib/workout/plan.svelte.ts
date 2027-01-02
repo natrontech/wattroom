@@ -51,6 +51,10 @@ export const planWhat = (ride: PlannedRide): PlanWhat =>
 			}
 		: { workoutId: ride.workoutId ?? '' };
 
+/** Whether the server still takes a ride on `day`: from its own yesterday on, in UTC. */
+export const canPutBack = (day: string, now = Date.now()): boolean =>
+	day >= new Date(now - 86_400_000).toISOString().slice(0, 10);
+
 /** The week Home and Workouts show, today first. */
 export const PLAN_DAYS = 7;
 /** How far ahead a ride is planned (docs/spec/workouts.md "Your plan"). */
